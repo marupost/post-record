@@ -550,20 +550,37 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 }
 .cal-entry--more { color: var(--accent-dim); font-family: var(--mono); }
 
-/* TOPタブ：雑一言紹介 */
-.quote-list { list-style: none; margin: 0; padding: 0; }
-.quote-list li {
-  padding: 10px 4px;
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  align-items: baseline;
+/* TOPタブ：雑一言紹介（ランダムに1つだけ表示） */
+.quote-single { margin: 0; }
+.quote-card {
+  margin: 0;
+  padding: 20px 22px;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
 }
-.quote-list li:first-child { border-top: 1px solid var(--line); }
-.quote-pc { font-weight: 700; color: var(--accent-dim); white-space: nowrap; }
-.quote-pc::after { content: "："; }
-.quote-text { color: var(--ink); }
+.quote-card .quote-pc {
+  margin: 0 0 8px;
+  font-weight: 700;
+  color: var(--accent-dim);
+  font-family: var(--mono);
+  letter-spacing: .06em;
+  white-space: normal;
+}
+.quote-card .quote-pc::after { content: "："; }
+.quote-card .quote-text {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.6;
+  color: var(--ink);
+  animation: quote-in .4s ease;
+}
+#quote-next { margin-top: 14px; }
+@keyframes quote-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
 @media (max-width: 640px) {
   .header-inner { flex-direction: column; align-items: start; }
