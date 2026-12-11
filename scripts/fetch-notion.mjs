@@ -15,8 +15,11 @@
 //   一覧からは伏せる。暗号化の本体は docs/password-design.md を参照。
 //   未実装部分は TODO。
 //
-// 注意: このスクリプトは骨格です。ページ本文の取得・画像ダウンロード・
+// 注意: このスクリプトは骨格です。ページ本文の取得・
 // LaTeX 装飾の変換・ページネーションの最適化は TODO として残してあります。
+// 画像のうち、UPDATE の PC カバー画像（直近10件分）だけは
+// ここでダウンロードして site/images/pc-covers/ に置く。
+// Notion の署名付き URL は期限切れするため、直リンクはしない。
 
 import { writeFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -74,6 +77,90 @@ if (!token) {
 // NOTION_TOKEN 未設定のエラーを先に出すため。
 const { Client } = await import("@notionhq/client");
 const notion = new Client({ auth: token });
+
+// ---- UPDATE の PC カバー画像 ----
+// 置き場所は site/images/pc-covers/。sync.yml は site/ 全体を
+// Pages アーティファクトとしてアップロードするため、ここに置いた画像は
+// その回のデプロイに含まれる（git にはコミットされない）。
+// 署名付き URL は期限切れするため、毎回の同期で取り直す。
+const COVERS_DIR = join(__dirname, "..", "site", "images", "pc-covers");
+// 「画像なし.png」のようなプレースホルダ画像はカバーとして使わない。
+const COVER_PLACEHOLDER_NAMES = ["画像なし"];
+
+// ページのカバー画像（Notion REST API の page.cover）の URL を返す。
+// 外部 URL（Unsplash 等）と Notion 内ファイル（署名付き S3 URL）の両方に対応。
+// カバーが無ければ null。MCP の fetch 表示にはカバーが出ないため、
+// 有無の確認はこのスクリプトが同期時に REST API で行う。
+function coverUrlOf(page) {
+  const c = page?.cover;
+  if (!c) return null;
+  if (c.type === "external") return c.external?.url ?? null;
+  if (c.type === "file") return c.file?.url ?? null;
+  return null;
+}
+
+// file 型プロパティ（アイコン等）から、最初の実ファイルの URL を返す。
+// プレースホルダ名のファイルは飛ばす。無ければ null。
+function firstFileUrl(prop) {
+  const files = prop?.files ?? [];
+  for (const f of files) {
+    const name = f?.name ?? "";
+    if (COVER_PLACEHOLDER_NAMES.some((s) => name.includes(s))) continue;
+    const url = f?.type === "file" ? f?.file?.url : f?.type === "external" ? f?.external?.url : null;
+    if (url) return url;
+  }
+  return null;
+}
+
+// 画像 URL から拡張子を決める。分からなければ jpg。
+function extFromUrl(url, contentType = "") {
+  const m = String(url).match(/\.(png|jpe?g|gif|webp|avif)(\?|#|$)/i);
+  if (m) return m[1].toLowerCase().replace("jpeg", "jpg");
+  const ct = String(contentType).toLowerCase();
+  if (ct.includes("png")) return "png";
+  if (ct.includes("webp")) return "webp";
+  if (ct.includes("gif")) return "gif";
+  if (ct.includes("svg")) return "svg";
+  return "jpg";
+}
+
+// UPDATE に出る PC（lastEdited 降順の直近10件）のカバー画像をダウンロードする。
+// 優先順位: ページカバー → アイコン → 無し（display.coverLocal = null で
+// サイト側がプレースホルダ表示）。1件の失敗で全体を止めない。
+// items はソート済みの PC アイテム配列。candidates は id → { cover, icon }。
+async function downloadPcCovers(items, candidates) {
+  const top = [...items]
+    .filter((item) => item.lastEdited && !item.locked)
+    .sort((a, b) => String(b.lastEdited).localeCompare(String(a.lastEdited)))
+    .slice(0, 10);
+  await mkdir(COVERS_DIR, { recursive: true });
+  let downloaded = 0;
+  for (const item of top) {
+    const cand = candidates.get(item.id) ?? {};
+    const url = cand.cover ?? cand.icon ?? null;
+    item.display = item.display ?? {};
+    item.display.coverLocal = null;
+    item.display.coverSource = cand.cover ? "cover" : cand.icon ? "icon" : null;
+    if (!url) continue;
+    try {
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(20000),
+        headers: { "User-Agent": "post-record-sync/1.0" },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (!buf.length) throw new Error("empty body");
+      const ext = extFromUrl(url, res.headers.get("content-type") ?? "");
+      const file = `${item.id}.${ext}`;
+      await writeFile(join(COVERS_DIR, file), buf);
+      item.display.coverLocal = `images/pc-covers/${file}`;
+      downloaded += 1;
+    } catch (err) {
+      console.warn(`  ⚠ カバー画像の取得に失敗しました（プレースホルダ表示）: ${item.id} ${err.message}`);
+    }
+  }
+  console.log(`  → カバー画像を ${downloaded} / ${top.length} 件ダウンロードしました`);
+}
 
 // Notion のプロパティ値を、サイトで扱いやすい形にざっくり抜き出す。
 // TODO: 各 DB のプロパティ型に合わせた整形（日付・マルチセレクト・リレーション・
@@ -286,6 +373,9 @@ async function main() {
   // PC の id → キャラ名。雑一言の PC リレーションを名前で表示するために使う。
   // PC は DATABASES の先頭なので、雑一言を処理する時点では埋まっている。
   const pcById = new Map();
+  // PC の id → カバー画像の候補 URL（{ cover, icon }）。UPDATE の直近10件の
+  // カバー画像をダウンロードするために、取得時に控えておく。
+  const pcCoverCandidates = new Map();
   let miscFilteredOut = 0;
 
   for (const db of DATABASES) {
@@ -296,6 +386,14 @@ async function main() {
     const items = rows
       .map((page) => {
         const props = page.properties ?? {};
+        // PC のカバー画像候補を控える。カバー → アイコンの順で使う。
+        // page.cover は REST API のページオブジェクトに含まれる。
+        if (db.key === "pc") {
+          pcCoverCandidates.set(page.id, {
+            cover: coverUrlOf(page),
+            icon: firstFileUrl(props["アイコン"]),
+          });
+        }
         // 鍵付き対象はネタバレ / NSFW のページだけ。
         // 判定: `ネタバレ有無` が真、または `ᴛʏᴘᴇ` に「ネタバレ」「NSFW」を含む。
         const locked = isSpoilerOrNsfw(props);
@@ -322,6 +420,14 @@ async function main() {
             // TODO: 暗号化ファイルのパスをここに入れる（例: `enc/${page.id}.enc.json`）。
             encryptedFile: null,
             title: plainText(props["名前"] ?? props["タイトル"] ?? props["シナリオタイトル"]),
+            // 鍵付きの感想も UPDATE の種別ラベル（ILLUST / MOVIE / MEMO）を
+            // 出せるよう、絵・動画のチェックだけは残す。本文は含めない。
+            ...(db.key === "memos"
+              ? { display: {
+                isImage: Boolean(props["絵～？"]?.checkbox),
+                isVideo: Boolean(props["動画～？"]?.checkbox),
+              } }
+              : {}),
             // TODO: 鍵付きでも表示してよいプロパティ（システム等）があればここに足す。
           };
         }
@@ -367,6 +473,9 @@ async function main() {
     // PC の id → キャラ名を覚えておく（雑一言の解決用）。
     if (db.key === "pc") {
       for (const item of items) pcById.set(item.id, item.display?.title ?? "");
+      // UPDATE に出る直近10件のカバー画像をダウンロードする。
+      // 署名付き URL は期限切れするため、毎回の同期で取り直す。
+      await downloadPcCovers(items, pcCoverCandidates);
     }
     if (db.key === "misc-quotes" && miscFilteredOut > 0) {
       console.log(`  → 表示する？ が no のため伏せた ${miscFilteredOut} 件`);
