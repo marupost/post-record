@@ -638,6 +638,29 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 }
 .count-cell .label { font-size: 13px; color: var(--muted); }
 
+/* TOPタブ：BIRTHDAY と雑一言紹介を横並びにする2列レイアウト。
+ * 幅が狭い画面（900px以下）では縦に積む。 */
+.top-row {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+/* TOPタブ：BIRTHDAY のカードを一回り小さく、横3列で表示する。
+ * UPDATE の PC カードと同じ見た目で、名前・日付チップ・
+ * 「今日！」バッジ・オーバーレイを少しずつ小さくする。 */
+.update-pc-grid--small {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.update-pc-grid--small .update-pc-name { font-size: 13px; left: 8px; bottom: 6px; }
+.update-pc-grid--small .update-pc-date { font-size: 10px; top: 6px; right: 6px; padding: 1px 5px; }
+.update-pc-grid--small .update-pc-today { font-size: 10px; top: 6px; left: 6px; padding: 1px 5px; }
+.update-pc-grid--small .update-pc-hover { padding: 10px; gap: 6px; }
+.update-pc-grid--small .update-pc-intro { font-size: 12px; }
+.update-pc-grid--small .update-pc-reading { font-size: 11px; }
+
 /* TOPタブ：BIRTHDAY / ON THIS DAY の画像カードは UPDATE の PC カード
  * （.update-pc-card）を使い回す。今日が誕生日のカードだけ黄色い枠にする。 */
 .update-pc-card--today {
@@ -705,36 +728,58 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 }
 .cal-entry--more { color: var(--accent-dim); font-family: var(--mono); }
 
-/* TOPタブ：雑一言紹介（ランダムに1つだけ表示） */
+/* TOPタブ：雑一言紹介（ランダムに1つだけ表示）。
+ * 全体を小さめにする：PC名を見出しにして一言本文より大きくし、
+ * 本文は小さめにする。PC名の横に PC のアイコン画像を出す
+ * （アイコンが無い PC は何も出さない）。 */
 .quote-single { margin: 0; }
 .quote-card {
   margin: 0;
-  padding: 20px 22px;
+  padding: 12px 14px;
   background: var(--card);
   border: 1px solid var(--line-strong);
   border-left: 4px solid var(--accent);
   border-radius: var(--radius);
 }
+.quote-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+}
+.quote-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+}
 .quote-card .quote-pc {
-  margin: 0 0 8px;
+  margin: 0;
+  font-size: 17px;
   font-weight: 700;
   color: var(--accent-dim);
   font-family: var(--mono);
   letter-spacing: .06em;
   white-space: normal;
 }
-.quote-card .quote-pc::after { content: "："; }
 .quote-card .quote-text {
   margin: 0;
-  font-size: 20px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.7;
   color: var(--ink);
   animation: quote-in .4s ease;
 }
-#quote-next { margin-top: 14px; }
+#quote-next { margin-top: 10px; padding: 6px 10px; font-size: 12px; }
 @keyframes quote-in {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 900px) {
+  /* TOPタブ：BIRTHDAY と雑一言紹介を縦に積む。 */
+  .top-row { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 640px) {
