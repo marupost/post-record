@@ -60,9 +60,10 @@ function normalize(key, item) {
   }
   // 雑一言は名前（title）が空欄なので、PC名を見出しにする。
   // display.pcName は同期スクリプトが解決済み。古い JSON では空のまま。
+  // 鍵付きアイテムは display.title が無いので、トップレベルの title を使う。
   const title = key === "misc-quotes"
     ? (asString(display.pcName) || "（PC不明）")
-    : (asString(display.title) || "(無題)");
+    : (asString(display.title) || asString(item.title) || "(無題)");
   return { ...item, display, title };
 }
 
@@ -371,27 +372,87 @@ function renderPeople(data) {
   }
 }
 
-// UPDATEタブ：Notion の UPDATE タブと同じく、PCと感想・絵・動画に分けて
-// 直近10件ずつ表示する。記録は SESSION タブで見られるのでここには含めない。
-// 並び順は各DBの lastEdited（最終更新日時）の降順。
-function renderUpdateGroup(listId, items, failed) {
-  const list = document.getElementById(listId);
+// ---- UPDATEタブ ----
+// PC はカバー画像のカードで表示する（下の renderUpdatePc）。
+// 感想・絵・動画は種別ラベル付きのリストで表示する（下の renderUpdateMemos）。
+// 記録は SESSION タブで見られるのでここには含めない。
+// 並び順は各DBの lastEdited（最終更新日時）の降順、直近10件。
+
+// 感想・絵・動画の種別ラベル。プロパティのチェックから決める。
+// 絵～？ → ILLUST、動画～？ → MOVIE、どちらも無し → MEMO、両方 → 両方表示。
+// display が無い鍵付きアイテムでも display.isImage / isVideo だけは
+// 同期スクリプトが残しているので、ラベルは正しく出る。
+function memoTypeLabels(item) {
+  const d = item.display ?? {};
+  const labels = [];
+  if (d.isImage) labels.push(`<span class="memo-label memo-label--illust">𝗜𝗟𝗟𝗨𝗦𝗧</span>`);
+  if (d.isVideo) labels.push(`<span class="memo-label memo-label--movie">𝗠𝗢𝗩𝗜𝗘</span>`);
+  if (labels.length === 0) labels.push(`<span class="memo-label memo-label--memo">𝗠𝗘𝗠𝗢</span>`);
+  return labels.join("");
+}
+
+function renderUpdateMemos(data) {
+  const list = document.getElementById("update-list-memos");
   if (!list) return;
-  if (failed) {
+  if (data.failed.has("memos")) {
     list.innerHTML = `<li>データを読み込めませんでした。</li>`;
     return;
   }
-  const sorted = (items ?? [])
+  const sorted = (data.memos ?? [])
     .filter((item) => item.lastEdited)
     .sort((a, b) => String(b.lastEdited).localeCompare(String(a.lastEdited)));
   list.innerHTML = sorted.slice(0, 10).map((item) => `
-    <li><time>${esc(String(item.lastEdited).slice(0, 10))}</time><span>${esc(item.title)}</span></li>`).join("")
+    <li><time>${esc(String(item.lastEdited).slice(0, 10))}</time><span>${esc(item.title)}</span>${memoTypeLabels(item)}</li>`).join("")
     || `<li>更新はありません。</li>`;
 }
 
+// UPDATEタブのPC：Notion のページカバー画像のカードで表示する。
+// 画像は同期時に site/images/pc-covers/ へダウンロード済み（display.coverLocal）。
+// カバーが無い PC はプレースホルダのカード（名前＋システム、画像は壊れない）。
+// 名前は画像の左下に常に表示。オンマウス（またはフォーカス／タップ）で
+// システムと一言紹介がオーバーレイで出る。タップでも開閉できる。
+function renderUpdatePc(data) {
+  const grid = document.getElementById("update-list-pc");
+  if (!grid) return;
+  if (data.failed.has("pc")) {
+    grid.innerHTML = `<p class="hint">データを読み込めませんでした。</p>`;
+    return;
+  }
+  const sorted = (data.pc ?? [])
+    .filter((item) => item.lastEdited)
+    .sort((a, b) => String(b.lastEdited).localeCompare(String(a.lastEdited)));
+  grid.innerHTML = sorted.slice(0, 10).map((item) => {
+    const d = item.display ?? {};
+    const cover = asString(d.coverLocal);
+    const systems = asArray(d.system);
+    const intro = asString(d.intro);
+    const date = String(item.lastEdited).slice(0, 10);
+    return `
+    <article class="update-pc-card" tabindex="0">
+      <div class="update-pc-cover">
+        <div class="update-pc-cover--none"><span>NO COVER</span></div>
+        ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        <span class="update-pc-date">${esc(date)}</span>
+        <span class="update-pc-name">${esc(item.title)}</span>
+        <div class="update-pc-hover">
+          ${systems.length ? `<div class="badge-row">${systems.map((s) => `<span class="badge">${esc(s)}</span>`).join("")}</div>` : ""}
+          ${intro ? `<p class="update-pc-intro">${esc(intro)}</p>` : `<p class="update-pc-intro update-pc-intro--empty">一言紹介はまだありません。</p>`}
+        </div>
+      </div>
+    </article>`;
+  }).join("") || `<p class="hint">更新はありません。</p>`;
+  // タップ（ホバーの無い端末）でもオーバーレイを開閉できるようにする。
+  // グリッドへの委譲で、カードが再描画されても効く。
+  // renderUpdatePc は main() から1回だけ呼ばれるので二重登録はしない。
+  grid.addEventListener("click", (e) => {
+    const card = e.target?.closest?.(".update-pc-card");
+    if (card) card.classList.toggle("show-info");
+  });
+}
+
 function renderUpdates(data) {
-  renderUpdateGroup("update-list-pc", data.pc, data.failed.has("pc"));
-  renderUpdateGroup("update-list-memos", data.memos, data.failed.has("memos"));
+  renderUpdatePc(data);
+  renderUpdateMemos(data);
 }
 
 // TOPタブの件数サマリー。読み込んだ本物のデータの件数だけ出す。
