@@ -282,9 +282,67 @@ function renderUpdates(data) {
     }
   }
   all.sort((a, b) => b.date.localeCompare(a.date));
-  list.innerHTML = all.slice(0, 20).map((u) => `
+  list.innerHTML = all.slice(0, 10).map((u) => `
     <li><time>${esc(u.date)}</time><span>${esc(u.title)}</span><span class="badge">${esc(u.source)}</span></li>`).join("")
     || `<li>直近更新がありません。</li>`;
+}
+
+// TOPタブの件数サマリー。読み込んだ本物のデータの件数だけ出す。
+function renderTopSummary(data) {
+  const el = document.getElementById("top-counts");
+  if (!el) return;
+  const cells = [
+    ["PC", data.pc],
+    ["記録", data.records],
+    ["感想・絵・動画", data.memos],
+    ["tag", data.tags],
+    ["一緒に遊んだ人", data.people],
+    ["よその子", data["others-children"]],
+  ];
+  const keyOf = { "PC": "pc", "記録": "records", "感想・絵・動画": "memos", "tag": "tags", "一緒に遊んだ人": "people", "よその子": "others-children" };
+  el.innerHTML = cells.map(([label, items]) => {
+    const failed = data.failed.has(keyOf[label]);
+    const num = failed ? "—" : `${(items ?? []).length} 件`;
+    return `<div class="count-cell"><span class="num">${esc(num)}</span><span class="label">${esc(label)}</span></div>`;
+  }).join("");
+}
+
+// タブ切替：TOP / UPDATE / SESSION / PC / MEMO・ILLUST / YOU の6タブ。
+// 1つだけ表示し、他は隠す。URLハッシュ（#pc 等）にも対応する。
+const TABS = ["top", "update", "session", "pc", "memo", "you"];
+
+function showTab(name) {
+  const tab = TABS.includes(name) ? name : "top";
+  for (const t of TABS) {
+    const panel = document.getElementById(`tab-${t}`);
+    if (panel) panel.classList.toggle("active", t === tab);
+  }
+  document.querySelectorAll(".nav a").forEach((a) => {
+    a.classList.toggle("active", a.dataset.tab === tab);
+  });
+  return tab;
+}
+
+function showTabFromHash() {
+  const hash = (location.hash || "").replace(/^#/, "");
+  showTab(hash);
+}
+
+function bindTabs() {
+  document.querySelectorAll(".nav a").forEach((a) => {
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const tab = a.dataset.tab || "top";
+      if ((location.hash || "").replace(/^#/, "") === tab) {
+        showTab(tab);
+      } else {
+        location.hash = tab;
+      }
+      window.scrollTo(0, 0);
+    });
+  });
+  window.addEventListener("hashchange", showTabFromHash);
+  showTabFromHash();
 }
 
 function bindLocks() {
@@ -364,6 +422,8 @@ async function main() {
   renderTags(data);
   renderPeople(data);
   renderUpdates(data);
+  renderTopSummary(data);
+  bindTabs();
   bindLocks();
 }
 
