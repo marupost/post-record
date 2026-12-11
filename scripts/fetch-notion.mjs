@@ -1,1 +1,203 @@
-Ly8gUG9zdCBSZWNvcmQg4oCUIE5vdGlvbiBBUEkg44GL44KJIGRhdGEvKi5qc29uIOOCkueUn+aIkOOBmeOCi+OCueOCr+ODquODl+ODiAovLyDkvb/jgYTmlrk6IE5PVElPTl9UT0tFTj08Tm90aW9u6YCj5pC644OI44O844Kv44OzPiBub2RlIHNjcmlwdHMvZmV0Y2gtbm90aW9uLm1qcwovLyDkvp3lrZg6IEBub3Rpb25ocS9jbGllbnTvvIhwYWNrYWdlLmpzb24g5Y+C54Wn77yJCi8vCi8vIOioreioiDoKLy8gLSBOb3Rpb24g44KS5ZSv5LiA44Gu5oOF5aCx5rqQ44Gr44GZ44KL44CC44GT44GT44Gn5L2c44KLIEpTT04g44GM44K144Kk44OI44Gu6KGo56S65YaF5a6544Gd44Gu44KC44Gu44CCCi8vIC0gQVBJIOOCreODvOOBjOeEoeOBhOWgtOWQiOOBr+ODgOODn+ODvOODh+ODvOOCv+OBp+WLleOBi+OBleOBquOBhOOAguOCqOODqeODvOOBp+atouOCgeOCi+OAggovLyAtIOmNteS7mOOBjeODmuODvOOCuOOBr+OAgeODjeOCv+ODkOODrCAvIE5TRlcg44Gu44Oa44O844K444Gg44GR44CCCi8vICAg5Yik5a6a44Gv5oSf5oOz44O757W144O75YuV55S7IERCIOOBriBg44ON44K/44OQ44Os5pyJ54ShYCDjg4Hjgqfjg4Pjgq/jgIHjgb7jgZ/jga8KLy8gICBg4bSbyo/htJjhtIdgIOOBq+OAjOODjeOCv+ODkOODrOOAjeOAjE5TRlfjgI3jgpLlkKvjgoDjgZPjgajjgIIKLy8gICDjg5Hjgrnjg6/jg7zjg4njga/jg5rjg7zjgrjjgZTjgajjgavpgZXjgYTjgIFOb3Rpb24g44Gu5ZCE44Oa44O844K444GuIGDjg5Hjgrnjg6/jg7zjg4lgIOashAovLyAgIO+8iOODhuOCreOCueODiOWei+OAgeS7ruOBruWQjeWJje+8ieOBi+OCieiqreOCgOOAguacrOaWh+OCkiBkYXRhLyouanNvbiDjgavjga/lkKvjgoHjgZrjgIEKLy8gICBgbG9ja2VkOiB0cnVlLCBwYXNzd29yZFNvdXJjZTogIm5vdGlvbiJgIOOBruOCiOOBhuOBq+ODnuODvOOCr+OBoOOBkeaui+OBmeOAggovLyAgIOODkeOCueODr+ODvOODieOBjOepuuOBruWvvuixoeODmuODvOOCuOOBr+aal+WPt+WMluOBp+OBjeOBquOBhOOBn+OCgeOAgeWQjOacn+aZguOBq+itpuWRiuOCkuWHuuOBl+OBpgovLyAgIOS4gOimp+OBi+OCieOBr+S8j+OBm+OCi+OAguaal+WPt+WMluOBruacrOS9k+OBryBkb2NzL3Bhc3N3b3JkLWRlc2lnbi5tZCDjgpLlj4LnhafjgIIKLy8gICDmnKrlrp/oo4Xpg6jliIbjga8gVE9ET+OAggovLwovLyDms6jmhI86IOOBk+OBruOCueOCr+ODquODl+ODiOOBr+mqqOagvOOBp+OBmeOAguODmuODvOOCuOacrOaWh+OBruWPluW+l+ODu+eUu+WDj+ODgOOCpuODs+ODreODvOODieODuwovLyBMYVRlWCDoo4Xpo77jga7lpInmj5vjg7vjg5rjg7zjgrjjg43jg7zjgrfjg6fjg7Pjga7mnIDpganljJbjga8gVE9ETyDjgajjgZfjgabmrovjgZfjgabjgYLjgorjgb7jgZnjgIIKCmltcG9ydCB7IHdyaXRlRmlsZSwgbWtkaXIgfSBmcm9tICJub2RlOmZzL3Byb21pc2VzIjsKaW1wb3J0IHsgZGlybmFtZSwgam9pbiB9IGZyb20gIm5vZGU6cGF0aCI7CmltcG9ydCB7IGZpbGVVUkxUb1BhdGggfSBmcm9tICJub2RlOnVybCI7Cgpjb25zdCBfX2Rpcm5hbWUgPSBkaXJuYW1lKGZpbGVVUkxUb1BhdGgoaW1wb3J0Lm1ldGEudXJsKSk7CmNvbnN0IERBVEFfRElSID0gam9pbihfX2Rpcm5hbWUsICIuLiIsICJkYXRhIik7CgovLyAxMSDjg4fjg7zjgr/jg5njg7zjgrnvvIjoqr/mn7vjg5XjgqHjgqTjg6sgcG9zdC1yZWNvcmQtc3VydmV5Lm1kIMKnMiDjgojjgorvvIkKLy8gY29sbGVjdGlvbiBJRCA9IE5vdGlvbiBBUEkg44GuIGRhdGFiYXNlX2lkIOOBqOOBl+OBpuS9v+OBhuOAggovLyDms6jmhI86IEBub3Rpb25ocS9jbGllbnQgMi54IOOBq+OBryBkYXRhU291cmNlcyBBUEkg44GM54Sh44GE44Gf44KBIGRhdGFiYXNlcy5xdWVyeSDjgpLkvb/jgYbjgIIKZXhwb3J0IGNvbnN0IERBVEFCQVNFUyA9IFsKICB7IGtleTogInBjIiwgbmFtZTogIlBDIiwgY29sbGVjdGlvbklkOiAiMDViZjJhNDMtMjkxNS00ODU1LWFjNTYtZjAxNTljOGFjNWZkIiB9LAogIHsga2V5OiAicmVjb3JkcyIsIG5hbWU6ICLoqJjpjLIiLCBjb2xsZWN0aW9uSWQ6ICI4OTFjNTZmZi1hMDM2LTQ4N2ItYWM4OS01ZDcxZGQyZjMyNWQiIH0sCiAgeyBrZXk6ICJ0YWdzIiwgbmFtZTogInRhZyIsIGNvbGxlY3Rpb25JZDogIjIxZTk3NTMzLTVkN2ItODA4MS04YmEzLTAwMGJmMDkzZDZiYyIgfSwKICB7IGtleTogImltYWdlc29uZ3MiLCBuYW1lOiAi44Kk44Oh44K944OzIiwgY29sbGVjdGlvbklkOiAiMjY2OTc1MzMtNWQ3Yi04MGZiLWI4YzAtMDAwYjA2Nzk5YjMyIiB9LAogIHsga2V5OiAicGFyb2RpZXMiLCBuYW1lOiAi44OR44Ot44OH44KjIiwgY29sbGVjdGlvbklkOiAiMjQyOTc1MzMtNWQ3Yi04MGRiLWIyY2YtMDAwYmQ3YjMxMTUxIiB9LAogIHsga2V5OiAid29ya3MiLCBuYW1lOiAi6YGK44KT44Gg44KC44Gu5LiA6KanIiwgY29sbGVjdGlvbklkOiAiZTg1YjQ3YWYtMmE4Ny00ZWRiLWEyYTItZDUzOWUyNmZiMjYyIiB9LAogIHsga2V5OiAicGVvcGxlIiwgbmFtZTogIuS4gOe3kuOBq+mBiuOCk+OBoOS6uiIsIGNvbGxlY3Rpb25JZDogImU3YzI5OWZkLWFiMWEtNDU3YS05NmY3LWNhMzgwYzliZTA1ZCIgfSwKICB7IGtleTogIm1lbW9zIiwgbmFtZTogIuaEn+aDs+ODu+e1teODu+WLleeUuyIsIGNvbGxlY3Rpb25JZDogImY4MjQ5ODBkLWU0ZWItNDk0Zi05OWQzLTUxODQ1NDllZTk5NCIgfSwKICB7IGtleTogInN1cHBsZW1lbnRzIiwgbmFtZTogIuijnOi2s+aJgCIsIGNvbGxlY3Rpb25JZDogIjIyMjk3NTMzLTVkN2ItODBjNC1iYmM1LTAwMGJiMjIwMzllOSIgfSwKICB7IGtleTogIm90aGVycy1jaGlsZHJlbiIsIG5hbWU6ICLjgojjgZ3jga7lrZAiLCBjb2xsZWN0aW9uSWQ6ICJiMGUyYTYzOC03ODlkLTRiN2UtYTBjMy1jNGEyZWE4NGE0ZTciIH0sCiAgeyBrZXk6ICJnYW1lcyIsIG5hbWU6ICLjgrLjg7zjg6DkuInmmKciLCBjb2xsZWN0aW9uSWQ6ICIxY2Q5NzUzMy01ZDdiLTgwMjAtODgxOS0wMDBiODkyNmNjYTEiIH0sCl07CgovLyDpjbXku5jjgY3lr77osaHjga7liKTlrprjgavkvb/jgYbjg5fjg63jg5Hjg4bjgqPlkI3vvIjmhJ/mg7Pjg7vntbXjg7vli5XnlLsgRELvvInjgIIKLy8g44ON44K/44OQ44Os5pyJ54ShOiDjg4Hjgqfjg4Pjgq/jg5zjg4Pjgq/jgrnjgILhtJvKj+G0mOG0hzog44Oe44Or44OB44K744Os44Kv44OI44CCCmNvbnN0IFNQT0lMRVJfUFJPUCA9ICLjg43jgr/jg5Djg6zmnInnhKEiOwpjb25zdCBUWVBFX1BST1AgPSAi4bSbyo/htJjhtIciOwoKLy8g44Oa44O844K444GU44Go44Gu44OR44K544Ov44O844OJ55So44OX44Ot44OR44OG44Kj5ZCN44CCTm90aW9uIOWBtOOBp+OBk+OBruWQjeWJjeOBruODl+ODreODkeODhuOCo+OCkuS9nOOCi+mBi+eUqOOCkuaDs+WumuOAggovLyDlgKTjga/jgZ3jga7jg5rjg7zjgrjlsILnlKjjga7jg5Hjgrnjg6/jg7zjg4njgILlhbHpgJrjg5Hjgrnjg6/jg7zjg4njgafjga/jgarjgYTjgIIKLy8gVE9ETzog44Om44O844K244O844Go55u46KuH44GX44Gm5q2j5byP44Gq44OX44Ot44OR44OG44Kj5ZCN44O75Z6L77yI44OG44Kt44K544OI77yJ44KS5rG644KB44KL44CCCi8vIOODkeOCueODr+ODvOODieOBruWApOOBneOBruOCguOBruOBryBKU09OIOOBq+WHuuOBleOBquOBhOOAguWtmOWcqOOBmeOCi+OBi+OBqeOBhuOBi+OBoOOBkeOCkuimi+OCi+OAggovLyDlkIzmnJ/jgrnjgq/jg6rjg5fjg4jjga/oqq3jgpPjgaDjg5Hjgrnjg6/jg7zjg4njgafjgZ3jga7loLTjgafmmpflj7fljJbjgZfjgIHkvb/jgYTntYLjgo/jgaPjgZ/jgonnoLTmo4TjgZnjgovjgIIKY29uc3QgUEFTU1dPUkRfUFJPUCA9ICLjg5Hjgrnjg6/jg7zjg4kiOwoKY29uc3QgdG9rZW4gPSBwcm9jZXNzLmVudi5OT1RJT05fVE9LRU47CmlmICghdG9rZW4pIHsKICAvLyDjg4Djg5/jg7zjg4fjg7zjgr/jgafjga/li5XjgYvjgZXjgarjgYTjgIJTZWNyZXRzIOOBruioreWumuODn+OCueOBq+awl+OBpeOBkeOCi+OCiOOBhuOAgeOBk+OBk+OBp+atouOCgeOCi+OAggogIC8vIEBub3Rpb25ocS9jbGllbnQg44Gu6Kqt44G/6L6844G/44KI44KK5YWI44Gr56K66KqN44GZ44KL77yI5pyq44Kk44Oz44K544OI44O844Or5pmC44KC5YiG44GL44KK44KE44GZ44GP44GZ44KL44Gf44KB77yJ44CCCiAgY29uc29sZS5lcnJvcigiTk9USU9OX1RPS0VOIOOBjOioreWumuOBleOCjOOBpuOBhOOBvuOBm+OCk+OAgkdpdEh1YiBTZWNyZXRzIOOBqyBOb3Rpb24g6YCj5pC644OI44O844Kv44Oz44KS5YWl44KM44Gm44GP44Gg44GV44GE44CCIik7CiAgY29uc29sZS5lcnJvcigiTXVzZSDjga4gT0F1dGgg44Go44Gv5Yil44Gu44OI44O844Kv44Oz44Gn44GZ44CC6Kmz44GX44GP44GvIFJFQURNRS5tZCDjgpLlj4LnhafjgIIiKTsKICBwcm9jZXNzLmV4aXQoMSk7Cn0KCi8vIOWLleeahCBpbXBvcnQg44Gr44GX44Gm44GE44KL44Gu44Gv44CB44OI44O844Kv44Oz54Sh44GX44Gu44Go44GN44Gr5L6d5a2Y44OR44OD44Kx44O844K444Gu5pyJ54Sh44Gn44Gv44Gq44GPCi8vIE5PVElPTl9UT0tFTiDmnKroqK3lrprjga7jgqjjg6njg7zjgpLlhYjjgavlh7rjgZnjgZ/jgoHjgIIKY29uc3QgeyBDbGllbnQgfSA9IGF3YWl0IGltcG9ydCgiQG5vdGlvbmhxL2NsaWVudCIpOwpjb25zdCBub3Rpb24gPSBuZXcgQ2xpZW50KHsgYXV0aDogdG9rZW4gfSk7CgovLyBOb3Rpb24g44Gu44OX44Ot44OR44OG44Kj5YCk44KS44CB44K144Kk44OI44Gn5omx44GE44KE44GZ44GE5b2i44Gr44GW44Gj44GP44KK5oqc44GN5Ye644GZ44CCCi8vIFRPRE86IOWQhCBEQiDjga7jg5fjg63jg5Hjg4bjgqPlnovjgavlkIjjgo/jgZvjgZ/mlbTlvaLvvIjml6Xku5jjg7vjg57jg6vjg4Hjgrvjg6zjgq/jg4jjg7vjg6rjg6zjg7zjgrfjg6fjg7Pjg7sKLy8gTGFUZVgg6KOF6aO+IGAk4oCmJGAg44Gu44OQ44OD44K45YyW44Gq44Gp77yJ44KS44GT44GT44Gr6L+95Yqg44GZ44KL44CCCmZ1bmN0aW9uIHBsYWluVGV4dChwcm9wKSB7CiAgaWYgKCFwcm9wKSByZXR1cm4gIiI7CiAgaWYgKHByb3AudHlwZSA9PT0gInRpdGxlIiB8fCBwcm9wLnR5cGUgPT09ICJyaWNoX3RleHQiKSB7CiAgICByZXR1cm4gKHByb3BbcHJvcC50eXBlXSA/PyBbXSkubWFwKCh0KSA9PiB0LnBsYWluX3RleHQgPz8gIiIpLmpvaW4oIiIpOwogIH0KICBpZiAocHJvcC50eXBlID09PSAic2VsZWN0IikgcmV0dXJuIHByb3Auc2VsZWN0Py5uYW1lID8/ICIiOwogIGlmIChwcm9wLnR5cGUgPT09ICJtdWx0aV9zZWxlY3QiKSByZXR1cm4gKHByb3AubXVsdGlfc2VsZWN0ID8/IFtdKS5tYXAoKHMpID0+IHMubmFtZSk7CiAgaWYgKHByb3AudHlwZSA9PT0gImRhdGUiKSByZXR1cm4gcHJvcC5kYXRlPy5zdGFydCA/PyAiIjsKICBpZiAocHJvcC50eXBlID09PSAiY2hlY2tib3giKSByZXR1cm4gQm9vbGVhbihwcm9wLmNoZWNrYm94KTsKICBpZiAocHJvcC50eXBlID09PSAibnVtYmVyIikgcmV0dXJuIHByb3AubnVtYmVyOwogIGlmIChwcm9wLnR5cGUgPT09ICJyZWxhdGlvbiIpIHJldHVybiAocHJvcC5yZWxhdGlvbiA/PyBbXSkubWFwKChyKSA9PiByLmlkKTsKICBpZiAocHJvcC50eXBlID09PSAiZm9ybXVsYSIpIHJldHVybiBwcm9wLmZvcm11bGE/LnN0cmluZyA/PyBwcm9wLmZvcm11bGE/Lm51bWJlciA/PyAiIjsKICByZXR1cm4gIiI7Cn0KCi8vIOmNteS7mOOBjeWvvuixoeOBi+OBqeOBhuOBi+OAguaEn+aDs+ODu+e1teODu+WLleeUuyBEQiDjga4gYOODjeOCv+ODkOODrOacieeEoWAg44GM55yf44CBCi8vIOOBvuOBn+OBryBg4bSbyo/htJjhtIdgIOOBq+OAjOODjeOCv+ODkOODrOOAjeOAjE5TRlfjgI3jgpLlkKvjgoDjgoLjga7jgaDjgZHjgYzlr77osaHjgIIKLy8g44Gd44KM5Lul5aSW44GuIERCIOOBq+OBr+OBk+OBruODl+ODreODkeODhuOCo+OBjOeEoeOBhOOBruOBp+OAgeWOn+WJh+OBqOOBl+OBpiBmYWxzZSDjgavjgarjgovjgIIKZnVuY3Rpb24gaXNTcG9pbGVyT3JOc2Z3KHByb3BlcnRpZXMpIHsKICBjb25zdCBzcG9pbGVyID0gcHJvcGVydGllcz8uW1NQT0lMRVJfUFJPUF07CiAgaWYgKHNwb2lsZXI/LnR5cGUgPT09ICJjaGVja2JveCIgJiYgc3BvaWxlci5jaGVja2JveCkgcmV0dXJuIHRydWU7CiAgY29uc3QgdHlwZXMgPSBwbGFpblRleHQocHJvcGVydGllcz8uW1RZUEVfUFJPUF0pOwogIGNvbnN0IGxpc3QgPSBBcnJheS5pc0FycmF5KHR5cGVzKSA/IHR5cGVzIDogW3R5cGVzXTsKICByZXR1cm4gbGlzdC5zb21lKCh0KSA9PiB0ID09PSAi44ON44K/44OQ44OsIiB8fCB0ID09PSAiTlNGVyIpOwp9CgovLyDjg5rjg7zjgrjlsILnlKjjga7jg5Hjgrnjg6/jg7zjg4njgpLov5TjgZnjgILlubPmlofjgpLov5TjgZnjgZ/jgoHjgIHlkbzjgbPlh7rjgZflgbTjga8KLy8g44Gd44Gu5aC044Gn5pqX5Y+35YyW44Gr5L2/44Gj44Gm56C05qOE44GX44CB44Ot44Kw44KEIEpTT04g44Gr44Gv57W25a++44Gr5Ye644GV44Gq44GE44GT44Go44CCCmZ1bmN0aW9uIGdldFBhc3N3b3JkKHByb3BlcnRpZXMpIHsKICBjb25zdCB2YWx1ZSA9IHBsYWluVGV4dChwcm9wZXJ0aWVzPy5bUEFTU1dPUkRfUFJPUF0pOwogIHJldHVybiB0eXBlb2YgdmFsdWUgPT09ICJzdHJpbmciICYmIHZhbHVlICE9PSAiIiA/IHZhbHVlIDogbnVsbDsKfQoKLy8gMSDjgaTjga7jg4fjg7zjgr/jg5njg7zjgrnjgpLlhajku7blj5blvpfjgZnjgovvvIjjg5rjg7zjgrjjg43jg7zjgrfjg6fjg7Plr77lv5zvvInjgIIKLy8gQG5vdGlvbmhxL2NsaWVudCAyLngg44Gr44GvIG5vdGlvbi5kYXRhU291cmNlcyDjgYznhKHjgYTjgZ/jgoHjgIEKLy8gbm90aW9uLmRhdGFiYXNlcy5xdWVyeSDjgpLkvb/jgYbjgIJjb2xsZWN0aW9uSWQg44Gv44OH44O844K/44OZ44O844K5SUTjgajjgZfjgabkvb/jgYbjgIIKYXN5bmMgZnVuY3Rpb24gcXVlcnlBbGwoZGF0YWJhc2VJZCkgewogIGNvbnN0IHJvd3MgPSBbXTsKICBsZXQgY3Vyc29yOwogIGRvIHsKICAgIGNvbnN0IHJlcyA9IGF3YWl0IG5vdGlvbi5kYXRhYmFzZXMucXVlcnkoewogICAgICBkYXRhYmFzZV9pZDogZGF0YWJhc2VJZCwKICAgICAgc3RhcnRfY3Vyc29yOiBjdXJzb3IsCiAgICAgIHBhZ2Vfc2l6ZTogMTAwLAogICAgfSk7CiAgICByb3dzLnB1c2goLi4ucmVzLnJlc3VsdHMpOwogICAgY3Vyc29yID0gcmVzLmhhc19tb3JlID8gcmVzLm5leHRfY3Vyc29yIDogdW5kZWZpbmVkOwogIH0gd2hpbGUgKGN1cnNvcik7CiAgcmV0dXJuIHJvd3M7Cn0KCmFzeW5jIGZ1bmN0aW9uIG1haW4oKSB7CiAgYXdhaXQgbWtkaXIoREFUQV9ESVIsIHsgcmVjdXJzaXZlOiB0cnVlIH0pOwoKICBjb25zdCBzdW1tYXJ5ID0geyBnZW5lcmF0ZWRBdDogbmV3IERhdGUoKS50b0lTT1N0cmluZygpLCBkYXRhYmFzZXM6IHt9IH07CgogIGZvciAoY29uc3QgZGIgb2YgREFUQUJBU0VTKSB7CiAgICBjb25zb2xlLmxvZyhg5Y+W5b6X5LitOiAke2RiLm5hbWV9ICgke2RiLmtleX0pIOKApmApOwogICAgY29uc3Qgcm93cyA9IGF3YWl0IHF1ZXJ5QWxsKGRiLmNvbGxlY3Rpb25JZCk7CgogICAgbGV0IGhpZGRlbldpdGhvdXRQYXNzd29yZCA9IDA7CiAgICBjb25zdCBpdGVtcyA9IHJvd3MKICAgICAgLm1hcCgocGFnZSkgPT4gewogICAgICAgIGNvbnN0IHByb3BzID0gcGFnZS5wcm9wZXJ0aWVzID8/IHt9OwogICAgICAgIC8vIOmNteS7mOOBjeWvvuixoeOBr+ODjeOCv+ODkOODrCAvIE5TRlcg44Gu44Oa44O844K444Gg44GR44CCCiAgICAgICAgLy8g5Yik5a6aOiBg44ON44K/44OQ44Os5pyJ54ShYCDjgYznnJ/jgIHjgb7jgZ/jga8gYOG0m8qP4bSY4bSHYCDjgavjgIzjg43jgr/jg5Djg6zjgI3jgIxOU0ZX44CN44KS5ZCr44KA44CCCiAgICAgICAgY29uc3QgbG9ja2VkID0gaXNTcG9pbGVyT3JOc2Z3KHByb3BzKTsKCiAgICAgICAgLy8g6Y215LuY44GN44Oa44O844K444Gv5pys5paH44KSIEpTT04g44Gr5ZCr44KB44Gq44GE44CC44K/44Kk44OI44Or562J44Gu5YWs6ZaL44GX44Gm44KI44GE5oOF5aCx44Gg44GR5q6L44GX44CBCiAgICAgICAgLy8gbG9ja2VkOiB0cnVlLCBwYXNzd29yZFNvdXJjZTogIm5vdGlvbiIg44Go5pqX5Y+35YyW44OV44Kh44Kk44Or44G444Gu5Y+C54Wn44Gg44GR44KS5Ye644GZ44CCCiAgICAgICAgLy8g44OR44K544Ov44O844OJ44Gv44Gd44Gu44Oa44O844K444GuIGDjg5Hjgrnjg6/jg7zjg4lgIOashOOBruWApO+8iOODmuODvOOCuOOBlOOBqOOBq+mBleOBhu+8ieOAggogICAgICAgIC8vIFRPRE86IOODmuODvOOCuOacrOaWh+OBruWPluW+l++8iGJsb2Nrcy5jaGlsZHJlbi5saXN077yJ44Go44CBQUVTLUdDTSDjgafjga7mmpflj7fljJbjgpIKICAgICAgICAvLyDjgZPjgZPjgavlrp/oo4XjgZnjgovjgILmmpflj7fljJbjg5XjgqHjgqTjg6vjga8gZGF0YS88a2V5Pi5lbmMuanNvbiDjgavlh7rjgZnmg7PlrprjgIIKICAgICAgICAvLyDjg5Hjgrnjg6/jg7zjg4njga7lubPmlofjga/jg63jgrDjgavjgoIgSlNPTiDjgavjgoLlh7rjgZXjgarjgYTjgILmmpflj7fljJbjgavkvb/jgaPjgZ/jgonnoLTmo4TjgZnjgovjgIIKICAgICAgICBpZiAobG9ja2VkKSB7CiAgICAgICAgICBjb25zdCBwYXNzd29yZCA9IGdldFBhc3N3b3JkKHByb3BzKTsKICAgICAgICAgIGlmICghcGFzc3dvcmQpIHsKICAgICAgICAgICAgLy8g44OR44K544Ov44O844OJ44GM56m644Gu5a++6LGh44Oa44O844K444Gv5pqX5Y+35YyW44Gn44GN44Gq44GE44Gf44KB44CB5LiA6Kan44GL44KJ5LyP44Gb44KL44CCCiAgICAgICAgICAgIC8vIOOCv+OCpOODiOODq+OCguWHuuOBleOBquOBhOOAguWQjOacn+ODreOCsOOBq+itpuWRiuOBoOOBkeWHuuOBme+8iElEIOOBr+WHuuOBmeOBjOODkeOCueODr+ODvOODieOBr+WHuuOBleOBquOBhO+8ieOAggogICAgICAgICAgICBjb25zb2xlLndhcm4oYCAg4pqgIOmNteS7mOOBjeWvvuixoeOBoOOBjOODkeOCueODr+ODvOODieOBjOepuuOBruOBn+OCgeS8j+OBm+OBvuOBmTogJHtwYWdlLmlkfSAoJHtkYi5rZXl9KWApOwogICAgICAgICAgICBoaWRkZW5XaXRob3V0UGFzc3dvcmQgKz0gMTsKICAgICAgICAgICAgcmV0dXJuIG51bGw7CiAgICAgICAgICB9CiAgICAgICAgICByZXR1cm4gewogICAgICAgICAgICBpZDogcGFnZS5pZCwKICAgICAgICAgICAgbG9ja2VkOiB0cnVlLAogICAgICAgICAgICBwYXNzd29yZFNvdXJjZTogIm5vdGlvbiIsCiAgICAgICAgICAgIC8vIFRPRE86IOaal+WPt+WMluODleOCoeOCpOODq+OBruODkeOCueOCkuOBk+OBk+OBq+WFpeOCjOOCi++8iOS+izogYGVuYy8ke3BhZ2UuaWR9LmVuYy5qc29uYO+8ieOAggogICAgICAgICAgICBlbmNyeXB0ZWRGaWxlOiBudWxsLAogICAgICAgICAgICB0aXRsZTogcGxhaW5UZXh0KHByb3BzWyLlkI3liY0iXSA/PyBwcm9wc1si44K/44Kk44OI44OrIl0gPz8gcHJvcHNbIuOCt+ODiuODquOCquOCv+OCpOODiOODqyJdKSwKICAgICAgICAgICAgLy8gVE9ETzog6Y215LuY44GN44Gn44KC6KGo56S644GX44Gm44KI44GE44OX44Ot44OR44OG44Kj77yI44K344K544OG44Og562J77yJ44GM44GC44KM44Gw44GT44GT44Gr6Laz44GZ44CCCiAgICAgICAgICB9OwogICAgICAgIH0KCiAgICAgICAgcmV0dXJuIHsKICAgICAgICAgIGlkOiBwYWdlLmlkLAogICAgICAgICAgbG9ja2VkOiBmYWxzZSwKICAgICAgICAgIGxhc3RFZGl0ZWQ6IHBhZ2UubGFzdF9lZGl0ZWRfdGltZSwKICAgICAgICAgIC8vIFRPRE86IOW/heimgeOBquODl+ODreODkeODhuOCo+OBoOOBkeOCkuaKnOOBjeWHuuOBmeOCiOOBhuOAgURCIOOBlOOBqOOBq+e1nuOCiui+vOOCgOOAggogICAgICAgICAgLy8g5LuK44Gv5YWo44OX44Ot44OR44OG44Kj44KS57Sg44Gu5b2i44Gn5q6L44GZ44CCCiAgICAgICAgICAvLyDms6jmhI86IGDjg5Hjgrnjg6/jg7zjg4lgIOashOOBr+WvvuixoeWkluODmuODvOOCuOOBruOCguOBruOBp+OCgiBKU09OIOOBq+OBr+WHuuOBleOBquOBhOOBk+OBqOOAggogICAgICAgICAgLy8gVE9ETzog44GT44GT44GnIGDjg5Hjgrnjg6/jg7zjg4lgIOODl+ODreODkeODhuOCo+OCkumZpOWkluOBmeOCi+WHpueQhuOCkuWFpeOCjOOCi+OAggogICAgICAgICAgcHJvcGVydGllczogT2JqZWN0LmZyb21FbnRyaWVzKAogICAgICAgICAgICBPYmplY3QuZW50cmllcyhwcm9wcykubWFwKChbbmFtZSwgcHJvcF0pID0+IFtuYW1lLCBwbGFpblRleHQocHJvcCldKQogICAgICAgICAgKSwKICAgICAgICAgIC8vIFRPRE86IOODmuODvOOCuOacrOaWh++8iGJsb2Nrc++8ieOCkuWPluW+l+OBl+OBpiBib2R5IOOBq+WFpeOCjOOCi+OAggogICAgICAgICAgLy8gVE9ETzog55S75YOP77yI44Ki44Kk44Kz44Oz44O756uL44Gh57W177yJ44Gv44OA44Km44Oz44Ot44O844OJ44GX44GmIHNpdGUvYXNzZXRzIOOBuOe9ruOBj+OAggogICAgICAgICAgYm9keTogbnVsbCwKICAgICAgICB9OwogICAgICB9KQogICAgICAuZmlsdGVyKChpdGVtKSA9PiBpdGVtICE9PSBudWxsKTsKCiAgICBhd2FpdCB3cml0ZUZpbGUoam9pbihEQVRBX0RJUiwgYCR7ZGIua2V5fS5qc29uYCksIEpTT04uc3RyaW5naWZ5KGl0ZW1zLCBudWxsLCAyKSwgInV0Zi04Iik7CiAgICBzdW1tYXJ5LmRhdGFiYXNlc1tkYi5rZXldID0gewogICAgICBuYW1lOiBkYi5uYW1lLAogICAgICBjb3VudDogaXRlbXMubGVuZ3RoLAogICAgICBsb2NrZWQ6IGl0ZW1zLmZpbHRlcigoaSkgPT4gaS5sb2NrZWQpLmxlbmd0aCwKICAgICAgaGlkZGVuV2l0aG91dFBhc3N3b3JkLAogICAgfTsKICAgIGNvbnNvbGUubG9nKGAgIOKGkiAke2l0ZW1zLmxlbmd0aH0g5Lu277yI44GG44Gh6Y215LuY44GNICR7c3VtbWFyeS5kYXRhYmFzZXNbZGIua2V5XS5sb2NrZWR9IOS7tuOAgeODkeOCueODr+ODvOODieeEoeOBl+OBp+S8j+OBm+OBnyAke2hpZGRlbldpdGhvdXRQYXNzd29yZH0g5Lu277yJ44KSIGRhdGEvJHtkYi5rZXl9Lmpzb24g44Gr5L+d5a2YYCk7CiAgfQoKICBhd2FpdCB3cml0ZUZpbGUoam9pbihEQVRBX0RJUiwgInN1bW1hcnkuanNvbiIpLCBKU09OLnN0cmluZ2lmeShzdW1tYXJ5LCBudWxsLCAyKSwgInV0Zi04Iik7CiAgY29uc29sZS5sb2coIuWujOS6huOAgnN1bW1hcnkuanNvbiDjgpLmm7TmlrDjgZfjgb7jgZfjgZ/jgIIiKTsKfQoKbWFpbigpLmNhdGNoKChlcnIpID0+IHsKICBjb25zb2xlLmVycm9yKCLlkIzmnJ/jgavlpLHmlZfjgZfjgb7jgZfjgZ86IiwgZXJyKTsKICBwcm9jZXNzLmV4aXQoMSk7Cn0pOwo=
+// Post Record — Notion API から data/*.json を生成するスクリプト
+// 使い方: NOTION_TOKEN=<Notion連携トークン> node scripts/fetch-notion.mjs
+// 依存: @notionhq/client（package.json 参照）
+//
+// 設計:
+// - Notion を唯一の情報源にする。ここで作る JSON がサイトの表示内容そのもの。
+// - API キーが無い場合はダミーデータで動かさない。エラーで止める。
+// - 鍵付きページは、ネタバレ / NSFW のページだけ。
+//   判定は感想・絵・動画 DB の `ネタバレ有無` チェック、または
+//   `ᴛʏᴘᴇ` に「ネタバレ」「NSFW」を含むこと。
+//   パスワードはページごとに違い、Notion の各ページの `パスワード` 欄
+//   （テキスト型、仮の名前）から読む。本文を data/*.json には含めず、
+//   `locked: true, passwordSource: "notion"` のようにマークだけ残す。
+//   パスワードが空の対象ページは暗号化できないため、同期時に警告を出して
+//   一覧からは伏せる。暗号化の本体は docs/password-design.md を参照。
+//   未実装部分は TODO。
+//
+// 注意: このスクリプトは骨格です。ページ本文の取得・画像ダウンロード・
+// LaTeX 装飾の変換・ページネーションの最適化は TODO として残してあります。
+
+import { writeFile, mkdir } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const DATA_DIR = join(__dirname, "..", "data");
+
+// 11 データベース（調査ファイル post-record-survey.md §2 より）
+// collection ID = Notion API の database_id として使う。
+// 注意: @notionhq/client 2.x には dataSources API が無いため databases.query を使う。
+export const DATABASES = [
+  { key: "pc", name: "PC", collectionId: "05bf2a43-2915-4855-ac56-f0159c8ac5fd" },
+  { key: "records", name: "記録", collectionId: "891c56ff-a036-487b-ac89-5d71dd2f325d" },
+  { key: "tags", name: "tag", collectionId: "21e97533-5d7b-8081-8ba3-000bf093d6bc" },
+  { key: "imagesongs", name: "イメソン", collectionId: "26697533-5d7b-80fb-b8c0-000b06799b32" },
+  { key: "parodies", name: "パロディ", collectionId: "24297533-5d7b-80db-b2cf-000bd7b31151" },
+  { key: "works", name: "遊んだもの一覧", collectionId: "e85b47af-2a87-4edb-a2a2-d539e26fb262" },
+  { key: "people", name: "一緒に遊んだ人", collectionId: "e7c299fd-ab1a-457a-96f7-ca380c9be05d" },
+  { key: "memos", name: "感想・絵・動画", collectionId: "f824980d-e4eb-494f-99d3-5184549ee994" },
+  { key: "supplements", name: "補足所", collectionId: "22297533-5d7b-80c4-bbc5-000bb22039e9" },
+  { key: "others-children", name: "よその子", collectionId: "b0e2a638-789d-4b7e-a0c3-c4a2ea84a4e7" },
+  { key: "games", name: "ゲーム三昧", collectionId: "1cd97533-5d7b-8020-8819-000b8926cca1" },
+];
+
+// 鍵付き対象の判定に使うプロパティ名（感想・絵・動画 DB）。
+// ネタバレ有無: チェックボックス。ᴛʏᴘᴇ: マルチセレクト。
+const SPOILER_PROP = "ネタバレ有無";
+const TYPE_PROP = "ᴛʏᴘᴇ";
+
+// ページごとのパスワード用プロパティ名。Notion 側でこの名前のプロパティを作る運用を想定。
+// 値はそのページ専用のパスワード。共通パスワードではない。
+// TODO: ユーザーと相談して正式なプロパティ名・型（テキスト）を決める。
+// パスワードの値そのものは JSON に出さない。存在するかどうかだけを見る。
+// 同期スクリプトは読んだパスワードでその場で暗号化し、使い終わったら破棄する。
+const PASSWORD_PROP = "パスワード";
+
+const token = process.env.NOTION_TOKEN;
+if (!token) {
+  // ダミーデータでは動かさない。Secrets の設定ミスに気づけるよう、ここで止める。
+  // @notionhq/client の読み込みより先に確認する（未インストール時も分かりやすくするため）。
+  console.error("NOTION_TOKEN が設定されていません。GitHub Secrets に Notion 連携トークンを入れてください。");
+  console.error("Muse の OAuth とは別のトークンです。詳しくは README.md を参照。");
+  process.exit(1);
+}
+
+// 動的 import にしているのは、トークン無しのときに依存パッケージの有無ではなく
+// NOTION_TOKEN 未設定のエラーを先に出すため。
+const { Client } = await import("@notionhq/client");
+const notion = new Client({ auth: token });
+
+// Notion のプロパティ値を、サイトで扱いやすい形にざっくり抜き出す。
+// TODO: 各 DB のプロパティ型に合わせた整形（日付・マルチセレクト・リレーション・
+// LaTeX 装飾 `$…$` のバッジ化など）をここに追加する。
+function plainText(prop) {
+  if (!prop) return "";
+  if (prop.type === "title" || prop.type === "rich_text") {
+    return (prop[prop.type] ?? []).map((t) => t.plain_text ?? "").join("");
+  }
+  if (prop.type === "select") return prop.select?.name ?? "";
+  if (prop.type === "multi_select") return (prop.multi_select ?? []).map((s) => s.name);
+  if (prop.type === "date") return prop.date?.start ?? "";
+  if (prop.type === "checkbox") return Boolean(prop.checkbox);
+  if (prop.type === "number") return prop.number;
+  if (prop.type === "relation") return (prop.relation ?? []).map((r) => r.id);
+  if (prop.type === "formula") return prop.formula?.string ?? prop.formula?.number ?? "";
+  return "";
+}
+
+// 鍵付き対象かどうか。感想・絵・動画 DB の `ネタバレ有無` が真、
+// または `ᴛʏᴘᴇ` に「ネタバレ」「NSFW」を含むものだけが対象。
+// それ以外の DB にはこのプロパティが無いので、原則として false になる。
+function isSpoilerOrNsfw(properties) {
+  const spoiler = properties?.[SPOILER_PROP];
+  if (spoiler?.type === "checkbox" && spoiler.checkbox) return true;
+  const types = plainText(properties?.[TYPE_PROP]);
+  const list = Array.isArray(types) ? types : [types];
+  return list.some((t) => t === "ネタバレ" || t === "NSFW");
+}
+
+// ページ専用のパスワードを返す。平文を返すため、呼び出し側は
+// その場で暗号化に使って破棄し、ログや JSON には絶対に出さないこと。
+function getPassword(properties) {
+  const value = plainText(properties?.[PASSWORD_PROP]);
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
+// 1 つのデータベースを全件取得する（ページネーション対応）。
+// @notionhq/client 2.x には notion.dataSources が無いため、
+// notion.databases.query を使う。collectionId はデータベースIDとして使う。
+async function queryAll(databaseId) {
+  const rows = [];
+  let cursor;
+  do {
+    const res = await notion.databases.query({
+      database_id: databaseId,
+      start_cursor: cursor,
+      page_size: 100,
+    });
+    rows.push(...res.results);
+    cursor = res.has_more ? res.next_cursor : undefined;
+  } while (cursor);
+  return rows;
+}
+
+async function main() {
+  await mkdir(DATA_DIR, { recursive: true });
+
+  const summary = { generatedAt: new Date().toISOString(), databases: {} };
+
+  for (const db of DATABASES) {
+    console.log(`取得中: ${db.name} (${db.key}) …`);
+    const rows = await queryAll(db.collectionId);
+
+    let hiddenWithoutPassword = 0;
+    const items = rows
+      .map((page) => {
+        const props = page.properties ?? {};
+        // 鍵付き対象はネタバレ / NSFW のページだけ。
+        // 判定: `ネタバレ有無` が真、または `ᴛʏᴘᴇ` に「ネタバレ」「NSFW」を含む。
+        const locked = isSpoilerOrNsfw(props);
+
+        // 鍵付きページは本文を JSON に含めない。タイトル等の公開してよい情報だけ残し、
+        // locked: true, passwordSource: "notion" と暗号化ファイルへの参照だけを出す。
+        // パスワードはそのページの `パスワード` 欄の値（ページごとに違う）。
+        // TODO: ページ本文の取得（blocks.children.list）と、AES-GCM での暗号化を
+        // ここに実装する。暗号化ファイルは data/<key>.enc.json に出す想定。
+        // パスワードの平文はログにも JSON にも出さない。暗号化に使ったら破棄する。
+        if (locked) {
+          const password = getPassword(props);
+          if (!password) {
+            // パスワードが空の対象ページは暗号化できないため、一覧から伏せる。
+            // タイトルも出さない。同期ログに警告だけ出す（ID は出すがパスワードは出さない）。
+            console.warn(`  ⚠ 鍵付き対象だがパスワードが空のため伏せます: ${page.id} (${db.key})`);
+            hiddenWithoutPassword += 1;
+            return null;
+          }
+          return {
+            id: page.id,
+            locked: true,
+            passwordSource: "notion",
+            // TODO: 暗号化ファイルのパスをここに入れる（例: `enc/${page.id}.enc.json`）。
+            encryptedFile: null,
+            title: plainText(props["名前"] ?? props["タイトル"] ?? props["シナリオタイトル"]),
+            // TODO: 鍵付きでも表示してよいプロパティ（システム等）があればここに足す。
+          };
+        }
+
+        return {
+          id: page.id,
+          locked: false,
+          lastEdited: page.last_edited_time,
+          // TODO: 必要なプロパティだけを抜き出すよう、DB ごとに絞り込む。
+          // 今は全プロパティを素の形で残す。
+          // 注意: `パスワード` 欄は対象外ページのものでも JSON には出さないこと。
+          // TODO: ここで `パスワード` プロパティを除外する処理を入れる。
+          properties: Object.fromEntries(
+            Object.entries(props).map(([name, prop]) => [name, plainText(prop)])
+          ),
+          // TODO: ページ本文（blocks）を取得して body に入れる。
+          // TODO: 画像（アイコン・立ち絵）はダウンロードして site/assets へ置く。
+          body: null,
+        };
+      })
+      .filter((item) => item !== null);
+
+    await writeFile(join(DATA_DIR, `${db.key}.json`), JSON.stringify(items, null, 2), "utf-8");
+    summary.databases[db.key] = {
+      name: db.name,
+      count: items.length,
+      locked: items.filter((i) => i.locked).length,
+      hiddenWithoutPassword,
+    };
+    console.log(`  → ${items.length} 件（うち鍵付き ${summary.databases[db.key].locked} 件、パスワード無しで伏せた ${hiddenWithoutPassword} 件）を data/${db.key}.json に保存`);
+  }
+
+  await writeFile(join(DATA_DIR, "summary.json"), JSON.stringify(summary, null, 2), "utf-8");
+  console.log("完了。summary.json を更新しました。");
+}
+
+main().catch((err) => {
+  console.error("同期に失敗しました:", err);
+  process.exit(1);
+});
