@@ -140,7 +140,9 @@ function monthDay(dateStr) {
 
 // BIRTHDAY：誕生日の月が今月と一致する PC。月日昇順。
 // 誕生日が空（自由記入枠だけ）の PC は月が分からないので出せない。
-// 返す各件：{ title, label, isToday }。label は「MM/DD」か自由記入枠。
+// 返す各件：{ title, label, isToday, cover, systems, intro }。
+// cover は同期時にダウンロード済みのローカルパス（無ければ "" で
+// プレースホルダ表示）。label は「MM/DD」か自由記入枠。
 function birthdayItems(pcList, today) {
   return (pcList ?? [])
     .map((p) => {
@@ -149,7 +151,10 @@ function birthdayItems(pcList, today) {
       if (!md || md.m !== today.m) return null;
       const label = asString(d.birthdayLabel) || asString(d.birthdayFree)
         || `${String(md.m).padStart(2, "0")}/${String(md.d).padStart(2, "0")}`;
-      return { title: p.title, label, isToday: md.d === today.d, m: md.m, d: md.d };
+      return {
+        title: p.title, label, isToday: md.d === today.d, m: md.m, d: md.d,
+        cover: asString(d.coverLocal), systems: asArray(d.system), intro: asString(d.intro),
+      };
     })
     .filter(Boolean)
     .sort((a, b) => a.d - b.d || a.title.localeCompare(b.title, "ja"));
@@ -159,7 +164,9 @@ function birthdayItems(pcList, today) {
 // 状態が「終幕」の記録。Notion の数式「シナリオ日付☑」と同じ判定を
 // 生の日付から JS で行う（Notion の now() はキャッシュで前日が残ることが
 // あるため、保存ビューの結果はそのまま使わない）。
-// 返す各件：{ title, yearsAgo, date }。同年のもの（0年前）は含めない。
+// 返す各件：{ title, yearsAgo, date, firstImage, system, status, role, format, sort }。
+// 同年のもの（0年前）は含めない。firstImage は同期時にダウンロード済みの
+// 本文の最初の画像のローカルパス（無ければ "" でプレースホルダ表示）。
 function anniversaryItems(records, today) {
   return (records ?? [])
     .map((r) => {
@@ -170,10 +177,45 @@ function anniversaryItems(records, today) {
       if (!md || md.m !== today.m || md.d !== today.d) return null;
       const yearsAgo = today.y - md.y;
       if (yearsAgo < 1) return null;
-      return { title: r.title, yearsAgo, date: String(raw).slice(0, 10), sort: asString(d.sort) };
+      return {
+        title: r.title, yearsAgo, date: String(raw).slice(0, 10), sort: asString(d.sort),
+        firstImage: asString(d.firstImageLocal),
+        system: asString(d.system), status: asString(d.status),
+        role: asString(d.role), format: asString(d.format),
+      };
     })
     .filter(Boolean)
     .sort((a, b) => b.yearsAgo - a.yearsAgo || String(b.sort).localeCompare(String(a.sort)));
+}
+
+// TOPタブの画像カード（BIRTHDAY / ON THIS DAY 用）。
+// UPDATE の PC カード（.update-pc-card）と同じ見た目にする：
+// 画像がカードいっぱい、名前は左下に常に表示、日付は右上のチップ、
+// オンマウス／フォーカス／タップでオーバーレイが出る。
+// opts: { cover, name, chip, todayBadge, hoverHtml, extraClass }
+function topImageCard(opts) {
+  return `
+    <article class="update-pc-card${opts.extraClass ? ` ${opts.extraClass}` : ""}" tabindex="0">
+      <div class="update-pc-cover">
+        <div class="update-pc-cover--none"><span>NO COVER</span></div>
+        ${opts.cover ? `<img class="update-pc-cover-img" src="${esc(opts.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        ${opts.todayBadge ? `<span class="update-pc-today">今日！</span>` : ""}
+        <span class="update-pc-date">${esc(opts.chip || "")}</span>
+        <span class="update-pc-name">${esc(opts.name)}</span>
+        <div class="update-pc-hover">${opts.hoverHtml || ""}</div>
+      </div>
+    </article>`;
+}
+
+// 画像カードのグリッドに、タップでもオーバーレイを開閉できるようにする。
+// ホバーの無い端末向け。1つのグリッドには1回だけ結び付ける。
+function bindCardTap(grid) {
+  if (!grid || grid.dataset.tapBound) return;
+  grid.dataset.tapBound = "1";
+  grid.addEventListener("click", (e) => {
+    const card = e.target?.closest?.(".update-pc-card");
+    if (card) card.classList.toggle("show-info");
+  });
 }
 
 // 遊びの記録カレンダーの月グリッド（純粋関数）。
@@ -477,42 +519,58 @@ function renderTopSummary(data) {
 
 // ---- TOPタブの4つのセクション ----
 
-// BIRTHDAY：今月が誕生日のPC。当日のPCは背景色を変えて「今日！」を付ける。
+// BIRTHDAY：今月が誕生日のPCを画像カードで表示する（UPDATE の PC カードと同じ見た目）。
+// 当日のPCは黄色い枠＋「今日！」バッジで目立たせる。オーバーレイには
+// システムと一言紹介が出る。画像が無い PC はプレースホルダのカード。
 function renderBirthdays(data, today = jstTodayParts()) {
-  const list = document.getElementById("birthday-list");
+  const grid = document.getElementById("birthday-list");
   const hint = document.getElementById("birthday-hint");
-  if (!list) return;
+  if (!grid) return;
   if (data.failed.has("pc")) {
-    list.innerHTML = `<li>データを読み込めませんでした。</li>`;
+    grid.innerHTML = `<p class="hint">データを読み込めませんでした。</p>`;
     return;
   }
   const items = birthdayItems(data.pc, today);
-  if (hint) hint.textContent = `${today.m}月の誕生日（${items.length}人）。当日は背景色を変えて表示します。`;
-  list.innerHTML = items.map((item) => `
-    <li class="${item.isToday ? "birthday-today" : ""}">
-      <span class="birthday-name">${esc(item.title)}</span>
-      <span class="birthday-date">${esc(item.label)}</span>
-      ${item.isToday ? `<span class="badge birthday-badge">今日！</span>` : ""}
-    </li>`).join("") || `<li>今月の誕生日はありません。</li>`;
+  if (hint) hint.textContent = `${today.m}月の誕生日（${items.length}人）。画像のカードで表示します。当日は黄色い枠で目立たせます。`;
+  grid.innerHTML = items.map((item) => topImageCard({
+    cover: item.cover,
+    name: item.title,
+    chip: item.label,
+    todayBadge: item.isToday,
+    extraClass: item.isToday ? "update-pc-card--today" : "",
+    hoverHtml: `
+      ${item.systems.length ? `<div class="badge-row">${item.systems.map((s) => `<span class="badge">${esc(s)}</span>`).join("")}</div>` : ""}
+      ${item.intro ? `<p class="update-pc-intro">${esc(item.intro)}</p>` : `<p class="update-pc-intro update-pc-intro--empty">一言紹介はまだありません。</p>`}`,
+  })).join("") || `<p class="hint">今月の誕生日はありません。</p>`;
+  bindCardTap(grid);
 }
 
-// n年前の今日：今日と同じ月日に終わった（または始まった）終幕の卓。
+// n年前の今日：今日と同じ月日に終わった（または始まった）終幕の卓を画像カードで表示する。
+// 画像は各ページの本文の最初の画像（同期時にダウンロード済み）。
+// 無ければページカバー、それも無ければプレースホルダのカード。
+// オーバーレイには日付とシステム／状態／立場／形式が出る。
 function renderAnniversaries(data, today = jstTodayParts()) {
-  const list = document.getElementById("anniversary-list");
+  const grid = document.getElementById("anniversary-list");
   const hint = document.getElementById("anniversary-hint");
-  if (!list) return;
+  if (!grid) return;
   if (data.failed.has("records")) {
-    list.innerHTML = `<li>データを読み込めませんでした。</li>`;
+    grid.innerHTML = `<p class="hint">データを読み込めませんでした。</p>`;
     return;
   }
   const items = anniversaryItems(data.records, today);
-  if (hint) hint.textContent = `${today.m}月${today.d}日が記念日の卓を表示します。`;
-  list.innerHTML = items.map((item) => `
-    <li>
-      <time>${esc(item.date)}</time>
-      <span>${esc(item.title)}</span>
-      <span class="badge">${item.yearsAgo}年前</span>
-    </li>`).join("") || `<li>今日が記念日の卓はありません。</li>`;
+  if (hint) hint.textContent = `${today.m}月${today.d}日が記念日の卓を表示します。本文の最初の画像でカードにします。`;
+  grid.innerHTML = items.map((item) => {
+    const badges = [item.system, item.status, item.role, item.format].filter(Boolean);
+    return topImageCard({
+      cover: item.firstImage,
+      name: item.title,
+      chip: `${item.yearsAgo}年前`,
+      hoverHtml: `
+        <p class="update-pc-date-line">${esc(item.date)}</p>
+        ${badges.length ? `<div class="badge-row">${badges.map((b) => `<span class="badge">${esc(b)}</span>`).join("")}</div>` : ""}`,
+    });
+  }).join("") || `<p class="hint">今日が記念日の卓はありません。</p>`;
+  bindCardTap(grid);
 }
 
 // 遊びの記録カレンダー：ゲーム三昧の 📅 を月カレンダーに並べる。
