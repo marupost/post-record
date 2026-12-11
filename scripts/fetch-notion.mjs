@@ -26,20 +26,23 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = join(__dirname, "..", "data");
 
 // 11 データベース（調査ファイル post-record-survey.md §2 より）
-// collection ID = Notion API の database_id として使う。
-// 注意: @notionhq/client 2.x には dataSources API が無いため databases.query を使う。
+// 注意: 調査で拾った ID は data_source（collection）の ID で、
+// databases.query には使えない。ここに入れるのは各 data_source の
+// 親ページ（データベースページ）の ID = Notion API の database_id。
+// notion-fetch で各 data_source の url から取得したもの。
+// @notionhq/client 2.x には dataSources API が無いため databases.query を使う。
 export const DATABASES = [
-  { key: "pc", name: "PC", collectionId: "05bf2a43-2915-4855-ac56-f0159c8ac5fd" },
-  { key: "records", name: "記録", collectionId: "891c56ff-a036-487b-ac89-5d71dd2f325d" },
-  { key: "tags", name: "tag", collectionId: "21e97533-5d7b-8081-8ba3-000bf093d6bc" },
-  { key: "imagesongs", name: "イメソン", collectionId: "26697533-5d7b-80fb-b8c0-000b06799b32" },
-  { key: "parodies", name: "パロディ", collectionId: "24297533-5d7b-80db-b2cf-000bd7b31151" },
-  { key: "works", name: "遊んだもの一覧", collectionId: "e85b47af-2a87-4edb-a2a2-d539e26fb262" },
-  { key: "people", name: "一緒に遊んだ人", collectionId: "e7c299fd-ab1a-457a-96f7-ca380c9be05d" },
-  { key: "memos", name: "感想・絵・動画", collectionId: "f824980d-e4eb-494f-99d3-5184549ee994" },
-  { key: "supplements", name: "補足所", collectionId: "22297533-5d7b-80c4-bbc5-000bb22039e9" },
-  { key: "others-children", name: "よその子", collectionId: "b0e2a638-789d-4b7e-a0c3-c4a2ea84a4e7" },
-  { key: "games", name: "ゲーム三昧", collectionId: "1cd97533-5d7b-8020-8819-000b8926cca1" },
+  { key: "pc", name: "PC", databaseId: "bc69786e-5f92-4c98-bb7f-9bd5dee011ad" },
+  { key: "records", name: "記録", databaseId: "f2fe9124-511c-487d-bcde-98df2bfbfc83" },
+  { key: "tags", name: "tag", databaseId: "21e97533-5d7b-809e-b3c5-c71e7e4948f1" },
+  { key: "imagesongs", name: "イメソン", databaseId: "26697533-5d7b-80e0-aa3c-d36b78197cc3" },
+  { key: "parodies", name: "パロディ", databaseId: "24297533-5d7b-80b2-8cd5-f4bdab2d74dc" },
+  { key: "works", name: "遊んだもの一覧", databaseId: "10597533-5d7b-80ba-bfcf-e6024508e5f0" },
+  { key: "people", name: "一緒に遊んだ人", databaseId: "5a74140d-fec3-4f96-8548-8e70996be4a6" },
+  { key: "memos", name: "感想・絵・動画", databaseId: "8b639a28-ae3c-4a0e-9b43-9429abf73c98" },
+  { key: "supplements", name: "補足所", databaseId: "22297533-5d7b-809e-a84b-e1e88ad4e3e0" },
+  { key: "others-children", name: "よその子", databaseId: "33ab0652-6fa2-4966-837a-d1a061da7480" },
+  { key: "games", name: "ゲーム三昧", databaseId: "1cd97533-5d7b-80c2-b52f-ff80ef9ca907" },
 ];
 
 // 鍵付き対象の判定に使うプロパティ名（感想・絵・動画 DB）。
@@ -106,7 +109,7 @@ function getPassword(properties) {
 
 // 1 つのデータベースを全件取得する（ページネーション対応）。
 // @notionhq/client 2.x には notion.dataSources が無いため、
-// notion.databases.query を使う。collectionId はデータベースIDとして使う。
+// notion.databases.query を使う。databaseId は親データベースの ID。
 async function queryAll(databaseId) {
   const rows = [];
   let cursor;
@@ -129,7 +132,7 @@ async function main() {
 
   for (const db of DATABASES) {
     console.log(`取得中: ${db.name} (${db.key}) …`);
-    const rows = await queryAll(db.collectionId);
+    const rows = await queryAll(db.databaseId);
 
     let hiddenWithoutPassword = 0;
     const items = rows
