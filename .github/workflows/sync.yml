@@ -1,0 +1,74 @@
+# Post Record — Notion → GitHub Pages の毎時同期
+# Notion を更新するだけで、Muse がなくてもサイトが更新され続けるためのワークフロー。
+name: sync
+
+on:
+  schedule:
+    # 毎時 0 分（UTC）。日本時間で毎時 0 分ごろ。GitHub Actions の遅延で数分ずれることがある。
+    - cron: "0 * * * *"
+  workflow_dispatch: {} # 手動実行（Actions タブ → Run workflow）
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "sync-pages"
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@v4
+
+      - name: Node 20 を用意
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: 依存関係を入れる
+        run: npm ci
+
+      - name: Notion から取得して data/*.json を生成
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          # TODO: 鍵付きページの暗号化に使う鍵は、別途 Secrets（例: PAGE_PASSWORD_SALT）で渡す。
+          # パスワードそのものを Secrets に入れてはいけない。詳しくは docs/password-design.md。
+        run: node scripts/fetch-notion.mjs
+
+      - name: 公開用に data を site/data へコピー
+        run: |
+          mkdir -p site/data
+          cp data/*.json site/data/ 2>/dev/null || echo "data/*.json がまだありません"
+          # TODO: 鍵付きページの暗号化済みファイル（*.enc.json）もここでコピーする。
+
+      - name: 変更があればコミット
+        run: |
+          git config user.name "post-record-sync"
+          git config user.email "post-record-sync@users.noreply.github.com"
+          git add data site/data
+          git diff --cached --quiet || git commit -m "sync: Notion から自動更新 [skip ci]"
+          git push
+
+      - name: Pages にデプロイする準備
+        uses: actions/configure-pages@v5
+
+      - name: site/ をアップロード
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: sync
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: GitHub Pages にデプロイ
+        id: deployment
+        uses: actions/deploy-pages@v4
