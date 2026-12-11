@@ -174,14 +174,34 @@ async function downloadImageTo(url, dir, id, relPrefix) {
   return `${relPrefix}/${file}`;
 }
 
-// UPDATE に出る PC（lastEdited 降順の直近10件）のカバー画像をダウンロードする。
+// UPDATE の PC の並び順：Notion プロパティ「最終更新日時」
+// （display.lastUpdated）の降順。page.last_edited_time ではない。
+// page.last_edited_time はページへのあらゆる変更（一括操作を含む）で
+// 更新されるため、プロパティの値と大きくずれることがある（実測：
+// 泡 飛高は last_edited_time 2026-11-29 に対してプロパティは 2026-11-16、
+// 天才は 2026-11-29 に対して 2026-10-10）。
+// プロパティが空の PC は後ろに回す（Notion の並び替えと同じ挙動）。
+// 同じ日付の場合は lastEdited の降順、さらにタイトル順。
+// app.js の compareUpdatePc と同じルールにすること
+// （カバー画像を落とす対象と、表示する対象を一致させるため）。
+function compareUpdatePc(a, b) {
+  const pa = String(a.display?.lastUpdated ?? "");
+  const pb = String(b.display?.lastUpdated ?? "");
+  if (pa !== pb) return pb.localeCompare(pa);
+  const ea = String(a.lastEdited ?? "");
+  const eb = String(b.lastEdited ?? "");
+  if (ea !== eb) return eb.localeCompare(ea);
+  return String(a.display?.title ?? "").localeCompare(String(b.display?.title ?? ""), "ja");
+}
+
+// UPDATE に出る PC（最終更新日時の降順の直近10件）のカバー画像をダウンロードする。
 // 優先順位: ページカバー → アイコン → 無し（display.coverLocal = null で
 // サイト側がプレースホルダ表示）。1件の失敗で全体を止めない。
 // items はソート済みの PC アイテム配列。candidates は id → { cover, icon }。
 async function downloadPcCovers(items, candidates) {
   const top = [...items]
     .filter((item) => item.lastEdited && !item.locked)
-    .sort((a, b) => String(b.lastEdited).localeCompare(String(a.lastEdited)))
+    .sort(compareUpdatePc)
     .slice(0, 10);
   await mkdir(COVERS_DIR, { recursive: true });
   let downloaded = 0;
@@ -384,6 +404,13 @@ const DISPLAY = {
     gender: "性別",
     lastPlayed: "直近稼働",
     sort: "整列",
+    // UPDATE の並び順・日付表示用。Notion プロパティ「最終更新日時」
+    // （内容を更新した日として記録される日付）。page.last_edited_time
+    // とは別物で、値が大きくずれることがある（実測：泡 飛高は
+    // last_edited_time 2026-11-29 に対してプロパティは 2026-11-16、
+    // 天才は 2026-11-29 に対して 2026-10-10）。空の PC も多い
+    // （343件中313件が空）ため、空の場合は並び順では後ろに回す。
+    lastUpdated: "最終更新日時",
     // TOP の BIRTHDAY 用。誕生日は date 型（年は任意、月日だけが意味を持つ）。
     // 誕生日表示用は数式（MM/DD、空なら誕生日自由記入枠のテキスト）。
     // 月日の判定はサイト側（app.js）で JST の今日と比べる。
