@@ -316,7 +316,12 @@ function buildCalendar(year, month, entriesByDate) {
 
 // 雑一言紹介：表示する？ が yes のものだけ、整列の昇順。
 // 同期スクリプト側でも yes だけに絞っているが、古い JSON の念のためここでも絞る。
-function quoteItems(quotes) {
+// icon は同期スクリプトが落とした PC の アイコン画像（display.iconLocal）。
+// 古い JSON には iconLocal が無いので、その場合は PC のカバー画像で代用する。
+// どちらも無ければ "" で、アイコン無しで表示する。
+// 返す各件：{ pcName, text, sort, icon }。
+function quoteItems(quotes, pcList) {
+  const pcCovers = new Map((pcList ?? []).map((p) => [p.id, asString(p.display?.coverLocal)]));
   return (quotes ?? [])
     .map((q) => {
       const d = q.display ?? {};
@@ -324,7 +329,10 @@ function quoteItems(quotes) {
       if (show && show.toLowerCase() !== "yes") return null;
       const text = asString(d.text);
       if (!text) return null;
-      return { pcName: q.title, text, sort: Number(d.sort) || 0 };
+      const pcIds = Array.isArray(d.pc) ? d.pc : [];
+      const icon = asString(d.iconLocal)
+        || pcIds.map((id) => pcCovers.get(id)).find(Boolean) || "";
+      return { pcName: q.title, text, sort: Number(d.sort) || 0, icon };
     })
     .filter(Boolean)
     .sort((a, b) => a.sort - b.sort || a.pcName.localeCompare(b.pcName, "ja"));
@@ -1083,9 +1091,14 @@ function showQuote(idx) {
   if (!q) return;
   quoteState.idx = idx;
   // 中身を作り直すので .quote-card のフェードインが毎回再生される。
+  // PC名を大きく見出しにし、その下に小さめの一言本文を出す。
+  // アイコンがあれば PC名の横に付ける（無ければ何も出さない）。
   box.innerHTML = `
     <blockquote class="quote-card">
-      <p class="quote-pc">${esc(q.pcName)}</p>
+      <div class="quote-head">
+        ${q.icon ? `<img class="quote-icon" src="${esc(q.icon)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        <p class="quote-pc">${esc(q.pcName)}</p>
+      </div>
       <p class="quote-text">${esc(q.text)}</p>
     </blockquote>`;
 }
@@ -1106,7 +1119,7 @@ function renderQuotes(data) {
     if (nextBtn) nextBtn.hidden = true;
     return;
   }
-  const items = quoteItems(data["misc-quotes"]);
+  const items = quoteItems(data["misc-quotes"], data.pc);
   if (!items.length) {
     box.innerHTML = `<p class="hint">雑一言がありません。</p>`;
     if (nextBtn) nextBtn.hidden = true;
