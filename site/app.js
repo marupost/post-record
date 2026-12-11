@@ -21,14 +21,6 @@
 // works / imagesongs / parodies / games / supplements は data/*.json として
 // 生成されるが、表示するセクションがまだ無いのでここでは読まない（TODO）。
 const KEYS = ["pc", "records", "memos", "tags", "people", "others-children"];
-const DB_NAMES = {
-  pc: "PC",
-  records: "記録",
-  memos: "感想・絵・動画",
-  tags: "tag",
-  people: "一緒に遊んだ人",
-  "others-children": "よその子",
-};
 
 // display が無い JSON 用のフォールバック。fetch-notion.mjs の DISPLAY と同じ対応。
 const DISPLAY_FALLBACK = {
@@ -272,19 +264,27 @@ function renderPeople(data) {
   }
 }
 
-function renderUpdates(data) {
-  const list = document.getElementById("update-list");
-  const all = [];
-  for (const key of KEYS) {
-    for (const item of data[key] ?? []) {
-      if (!item.lastEdited) continue;
-      all.push({ date: String(item.lastEdited).slice(0, 10), title: item.title, source: DB_NAMES[key] });
-    }
+// UPDATEタブ：Notion の UPDATE タブと同じく、PCと感想・絵・動画に分けて
+// 直近10件ずつ表示する。記録は SESSION タブで見られるのでここには含めない。
+// 並び順は各DBの lastEdited（最終更新日時）の降順。
+function renderUpdateGroup(listId, items, failed) {
+  const list = document.getElementById(listId);
+  if (!list) return;
+  if (failed) {
+    list.innerHTML = `<li>データを読み込めませんでした。</li>`;
+    return;
   }
-  all.sort((a, b) => b.date.localeCompare(a.date));
-  list.innerHTML = all.slice(0, 10).map((u) => `
-    <li><time>${esc(u.date)}</time><span>${esc(u.title)}</span><span class="badge">${esc(u.source)}</span></li>`).join("")
-    || `<li>直近更新がありません。</li>`;
+  const sorted = (items ?? [])
+    .filter((item) => item.lastEdited)
+    .sort((a, b) => String(b.lastEdited).localeCompare(String(a.lastEdited)));
+  list.innerHTML = sorted.slice(0, 10).map((item) => `
+    <li><time>${esc(String(item.lastEdited).slice(0, 10))}</time><span>${esc(item.title)}</span></li>`).join("")
+    || `<li>更新はありません。</li>`;
+}
+
+function renderUpdates(data) {
+  renderUpdateGroup("update-list-pc", data.pc, data.failed.has("pc"));
+  renderUpdateGroup("update-list-memos", data.memos, data.failed.has("memos"));
 }
 
 // TOPタブの件数サマリー。読み込んだ本物のデータの件数だけ出す。
