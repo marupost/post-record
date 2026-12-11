@@ -369,11 +369,22 @@ function pcNumberGroups(items) {
   return ordered;
 }
 
-// PCカード1件分の HTML。list 表示と番号グループ表示で使い回す。
-// showUpdated: 「更新」タブのとき、最終更新日時もメタ行に出す。
+// PCカード1件分の HTML。UPDATE の PC カード（.update-pc-card）と同じ見た目：
+// カバー画像がカードいっぱい、名前は左下に常に表示、オンマウス／フォーカス／
+// タップでシステム・一言紹介・読み・メタ情報のオーバーレイが出る。
+// カバーが無い PC はプレースホルダのカード（画像は壊れない）。
+// list 表示と番号グループ表示で使い回す。
+// showUpdated: 「更新」タブのときだけ、最終更新日のチップを左上に表示し、
+// 最終更新日もメタ行に出す。直近稼働・番号タブではチップは出さない。
 // showNumber: 「番号」タブのとき、整列の番号（No. n）もメタ行に出す。
+// チップの日付はプロパティ「最終更新日時」。空の場合だけ lastEdited を
+// JST の日付にして出す（UPDATE の PC カードと同じ）。
 function pcCardHtml(p, showUpdated, showNumber) {
-  const d = p.display;
+  const d = p.display ?? {};
+  const cover = asString(d.coverLocal);
+  const systems = asArray(d.system);
+  const status = asArray(d.status);
+  const intro = p.locked ? "" : asString(d.intro);
   const meta = [
     d.gender ? `性別：${d.gender}` : "",
     asArray(d.species).join("・"),
@@ -381,18 +392,28 @@ function pcCardHtml(p, showUpdated, showNumber) {
     showUpdated && pcUpdateDate(p) ? `最終更新：${pcUpdateDate(p)}` : "",
     showNumber && !Number.isNaN(pcSortValue(p)) ? `No. ${pcSortValue(p)}` : "",
   ].filter(Boolean).join(" · ");
+  const dateChip = showUpdated ? (pcUpdateDate(p) || jstDate(p.lastEdited)) : "";
+  const reading = asString(d.reading);
+  const badges = [...systems, ...status];
   return `
-    <article class="card">
-      <h3>${esc(p.title)}</h3>
-      <p class="reading">${esc(d.reading || "")}</p>
-      <p class="intro">${p.locked ? "このページはパスワードで保護されています。" : esc(d.intro || "")}</p>
-      ${meta ? `<p class="reading">${esc(meta)}</p>` : ""}
-      <div class="badge-row">
-        ${asArray(d.system).map((s) => `<span class="badge">${esc(s)}</span>`).join("")}
-        ${asArray(d.status).map((s) => `<span class="badge">${esc(s)}</span>`).join("")}
-        ${p.locked ? lockBadge() : ""}
+    <article class="update-pc-card" tabindex="0">
+      <div class="update-pc-cover">
+        <div class="update-pc-cover--none"><span>NO COVER</span></div>
+        ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        ${dateChip ? `<span class="update-pc-date update-pc-date--left">${esc(dateChip)}</span>` : ""}
+        <span class="update-pc-name">${esc(p.title)}</span>
+        <div class="update-pc-hover">
+          ${reading ? `<p class="update-pc-reading">${esc(reading)}</p>` : ""}
+          ${badges.length ? `<div class="badge-row">${badges.map((s) => `<span class="badge">${esc(s)}</span>`).join("")}</div>` : ""}
+          ${p.locked
+            ? `<p class="update-pc-intro">このページはパスワードで保護されています。</p>`
+            : intro
+              ? `<p class="update-pc-intro">${esc(intro)}</p>`
+              : `<p class="update-pc-intro update-pc-intro--empty">一言紹介はまだありません。</p>`}
+          ${meta ? `<p class="update-pc-meta">${esc(meta)}</p>` : ""}
+        </div>
       </div>
-      ${p.locked ? `<button class="lock-btn" data-title="${esc(p.title)}">🔒 パスワードを入力して開く</button>` : ""}
+      ${p.locked ? `<div class="pc-card-lock">${lockBadge()}<button class="lock-btn" data-title="${esc(p.title)}">🔒 パスワードを入力して開く</button></div>` : ""}
     </article>`;
 }
 
@@ -404,6 +425,9 @@ function renderPc(data, query, system) {
     list.innerHTML = loadErrorHtml();
     return;
   }
+  // タップ（ホバーの無い端末）でもオーバーレイを開閉できるようにする。
+  // UPDATE の PC カードと同じ仕組み。グリッド要素は残るので1回だけ結ぶ。
+  bindCardTap(list);
   const q = (query || "").trim();
   const filtered = data.pc.filter((p) => {
     const d = p.display;
@@ -425,7 +449,7 @@ function renderPc(data, query, system) {
     list.innerHTML = groups.map((g, i) => `
       <details class="pc-num-group"${i === 0 ? " open" : ""}>
         <summary>${esc(g.label)}（${g.items.length}件）</summary>
-        <div class="cards">${g.items.map((p) => pcCardHtml(p, false, true)).join("")}</div>
+        <div class="update-pc-grid">${g.items.map((p) => pcCardHtml(p, false, true)).join("")}</div>
       </details>`).join("") || `<p>該当する PC がありません。</p>`;
     const old = list.parentElement.querySelector(".more-btn");
     if (old) old.remove();
