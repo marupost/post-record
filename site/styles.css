@@ -231,8 +231,8 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 }
 
 /* 一覧 */
-.update-list, .session-list, .people-list { list-style: none; margin: 0; padding: 0; }
-.update-list li, .session-list li, .people-list li {
+.update-list, .people-list { list-style: none; margin: 0; padding: 0; }
+.update-list li, .people-list li {
   padding: 12px 4px;
   border-bottom: 1px solid var(--line);
   display: flex;
@@ -240,9 +240,60 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   gap: 6px 14px;
   align-items: baseline;
 }
-.update-list li:hover, .session-list li:hover, .people-list li:hover { background: rgb(255 255 255 / .02); }
-.update-list li:first-child, .session-list li:first-child, .people-list li:first-child { border-top: 1px solid var(--line); }
-.update-list time, .session-list time { color: var(--accent-dim); font-size: 13px; font-family: var(--mono); white-space: nowrap; }
+.update-list li:hover, .people-list li:hover { background: rgb(255 255 255 / .02); }
+.update-list li:first-child, .people-list li:first-child { border-top: 1px solid var(--line); }
+.update-list time { color: var(--accent-dim); font-size: 13px; font-family: var(--mono); white-space: nowrap; }
+
+/* SESSIONタブ：画像のカード（Notion の SESSION ギャラリーと同じ並び）。
+ * 画像がカードの上部、その下にタイトル・日付・システム｜立場｜形式・
+ * 状態の帯、区切り線、GM / PL / PC の行。画像は .update-pc-cover を
+ * 使い回す（16:10、NO COVER のプレースホルダ付き）。 */
+.session-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+  margin-top: 8px;
+}
+.session-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: border-color .15s, background .15s, box-shadow .15s, transform .15s;
+}
+.session-card:hover {
+  border-color: var(--accent);
+  background: var(--card-hover);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 12px var(--accent-glow);
+  transform: translateY(-2px);
+}
+.session-body { padding: 14px 16px 16px; }
+.session-title { margin: 0 0 4px; font-size: 17px; color: #fff; }
+.session-date { margin: 0; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.session-meta {
+  margin: 10px 0 0;
+  padding: 6px 10px;
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink);
+}
+.session-meta-sep { color: var(--faint); }
+.session-rows { margin-top: 10px; border-top: 1px solid var(--line); }
+.session-row { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.session-row:last-child { border-bottom: none; }
+.session-row-label {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-dim);
+  flex: none;
+  width: 2em;
+}
+.session-card .lock-btn { margin: 10px 16px 16px; }
+.session-card .badge-row { padding: 0 16px; }
 
 /* UPDATEタブのグループ見出し（PC / 感想・絵・動画）。tag-cloud の h3 と同じ調子で。 */
 .update-group {
