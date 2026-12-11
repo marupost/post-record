@@ -19,11 +19,13 @@
 // LaTeX 装飾の変換・ページネーションの最適化は TODO として残してあります。
 // 画像のうち、UPDATE の PC カバー画像（直近10件分）と、TOP の
 // BIRTHDAY（今月が誕生日の PC）と ON THIS DAY（今日が記念日の記録）の
-// 画像、SESSION の画像（日付の新しい順に最大100件分）だけは
-// ここでダウンロードして site/images/ に置く。
+// 画像は、毎回の同期で取り直して site/images/ に置く（git には
+// コミットされない）。SESSION の画像だけは別で、少しずつためて
+// リポジトリに残す方式（downloadSessionImages の説明を参照）。
 // Notion の署名付き URL は期限切れするため、直リンクはしない。
 
-import { writeFile, mkdir } from "node:fs/promises";
+import { writeFile, mkdir, readFile, readdir, unlink } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -89,11 +91,31 @@ const COVERS_DIR = join(__dirname, "..", "site", "images", "pc-covers");
 // ON THIS DAY（n年前の今日）の記録ページの、本文の最初の画像の置き場所。
 const ON_THIS_DAY_DIR = join(__dirname, "..", "site", "images", "on-this-day");
 // SESSION の記録ページの、本文の最初の画像の置き場所。
-// 日付の新しい順に最大 SESSION_IMAGE_LIMIT 件分だけダウンロードする
-// （1511件全件分を取ると同期が重すぎるため）。それより古い卓は
-// サイト側でプレースホルダ表示になる。
+// 少しずつためてリポジトリに残す方式（2026-12-12 決定。全部の画像を入れるため）。
+// 1回の同期で新しくダウンロードするのは最大 SESSION_IMAGE_NEW_PER_SYNC 件で、
+// 既にファイルがある記録は取り直さず使い回す。画像があるかどうか・
+// どの画像かは data/session-images.json（台帳）に記録する。
+// 画像ファイルそのものは、sync.yml のコミット手順で
+// `git add data site/data site/images/sessions` としてもらうことで
+// リポジトリに残る（ユーザーの手動編集が必要。Muse の権限では
+// .github/workflows/sync.yml は書けない）。
 const SESSIONS_DIR = join(__dirname, "..", "site", "images", "sessions");
-const SESSION_IMAGE_LIMIT = 100;
+// SESSION 画像の台帳。data/ に置くので git にコミットされ、次の同期でも残る。
+// 中身は画像の URL そのものではなく URL のハッシュとローカルパスのみ
+// （署名付き URL を公開 JSON に残さないため）。
+// 形式: { version: 1,
+//   images: { "<pageId>": { local, source, sourceHash, lastEdited, updatedAt } },
+//   none:   { "<pageId>": { checkedAt } } }
+const SESSION_IMAGE_MANIFEST = join(DATA_DIR, "session-images.json");
+// 1回の同期で「新しく」ダウンロードする SESSION 画像の上限。
+// 1ページあたり本文のブロック取得（通常1〜3回、最大25回）＋120msの間＋
+// 画像ダウンロードで、実測では100件で同期が1〜2分ほど長くなる。
+// これ以上増やすと1回の同期が長くなりすぎ、Notion のレート制限にも
+// 当たりやすくなるため 100 件にしている。
+const SESSION_IMAGE_NEW_PER_SYNC = 100;
+// 画像が無いと確認したページを調べ直すまでの日数。
+// 毎回ブロック取得すると同期が重くなるため、30 日間は調べ直さない。
+const SESSION_IMAGE_NONE_RECHECK_DAYS = 30;
 // 「画像なし.png」のようなプレースホルダ画像はカバーとして使わない。
 const COVER_PLACEHOLDER_NAMES = ["画像なし"];
 
@@ -178,8 +200,6 @@ function extFromUrl(url, contentType = "") {
 // 同じ id のファイルが dir に既にあれば（この同期の中で別の用途で
 // ダウンロード済みの場合）、取り直さずにそれを使い回す。
 // 署名付き URL は期限切れするため、毎回の同期で取り直すのが原則。
-import { readdir } from "node:fs/promises";
-
 async function downloadImageTo(url, dir, id, relPrefix) {
   if (!url) return null;
   await mkdir(dir, { recursive: true });
@@ -382,16 +402,86 @@ async function downloadAnniversaryImages(items, recordCovers, today = jstTodayPa
   console.log(`  → ON THIS DAY の画像を ${downloaded} / ${targets.length} 件ダウンロードしました`);
 }
 
-// SESSION に出る記録（日付の新しい順に最大100件）の画像をダウンロードする。
+// SESSION 画像の台帳を data/session-images.json から読む。
+// 初回（ファイルが無い）・壊れている場合は空から始める。
+async function loadSessionImageManifest() {
+  try {
+    const parsed = JSON.parse(await readFile(SESSION_IMAGE_MANIFEST, "utf-8"));
+    if (parsed && typeof parsed === "object") {
+      return { version: 1, images: parsed.images ?? {}, none: parsed.none ?? {} };
+    }
+  } catch {
+    // 初回・壊れている場合は空から始める。
+  }
+  return { version: 1, images: {}, none: {} };
+}
+
+// URL のハッシュ（先頭16文字）。台帳に URL そのものを残さず、
+// 画像が差し替わったかどうかの判定だけに使う。
+function hashUrl(url) {
+  return createHash("sha256").update(String(url)).digest("hex").slice(0, 16);
+}
+
+// dir の中にある <pageId>.<ext> 形式のファイルを id → ファイル名で返す。
+// 1511件分の存在確認を1件ずつ readdir しないよう、1回だけ読む。
+async function scanImageDir(dir) {
+  const map = new Map();
+  try {
+    for (const f of await readdir(dir)) {
+      const m = f.match(/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.[^.]+$/i);
+      if (m) map.set(m[1], f);
+    }
+  } catch {
+    // ディレクトリが無い場合は空。
+  }
+  return map;
+}
+
+// dir の中の <id>.* ファイルをすべて消す（画像の差し替え時用）。
+async function removeImageFiles(dir, id) {
+  try {
+    for (const f of await readdir(dir)) {
+      if (f.startsWith(`${id}.`)) {
+        try { await unlink(join(dir, f)); } catch { /* 既に無い等 */ }
+      }
+    }
+  } catch { /* ディレクトリが無い場合は何もしない */ }
+}
+
+// SESSION の記録ページの、本文の最初の画像をダウンロードする。
 // 優先順位: 本文の最初の画像 → ページカバー → 無し（プレースホルダ表示）。
-// 対象は状態に関わらず日付の新しい順（＝サイトの表示順と同じ）なので、
-// 「終幕」の最初の90件・「すべて」の最初の100件・「現行」4件は
-// 画像付きで出る。日付が古い行（予定未定など）は対象外でプレースホルダ。
-// ON THIS DAY で既に取得済みの記録は、その画像を使い回す。
-// 1ページの失敗で全体を止めない。ブロック取得が連続すると
-// Notion のレート制限に当たりやすいため、1件ごとに少し間を置く。
+//
+// 少しずつためる方式（2026-12-12 決定。全部の画像を入れるため）：
+// - 日付の新しい順に見ていき、画像ファイルが既にディスクにある
+//   （＝過去の同期でコミット済み）ものは取り直さず使い回す。
+//   取り直すのは、まだ画像が無い記録だけ。1回の同期で新しく
+//   ダウンロードするのは最大 SESSION_IMAGE_NEW_PER_SYNC 件。
+//   1511件全部に行き渡るまで、毎時の同期で少しずつ進む。
+// - 画像があるかどうか・どの画像かは data/session-images.json（台帳）に
+//   記録する。台帳は data/ にあるので git にコミットされ、次の同期でも残る。
+//   画像ファイルそのものは、sync.yml で site/images/sessions を
+//   git add してもらうことでコミットされる（ユーザーの手動編集が必要）。
+//   もしその編集が無いと、画像はその回のデプロイには出るがリポジトリに
+//   残らず、次の同期では台帳に「ある」と書いてあるのにファイルが無い状態に
+//   なる。その場合は取り直し扱いになり、上限100件を新しい順の取り直しで
+//   使い切ってしまい、古い記録にいつまでも届かない。編集は必須。
+// - ページが編集された（lastEdited が台帳の記録より新しい）場合は、
+//   本文の最初の画像を取り直して URL のハッシュを比べる。同じなら
+//   ファイルはそのまま、違えば差し替える。画像が無くなった場合は
+//   ファイルを消して「画像なし」にする。
+// - 画像が無いと確認したページは 30 日間調べ直さない（毎回ブロック取得
+//   すると同期が重くなるため）。30 日経てば調べ直す。
+// - ON THIS DAY 用に既に本文の最初の画像を落としてある場合は使い回す。
+// - 1ページの失敗で全体を止めない。ブロック取得が連続すると
+//   Notion のレート制限に当たりやすいため、実際にブロックを
+//   取りに行ったページの後だけ少し間を置く。
 async function downloadSessionImages(items, recordCovers) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const nowIso = new Date().toISOString();
+  const manifest = await loadSessionImageManifest();
+  const onDisk = await scanImageDir(SESSIONS_DIR);
+  await mkdir(SESSIONS_DIR, { recursive: true });
+
   const sorted = [...items]
     .filter((item) => !item.locked)
     .sort((a, b) => {
@@ -400,41 +490,147 @@ async function downloadSessionImages(items, recordCovers) {
       if (ka !== kb) return kb.localeCompare(ka);
       return String(b.lastEdited || "").localeCompare(String(a.lastEdited || ""));
     });
-  const targets = sorted.slice(0, SESSION_IMAGE_LIMIT);
-  await mkdir(SESSIONS_DIR, { recursive: true });
+
   let downloaded = 0;
+  let kept = 0;
   let reused = 0;
+  let recheckedSame = 0;
+  let noImage = 0;
+  let noneSkipped = 0;
   let failed = 0;
-  for (const item of targets) {
+  let pending = 0;
+
+  for (const item of sorted) {
     item.display = item.display ?? {};
     // ON THIS DAY 用に既に本文の最初の画像を落としてある場合は使い回す。
     if (item.display.firstImageLocal) {
       reused += 1;
       continue;
     }
+    const entry = manifest.images[item.id] ?? null;
+    const diskFile = onDisk.get(item.id) ?? null;
+    const pageEdited = String(item.lastEdited || "");
+    // 台帳にあり、ファイルもディスクにあり、ページが編集されていない
+    // → 取り直さず使い回す（ブロック取得すらしない）。
+    if (entry && diskFile && pageEdited <= String(entry.lastEdited || "")) {
+      item.display.firstImageLocal = `images/sessions/${diskFile}`;
+      item.display.firstImageSource = entry.source ?? null;
+      kept += 1;
+      continue;
+    }
+    // 台帳に「画像なし」とあるものは、30 日経つまでは調べ直さない。
+    // ただしファイルがディスクにある場合（台帳と食い違っている場合）は
+    // 下の取り直し経路に回す。
+    const noneEntry = manifest.none[item.id] ?? null;
+    if (!entry && !diskFile && noneEntry) {
+      const checkedAt = Date.parse(noneEntry.checkedAt ?? "") || 0;
+      if (Date.now() - checkedAt < SESSION_IMAGE_NONE_RECHECK_DAYS * 24 * 60 * 60 * 1000) {
+        item.display.firstImageLocal = null;
+        item.display.firstImageSource = null;
+        noneSkipped += 1;
+        continue;
+      }
+    }
+    // ここから先はブロックを取りに行く（新規・差し替え・調べ直し）。
+    // 上限に達していたら、この同期では見送り（次の同期でまた新しい順から）。
+    // ただし古いファイルがディスクにある場合は、それを表示用に残す
+    // （上限のせいでプレースホルダになるのを防ぐ）。
+    if (downloaded >= SESSION_IMAGE_NEW_PER_SYNC) {
+      if (entry && diskFile) {
+        item.display.firstImageLocal = `images/sessions/${diskFile}`;
+        item.display.firstImageSource = entry.source ?? null;
+        kept += 1;
+      } else {
+        item.display.firstImageLocal = null;
+        item.display.firstImageSource = null;
+        pending += 1;
+      }
+      continue;
+    }
     try {
       const bodyUrl = await findFirstImageUrl(item.id);
       const url = bodyUrl ?? recordCovers.get(item.id) ?? null;
-      item.display.firstImageSource = bodyUrl ? "body" : recordCovers.get(item.id) ? "cover" : null;
+      const source = bodyUrl ? "body" : recordCovers.get(item.id) ? "cover" : null;
       if (!url) {
+        // 画像が無い（ページから画像が消えた場合も含む）。
+        if (diskFile) {
+          await removeImageFiles(SESSIONS_DIR, item.id);
+          onDisk.delete(item.id);
+        }
+        delete manifest.images[item.id];
+        manifest.none[item.id] = { checkedAt: nowIso };
         item.display.firstImageLocal = null;
+        item.display.firstImageSource = null;
+        noImage += 1;
         continue;
+      }
+      const urlHash = hashUrl(url);
+      // 台帳が無いのにファイルだけディスクにある場合（台帳を失った場合の
+      // 回復経路）：ファイルはそのまま使い、今の URL のハッシュを台帳に
+      // 控える。次にページが編集されたときの調べ直しで比べられる。
+      if (diskFile && !entry) {
+        item.display.firstImageLocal = `images/sessions/${diskFile}`;
+        item.display.firstImageSource = source;
+        manifest.images[item.id] = {
+          local: item.display.firstImageLocal, source, sourceHash: urlHash,
+          lastEdited: pageEdited, updatedAt: nowIso,
+        };
+        delete manifest.none[item.id];
+        kept += 1;
+        continue;
+      }
+      // ページは編集されていたが、最初の画像は同じ → ファイルはそのまま。
+      if (entry && diskFile && entry.sourceHash && urlHash === entry.sourceHash) {
+        item.display.firstImageLocal = `images/sessions/${diskFile}`;
+        item.display.firstImageSource = entry.source ?? source;
+        manifest.images[item.id] = { ...entry, lastEdited: pageEdited, updatedAt: nowIso };
+        delete manifest.none[item.id];
+        recheckedSame += 1;
+        continue;
+      }
+      // 新規または画像が差し替わった → 古いファイルを消して取り直す。
+      // downloadImageTo は既存ファイルがあると取り直さないため、
+      // 差し替えの場合は先に消しておく。
+      if (diskFile) {
+        await removeImageFiles(SESSIONS_DIR, item.id);
+        onDisk.delete(item.id);
       }
       const local = await downloadImageTo(url, SESSIONS_DIR, item.id, "images/sessions");
       if (local) {
         item.display.firstImageLocal = local;
+        item.display.firstImageSource = source;
+        onDisk.set(item.id, local.split("/").pop());
+        manifest.images[item.id] = {
+          local, source, sourceHash: urlHash, lastEdited: pageEdited, updatedAt: nowIso,
+        };
+        delete manifest.none[item.id];
         downloaded += 1;
       } else {
         item.display.firstImageLocal = null;
+        item.display.firstImageSource = null;
+        failed += 1;
       }
     } catch (err) {
-      item.display.firstImageLocal = null;
-      failed += 1;
+      // ネットワーク/API の失敗：古いファイルと台帳があれば残す。
+      // （画像が無いと決めつけて台帳を書き換えないこと。）
+      if (entry && diskFile) {
+        item.display.firstImageLocal = `images/sessions/${diskFile}`;
+        item.display.firstImageSource = entry.source ?? null;
+        kept += 1;
+      } else {
+        item.display.firstImageLocal = null;
+        item.display.firstImageSource = null;
+        failed += 1;
+      }
       console.warn(`  ⚠ SESSION の画像取得に失敗しました（プレースホルダ表示）: ${item.id} ${err.message}`);
     }
     await sleep(120);
   }
-  console.log(`  → SESSION の画像を ${downloaded} 件ダウンロードしました（対象 ${targets.length} 件、ON THIS DAY からの使い回し ${reused} 件、失敗 ${failed} 件）`);
+
+  await writeFile(SESSION_IMAGE_MANIFEST, JSON.stringify(manifest, null, 2), "utf-8");
+  console.log(
+    `  → SESSION の画像：新規 ${downloaded} 件、ディスクから使い回し ${kept} 件、ON THIS DAY から使い回し ${reused} 件、編集あり・画像は同じ ${recheckedSame} 件、画像なし ${noImage} 件、画像なしでスキップ ${noneSkipped} 件、失敗 ${failed} 件、今回見送り ${pending} 件（全 ${sorted.length} 件）`
+  );
 }
 
 // Notion のプロパティ値を、サイトで扱いやすい形にざっくり抜き出す。
@@ -793,7 +989,11 @@ async function main() {
     // ダウンロードする。件数は通常 0〜5 件。
     if (db.key === "records") {
       await downloadAnniversaryImages(items, recordCoverCandidates);
-      // SESSION に出る日付の新しい順の最大100件の画像もダウンロードする。
+      // SESSION の画像もダウンロードする。少しずつためる方式：
+      // 既にあるものは使い回し、まだ無いものを1回の同期で最大100件まで
+      // 新しく取る。台帳は data/session-images.json。
+      // 画像ファイルは sync.yml で site/images/sessions を git add
+      // してもらうことでリポジトリに残る（ユーザーの手動編集が必要）。
       await downloadSessionImages(items, recordCoverCandidates);
     }
     if (db.key === "misc-quotes" && miscFilteredOut > 0) {
