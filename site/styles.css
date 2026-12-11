@@ -194,10 +194,11 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 .sub-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* PCタブ「番号」のグループ折りたたみ。
- * #pc-list はふだん .cards のグリッドなので、グループ表示のときだけ
+ * #pc-list はふだん .update-pc-grid のグリッドなので、グループ表示のときだけ
  * ブロック表示にする（app.js が .pc-list--groups を付け外しする）。
+ * .update-pc-grid より後に書かれていても勝てるよう ID 付きで指定する。
  * 先頭のグループだけ開き、残りは閉じた状態から始める。 */
-.pc-list--groups { display: block; }
+#pc-list.pc-list--groups { display: block; }
 .pc-num-group { margin-bottom: 12px; }
 .pc-num-group summary {
   padding: 10px 14px;
@@ -214,7 +215,7 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 }
 .pc-num-group summary:hover { border-color: var(--accent); background: var(--accent-soft); }
 .pc-num-group summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.pc-num-group .cards { margin-top: 12px; }
+.pc-num-group .update-pc-grid { margin-top: 12px; }
 
 /* 検索・絞り込み */
 .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
@@ -443,6 +444,19 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 .update-pc-hover .badge-row { margin-top: 0; }
 .update-pc-intro { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink); }
 .update-pc-intro--empty { color: var(--muted); }
+/* PCタブの画像カードのオーバーレイ内の読み・メタ情報。 */
+.update-pc-reading { margin: 0; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.update-pc-meta { margin: 0; font-family: var(--mono); font-size: 11px; line-height: 1.6; color: var(--muted); }
+/* PCタブの鍵付きカード：カバーの下に鍵バッジとボタンを出す。 */
+.pc-card-lock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+}
+.pc-card-lock .lock-btn { margin-top: 0; }
 
 /* UPDATEタブ：感想・絵・動画の種別ラベル（タイトルの横に目立つ形で）。
  * ILLUST はイエロー、MOVIE はグリーン、MEMO は控えめなグレー。 */
