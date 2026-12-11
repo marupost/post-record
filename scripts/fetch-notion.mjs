@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = join(__dirname, "..", "data");
 
-// 11 データベース（調査ファイル post-record-survey.md §2 より）
+// 12 データベース（調査ファイル post-record-survey.md §2 より ＋ 雑一言）
 // 注意: 調査で拾った ID は data_source（collection）の ID で、
 // databases.query には使えない。ここに入れるのは各 data_source の
 // 親ページ（データベースページ）の ID = Notion API の database_id。
@@ -43,6 +43,10 @@ export const DATABASES = [
   { key: "supplements", name: "補足所", databaseId: "22297533-5d7b-809e-a84b-e1e88ad4e3e0" },
   { key: "others-children", name: "よその子", databaseId: "33ab0652-6fa2-4966-837a-d1a061da7480" },
   { key: "games", name: "ゲーム三昧", databaseId: "1cd97533-5d7b-80c2-b52f-ff80ef9ca907" },
+  // 12個目。TOP の「雑一言紹介」用。親ページ「雑な一言を管理してやるぜ」直下の
+  // 「雑一言」DB。post-record-sync と共有済みであることが前提。
+  // 表示する？ が yes の行だけを出す（no は 14 件）。
+  { key: "misc-quotes", name: "雑一言", databaseId: "2cc97533-5d7b-8007-82ab-e1802d73b640" },
 ];
 
 // 鍵付き対象の判定に使うプロパティ名（感想・絵・動画 DB）。
@@ -76,8 +80,9 @@ const notion = new Client({ auth: token });
 // LaTeX 装飾 `$…$` のバッジ化など）をここに追加する。
 function plainText(prop) {
   if (!prop) return "";
-  if (prop.type === "title" || prop.type === "rich_text") {
-    return (prop[prop.type] ?? []).map((t) => t.plain_text ?? "").join("");
+  if (prop.type === "title" || prop.type === "rich_text" || prop.type === "text") {
+    const arr = prop[prop.type] ?? prop.rich_text ?? [];
+    return (arr ?? []).map((t) => t.plain_text ?? "").join("");
   }
   if (prop.type === "select") return prop.select?.name ?? "";
   if (prop.type === "multi_select") return (prop.multi_select ?? []).map((s) => s.name);
@@ -88,7 +93,7 @@ function plainText(prop) {
   if (prop.type === "checkbox") return Boolean(prop.checkbox);
   if (prop.type === "number") return prop.number;
   if (prop.type === "relation") return (prop.relation ?? []).map((r) => r.id);
-  if (prop.type === "formula") return prop.formula?.string ?? prop.formula?.number ?? "";
+  if (prop.type === "formula") return prop.formula?.string ?? prop.formula?.boolean ?? prop.formula?.number ?? "";
   if (prop.type === "rollup") {
     const r = prop.rollup;
     if (!r) return "";
@@ -118,6 +123,12 @@ const DISPLAY = {
     gender: "性別",
     lastPlayed: "直近稼働",
     sort: "整列",
+    // TOP の BIRTHDAY 用。誕生日は date 型（年は任意、月日だけが意味を持つ）。
+    // 誕生日表示用は数式（MM/DD、空なら誕生日自由記入枠のテキスト）。
+    // 月日の判定はサイト側（app.js）で JST の今日と比べる。
+    birthday: "誕生日",
+    birthdayLabel: "誕生日表示用",
+    birthdayFree: "誕生日自由記入枠",
   },
   records: {
     title: "シナリオタイトル",
@@ -179,6 +190,17 @@ const DISPLAY = {
     tag: "tag",
     text: " ",
   },
+  // 雑一言。名前（title）は常に空欄なので表示には使わない。
+  // text が一言本文、pc が PC へのリレーション（ID の配列）。
+  // pcName は main() で PC のキャラ名に解決して入れる。
+  "misc-quotes": {
+    title: "名前",
+    text: "雑一言",
+    pc: "PC",
+    show: "表示する？",
+    sort: "整列",
+    pcName: "",
+  },
 };
 
 // props（plainText 化済みのプロパティ値の辞書）から表示用フィールドを作る。
@@ -213,6 +235,8 @@ function sortItems(dbKey, items) {
     parodies: (a, b) => String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")),
     games: (a, b) => String(b.display?.date || "").localeCompare(String(a.display?.date || "")),
     supplements: (a, b) => String(a.display?.title || "").localeCompare(String(b.display?.title || ""), "ja"),
+    // 雑一言は PC の整列（ロールアップ）の昇順。Notion のビュー 1 と同じ並び。
+    "misc-quotes": (a, b) => (Number(a.display?.sort) || 0) - (Number(b.display?.sort) || 0),
   }[dbKey];
   if (by) items.sort(by);
   return items;
@@ -259,6 +283,11 @@ async function main() {
 
   const summary = { generatedAt: new Date().toISOString(), databases: {} };
 
+  // PC の id → キャラ名。雑一言の PC リレーションを名前で表示するために使う。
+  // PC は DATABASES の先頭なので、雑一言を処理する時点では埋まっている。
+  const pcById = new Map();
+  let miscFilteredOut = 0;
+
   for (const db of DATABASES) {
     console.log(`取得中: ${db.name} (${db.key}) …`);
     const rows = await queryAll(db.databaseId);
@@ -303,9 +332,22 @@ async function main() {
           lastEdited: page.last_edited_time,
           // 表示用フィールド（タイトル・日付・絞り込み用など）。DB ごとの
           // プロパティ名から抜き出したもの。サイトはこの display を読む。
-          display: displayFields(db.key, Object.fromEntries(
-            Object.entries(props).map(([name, prop]) => [name, plainText(prop)])
-          )),
+          display: (() => {
+            const d = displayFields(db.key, Object.fromEntries(
+              Object.entries(props).map(([name, prop]) => [name, plainText(prop)])
+            ));
+            // 雑一言：表示する？ が yes の行だけ残す。no は一覧から伏せる。
+            // PC リレーション（ID の配列）をキャラ名に解決する。
+            if (db.key === "misc-quotes") {
+              if (String(d.show ?? "").toLowerCase() !== "yes") {
+                miscFilteredOut += 1;
+                return null;
+              }
+              const pcIds = Array.isArray(d.pc) ? d.pc : [];
+              d.pcName = pcIds.map((id) => pcById.get(id)).find(Boolean) ?? "";
+            }
+            return d;
+          })(),
           // 全プロパティを素の形で残す（表示側のフォールバック・将来用）。
           // 注意: `パスワード` 欄は JSON には出さない。
           properties: Object.fromEntries(
@@ -318,9 +360,17 @@ async function main() {
           body: null,
         };
       })
-      .filter((item) => item !== null);
+      .filter((item) => item !== null && item.display !== null);
 
     sortItems(db.key, items);
+
+    // PC の id → キャラ名を覚えておく（雑一言の解決用）。
+    if (db.key === "pc") {
+      for (const item of items) pcById.set(item.id, item.display?.title ?? "");
+    }
+    if (db.key === "misc-quotes" && miscFilteredOut > 0) {
+      console.log(`  → 表示する？ が no のため伏せた ${miscFilteredOut} 件`);
+    }
 
     await writeFile(join(DATA_DIR, `${db.key}.json`), JSON.stringify(items, null, 2), "utf-8");
     summary.databases[db.key] = {
