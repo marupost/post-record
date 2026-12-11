@@ -19,7 +19,8 @@
 // LaTeX 装飾の変換・ページネーションの最適化は TODO として残してあります。
 // 画像のうち、UPDATE の PC カバー画像（直近10件分）と、TOP の
 // BIRTHDAY（今月が誕生日の PC）と ON THIS DAY（今日が記念日の記録）の
-// 画像だけはここでダウンロードして site/images/ に置く。
+// 画像、SESSION の画像（日付の新しい順に最大100件分）だけは
+// ここでダウンロードして site/images/ に置く。
 // Notion の署名付き URL は期限切れするため、直リンクはしない。
 
 import { writeFile, mkdir } from "node:fs/promises";
@@ -87,6 +88,12 @@ const notion = new Client({ auth: token });
 const COVERS_DIR = join(__dirname, "..", "site", "images", "pc-covers");
 // ON THIS DAY（n年前の今日）の記録ページの、本文の最初の画像の置き場所。
 const ON_THIS_DAY_DIR = join(__dirname, "..", "site", "images", "on-this-day");
+// SESSION の記録ページの、本文の最初の画像の置き場所。
+// 日付の新しい順に最大 SESSION_IMAGE_LIMIT 件分だけダウンロードする
+// （1511件全件分を取ると同期が重すぎるため）。それより古い卓は
+// サイト側でプレースホルダ表示になる。
+const SESSIONS_DIR = join(__dirname, "..", "site", "images", "sessions");
+const SESSION_IMAGE_LIMIT = 100;
 // 「画像なし.png」のようなプレースホルダ画像はカバーとして使わない。
 const COVER_PLACEHOLDER_NAMES = ["画像なし"];
 
@@ -108,6 +115,25 @@ function monthDaySync(dateStr) {
   const m = String(dateStr).slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return null;
   return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
+}
+
+// SESSION の並び順に使う日付キー。Notion の「日付」プロパティと同じ決め方：
+// 終了日があれば終了日、なければ開始日。返すのは "YYYY-MM-DD"。
+// 日付プロパティが "2026/11/11 → 2026/12/09" のような文字列しか
+// 無い場合（開始日が空で数式の日付にフォールバックした場合）は、
+// その中の最後の日付（＝終了日側）をキーにする。決まらなければ ""。
+// app.js の sessionDateKey と同じルールにすること。
+function sessionDateKey(display) {
+  const end = String(display?.endDate || "").slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(end)) return end;
+  const start = String(display?.date || "").slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(start)) return start;
+  const found = String(display?.date || "").match(/(\d{4})\/(\d{2})\/(\d{2})/g);
+  if (found && found.length) {
+    const p = found[found.length - 1].split("/");
+    return `${p[0]}-${p[1]}-${p[2]}`;
+  }
+  return "";
 }
 
 // ページのカバー画像（Notion REST API の page.cover）の URL を返す。
@@ -356,6 +382,61 @@ async function downloadAnniversaryImages(items, recordCovers, today = jstTodayPa
   console.log(`  → ON THIS DAY の画像を ${downloaded} / ${targets.length} 件ダウンロードしました`);
 }
 
+// SESSION に出る記録（日付の新しい順に最大100件）の画像をダウンロードする。
+// 優先順位: 本文の最初の画像 → ページカバー → 無し（プレースホルダ表示）。
+// 対象は状態に関わらず日付の新しい順（＝サイトの表示順と同じ）なので、
+// 「終幕」の最初の90件・「すべて」の最初の100件・「現行」4件は
+// 画像付きで出る。日付が古い行（予定未定など）は対象外でプレースホルダ。
+// ON THIS DAY で既に取得済みの記録は、その画像を使い回す。
+// 1ページの失敗で全体を止めない。ブロック取得が連続すると
+// Notion のレート制限に当たりやすいため、1件ごとに少し間を置く。
+async function downloadSessionImages(items, recordCovers) {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const sorted = [...items]
+    .filter((item) => !item.locked)
+    .sort((a, b) => {
+      const ka = sessionDateKey(a.display);
+      const kb = sessionDateKey(b.display);
+      if (ka !== kb) return kb.localeCompare(ka);
+      return String(b.lastEdited || "").localeCompare(String(a.lastEdited || ""));
+    });
+  const targets = sorted.slice(0, SESSION_IMAGE_LIMIT);
+  await mkdir(SESSIONS_DIR, { recursive: true });
+  let downloaded = 0;
+  let reused = 0;
+  let failed = 0;
+  for (const item of targets) {
+    item.display = item.display ?? {};
+    // ON THIS DAY 用に既に本文の最初の画像を落としてある場合は使い回す。
+    if (item.display.firstImageLocal) {
+      reused += 1;
+      continue;
+    }
+    try {
+      const bodyUrl = await findFirstImageUrl(item.id);
+      const url = bodyUrl ?? recordCovers.get(item.id) ?? null;
+      item.display.firstImageSource = bodyUrl ? "body" : recordCovers.get(item.id) ? "cover" : null;
+      if (!url) {
+        item.display.firstImageLocal = null;
+        continue;
+      }
+      const local = await downloadImageTo(url, SESSIONS_DIR, item.id, "images/sessions");
+      if (local) {
+        item.display.firstImageLocal = local;
+        downloaded += 1;
+      } else {
+        item.display.firstImageLocal = null;
+      }
+    } catch (err) {
+      item.display.firstImageLocal = null;
+      failed += 1;
+      console.warn(`  ⚠ SESSION の画像取得に失敗しました（プレースホルダ表示）: ${item.id} ${err.message}`);
+    }
+    await sleep(120);
+  }
+  console.log(`  → SESSION の画像を ${downloaded} 件ダウンロードしました（対象 ${targets.length} 件、ON THIS DAY からの使い回し ${reused} 件、失敗 ${failed} 件）`);
+}
+
 // Notion のプロパティ値を、サイトで扱いやすい形にざっくり抜き出す。
 // TODO: 各 DB のプロパティ型に合わせた整形（日付・マルチセレクト・リレーション・
 // LaTeX 装飾 `$…$` のバッジ化など）をここに追加する。
@@ -427,6 +508,15 @@ const DISPLAY = {
     role: "立場",
     format: "形式",
     sort: "並び変えるよ！",
+    // SESSION のカードに表示する GM / PL / PC の名前。
+    // ɢᴍ / ᴘʟ はテキスト、ᴘᴄ は名前の配列（ロールアップ）。
+    // PCテキスト用は ᴘᴄ が空のときのフォールバック。
+    // 自PCLIST / GMLIST / PLLIST（リレーションの ID 配列）は
+    // properties に残っているので、サイト側で名前解決もできる。
+    gm: "ɢᴍ",
+    pl: "ᴘʟ",
+    pcNames: "ᴘᴄ",
+    pcText: "PCテキスト用",
   },
   memos: {
     title: "タイトル",
@@ -513,7 +603,19 @@ function displayFields(dbKey, props) {
 function sortItems(dbKey, items) {
   const by = {
     pc: (a, b) => (Number(b.display?.sort) || 0) - (Number(a.display?.sort) || 0),
-    records: (a, b) => String(b.display?.sort || b.display?.date || "").localeCompare(String(a.display?.sort || a.display?.date || "")),
+    // 記録は「日付」（終了日、なければ開始日）の新しい順。
+    // 並び変えるよ！ は同じ日付を "YYYY/MM/DD" にしたものなので
+    // 結果は同じだが、ここでは sessionDateKey で明示的に並べる。
+    // 日付が無い記録は後ろに回す。同日は lastEdited の降順、さらにタイトル順。
+    // app.js の compareSessions と同じルールにすること。
+    records: (a, b) => {
+      const ka = sessionDateKey(a.display);
+      const kb = sessionDateKey(b.display);
+      if (ka !== kb) return kb.localeCompare(ka);
+      const ea = String(b.lastEdited || "").localeCompare(String(a.lastEdited || ""));
+      if (ea !== 0) return ea;
+      return String(a.display?.title || "").localeCompare(String(b.display?.title || ""), "ja");
+    },
     memos: (a, b) => String(b.display?.date || "").localeCompare(String(a.display?.date || "")),
     tags: (a, b) => String(a.display?.group || "").localeCompare(String(b.display?.group || ""), "ja") || String(a.display?.title || "").localeCompare(String(b.display?.title || ""), "ja"),
     people: (a, b) => (Number(b.display?.count) || 0) - (Number(a.display?.count) || 0) || String(a.display?.title || "").localeCompare(String(b.display?.title || ""), "ja"),
@@ -691,6 +793,8 @@ async function main() {
     // ダウンロードする。件数は通常 0〜5 件。
     if (db.key === "records") {
       await downloadAnniversaryImages(items, recordCoverCandidates);
+      // SESSION に出る日付の新しい順の最大100件の画像もダウンロードする。
+      await downloadSessionImages(items, recordCoverCandidates);
     }
     if (db.key === "misc-quotes" && miscFilteredOut > 0) {
       console.log(`  → 表示する？ が no のため伏せた ${miscFilteredOut} 件`);
