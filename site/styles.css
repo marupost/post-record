@@ -243,6 +243,18 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 .update-list li:hover, .session-list li:hover, .people-list li:hover { background: rgb(255 255 255 / .02); }
 .update-list li:first-child, .session-list li:first-child, .people-list li:first-child { border-top: 1px solid var(--line); }
 .update-list time, .session-list time { color: var(--accent-dim); font-size: 13px; font-family: var(--mono); white-space: nowrap; }
+
+/* UPDATEタブのグループ見出し（PC / 感想・絵・動画）。tag-cloud の h3 と同じ調子で。 */
+.update-group {
+  margin: 20px 0 2px;
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.update-group:first-of-type { margin-top: 4px; }
+.update-group--green { color: var(--green); }
 .tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
 .tag-cloud h3 {
   flex-basis: 100%;
