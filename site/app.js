@@ -46,6 +46,26 @@ function asString(v) {
   return v ?? "";
 }
 
+// PC の Color プロパティ（数式が返す TEX 文字列）から色を抜き出す。
+// 形は `\color{#FFF}\colorbox{#F5C511}{\textbf{F5C511}}` で、
+// 色は \textbf{...} の中身（6桁の16進数）。"--"（色未設定）や欠け・
+// 不正な値は "" を返す。返す値は "#F5C511" の形。
+// display.color が既に "#F5C511" の形の場合はそのまま使う。
+function parsePcColor(v) {
+  if (!v) return "";
+  const m = String(v).match(/\\textbf\{([^}]*)\}/);
+  const raw = (m ? m[1] : String(v)).trim().replace(/^#/, "");
+  return /^[0-9a-fA-F]{6}$/.test(raw) ? `#${raw.toUpperCase()}` : "";
+}
+
+// 1件の PC の色。display.color（同期スクリプトが解析済み）を優先し、
+// 古い JSON では properties.Color（TEX 文字列のまま）から解析する。
+// 色が無い PC は ""（カードは既定のアクセント色で光る）。
+function pcColor(item) {
+  const d = item.display ?? {};
+  return parsePcColor(asString(d.color)) || parsePcColor(asString(item.properties?.["Color"]));
+}
+
 // 1件を正規化して display を必ず持たせる。古い JSON は properties から作る。
 function normalize(key, item) {
   const props = item.properties ?? {};
@@ -196,6 +216,7 @@ function birthdayItems(pcList, today) {
       return {
         title: p.title, label, isToday: md.d === today.d, m: md.m, d: md.d,
         cover: asString(d.coverLocal), systems: asArray(d.system), intro: asString(d.intro),
+        color: pcColor(p),
       };
     })
     .filter(Boolean)
@@ -234,10 +255,14 @@ function anniversaryItems(records, today) {
 // UPDATE の PC カード（.update-pc-card）と同じ見た目にする：
 // 画像がカードいっぱい、名前は左下に常に表示、日付は右上のチップ、
 // オンマウス／フォーカス／タップでオーバーレイが出る。
-// opts: { cover, name, chip, todayBadge, hoverHtml, extraClass }
+// opts: { cover, name, chip, todayBadge, hoverHtml, extraClass, color }
+// color は PC の Color プロパティの色（"#F5C511" の形）。ある場合だけ
+// カードに --pc-color として付け、ホバー時の光の色をその PC の色にする。
+// 無い場合（記録のカードなど）は何も付けず、既定のアクセント色で光る。
 function topImageCard(opts) {
+  const style = opts.color ? ` style="--pc-color:${esc(opts.color)}"` : "";
   return `
-    <article class="update-pc-card${opts.extraClass ? ` ${opts.extraClass}` : ""}" tabindex="0">
+    <article class="update-pc-card${opts.extraClass ? ` ${opts.extraClass}` : ""}" tabindex="0"${style}>
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${opts.cover ? `<img class="update-pc-cover-img" src="${esc(opts.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
@@ -395,8 +420,12 @@ function pcCardHtml(p, showUpdated, showNumber) {
   const dateChip = showUpdated ? (pcUpdateDate(p) || jstDate(p.lastEdited)) : "";
   const reading = asString(d.reading);
   const badges = [...systems, ...status];
+  // ホバー時の光の色をその PC の Color にする。色が無い PC は
+  // 何も付けず、既定のアクセント色（イエロー）で光る。
+  const color = pcColor(p);
+  const style = color ? ` style="--pc-color:${esc(color)}"` : "";
   return `
-    <article class="update-pc-card" tabindex="0">
+    <article class="update-pc-card" tabindex="0"${style}>
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
@@ -727,8 +756,12 @@ function renderUpdatePc(data) {
     // チップの日付はプロパティ「最終更新日時」。空の場合だけ
     // lastEdited を JST の日付にして出す。
     const date = pcUpdateDate(item) || jstDate(item.lastEdited);
+    // ホバー時の光の色をその PC の Color にする。色が無い PC は
+    // 何も付けず、既定のアクセント色（イエロー）で光る。
+    const color = pcColor(item);
+    const style = color ? ` style="--pc-color:${esc(color)}"` : "";
     return `
-    <article class="update-pc-card" tabindex="0">
+    <article class="update-pc-card" tabindex="0"${style}>
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
@@ -795,6 +828,7 @@ function renderBirthdays(data, today = jstTodayParts()) {
     name: item.title,
     chip: item.label,
     todayBadge: item.isToday,
+    color: item.color,
     extraClass: item.isToday ? "update-pc-card--today" : "",
     hoverHtml: `
       ${item.systems.length ? `<div class="badge-row">${item.systems.map((s) => `<span class="badge">${esc(s)}</span>`).join("")}</div>` : ""}
