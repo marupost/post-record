@@ -32,7 +32,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = join(__dirname, "..", "data");
 
-// 12 データベース（調査ファイル post-record-survey.md §2 より ＋ 雑一言）
+// 13 データベース（調査ファイル post-record-survey.md §2 より ＋ 雑一言 ＋ 壁打ち）
 // 注意: 調査で拾った ID は data_source（collection）の ID で、
 // databases.query には使えない。ここに入れるのは各 data_source の
 // 親ページ（データベースページ）の ID = Notion API の database_id。
@@ -54,6 +54,16 @@ export const DATABASES = [
   // 「雑一言」DB。post-record-sync と共有済みであることが前提。
   // 表示する？ が yes の行だけを出す（no は 14 件）。
   { key: "misc-quotes", name: "雑一言", databaseId: "2cc97533-5d7b-8007-82ab-e1802d73b640" },
+  // 13個目。MEMO・ILLUST タブの「TALK」用。Notion の｜MEMO・ILLUST ページ
+  // 直下の「𝗧𝗔𝗟𝗞」ページにある「壁打ち」DB。
+  // 親データベース ID は 3e397533-5d7b-8005-b51c-faefea3e9a2c
+  // （data_source は collection://3e397533-5d7b-80a8-bbc3-000b8d62a081）。
+  // 135 件（Talk 126 / Daily 2 / Spoil 3 / NSFW 4、2026-12-12 調査）。
+  // 名前（title）は常に空欄で、本文はページのブロックに入っている。
+  // ɢᴇɴʀᴇ が Spoil / NSFW のものは鍵付き対象。
+  // 共有されていないと databases.query が object_not_found になるため、
+  // main() で try/catch し、共有されていなければ空で同期を続ける。
+  { key: "talk", name: "壁打ち", databaseId: "3e397533-5d7b-8005-b51c-faefea3e9a2c" },
 ];
 
 // 鍵付き対象の判定に使うプロパティ名（感想・絵・動画 DB）。
@@ -100,6 +110,9 @@ const ON_THIS_DAY_DIR = join(__dirname, "..", "site", "images", "on-this-day");
 // リポジトリに残る（ユーザーの手動編集が必要。Muse の権限では
 // .github/workflows/sync.yml は書けない）。
 const SESSIONS_DIR = join(__dirname, "..", "site", "images", "sessions");
+// ILLUST / MOVIE の感想ページのカバー画像の置き場所。
+// MEMO（どちらもチェック無し）はテキスト一覧なのでカバーは要らない。
+const MEMOS_DIR = join(__dirname, "..", "site", "images", "memos");
 // SESSION 画像の台帳。data/ に置くので git にコミットされ、次の同期でも残る。
 // 中身は画像の URL そのものではなく URL のハッシュとローカルパスのみ
 // （署名付き URL を公開 JSON に残さないため）。
@@ -350,6 +363,65 @@ async function downloadRemainingPcCovers(items, candidates) {
     }
   }
   console.log(`  → PCタブ用のカバー画像を ${downloaded} / ${targets.length} 件ダウンロードしました（既存の使い回しを除く）`);
+}
+
+// ILLUST / MOVIE の感想ページのカバー画像をダウンロードする。
+// MEMO（どちらもチェック無し）はテキスト一覧なのでカバーは要らない。
+// 優先順位: ページカバーだけ（感想 DB にアイコン用プロパティは無い）。
+// 鍵付き（パスワード付きで一覧に出ているもの）のカバーは落とさない・
+// 出さない。1件の失敗で全体を止めない。
+async function downloadMemoCovers(items, candidates) {
+  const targets = [...items].filter((item) => {
+    if (item.locked) return false;
+    const d = item.display ?? {};
+    return d.isImage || d.isVideo;
+  });
+  await mkdir(MEMOS_DIR, { recursive: true });
+  let downloaded = 0;
+  for (const item of targets) {
+    item.display = item.display ?? {};
+    item.display.coverLocal = null;
+    const url = candidates.get(item.id) ?? null;
+    if (!url) continue;
+    try {
+      const local = await downloadImageTo(url, MEMOS_DIR, item.id, "images/memos");
+      if (local) {
+        item.display.coverLocal = local;
+        downloaded += 1;
+      }
+    } catch (err) {
+      console.warn(`  ⚠ 感想のカバー画像取得に失敗しました（プレースホルダ表示）: ${item.id} ${err.message}`);
+    }
+  }
+  console.log(`  → 感想のカバー画像を ${downloaded} / ${targets.length} 件ダウンロードしました`);
+}
+
+// ページの本文をプレーンテキストで抜き出す（壁打ち用）。
+// 段落・コールアウト・見出し・箇条書き・引用の rich_text をつなげる。
+// トグルやカラムの中身も深さ 2 までたどる。ブロック取得は1ページ
+// あたり最大 10 回まで。壁打ちの本文は短いので、子のページネーションは
+// 追わない（最初の100ブロックまで）。
+async function fetchPageText(pageId, listChildren = (blockId) => notion.blocks.children.list({ block_id: blockId, page_size: 100 })) {
+  const lines = [];
+  let calls = 0;
+  function blockText(block) {
+    const rich = block?.[block.type]?.rich_text ?? [];
+    return (rich ?? []).map((t) => t.plain_text ?? "").join("");
+  }
+  async function walk(blockId, depth) {
+    if (calls >= 10 || depth > 2) return;
+    calls += 1;
+    const res = await listChildren(blockId);
+    for (const block of res.results ?? []) {
+      const text = blockText(block);
+      if (text) lines.push(text);
+      if (block.has_children && depth < 2) {
+        try { await walk(block.id, depth + 1); } catch { /* 子の取得失敗は無視 */ }
+      }
+    }
+  }
+  await walk(pageId, 0);
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 // 画像ブロック1件から URL を抜く。file 型は署名付き URL、external 型はそのまま。
@@ -817,6 +889,15 @@ const DISPLAY = {
     sort: "整列",
     pcName: "",
   },
+  // 壁打ち（TALK）。名前（title）は常に空欄なので表示には使わない。
+  // genre が種別（Talk / Daily / Spoil / NSFW）、date が投稿日。
+  // 本文はページのブロックから取り、display.text に入れる（main で後付け）。
+  talk: {
+    title: "名前",
+    genre: "ɢᴇɴʀᴇ",
+    date: "日付",
+    text: "",
+  },
 };
 
 // PC の Color プロパティ（数式が返す TEX 文字列）から色を抜き出す。
@@ -881,6 +962,9 @@ function sortItems(dbKey, items) {
     supplements: (a, b) => String(a.display?.title || "").localeCompare(String(b.display?.title || ""), "ja"),
     // 雑一言は PC の整列（ロールアップ）の昇順。Notion のビュー 1 と同じ並び。
     "misc-quotes": (a, b) => (Number(a.display?.sort) || 0) - (Number(b.display?.sort) || 0),
+    // 壁打ちは日付の新しい順。日付が無いものは後ろに回す。
+    // 同日は lastEdited の降順、さらにタイトル順。
+    talk: (a, b) => String(b.display?.date || "").localeCompare(String(a.display?.date || "")) || String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")),
   }[dbKey];
   if (by) items.sort(by);
   return items;
@@ -936,11 +1020,29 @@ async function main() {
   // 記録の id → ページカバーの URL。ON THIS DAY のフォールバック用
   // （本文に画像が無い場合に使う）。
   const recordCoverCandidates = new Map();
+  // 感想の id → ページカバーの URL。ILLUST / MOVIE のカード用。
+  const memoCoverCandidates = new Map();
   let miscFilteredOut = 0;
 
   for (const db of DATABASES) {
     console.log(`取得中: ${db.name} (${db.key}) …`);
-    const rows = await queryAll(db.databaseId);
+    // 壁打ちだけは、post-record-sync と共有されていない可能性がある。
+    // 共有されていないと databases.query が object_not_found になるが、
+    // それで同期全体を止めてはいけない。空の talk.json を出して
+    // summary に shared: false を記録し、サイト側で共有のお願いを出す。
+    let rows;
+    let talkShared = true;
+    try {
+      rows = await queryAll(db.databaseId);
+    } catch (err) {
+      if (db.key === "talk") {
+        console.warn(`  ⚠ 壁打ちDBが post-record-sync と共有されていない可能性があります（${err.message}）。TALK は空で同期を続けます。Notion で壁打ちDBを ••• → 接続を追加 → post-record-sync で共有してください。`);
+        talkShared = false;
+        rows = [];
+      } else {
+        throw err;
+      }
+    }
 
     let hiddenWithoutPassword = 0;
     const items = rows
@@ -958,9 +1060,19 @@ async function main() {
         if (db.key === "records") {
           recordCoverCandidates.set(page.id, coverUrlOf(page));
         }
+        // 感想のページカバーも控える（ILLUST / MOVIE のカード用）。
+        if (db.key === "memos") {
+          memoCoverCandidates.set(page.id, coverUrlOf(page));
+        }
         // 鍵付き対象はネタバレ / NSFW のページだけ。
-        // 判定: `ネタバレ有無` が真、または `ᴛʏᴘᴇ` に「ネタバレ」「NSFW」を含む。
-        const locked = isSpoilerOrNsfw(props);
+        // 感想・絵・動画は `ネタバレ有無` / `ᴛʏᴘᴇ` で判定する。
+        // 壁打ちは `ɢᴇɴʀᴇ` が Spoil / NSFW のものが対象。
+        // 壁打ち DB には `パスワード` 欄が無いため、今はパスワードが
+        // 空として伏せられる。後で Notion に `パスワード` 欄を作れば
+        // 鍵付きで出せるようになる。
+        const locked = db.key === "talk"
+          ? ["Spoil", "NSFW"].includes(plainText(props["ɢᴇɴʀᴇ"]))
+          : isSpoilerOrNsfw(props);
 
         // 鍵付きページは本文を JSON に含めない。タイトル等の公開してよい情報だけ残し、
         // locked: true, passwordSource: "notion" と暗号化ファイルへの参照だけを出す。
@@ -1062,6 +1174,28 @@ async function main() {
     if (db.key === "misc-quotes" && miscFilteredOut > 0) {
       console.log(`  → 表示する？ が no のため伏せた ${miscFilteredOut} 件`);
     }
+    // 感想・絵・動画：ILLUST / MOVIE のページのカバー画像をダウンロードする。
+    if (db.key === "memos") {
+      await downloadMemoCovers(items, memoCoverCandidates);
+    }
+    // 壁打ち：各ページの本文を display.text に入れる。
+    // 1ページずつブロックを取りに行くので、少し間を置く。
+    // 135件で数十秒ほど延びる。1件の失敗で全体を止めない。
+    if (db.key === "talk" && talkShared) {
+      let done = 0;
+      const visible = items.filter((i) => !i.locked);
+      for (const item of visible) {
+        try {
+          item.display = item.display ?? {};
+          item.display.text = await fetchPageText(item.id);
+          done += 1;
+        } catch (err) {
+          console.warn(`  ⚠ 壁打ちの本文取得に失敗しました: ${item.id} ${err.message}`);
+        }
+        await new Promise((r) => setTimeout(r, 120));
+      }
+      console.log(`  → 壁打ちの本文を ${done} / ${visible.length} 件取得しました`);
+    }
 
     await writeFile(join(DATA_DIR, `${db.key}.json`), JSON.stringify(items, null, 2), "utf-8");
     summary.databases[db.key] = {
@@ -1069,6 +1203,9 @@ async function main() {
       count: items.length,
       locked: items.filter((i) => i.locked).length,
       hiddenWithoutPassword,
+      // 壁打ちだけ、post-record-sync と共有されているかどうかを残す。
+      // 共有されていなければサイト側で共有のお願いを出す。
+      ...(db.key === "talk" ? { shared: talkShared } : {}),
     };
     console.log(`  → ${items.length} 件（うち鍵付き ${summary.databases[db.key].locked} 件、パスワード無しで伏せた ${hiddenWithoutPassword} 件）を data/${db.key}.json に保存`);
   }
