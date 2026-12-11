@@ -375,8 +375,14 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   transition: border-color .15s, box-shadow .15s, transform .15s;
 }
 .update-pc-card:hover, .update-pc-card:focus-within, .update-pc-card:focus-visible {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent), 0 0 12px var(--accent-glow);
+  /* ホバー時の光の色は、その PC の Color プロパティの色（--pc-color）。
+   * カードに --pc-color が付いていない PC（色未設定の "--" や記録の
+   * カードなど）は既定のアクセント色（イエロー）で光る。
+   * color-mix が使えないブラウザ用に、まず従来の影を書いてから
+   * color-mix 版で上書きする。 */
+  border-color: var(--pc-color, var(--accent));
+  box-shadow: 0 0 0 1px var(--pc-color, var(--accent)), 0 0 12px var(--accent-glow);
+  box-shadow: 0 0 0 1px var(--pc-color, var(--accent)), 0 0 12px color-mix(in srgb, var(--pc-color, var(--accent)) 28%, transparent);
   transform: translateY(-2px);
   outline: none;
 }
