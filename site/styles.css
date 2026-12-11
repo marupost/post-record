@@ -483,6 +483,47 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   border: 1px solid var(--line-strong);
   color: var(--muted);
 }
+
+/* MEMO・ILLUSTタブ：ILLUST / MOVIE の画像カードの左上の種別ラベル。
+ * .update-pc-date--left と同じ位置（カバーの左上）。 */
+.memo-cover-label {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+}
+
+/* MEMO・ILLUSTタブ：TALK（壁打ち）の1件分。
+ * Notion の表示と同じく、種別ラベル＋日付、その下に本文を出す。
+ * 本文の改行はそのまま出す（pre-wrap）。 */
+.talk-list { display: flex; flex-direction: column; gap: 14px; }
+.talk-item {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.talk-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+.talk-label--daily { background: var(--green); color: #1e1e22; }
+.talk-label--talk { background: #55555c; color: #fff; }
+.talk-text {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #d2d2cc;
+}
+.talk-text--empty { color: var(--muted); }
 .tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
 .tag-cloud h3 {
   flex-basis: 100%;
