@@ -1,0 +1,71 @@
+{
+  "generatedAt": "2026-12-11T21:40:18.969Z",
+  "databases": {
+    "pc": {
+      "name": "PC",
+      "count": 343,
+      "locked": 0,
+      "hiddenWithoutPassword": 0
+    },
+    "records": {
+      "name": "記録",
+      "count": 1511,
+      "locked": 0,
+      "hiddenWithoutPassword": 0
+    },
+    "tags": {
+      "name": "tag",
+      "count": 310,
+      "locked": 0,
+      "hiddenWithoutPassword": 0
+    },
+    "imagesongs": {
+      "name": "イメソン",
+      "count": 86,
+      "locked": 0,
+      "hiddenWithoutPassword": 0
+    },
+    "parodies": {
+      "name": "パロディ",
+      "count": 20,
+      "locked": 0,
+      "hiddenWithoutPassword": 0
+    },
+    "works": {
+      "name": "遊んだもの一覧",
+      "count": 137,
+      "locked": 0,
+      "hiddenWithoutPassword": 0
+    },
+    "people": {
+      "name": "一緒に遊んだ人",
+      "count": 198,
+      "locked": 0,
+      "hiddenWithoutPassword": 0
+    },
+    "memos": {
+      "name": "感想・絵・動画",
+      "count": 163,
+      "locked": 0,
+      "hiddenWithoutPassword": 128
+    },
+    "supplements": {
+      "name": "補足所",
+      "count": 41,
+      "locked": 0,
+      "hiddenWithoutPassword": 0
+    },
+    "others-children": {
+      "name": "よその子",
+      "count": 1076,
+      "locked": 0,
+      "hiddenWithoutPassword": 0
+    },
+    "games": {
+      "name": "ゲーム三昧",
+      "count": 860,
+      "locked": 0,
+      "hiddenWithoutPassword": 0
+    }
+  }
+}
