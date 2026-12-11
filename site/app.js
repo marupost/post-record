@@ -18,18 +18,21 @@
 // - 詳しくは docs/password-design.md を参照。復号の実装は TODO。
 
 // サイトで表示するデータベース。index.html のセクションに対応するものだけ。
-// works / imagesongs / parodies / games / supplements は data/*.json として
+// works / imagesongs / parodies / supplements は data/*.json として
 // 生成されるが、表示するセクションがまだ無いのでここでは読まない（TODO）。
-const KEYS = ["pc", "records", "memos", "tags", "people", "others-children"];
+// games は TOP の遊びの記録カレンダー用、misc-quotes は TOP の雑一言紹介用。
+const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "games", "misc-quotes"];
 
 // display が無い JSON 用のフォールバック。fetch-notion.mjs の DISPLAY と同じ対応。
 const DISPLAY_FALLBACK = {
-  pc: { title: "キャラ名", reading: "名前", intro: "一言紹介", system: "システム", status: "状態", species: "種族", gender: "性別", lastPlayed: "直近稼働", sort: "整列" },
+  pc: { title: "キャラ名", reading: "名前", intro: "一言紹介", system: "システム", status: "状態", species: "種族", gender: "性別", lastPlayed: "直近稼働", sort: "整列", birthday: "誕生日", birthdayLabel: "誕生日表示用", birthdayFree: "誕生日自由記入枠" },
   records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", role: "立場", format: "形式", sort: "並び変えるよ！" },
   memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新" },
   tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", count: "PCリスト" },
   people: { title: "名前", group: "集合", relation: "関係", count: "同卓回数" },
   "others-children": { title: "名前", note: "読み方", date: "数式" },
+  games: { title: "名前", date: "📅", game: "🎮", members: "👥 メンバー" },
+  "misc-quotes": { title: "名前", text: "雑一言", pc: "PC", show: "表示する？", sort: "整列", pcName: "" },
 };
 
 function asArray(v) {
@@ -55,7 +58,12 @@ function normalize(key, item) {
     if (key === "memos" && !display.date) display.date = props["投稿日"] ?? "";
     if (key === "tags") display.count = Array.isArray(props["PCリスト"]) ? props["PCリスト"].length : 0;
   }
-  return { ...item, display, title: asString(display.title) || "(無題)" };
+  // 雑一言は名前（title）が空欄なので、PC名を見出しにする。
+  // display.pcName は同期スクリプトが解決済み。古い JSON では空のまま。
+  const title = key === "misc-quotes"
+    ? (asString(display.pcName) || "（PC不明）")
+    : (asString(display.title) || "(無題)");
+  return { ...item, display, title };
 }
 
 async function loadData() {
@@ -104,7 +112,106 @@ function moreButton(listEl, shown, total, onMore) {
 }
 
 // 表示件数の状態。件数が多い一覧は最初は一部だけ出して、ボタンで増やす。
-const shown = { pc: 100, records: 100, others: 200 };
+const shown = { pc: 100, records: 100, others: 200, quotes: 30 };
+
+// ---- TOPタブの日付ロジック（ここが重要）----
+// 「今日」はページを開いた瞬間に JST（Asia/Tokyo）で計算する。
+// 日付をどこにもハードコードしない。2026-12-12 の例（12月生まれ 9人、
+// 当日 2人、n年前の今日 3件）はあくまで今日の期待値で、明日になれば
+// リストは自動で変わる。同期スクリプト側では日付の判定をしない。
+// now 引数はテスト用（ふだんは今この瞬間が入る）。
+function jstTodayParts(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(now);
+  const get = (type) => Number(parts.find((p) => p.type === type).value);
+  return { y: get("year"), m: get("month"), d: get("day") };
+}
+
+// "YYYY-MM-DD"（または先頭10文字がその形の日時）から月日だけを抜く。
+// 年は誕生日では任意の値が入っているので、比較には月日だけを使う。
+function monthDay(dateStr) {
+  if (!dateStr) return null;
+  const m = String(dateStr).slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
+}
+
+// BIRTHDAY：誕生日の月が今月と一致する PC。月日昇順。
+// 誕生日が空（自由記入枠だけ）の PC は月が分からないので出せない。
+// 返す各件：{ title, label, isToday }。label は「MM/DD」か自由記入枠。
+function birthdayItems(pcList, today) {
+  return (pcList ?? [])
+    .map((p) => {
+      const d = p.display ?? {};
+      const md = monthDay(d.birthday);
+      if (!md || md.m !== today.m) return null;
+      const label = asString(d.birthdayLabel) || asString(d.birthdayFree)
+        || `${String(md.m).padStart(2, "0")}/${String(md.d).padStart(2, "0")}`;
+      return { title: p.title, label, isToday: md.d === today.d, m: md.m, d: md.d };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.d - b.d || a.title.localeCompare(b.title, "ja"));
+}
+
+// n年前の今日：終了日があれば終了日、なければ開始日の月日が今日と一致し、
+// 状態が「終幕」の記録。Notion の数式「シナリオ日付☑」と同じ判定を
+// 生の日付から JS で行う（Notion の now() はキャッシュで前日が残ることが
+// あるため、保存ビューの結果はそのまま使わない）。
+// 返す各件：{ title, yearsAgo, date }。同年のもの（0年前）は含めない。
+function anniversaryItems(records, today) {
+  return (records ?? [])
+    .map((r) => {
+      const d = r.display ?? {};
+      if (asString(d.status) !== "終幕") return null;
+      const raw = asString(d.endDate) || asString(d.date);
+      const md = monthDay(raw);
+      if (!md || md.m !== today.m || md.d !== today.d) return null;
+      const yearsAgo = today.y - md.y;
+      if (yearsAgo < 1) return null;
+      return { title: r.title, yearsAgo, date: String(raw).slice(0, 10), sort: asString(d.sort) };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.yearsAgo - a.yearsAgo || String(b.sort).localeCompare(String(a.sort)));
+}
+
+// 遊びの記録カレンダーの月グリッド（純粋関数）。
+// entriesByDate: { "YYYY-MM-DD": [表示する文字列, ...] }。
+// 返す weeks は 7 列の週の配列。各マスは { day, date, entries }（空白マスは day: null）。
+// 曜日は UTC で計算する（JST の日付文字列とずれないようにするため）。
+function buildCalendar(year, month, entriesByDate) {
+  const firstDow = new Date(Date.UTC(year, month - 1, 1)).getUTCDay(); // 0=日曜
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const weeks = [];
+  let week = [];
+  for (let i = 0; i < firstDow; i++) week.push({ day: null, date: null, entries: [] });
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    week.push({ day: d, date, entries: entriesByDate[date] ?? [] });
+    if (week.length === 7) { weeks.push(week); week = []; }
+  }
+  if (week.length) {
+    while (week.length < 7) week.push({ day: null, date: null, entries: [] });
+    weeks.push(week);
+  }
+  return { year, month, weeks };
+}
+
+// 雑一言紹介：表示する？ が yes のものだけ、整列の昇順。
+// 同期スクリプト側でも yes だけに絞っているが、古い JSON の念のためここでも絞る。
+function quoteItems(quotes) {
+  return (quotes ?? [])
+    .map((q) => {
+      const d = q.display ?? {};
+      const show = asString(d.show);
+      if (show && show.toLowerCase() !== "yes") return null;
+      const text = asString(d.text);
+      if (!text) return null;
+      return { pcName: q.title, text, sort: Number(d.sort) || 0 };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.sort - b.sort || a.pcName.localeCompare(b.pcName, "ja"));
+}
 
 function renderPc(data, query, system) {
   const list = document.getElementById("pc-list");
@@ -307,6 +414,126 @@ function renderTopSummary(data) {
   }).join("");
 }
 
+// ---- TOPタブの4つのセクション ----
+
+// BIRTHDAY：今月が誕生日のPC。当日のPCは背景色を変えて「今日！」を付ける。
+function renderBirthdays(data, today = jstTodayParts()) {
+  const list = document.getElementById("birthday-list");
+  const hint = document.getElementById("birthday-hint");
+  if (!list) return;
+  if (data.failed.has("pc")) {
+    list.innerHTML = `<li>データを読み込めませんでした。</li>`;
+    return;
+  }
+  const items = birthdayItems(data.pc, today);
+  if (hint) hint.textContent = `${today.m}月の誕生日（${items.length}人）。当日は背景色を変えて表示します。`;
+  list.innerHTML = items.map((item) => `
+    <li class="${item.isToday ? "birthday-today" : ""}">
+      <span class="birthday-name">${esc(item.title)}</span>
+      <span class="birthday-date">${esc(item.label)}</span>
+      ${item.isToday ? `<span class="badge birthday-badge">今日！</span>` : ""}
+    </li>`).join("") || `<li>今月の誕生日はありません。</li>`;
+}
+
+// n年前の今日：今日と同じ月日に終わった（または始まった）終幕の卓。
+function renderAnniversaries(data, today = jstTodayParts()) {
+  const list = document.getElementById("anniversary-list");
+  const hint = document.getElementById("anniversary-hint");
+  if (!list) return;
+  if (data.failed.has("records")) {
+    list.innerHTML = `<li>データを読み込めませんでした。</li>`;
+    return;
+  }
+  const items = anniversaryItems(data.records, today);
+  if (hint) hint.textContent = `${today.m}月${today.d}日が記念日の卓を表示します。`;
+  list.innerHTML = items.map((item) => `
+    <li>
+      <time>${esc(item.date)}</time>
+      <span>${esc(item.title)}</span>
+      <span class="badge">${item.yearsAgo}年前</span>
+    </li>`).join("") || `<li>今日が記念日の卓はありません。</li>`;
+}
+
+// 遊びの記録カレンダー：ゲーム三昧の 📅 を月カレンダーに並べる。
+// calYear / calMonth が表示中の月（初期値は今月）。前月・次月・今月ボタンで切り替える。
+const calState = { y: null, m: null };
+
+function renderGamesCalendar(data) {
+  const cal = document.getElementById("calendar");
+  const titleEl = document.getElementById("cal-title");
+  if (!cal) return;
+  const today = jstTodayParts();
+  if (calState.y == null) { calState.y = today.y; calState.m = today.m; }
+  if (data.failed.has("games")) {
+    cal.innerHTML = loadErrorHtml();
+    if (titleEl) titleEl.textContent = "";
+    return;
+  }
+  const byDate = {};
+  for (const g of data.games) {
+    const d = g.display ?? {};
+    const date = asString(d.date).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const label = asString(d.game) || g.title;
+    (byDate[date] ??= []).push(label);
+  }
+  const { weeks } = buildCalendar(calState.y, calState.m, byDate);
+  if (titleEl) titleEl.textContent = `${calState.y}年${calState.m}月`;
+  const dow = ["日", "月", "火", "水", "木", "金", "土"];
+  cal.innerHTML = `
+    <div class="cal-grid">
+      ${dow.map((w) => `<div class="cal-head">${w}</div>`).join("")}
+      ${weeks.flat().map((cell) => {
+        if (!cell.day) return `<div class="cal-day cal-day--empty"></div>`;
+        const isToday = calState.y === today.y && calState.m === today.m && cell.day === today.d;
+        const shownEntries = cell.entries.slice(0, 2);
+        const extra = cell.entries.length - shownEntries.length;
+        return `<div class="cal-day${isToday ? " cal-day--today" : ""}${cell.entries.length ? " cal-day--has" : ""}">
+          <span class="cal-num">${cell.day}</span>
+          ${shownEntries.map((e) => `<span class="cal-entry">${esc(e)}</span>`).join("")}
+          ${extra > 0 ? `<span class="cal-entry cal-entry--more">他 ${extra} 件</span>` : ""}
+        </div>`;
+      }).join("")}
+    </div>`;
+}
+
+function bindCalendar(data) {
+  const prev = document.getElementById("cal-prev");
+  const next = document.getElementById("cal-next");
+  const todayBtn = document.getElementById("cal-today");
+  const shift = (delta) => {
+    let { y, m } = calState.y == null ? jstTodayParts() : calState;
+    m += delta;
+    while (m < 1) { m += 12; y -= 1; }
+    while (m > 12) { m -= 12; y += 1; }
+    calState.y = y; calState.m = m;
+    renderGamesCalendar(data);
+  };
+  if (prev) prev.addEventListener("click", () => shift(-1));
+  if (next) next.addEventListener("click", () => shift(1));
+  if (todayBtn) todayBtn.addEventListener("click", () => {
+    const t = jstTodayParts();
+    calState.y = t.y; calState.m = t.m;
+    renderGamesCalendar(data);
+  });
+}
+
+// 雑一言紹介：「PC名：雑一言」を整列順に。最初は30件、もっと見るで増やす。
+function renderQuotes(data) {
+  const list = document.getElementById("quote-list");
+  if (!list) return;
+  if (data.failed.has("misc-quotes")) {
+    list.innerHTML = loadErrorHtml();
+    return;
+  }
+  const items = quoteItems(data["misc-quotes"]);
+  const visible = items.slice(0, shown.quotes);
+  list.innerHTML = visible.map((q) => `
+    <li><span class="quote-pc">${esc(q.pcName)}</span><span class="quote-text">${esc(q.text)}</span></li>`).join("")
+    || `<li>雑一言がありません。</li>`;
+  moreButton(list, visible.length, items.length, () => { shown.quotes += 30; renderQuotes(data); });
+}
+
 // タブ切替：TOP / UPDATE / SESSION / PC / MEMO・ILLUST / YOU の6タブ。
 // 1つだけ表示し、他は隠す。URLハッシュ（#pc 等）にも対応する。
 const TABS = ["top", "update", "session", "pc", "memo", "you"];
@@ -423,6 +650,12 @@ async function main() {
   renderPeople(data);
   renderUpdates(data);
   renderTopSummary(data);
+  // TOPタブの4セクション。今日は JST で動的に計算する（ハードコードなし）。
+  renderBirthdays(data);
+  renderAnniversaries(data);
+  renderGamesCalendar(data);
+  bindCalendar(data);
+  renderQuotes(data);
   bindTabs();
   bindLocks();
 }
