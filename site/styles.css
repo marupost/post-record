@@ -167,6 +167,55 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 .count::before { content: "[ "; color: var(--accent); }
 .count::after { content: " ]"; color: var(--accent); }
 
+/* PCタブのサブタブ（直近稼働 / 更新 / 番号）。
+ * メインナビと同じ調子：等幅フォント、アクティブはイエロー地に暗い文字。 */
+.sub-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.sub-tab {
+  padding: 6px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s, box-shadow .15s;
+}
+.sub-tab:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.sub-tab.active {
+  background: var(--accent);
+  color: #1e1e22;
+  border-color: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+.sub-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* PCタブ「番号」のグループ折りたたみ。
+ * #pc-list はふだん .cards のグリッドなので、グループ表示のときだけ
+ * ブロック表示にする（app.js が .pc-list--groups を付け外しする）。
+ * 先頭のグループだけ開き、残りは閉じた状態から始める。 */
+.pc-list--groups { display: block; }
+.pc-num-group { margin-bottom: 12px; }
+.pc-num-group summary {
+  padding: 10px 14px;
+  background: var(--bg-panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  color: var(--accent);
+  cursor: pointer;
+  list-style-position: inside;
+}
+.pc-num-group summary:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pc-num-group summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pc-num-group .cards { margin-top: 12px; }
+
 /* 検索・絞り込み */
 .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 .controls input, .controls select {
