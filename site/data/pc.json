@@ -20,9 +20,12 @@
       "gender": "男性",
       "lastPlayed": "2022-12-07",
       "sort": 323,
+      "lastUpdated": "2026-11-16",
       "birthday": "2025-12-25",
       "birthdayLabel": "12/25",
-      "birthdayFree": ""
+      "birthdayFree": "",
+      "coverSource": "cover",
+      "coverLocal": "images/pc-covers/24e97533-5d7b-8055-99c8-c831dd6876ef.png"
     },
     "properties": {
       "年齢｜性別｜種族": "24歳｜男性｜人間",
@@ -142,6 +145,7 @@
       "gender": "女性",
       "lastPlayed": "2026-10-31",
       "sort": 322,
+      "lastUpdated": "2026-11-23",
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": ""
@@ -267,6 +271,7 @@
       "gender": "女性",
       "lastPlayed": "2026-11-04",
       "sort": 321,
+      "lastUpdated": "2026-11-13",
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": ""
@@ -377,6 +382,7 @@
       "gender": "男性",
       "lastPlayed": "2026-09-26",
       "sort": 320,
+      "lastUpdated": "2026-10-10",
       "birthday": "2026-10-31",
       "birthdayLabel": "10/31",
       "birthdayFree": ""
@@ -601,6 +607,7 @@
       "gender": "男性",
       "lastPlayed": "2026-05-17",
       "sort": 319,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": ""
@@ -704,6 +711,7 @@
       "gender": "",
       "lastPlayed": "2026-08-23",
       "sort": 318,
+      "lastUpdated": "2026-11-23",
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": ""
@@ -934,6 +942,7 @@
       "gender": "無性",
       "lastPlayed": "2026-05-23",
       "sort": 317,
+      "lastUpdated": "2026-11-27",
       "birthday": "2026-11-21",
       "birthdayLabel": "11/21",
       "birthdayFree": ""
@@ -1137,6 +1146,7 @@
       "gender": "女性",
       "lastPlayed": "2026-02-15",
       "sort": 316,
+      "lastUpdated": "2026-11-26",
       "birthday": "2026-10-27",
       "birthdayLabel": "10/27",
       "birthdayFree": ""
@@ -1274,11 +1284,10 @@
       "gender": "男性",
       "lastPlayed": "2026-12-06",
       "sort": 315,
+      "lastUpdated": "2026-11-26",
       "birthday": "2026-02-02",
       "birthdayLabel": "02/02",
-      "birthdayFree": "",
-      "coverLocal": "images/pc-covers/2c997533-5d7b-80bb-898d-fd30b2780a85.png",
-      "coverSource": "cover"
+      "birthdayFree": ""
     },
     "properties": {
       "年齢｜性別｜種族": "23歳｜男性｜人間",
@@ -1499,6 +1508,7 @@
       "gender": "男性",
       "lastPlayed": "2026-01-25",
       "sort": 314,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": ""
@@ -1607,6 +1617,7 @@
       "gender": "無性",
       "lastPlayed": "2025-11-16",
       "sort": 313,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": ""
@@ -1717,6 +1728,7 @@
       "gender": "男性",
       "lastPlayed": "2025-08-16",
       "sort": 312,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": ""
@@ -1826,6 +1838,7 @@
       "gender": "女性",
       "lastPlayed": "2026-06-10",
       "sort": 311,
+      "lastUpdated": "",
       "birthday": "2025-01-28",
       "birthdayLabel": "01/28",
       "birthdayFree": ""
@@ -1957,6 +1970,7 @@
       "gender": "",
       "lastPlayed": "2025-11-15",
       "sort": 310,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -2523,6 +2537,7 @@
       "gender": "男性",
       "lastPlayed": "2025-12-21",
       "sort": 309,
+      "lastUpdated": "",
       "birthday": "2025-10-28",
       "birthdayLabel": "10/28",
       "birthdayFree": "？"
@@ -2679,6 +2694,7 @@
       "gender": "女性",
       "lastPlayed": "2025-06-16",
       "sort": 308,
+      "lastUpdated": "2026-11-23",
       "birthday": "2025-04-14",
       "birthdayLabel": "04/14",
       "birthdayFree": "？"
@@ -2831,6 +2847,7 @@
       "gender": "男性",
       "lastPlayed": "2025-06-16",
       "sort": 307,
+      "lastUpdated": "2026-11-23",
       "birthday": "",
       "birthdayLabel": "誕生日は気分",
       "birthdayFree": "誕生日は気分"
@@ -2990,6 +3007,7 @@
       "gender": "男性",
       "lastPlayed": "2025-02-05",
       "sort": 306,
+      "lastUpdated": "",
       "birthday": "2026-07-15",
       "birthdayLabel": "07/15",
       "birthdayFree": "？"
@@ -3099,6 +3117,7 @@
       "gender": "女性",
       "lastPlayed": "2025-08-13",
       "sort": 305,
+      "lastUpdated": "",
       "birthday": "2026-07-14",
       "birthdayLabel": "07/14",
       "birthdayFree": "？"
@@ -3223,9 +3242,12 @@
       "gender": "女性",
       "lastPlayed": "2025-03-27",
       "sort": 304,
+      "lastUpdated": "",
       "birthday": "2026-12-19",
       "birthdayLabel": "12/19",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverSource": "cover",
+      "coverLocal": "images/pc-covers/18197533-5d7b-8098-870d-f53c043137a5.png"
     },
     "properties": {
       "年齢｜性別｜種族": "--｜女性｜人間",
@@ -3371,6 +3393,7 @@
       "gender": "男性",
       "lastPlayed": "2025-05-28",
       "sort": 303,
+      "lastUpdated": "",
       "birthday": "2025-11-24",
       "birthdayLabel": "11/24",
       "birthdayFree": "？"
@@ -3491,6 +3514,7 @@
       "gender": "男性",
       "lastPlayed": "2025-09-28",
       "sort": 302,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -3664,11 +3688,12 @@
       "gender": "男性",
       "lastPlayed": "2026-12-09",
       "sort": 301,
+      "lastUpdated": "2026-11-26",
       "birthday": "2025-12-23",
       "birthdayLabel": "12/23",
       "birthdayFree": "？",
-      "coverLocal": "images/pc-covers/13897533-5d7b-80e4-b4ea-ee89a60c561c.png",
-      "coverSource": "cover"
+      "coverSource": "cover",
+      "coverLocal": "images/pc-covers/13897533-5d7b-80e4-b4ea-ee89a60c561c.png"
     },
     "properties": {
       "年齢｜性別｜種族": "49歳（人間換算10代前半）｜男性｜ワヤン",
@@ -3846,11 +3871,10 @@
       "gender": "男性",
       "lastPlayed": "2026-12-09",
       "sort": 300,
+      "lastUpdated": "2026-11-26",
       "birthday": "2025-08-19",
       "birthdayLabel": "08/19",
-      "birthdayFree": "？",
-      "coverLocal": "images/pc-covers/13897533-5d7b-8064-a40d-faa56389a29f.png",
-      "coverSource": "cover"
+      "birthdayFree": "？"
     },
     "properties": {
       "年齢｜性別｜種族": "21歳｜男性｜キツネ",
@@ -4029,11 +4053,10 @@
       "gender": "無性",
       "lastPlayed": "2026-12-09",
       "sort": 299,
+      "lastUpdated": "2026-11-26",
       "birthday": "",
       "birthdayLabel": "？",
-      "birthdayFree": "？",
-      "coverLocal": "images/pc-covers/11d97533-5d7b-8009-bb5c-cf2fdae61c99.png",
-      "coverSource": "cover"
+      "birthdayFree": "？"
     },
     "properties": {
       "年齢｜性別｜種族": "18年（製造年数）｜無性｜人造,無機物",
@@ -4212,6 +4235,7 @@
       "gender": "男性",
       "lastPlayed": "2024-10-30",
       "sort": 298,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -4321,6 +4345,7 @@
       "gender": "男性",
       "lastPlayed": "2024-10-19",
       "sort": 297,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -4426,6 +4451,7 @@
       "gender": "男性",
       "lastPlayed": "2024-10-09",
       "sort": 296,
+      "lastUpdated": "",
       "birthday": "2025-08-19",
       "birthdayLabel": "08/19",
       "birthdayFree": "？"
@@ -4579,6 +4605,7 @@
       "gender": "女性",
       "lastPlayed": "2024-10-14",
       "sort": 295,
+      "lastUpdated": "",
       "birthday": "2025-01-20",
       "birthdayLabel": "01/20",
       "birthdayFree": "？"
@@ -4700,6 +4727,7 @@
       "gender": "男性",
       "lastPlayed": "2025-05-28",
       "sort": 294,
+      "lastUpdated": "",
       "birthday": "2025-11-24",
       "birthdayLabel": "11/24",
       "birthdayFree": "？"
@@ -4961,6 +4989,7 @@
       "gender": "男性",
       "lastPlayed": "2026-06-14",
       "sort": 293,
+      "lastUpdated": "",
       "birthday": "2025-01-22",
       "birthdayLabel": "01/22",
       "birthdayFree": "？"
@@ -5222,6 +5251,7 @@
       "gender": "不定",
       "lastPlayed": "2017-12-17",
       "sort": 292,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -5330,6 +5360,7 @@
       "gender": "女性",
       "lastPlayed": "2024-09-22",
       "sort": 291,
+      "lastUpdated": "",
       "birthday": "2026-11-02",
       "birthdayLabel": "11/02",
       "birthdayFree": "？"
@@ -5439,6 +5470,7 @@
       "gender": "男性",
       "lastPlayed": "2024-09-21",
       "sort": 290,
+      "lastUpdated": "",
       "birthday": "2026-06-03",
       "birthdayLabel": "06/03",
       "birthdayFree": "？"
@@ -5551,6 +5583,7 @@
       "gender": "女性",
       "lastPlayed": "2024-09-15",
       "sort": 289,
+      "lastUpdated": "",
       "birthday": "2026-06-03",
       "birthdayLabel": "06/03",
       "birthdayFree": "？"
@@ -5662,6 +5695,7 @@
       "gender": "不定",
       "lastPlayed": "2024-09-14",
       "sort": 288,
+      "lastUpdated": "",
       "birthday": "2026-05-31",
       "birthdayLabel": "05/31",
       "birthdayFree": "？"
@@ -5777,6 +5811,7 @@
       "gender": "男性",
       "lastPlayed": "2024-08-26",
       "sort": 287,
+      "lastUpdated": "",
       "birthday": "2026-06-02",
       "birthdayLabel": "06/02",
       "birthdayFree": "？"
@@ -5896,6 +5931,7 @@
       "gender": "男性",
       "lastPlayed": "2024-06-11",
       "sort": 286,
+      "lastUpdated": "",
       "birthday": "2026-05-12",
       "birthdayLabel": "05/12",
       "birthdayFree": "？"
@@ -6051,9 +6087,12 @@
       "gender": "男性",
       "lastPlayed": "2024-06-11",
       "sort": 285,
+      "lastUpdated": "",
       "birthday": "2025-12-12",
       "birthdayLabel": "12/12",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverSource": "cover",
+      "coverLocal": "images/pc-covers/abdb035b-cc03-44e5-83fe-7ad2bdf39c32.png"
     },
     "properties": {
       "年齢｜性別｜種族": "96歳（人間換算17歳ほど）｜男性｜ドラゴン / 竜",
@@ -6213,6 +6252,7 @@
       "gender": "男性",
       "lastPlayed": "2024-05-31",
       "sort": 284,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -6325,6 +6365,7 @@
       "gender": "男性",
       "lastPlayed": "2024-05-23",
       "sort": 283,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -6423,6 +6464,7 @@
       "gender": "男性",
       "lastPlayed": "2024-04-17",
       "sort": 282,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -6537,6 +6579,7 @@
       "gender": "女性",
       "lastPlayed": "2024-04-14",
       "sort": 281,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -6646,9 +6689,12 @@
       "gender": "男性",
       "lastPlayed": "2024-09-18",
       "sort": 280,
+      "lastUpdated": "",
       "birthday": "2025-12-05",
       "birthdayLabel": "12/05",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverSource": "cover",
+      "coverLocal": "images/pc-covers/69d2dc56-47dd-4c02-8a1d-e0aa0e8c60c0.png"
     },
     "properties": {
       "年齢｜性別｜種族": "20歳｜男性｜人間",
@@ -6778,6 +6824,7 @@
       "gender": "男性",
       "lastPlayed": "2024-02-11",
       "sort": 279,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -6908,6 +6955,7 @@
       "gender": "無性",
       "lastPlayed": "2024-01-13",
       "sort": 278,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "-",
       "birthdayFree": "-"
@@ -7032,6 +7080,7 @@
       "gender": "男性",
       "lastPlayed": "2024-02-17",
       "sort": 277,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -7187,6 +7236,7 @@
       "gender": "男性",
       "lastPlayed": "2023-11-09",
       "sort": 276,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -7299,6 +7349,7 @@
       "gender": "女性",
       "lastPlayed": "2024-07-22",
       "sort": 275,
+      "lastUpdated": "",
       "birthday": "2025-01-08",
       "birthdayLabel": "01/08",
       "birthdayFree": "？"
@@ -7453,6 +7504,7 @@
       "gender": "男性",
       "lastPlayed": "2026-02-09",
       "sort": 274,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -7578,6 +7630,7 @@
       "gender": "男性",
       "lastPlayed": "2024-09-02",
       "sort": 273,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -7732,6 +7785,7 @@
       "gender": "男性",
       "lastPlayed": "2022-12-12",
       "sort": 272,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -7842,6 +7896,7 @@
       "gender": "男性",
       "lastPlayed": "2024-04-19",
       "sort": 271,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -7992,6 +8047,7 @@
       "gender": "女性",
       "lastPlayed": "2022-11-19",
       "sort": 270,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -8107,6 +8163,7 @@
       "gender": "男性",
       "lastPlayed": "2022-10-23",
       "sort": 269,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -8227,6 +8284,7 @@
       "gender": "女性",
       "lastPlayed": "2022-10-03",
       "sort": 268,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -8342,6 +8400,7 @@
       "gender": "男性",
       "lastPlayed": "2022-09-04",
       "sort": 267,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -8459,6 +8518,7 @@
       "gender": "男性",
       "lastPlayed": "2026-01-11",
       "sort": 266,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -8638,6 +8698,7 @@
       "gender": "男性",
       "lastPlayed": "2025-03-12",
       "sort": 265,
+      "lastUpdated": "",
       "birthday": "2025-04-01",
       "birthdayLabel": "04/01",
       "birthdayFree": "？"
@@ -8778,6 +8839,7 @@
       "gender": "女性",
       "lastPlayed": "2022-07-26",
       "sort": 264,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -8888,6 +8950,7 @@
       "gender": "男性",
       "lastPlayed": "2023-06-12",
       "sort": 263,
+      "lastUpdated": "",
       "birthday": "2026-03-13",
       "birthdayLabel": "03/13",
       "birthdayFree": "？"
@@ -9036,6 +9099,7 @@
       "gender": "男性",
       "lastPlayed": "2022-07-13",
       "sort": 262,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -9157,6 +9221,7 @@
       "gender": "女性",
       "lastPlayed": "2024-03-18",
       "sort": 261,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -9291,6 +9356,7 @@
       "gender": "男性",
       "lastPlayed": "2022-06-16",
       "sort": 260,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -9396,6 +9462,7 @@
       "gender": "男性",
       "lastPlayed": "2023-01-11",
       "sort": 259,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -9522,6 +9589,7 @@
       "gender": "男性",
       "lastPlayed": "2023-03-15",
       "sort": 258,
+      "lastUpdated": "",
       "birthday": "2025-07-26",
       "birthdayLabel": "07/26",
       "birthdayFree": "？"
@@ -9654,6 +9722,7 @@
       "gender": "男性",
       "lastPlayed": "2022-05-29",
       "sort": 257,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -9769,6 +9838,7 @@
       "gender": "男性",
       "lastPlayed": "2022-05-17",
       "sort": 256,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -9884,6 +9954,7 @@
       "gender": "女性",
       "lastPlayed": "2022-04-20",
       "sort": 255,
+      "lastUpdated": "",
       "birthday": "2025-06-27",
       "birthdayLabel": "06/27",
       "birthdayFree": "？"
@@ -10014,6 +10085,7 @@
       "gender": "不定",
       "lastPlayed": "2022-04-14",
       "sort": 254,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -10129,6 +10201,7 @@
       "gender": "男性",
       "lastPlayed": "2022-07-24",
       "sort": 253,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -10259,6 +10332,7 @@
       "gender": "女性",
       "lastPlayed": "2022-03-10",
       "sort": 252,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -10370,6 +10444,7 @@
       "gender": "男性",
       "lastPlayed": "2022-03-09",
       "sort": 251,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -10485,11 +10560,10 @@
       "gender": "女性",
       "lastPlayed": "",
       "sort": 250,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
-      "birthdayFree": "？",
-      "coverLocal": "images/pc-covers/2e50752b-79fb-459e-84e0-3f965636b730.png",
-      "coverSource": "cover"
+      "birthdayFree": "？"
     },
     "properties": {
       "年齢｜性別｜種族": "--｜女性｜人間",
@@ -10587,6 +10661,7 @@
       "gender": "男性",
       "lastPlayed": "2018-10-13",
       "sort": 249,
+      "lastUpdated": "",
       "birthday": "2025-11-18",
       "birthdayLabel": "11/18",
       "birthdayFree": "？"
@@ -10704,6 +10779,7 @@
       "gender": "男性",
       "lastPlayed": "",
       "sort": 248,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -10792,6 +10868,7 @@
       "gender": "女性",
       "lastPlayed": "",
       "sort": 247,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -10873,6 +10950,7 @@
       "gender": "男性",
       "lastPlayed": "",
       "sort": 246,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -10975,6 +11053,7 @@
       "gender": "男性",
       "lastPlayed": "",
       "sort": 245,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -11071,6 +11150,7 @@
       "gender": "男性",
       "lastPlayed": "2024-09-11",
       "sort": 244,
+      "lastUpdated": "",
       "birthday": "2025-06-10",
       "birthdayLabel": "06/10",
       "birthdayFree": "？"
@@ -11323,6 +11403,7 @@
       "gender": "女性",
       "lastPlayed": "2022-02-28",
       "sort": 243,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -11439,6 +11520,7 @@
       "gender": "男性",
       "lastPlayed": "2022-02-14",
       "sort": 242,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -11537,6 +11619,7 @@
       "gender": "女性",
       "lastPlayed": "2022-02-13",
       "sort": 241,
+      "lastUpdated": "",
       "birthday": "2025-09-07",
       "birthdayLabel": "09/07",
       "birthdayFree": "？"
@@ -11648,6 +11731,7 @@
       "gender": "男性",
       "lastPlayed": "2022-02-06",
       "sort": 240,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -11753,6 +11837,7 @@
       "gender": "男性",
       "lastPlayed": "2022-07-16",
       "sort": 239,
+      "lastUpdated": "",
       "birthday": "2025-09-12",
       "birthdayLabel": "09/12",
       "birthdayFree": "？"
@@ -11910,9 +11995,12 @@
       "gender": "男性",
       "lastPlayed": "2025-03-16",
       "sort": 238,
+      "lastUpdated": "",
       "birthday": "2025-12-12",
       "birthdayLabel": "12/12",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverSource": "cover",
+      "coverLocal": "images/pc-covers/63790c41-fcf6-4cb3-a688-96f56fda0bc7.png"
     },
     "properties": {
       "年齢｜性別｜種族": "27歳｜男性｜人間",
@@ -12330,6 +12418,7 @@
       "gender": "男性",
       "lastPlayed": "2022-05-25",
       "sort": 237,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -12465,6 +12554,7 @@
       "gender": "女性",
       "lastPlayed": "2021-11-05",
       "sort": 236,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -12579,6 +12669,7 @@
       "gender": "女性",
       "lastPlayed": "2021-11-04",
       "sort": 235,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -12696,6 +12787,7 @@
       "gender": "男性",
       "lastPlayed": "2022-10-31",
       "sort": 234,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -12830,6 +12922,7 @@
       "gender": "男性",
       "lastPlayed": "2021-10-29",
       "sort": 233,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -12950,6 +13043,7 @@
       "gender": "男性",
       "lastPlayed": "2021-10-19",
       "sort": 232,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -13061,6 +13155,7 @@
       "gender": "男性",
       "lastPlayed": "2024-08-19",
       "sort": 231,
+      "lastUpdated": "",
       "birthday": "2025-01-18",
       "birthdayLabel": "01/18",
       "birthdayFree": "？"
@@ -13304,6 +13399,7 @@
       "gender": "男性",
       "lastPlayed": "2023-08-17",
       "sort": 230,
+      "lastUpdated": "",
       "birthday": "2025-09-17",
       "birthdayLabel": "09/17",
       "birthdayFree": "？"
@@ -13414,11 +13510,10 @@
       "gender": "男性",
       "lastPlayed": "2026-12-09",
       "sort": 230,
+      "lastUpdated": "2026-11-23",
       "birthday": "2025-09-17",
       "birthdayLabel": "09/17",
-      "birthdayFree": "？",
-      "coverLocal": "images/pc-covers/42a1cef6-e9a6-4a6f-9acb-b12e54888072.png",
-      "coverSource": "cover"
+      "birthdayFree": "？"
     },
     "properties": {
       "年齢｜性別｜種族": "24歳｜男性｜人間",
@@ -13712,6 +13807,7 @@
       "gender": "男性",
       "lastPlayed": "2022-12-18",
       "sort": 229,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -13838,6 +13934,7 @@
       "gender": "男性",
       "lastPlayed": "2024-08-10",
       "sort": 228,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -13995,6 +14092,7 @@
       "gender": "女性",
       "lastPlayed": "2021-09-27",
       "sort": 227,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -14116,6 +14214,7 @@
       "gender": "男性",
       "lastPlayed": "2022-07-18",
       "sort": 226,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -14215,6 +14314,7 @@
       "gender": "男性",
       "lastPlayed": "2022-07-18",
       "sort": 226,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -14346,6 +14446,7 @@
       "gender": "男性",
       "lastPlayed": "2021-08-27",
       "sort": 225,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -14455,6 +14556,7 @@
       "gender": "男性",
       "lastPlayed": "2021-08-31",
       "sort": 224,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -14578,9 +14680,12 @@
       "gender": "男性",
       "lastPlayed": "2021-10-22",
       "sort": 223,
+      "lastUpdated": "2026-11-29",
       "birthday": "",
       "birthdayLabel": "？",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverLocal": "images/pc-covers/05036587-d124-433b-853c-7efd998576e9.png",
+      "coverSource": "cover"
     },
     "properties": {
       "年齢｜性別｜種族": "18歳｜男性｜人間",
@@ -14723,6 +14828,7 @@
       "gender": "女性",
       "lastPlayed": "2021-08-17",
       "sort": 222,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -14857,6 +14963,7 @@
       "gender": "女性",
       "lastPlayed": "2021-09-18",
       "sort": 221,
+      "lastUpdated": "",
       "birthday": "2025-02-11",
       "birthdayLabel": "02/11",
       "birthdayFree": "？"
@@ -14996,6 +15103,7 @@
       "gender": "男性",
       "lastPlayed": "2021-11-27",
       "sort": 220,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -15129,6 +15237,7 @@
       "gender": "男性",
       "lastPlayed": "2021-07-25",
       "sort": 219,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -15251,6 +15360,7 @@
       "gender": "男性",
       "lastPlayed": "2022-01-31",
       "sort": 218,
+      "lastUpdated": "",
       "birthday": "2025-09-24",
       "birthdayLabel": "09/24",
       "birthdayFree": "？"
@@ -15385,6 +15495,7 @@
       "gender": "男性",
       "lastPlayed": "2021-08-21",
       "sort": 217,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -15517,6 +15628,7 @@
       "gender": "女性",
       "lastPlayed": "2021-07-08",
       "sort": 216,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -15628,6 +15740,7 @@
       "gender": "男性",
       "lastPlayed": "2022-06-16",
       "sort": 215,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -15800,6 +15913,7 @@
       "gender": "男性",
       "lastPlayed": "2026-02-09",
       "sort": 214,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -16111,6 +16225,7 @@
       "gender": "男性",
       "lastPlayed": "2021-06-07",
       "sort": 213,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -16211,6 +16326,7 @@
       "gender": "女性",
       "lastPlayed": "2021-11-10",
       "sort": 212,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -16395,6 +16511,7 @@
       "gender": "不定",
       "lastPlayed": "2021-05-29",
       "sort": 211,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -16516,6 +16633,7 @@
       "gender": "男性",
       "lastPlayed": "2021-05-21",
       "sort": 210,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -16617,6 +16735,7 @@
       "gender": "男性",
       "lastPlayed": "2021-05-17",
       "sort": 209,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -16724,6 +16843,7 @@
       "gender": "男性",
       "lastPlayed": "2026-10-21",
       "sort": 208,
+      "lastUpdated": "2026-11-23",
       "birthday": "2025-09-18",
       "birthdayLabel": "09/18",
       "birthdayFree": "？"
@@ -16852,6 +16972,7 @@
       "gender": "男性",
       "lastPlayed": "2022-07-16",
       "sort": 207,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -16979,6 +17100,7 @@
       "gender": "女性",
       "lastPlayed": "2021-05-19",
       "sort": 206,
+      "lastUpdated": "",
       "birthday": "2025-04-03",
       "birthdayLabel": "04/03",
       "birthdayFree": "？"
@@ -17108,6 +17230,7 @@
       "gender": "不定",
       "lastPlayed": "2021-08-29",
       "sort": 205,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -17338,6 +17461,7 @@
       "gender": "男性",
       "lastPlayed": "2022-05-04",
       "sort": 204,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -17488,6 +17612,7 @@
       "gender": "男性",
       "lastPlayed": "2021-05-25",
       "sort": 203,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -17602,6 +17727,7 @@
       "gender": "男性",
       "lastPlayed": "2021-04-13",
       "sort": 202,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -17724,6 +17850,7 @@
       "gender": "男性",
       "lastPlayed": "2022-04-03",
       "sort": 201,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -17852,6 +17979,7 @@
       "gender": "男性",
       "lastPlayed": "2021-06-13",
       "sort": 200,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -17990,6 +18118,7 @@
       "gender": "男性",
       "lastPlayed": "2023-06-25",
       "sort": 199,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -18115,6 +18244,7 @@
       "gender": "男性",
       "lastPlayed": "2021-03-30",
       "sort": 198,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -18227,6 +18357,7 @@
       "gender": "男性",
       "lastPlayed": "2021-03-20",
       "sort": 197,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -18332,6 +18463,7 @@
       "gender": "男性",
       "lastPlayed": "2022-07-02",
       "sort": 196,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -18509,6 +18641,7 @@
       "gender": "男性",
       "lastPlayed": "2021-08-26",
       "sort": 195,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -18638,6 +18771,7 @@
       "gender": "女性",
       "lastPlayed": "2021-03-09",
       "sort": 194,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -18737,6 +18871,7 @@
       "gender": "男性",
       "lastPlayed": "2021-03-07",
       "sort": 193,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -18849,6 +18984,7 @@
       "gender": "女性",
       "lastPlayed": "2021-03-23",
       "sort": 192,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -18987,6 +19123,7 @@
       "gender": "男性",
       "lastPlayed": "2021-02-25",
       "sort": 191,
+      "lastUpdated": "",
       "birthday": "2026-06-01",
       "birthdayLabel": "06/01",
       "birthdayFree": "？"
@@ -19077,6 +19214,7 @@
       "gender": "不定",
       "lastPlayed": "2021-02-25",
       "sort": 191,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -19190,6 +19328,7 @@
       "gender": "男性",
       "lastPlayed": "2021-02-20",
       "sort": 190,
+      "lastUpdated": "",
       "birthday": "2026-01-02",
       "birthdayLabel": "01/02",
       "birthdayFree": "？"
@@ -19316,6 +19455,7 @@
       "gender": "女性",
       "lastPlayed": "2021-02-14",
       "sort": 189,
+      "lastUpdated": "",
       "birthday": "2025-05-31",
       "birthdayLabel": "05/31",
       "birthdayFree": "？"
@@ -19433,6 +19573,7 @@
       "gender": "男性",
       "lastPlayed": "2021-02-14",
       "sort": 188,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -19556,6 +19697,7 @@
       "gender": "男性",
       "lastPlayed": "2023-08-17",
       "sort": 187,
+      "lastUpdated": "",
       "birthday": "2026-11-22",
       "birthdayLabel": "11/22",
       "birthdayFree": "？"
@@ -19664,6 +19806,7 @@
       "gender": "男性",
       "lastPlayed": "2021-08-22",
       "sort": 187,
+      "lastUpdated": "",
       "birthday": "2026-11-22",
       "birthdayLabel": "11/22",
       "birthdayFree": "？"
@@ -19815,6 +19958,7 @@
       "gender": "女性",
       "lastPlayed": "2021-02-23",
       "sort": 186,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -19937,6 +20081,7 @@
       "gender": "女性",
       "lastPlayed": "2021-01-08",
       "sort": 185,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -20052,6 +20197,7 @@
       "gender": "女性",
       "lastPlayed": "2021-01-03",
       "sort": 184,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -20164,6 +20310,7 @@
       "gender": "無性",
       "lastPlayed": "2023-02-03",
       "sort": 183,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -20509,6 +20656,7 @@
       "gender": "男性",
       "lastPlayed": "2020-12-16",
       "sort": 182,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -20608,6 +20756,7 @@
       "gender": "男性",
       "lastPlayed": "2021-05-23",
       "sort": 181,
+      "lastUpdated": "",
       "birthday": "2026-05-05",
       "birthdayLabel": "05/05",
       "birthdayFree": "？"
@@ -20761,6 +20910,7 @@
       "gender": "女性",
       "lastPlayed": "2020-10-29",
       "sort": 180,
+      "lastUpdated": "",
       "birthday": "2026-07-27",
       "birthdayLabel": "07/27",
       "birthdayFree": "？"
@@ -20874,6 +21024,7 @@
       "gender": "男性",
       "lastPlayed": "2020-10-14",
       "sort": 179,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -20994,6 +21145,7 @@
       "gender": "男性",
       "lastPlayed": "2021-01-28",
       "sort": 178,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -21127,9 +21279,12 @@
       "gender": "男性",
       "lastPlayed": "2020-07-30",
       "sort": 177,
+      "lastUpdated": "",
       "birthday": "2025-12-31",
       "birthdayLabel": "12/31",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverSource": "cover",
+      "coverLocal": "images/pc-covers/10897533-5d7b-80be-b2d9-f5e8f8e9fa34.png"
     },
     "properties": {
       "年齢｜性別｜種族": "--｜男性｜機械 / 人形,魔法使い",
@@ -21271,6 +21426,7 @@
       "gender": "男性",
       "lastPlayed": "2021-04-15",
       "sort": 176,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -21403,6 +21559,7 @@
       "gender": "女性",
       "lastPlayed": "2020-05-24",
       "sort": 175,
+      "lastUpdated": "2026-11-28",
       "birthday": "",
       "birthdayLabel": "不明",
       "birthdayFree": "不明"
@@ -21521,6 +21678,7 @@
       "gender": "女性",
       "lastPlayed": "2022-09-04",
       "sort": 174,
+      "lastUpdated": "",
       "birthday": "2026-04-30",
       "birthdayLabel": "04/30",
       "birthdayFree": "？"
@@ -21811,6 +21969,7 @@
       "gender": "男性",
       "lastPlayed": "2020-05-05",
       "sort": 173,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -21921,6 +22080,7 @@
       "gender": "男性",
       "lastPlayed": "2021-02-28",
       "sort": 172,
+      "lastUpdated": "",
       "birthday": "2026-08-11",
       "birthdayLabel": "08/11",
       "birthdayFree": "？"
@@ -22096,6 +22256,7 @@
       "gender": "男性",
       "lastPlayed": "2020-05-10",
       "sort": 171,
+      "lastUpdated": "",
       "birthday": "2026-09-21",
       "birthdayLabel": "09/21",
       "birthdayFree": "？"
@@ -22215,6 +22376,7 @@
       "gender": "男性",
       "lastPlayed": "",
       "sort": 170,
+      "lastUpdated": "",
       "birthday": "2025-09-25",
       "birthdayLabel": "09/25",
       "birthdayFree": "？"
@@ -22315,6 +22477,7 @@
       "gender": "男性",
       "lastPlayed": "2026-09-25",
       "sort": 170,
+      "lastUpdated": "2026-11-26",
       "birthday": "2025-09-25",
       "birthdayLabel": "09/25",
       "birthdayFree": "？"
@@ -22905,6 +23068,7 @@
       "gender": "女性",
       "lastPlayed": "2020-04-02",
       "sort": 169,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -23025,9 +23189,12 @@
       "gender": "男性",
       "lastPlayed": "2021-06-30",
       "sort": 168,
+      "lastUpdated": "2026-11-28",
       "birthday": "2026-09-09",
       "birthdayLabel": "09/09",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverLocal": "images/pc-covers/b17eaa40-14ae-448b-a0c2-fe5e285b3734.png",
+      "coverSource": "cover"
     },
     "properties": {
       "年齢｜性別｜種族": "？歳｜男性｜人間",
@@ -23174,6 +23341,7 @@
       "gender": "男性",
       "lastPlayed": "2020-03-07",
       "sort": 167,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -23272,6 +23440,7 @@
       "gender": "女性",
       "lastPlayed": "2020-02-11",
       "sort": 166,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -23386,9 +23555,12 @@
       "gender": "男性",
       "lastPlayed": "2020-01-30",
       "sort": 165,
+      "lastUpdated": "2026-11-29",
       "birthday": "",
       "birthdayLabel": "？",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverLocal": "images/pc-covers/4f79cfc8-baf1-4187-aa79-10b785a031b0.png",
+      "coverSource": "cover"
     },
     "properties": {
       "年齢｜性別｜種族": "？｜男性｜人間",
@@ -23512,6 +23684,7 @@
       "gender": "男性",
       "lastPlayed": "2022-10-30",
       "sort": 164,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -23683,6 +23856,7 @@
       "gender": "女性",
       "lastPlayed": "2019-12-15",
       "sort": 163,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -23802,6 +23976,7 @@
       "gender": "女性",
       "lastPlayed": "2020-11-19",
       "sort": 162,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -24113,6 +24288,7 @@
       "gender": "男性",
       "lastPlayed": "2019-10-13",
       "sort": 161,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -24263,6 +24439,7 @@
       "gender": "男性",
       "lastPlayed": "2020-07-16",
       "sort": 160,
+      "lastUpdated": "",
       "birthday": "2026-05-05",
       "birthdayLabel": "05/05",
       "birthdayFree": "？"
@@ -24459,6 +24636,7 @@
       "gender": "男性",
       "lastPlayed": "2022-06-29",
       "sort": 159,
+      "lastUpdated": "",
       "birthday": "2025-09-20",
       "birthdayLabel": "09/20",
       "birthdayFree": "？"
@@ -24712,6 +24890,7 @@
       "gender": "男性",
       "lastPlayed": "2019-09-09",
       "sort": 158,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -24833,6 +25012,7 @@
       "gender": "不定",
       "lastPlayed": "2019-08-27",
       "sort": 157,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -24942,6 +25122,7 @@
       "gender": "男性",
       "lastPlayed": "2019-08-18",
       "sort": 156,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -25069,6 +25250,7 @@
       "gender": "不定",
       "lastPlayed": "2019-09-28",
       "sort": 155,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -25168,6 +25350,7 @@
       "gender": "男性",
       "lastPlayed": "2021-07-29",
       "sort": 154,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -25284,6 +25467,7 @@
       "gender": "女性",
       "lastPlayed": "2020-12-15",
       "sort": 153,
+      "lastUpdated": "",
       "birthday": "2026-05-25",
       "birthdayLabel": "05/25",
       "birthdayFree": "？"
@@ -25738,6 +25922,7 @@
       "gender": "無性",
       "lastPlayed": "2019-06-22",
       "sort": 152,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -25862,6 +26047,7 @@
       "gender": "男性",
       "lastPlayed": "2019-06-19",
       "sort": 151,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -25963,6 +26149,7 @@
       "gender": "男性",
       "lastPlayed": "2019-06-09",
       "sort": 150,
+      "lastUpdated": "",
       "birthday": "2026-08-01",
       "birthdayLabel": "08/01",
       "birthdayFree": "？"
@@ -26082,6 +26269,7 @@
       "gender": "女性",
       "lastPlayed": "2019-07-21",
       "sort": 149,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -26232,6 +26420,7 @@
       "gender": "男性",
       "lastPlayed": "2019-05-14",
       "sort": 148,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -26337,6 +26526,7 @@
       "gender": "不定",
       "lastPlayed": "2019-05-11",
       "sort": 147,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "-",
       "birthdayFree": "-"
@@ -26486,6 +26676,7 @@
       "gender": "男性",
       "lastPlayed": "2019-09-08",
       "sort": 146,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -26601,6 +26792,7 @@
       "gender": "男性",
       "lastPlayed": "2019-05-21",
       "sort": 145,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -26704,6 +26896,7 @@
       "gender": "男性",
       "lastPlayed": "2019-05-21",
       "sort": 145,
+      "lastUpdated": "",
       "birthday": "2026-11-16",
       "birthdayLabel": "11/16",
       "birthdayFree": "？"
@@ -26797,6 +26990,7 @@
       "gender": "女性",
       "lastPlayed": "2019-07-20",
       "sort": 144,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -26912,6 +27106,7 @@
       "gender": "男性",
       "lastPlayed": "2022-06-12",
       "sort": 143,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -27136,6 +27331,7 @@
       "gender": "男性",
       "lastPlayed": "2019-04-30",
       "sort": 142,
+      "lastUpdated": "",
       "birthday": "2026-01-29",
       "birthdayLabel": "01/29",
       "birthdayFree": "？"
@@ -27256,9 +27452,12 @@
       "gender": "男性",
       "lastPlayed": "2019-06-26",
       "sort": 141,
+      "lastUpdated": "",
       "birthday": "2025-12-23",
       "birthdayLabel": "12/23",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverSource": "cover",
+      "coverLocal": "images/pc-covers/10897533-5d7b-807e-9f41-f3e4d87f3612.png"
     },
     "properties": {
       "年齢｜性別｜種族": "33歳｜男性｜人間",
@@ -27413,6 +27612,7 @@
       "gender": "男性",
       "lastPlayed": "2021-01-14",
       "sort": 140,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -27538,6 +27738,7 @@
       "gender": "無性",
       "lastPlayed": "2019-04-25",
       "sort": 139,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -27658,6 +27859,7 @@
       "gender": "男性",
       "lastPlayed": "2019-03-08",
       "sort": 138,
+      "lastUpdated": "",
       "birthday": "2025-10-01",
       "birthdayLabel": "10/01",
       "birthdayFree": "？"
@@ -27758,6 +27960,7 @@
       "gender": "男性",
       "lastPlayed": "2019-02-25",
       "sort": 137,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -27866,6 +28069,7 @@
       "gender": "男性",
       "lastPlayed": "2019-02-20",
       "sort": 136,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -27970,6 +28174,7 @@
       "gender": "不定",
       "lastPlayed": "2019-03-27",
       "sort": 135,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -28070,6 +28275,7 @@
       "gender": "不定",
       "lastPlayed": "2019-03-24",
       "sort": 134,
+      "lastUpdated": "",
       "birthday": "2026-07-19",
       "birthdayLabel": "07/19",
       "birthdayFree": "？"
@@ -28191,6 +28397,7 @@
       "gender": "無性",
       "lastPlayed": "2019-11-19",
       "sort": 133,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -28318,6 +28525,7 @@
       "gender": "男性",
       "lastPlayed": "2019-03-04",
       "sort": 132,
+      "lastUpdated": "",
       "birthday": "2025-07-08",
       "birthdayLabel": "07/08",
       "birthdayFree": "？"
@@ -28434,6 +28642,7 @@
       "gender": "女性",
       "lastPlayed": "2019-03-04",
       "sort": 131,
+      "lastUpdated": "",
       "birthday": "2025-04-04",
       "birthdayLabel": "04/04",
       "birthdayFree": "？"
@@ -28553,6 +28762,7 @@
       "gender": "無性",
       "lastPlayed": "2019-02-03",
       "sort": 130,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -28696,9 +28906,12 @@
       "gender": "男性",
       "lastPlayed": "2018-12-17",
       "sort": 129,
+      "lastUpdated": "2026-11-29",
       "birthday": "",
       "birthdayLabel": "？",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverLocal": "images/pc-covers/10897533-5d7b-80c1-b06f-da04b07dfe7d.png",
+      "coverSource": "cover"
     },
     "properties": {
       "年齢｜性別｜種族": "17歳｜男性｜人間",
@@ -28839,6 +29052,7 @@
       "gender": "男性",
       "lastPlayed": "2019-08-05",
       "sort": 128,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -28982,6 +29196,7 @@
       "gender": "男性",
       "lastPlayed": "2018-11-11",
       "sort": 127,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -29083,6 +29298,7 @@
       "gender": "男性",
       "lastPlayed": "2020-12-18",
       "sort": 126,
+      "lastUpdated": "",
       "birthday": "2026-08-07",
       "birthdayLabel": "08/07",
       "birthdayFree": "？"
@@ -29801,6 +30017,7 @@
       "gender": "男性",
       "lastPlayed": "2018-10-30",
       "sort": 125,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -29909,6 +30126,7 @@
       "gender": "女性",
       "lastPlayed": "2018-10-26",
       "sort": 124,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -30021,6 +30239,7 @@
       "gender": "男性",
       "lastPlayed": "2018-11-08",
       "sort": 123,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -30120,6 +30339,7 @@
       "gender": "男性",
       "lastPlayed": "2018-10-15",
       "sort": 122,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -30227,9 +30447,12 @@
       "gender": "男性",
       "lastPlayed": "2025-10-13",
       "sort": 121,
+      "lastUpdated": "2026-11-30",
       "birthday": "2025-05-12",
       "birthdayLabel": "05/12",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverLocal": "images/pc-covers/10897533-5d7b-8095-a8e6-f3d8a0d1ec58.png",
+      "coverSource": "cover"
     },
     "properties": {
       "年齢｜性別｜種族": "29歳｜男性｜人間,魔術師",
@@ -30438,6 +30661,7 @@
       "gender": "女性",
       "lastPlayed": "2018-10-11",
       "sort": 120,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -30545,6 +30769,7 @@
       "gender": "男性",
       "lastPlayed": "2018-09-08",
       "sort": 119,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -30658,6 +30883,7 @@
       "gender": "男性",
       "lastPlayed": "2019-10-06",
       "sort": 118,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -30798,6 +31024,7 @@
       "gender": "男性",
       "lastPlayed": "2020-02-24",
       "sort": 117,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -30919,6 +31146,7 @@
       "gender": "男性",
       "lastPlayed": "2018-08-24",
       "sort": 116,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -31023,6 +31251,7 @@
       "gender": "男性",
       "lastPlayed": "2018-08-19",
       "sort": 115,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -31121,11 +31350,10 @@
       "gender": "男性",
       "lastPlayed": "2018-08-22",
       "sort": 114,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
-      "birthdayFree": "？",
-      "coverLocal": "images/pc-covers/2504db31-452d-411c-a562-6a8a1afdcafb.png",
-      "coverSource": "cover"
+      "birthdayFree": "？"
     },
     "properties": {
       "年齢｜性別｜種族": "--｜男性｜人間",
@@ -31241,6 +31469,7 @@
       "gender": "男性",
       "lastPlayed": "2018-09-23",
       "sort": 113,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -31359,6 +31588,7 @@
       "gender": "男性",
       "lastPlayed": "2018-08-02",
       "sort": 112,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -31457,6 +31687,7 @@
       "gender": "男性",
       "lastPlayed": "2018-10-02",
       "sort": 111,
+      "lastUpdated": "",
       "birthday": "2026-02-02",
       "birthdayLabel": "02/02",
       "birthdayFree": "？"
@@ -31574,6 +31805,7 @@
       "gender": "男性",
       "lastPlayed": "2021-02-04",
       "sort": 110,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -31726,6 +31958,7 @@
       "gender": "男性",
       "lastPlayed": "2018-07-13",
       "sort": 109,
+      "lastUpdated": "",
       "birthday": "2026-02-08",
       "birthdayLabel": "02/08",
       "birthdayFree": "？"
@@ -31843,6 +32076,7 @@
       "gender": "女性",
       "lastPlayed": "2018-07-11",
       "sort": 108,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -31961,6 +32195,7 @@
       "gender": "女性",
       "lastPlayed": "2018-11-09",
       "sort": 107,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -32117,6 +32352,7 @@
       "gender": "男性",
       "lastPlayed": "2018-06-29",
       "sort": 106,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -32223,6 +32459,7 @@
       "gender": "男性",
       "lastPlayed": "2018-06-22",
       "sort": 105,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -32339,6 +32576,7 @@
       "gender": "男性",
       "lastPlayed": "2018-06-14",
       "sort": 104,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -32435,6 +32673,7 @@
       "gender": "男性",
       "lastPlayed": "2018-09-23",
       "sort": 103,
+      "lastUpdated": "",
       "birthday": "2026-11-11",
       "birthdayLabel": "11/11",
       "birthdayFree": "？"
@@ -32585,6 +32824,7 @@
       "gender": "女性",
       "lastPlayed": "2017-09-06",
       "sort": 102,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -32698,6 +32938,7 @@
       "gender": "男性",
       "lastPlayed": "2018-05-15",
       "sort": 101,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -32802,6 +33043,7 @@
       "gender": "無性",
       "lastPlayed": "2018-04-28",
       "sort": 100,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -32942,6 +33184,7 @@
       "gender": "男性",
       "lastPlayed": "2018-07-02",
       "sort": 99,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -33067,6 +33310,7 @@
       "gender": "不定",
       "lastPlayed": "",
       "sort": 98,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -33165,6 +33409,7 @@
       "gender": "男性",
       "lastPlayed": "2018-07-29",
       "sort": 97,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -33307,6 +33552,7 @@
       "gender": "女性",
       "lastPlayed": "2018-04-06",
       "sort": 96,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -33409,6 +33655,7 @@
       "gender": "男性",
       "lastPlayed": "2018-03-30",
       "sort": 95,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -33506,6 +33753,7 @@
       "gender": "男性",
       "lastPlayed": "2019-11-08",
       "sort": 94,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -33616,6 +33864,7 @@
       "gender": "女性",
       "lastPlayed": "2018-04-20",
       "sort": 93,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -33720,6 +33969,7 @@
       "gender": "男性",
       "lastPlayed": "2018-03-10",
       "sort": 92,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -33841,6 +34091,7 @@
       "gender": "男性",
       "lastPlayed": "2018-03-11",
       "sort": 92,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -33958,6 +34209,7 @@
       "gender": "女性",
       "lastPlayed": "2018-03-04",
       "sort": 91,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -34054,6 +34306,7 @@
       "gender": "女性",
       "lastPlayed": "2018-03-01",
       "sort": 90,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -34156,6 +34409,7 @@
       "gender": "不定",
       "lastPlayed": "2018-02-25",
       "sort": 89,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -34259,6 +34513,7 @@
       "gender": "不定",
       "lastPlayed": "2018-02-16",
       "sort": 88,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -34357,6 +34612,7 @@
       "gender": "男性",
       "lastPlayed": "2018-02-15",
       "sort": 87,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -34462,6 +34718,7 @@
       "gender": "男性",
       "lastPlayed": "2018-02-13",
       "sort": 86,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -34563,6 +34820,7 @@
       "gender": "不定",
       "lastPlayed": "2018-02-09",
       "sort": 85,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -34664,6 +34922,7 @@
       "gender": "男性",
       "lastPlayed": "2021-07-05",
       "sort": 84,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -34790,6 +35049,7 @@
       "gender": "男性",
       "lastPlayed": "2018-04-18",
       "sort": 83,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -34926,6 +35186,7 @@
       "gender": "男性",
       "lastPlayed": "2018-03-04",
       "sort": 82,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -35031,6 +35292,7 @@
       "gender": "男性",
       "lastPlayed": "2018-08-31",
       "sort": 81,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -35162,6 +35424,7 @@
       "gender": "男性",
       "lastPlayed": "2018-05-14",
       "sort": 80,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -35280,6 +35543,7 @@
       "gender": "男性",
       "lastPlayed": "2018-01-14",
       "sort": 79,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -35377,6 +35641,7 @@
       "gender": "女性",
       "lastPlayed": "2018-01-12",
       "sort": 78,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -35475,6 +35740,7 @@
       "gender": "女性",
       "lastPlayed": "2018-01-11",
       "sort": 77,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -35573,6 +35839,7 @@
       "gender": "女性",
       "lastPlayed": "2018-01-10",
       "sort": 76,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -35672,6 +35939,7 @@
       "gender": "不定",
       "lastPlayed": "2018-01-08",
       "sort": 75,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -35785,6 +36053,7 @@
       "gender": "男性",
       "lastPlayed": "2018-02-27",
       "sort": 74,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -35903,6 +36172,7 @@
       "gender": "男性",
       "lastPlayed": "2017-12-23",
       "sort": 73,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -36016,6 +36286,7 @@
       "gender": "男性",
       "lastPlayed": "2017-12-21",
       "sort": 72,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -36118,6 +36389,7 @@
       "gender": "男性",
       "lastPlayed": "2018-03-06",
       "sort": 71,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -36243,6 +36515,7 @@
       "gender": "男性",
       "lastPlayed": "2017-12-15",
       "sort": 70,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -36343,6 +36616,7 @@
       "gender": "女性",
       "lastPlayed": "2026-11-19",
       "sort": 69,
+      "lastUpdated": "",
       "birthday": "2026-04-30",
       "birthdayLabel": "04/30",
       "birthdayFree": "？"
@@ -36547,6 +36821,7 @@
       "gender": "男性",
       "lastPlayed": "2017-11-29",
       "sort": 68,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -36648,11 +36923,10 @@
       "gender": "男性",
       "lastPlayed": "2026-12-11",
       "sort": 67,
+      "lastUpdated": "2026-11-26",
       "birthday": "2025-03-01",
       "birthdayLabel": "03/01",
-      "birthdayFree": "？",
-      "coverLocal": "images/pc-covers/aa6ae3ba-5363-4fef-8a5d-074a7907bf54.png",
-      "coverSource": "cover"
+      "birthdayFree": "？"
     },
     "properties": {
       "年齢｜性別｜種族": "41歳｜男性｜人間",
@@ -36880,6 +37154,7 @@
       "gender": "男性",
       "lastPlayed": "2018-06-13",
       "sort": 66,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -37008,6 +37283,7 @@
       "gender": "男性",
       "lastPlayed": "2017-11-24",
       "sort": 65,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -37135,6 +37411,7 @@
       "gender": "女性",
       "lastPlayed": "2017-11-07",
       "sort": 64,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -37236,6 +37513,7 @@
       "gender": "男性",
       "lastPlayed": "2017-10-30",
       "sort": 63,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -37353,6 +37631,7 @@
       "gender": "男性",
       "lastPlayed": "2023-08-17",
       "sort": 62,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -37459,6 +37738,7 @@
       "gender": "男性",
       "lastPlayed": "2017-11-27",
       "sort": 62,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -37591,6 +37871,7 @@
       "gender": "男性",
       "lastPlayed": "2017-10-28",
       "sort": 61,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -37705,6 +37986,7 @@
       "gender": "男性",
       "lastPlayed": "2019-05-09",
       "sort": 60,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -38016,6 +38298,7 @@
       "gender": "男性",
       "lastPlayed": "2018-09-29",
       "sort": 59,
+      "lastUpdated": "",
       "birthday": "2025-04-18",
       "birthdayLabel": "04/18",
       "birthdayFree": "？"
@@ -38133,6 +38416,7 @@
       "gender": "男性",
       "lastPlayed": "2019-06-14",
       "sort": 59,
+      "lastUpdated": "",
       "birthday": "2025-04-18",
       "birthdayLabel": "04/18",
       "birthdayFree": "？"
@@ -38321,6 +38605,7 @@
       "gender": "不定",
       "lastPlayed": "2017-10-08",
       "sort": 58,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -38419,6 +38704,7 @@
       "gender": "男性",
       "lastPlayed": "2017-10-08",
       "sort": 57,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -38528,6 +38814,7 @@
       "gender": "女性",
       "lastPlayed": "2017-10-04",
       "sort": 56,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -38629,6 +38916,7 @@
       "gender": "男性",
       "lastPlayed": "2020-08-12",
       "sort": 55,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -38763,6 +39051,7 @@
       "gender": "男性",
       "lastPlayed": "2017-09-26",
       "sort": 54,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -38872,6 +39161,7 @@
       "gender": "女性",
       "lastPlayed": "2017-09-24",
       "sort": 53,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -38981,6 +39271,7 @@
       "gender": "男性",
       "lastPlayed": "2017-09-18",
       "sort": 52,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -39094,6 +39385,7 @@
       "gender": "男性",
       "lastPlayed": "2018-10-21",
       "sort": 51,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -39253,6 +39545,7 @@
       "gender": "男性",
       "lastPlayed": "2019-07-13",
       "sort": 50,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -39383,6 +39676,7 @@
       "gender": "男性",
       "lastPlayed": "2017-08-21",
       "sort": 49,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -39505,6 +39799,7 @@
       "gender": "女性",
       "lastPlayed": "2017-08-04",
       "sort": 48,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -39628,6 +39923,7 @@
       "gender": "女性",
       "lastPlayed": "2017-08-04",
       "sort": 47,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -39748,6 +40044,7 @@
       "gender": "男性",
       "lastPlayed": "2017-08-04",
       "sort": 46,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -39862,6 +40159,7 @@
       "gender": "男性",
       "lastPlayed": "2017-12-14",
       "sort": 45,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -39985,9 +40283,12 @@
       "gender": "男性",
       "lastPlayed": "2018-03-17",
       "sort": 44,
+      "lastUpdated": "",
       "birthday": "2025-12-31",
       "birthdayLabel": "12/31",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverSource": "cover",
+      "coverLocal": "images/pc-covers/10897533-5d7b-8052-a7a0-fa4d8845b1ec.png"
     },
     "properties": {
       "年齢｜性別｜種族": "27歳｜男性｜人間",
@@ -40131,6 +40432,7 @@
       "gender": "男性",
       "lastPlayed": "",
       "sort": 43,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -40230,6 +40532,7 @@
       "gender": "男性",
       "lastPlayed": "2020-06-11",
       "sort": 43,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -40424,6 +40727,7 @@
       "gender": "男性",
       "lastPlayed": "2017-07-01",
       "sort": 42,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -40537,6 +40841,7 @@
       "gender": "男性",
       "lastPlayed": "2018-07-14",
       "sort": 41,
+      "lastUpdated": "",
       "birthday": "2025-10-20",
       "birthdayLabel": "10/20",
       "birthdayFree": "？"
@@ -40680,6 +40985,7 @@
       "gender": "男性",
       "lastPlayed": "2018-06-08",
       "sort": 40,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -40840,9 +41146,12 @@
       "gender": "男性",
       "lastPlayed": "2022-01-28",
       "sort": 39,
+      "lastUpdated": "2026-11-29",
       "birthday": "",
       "birthdayLabel": "？",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverLocal": "images/pc-covers/43ef0037-6b95-4353-a504-531f3f1f262c.png",
+      "coverSource": "cover"
     },
     "properties": {
       "年齢｜性別｜種族": "23歳｜男性｜人間,？",
@@ -41115,9 +41424,12 @@
       "gender": "男性",
       "lastPlayed": "2018-03-11",
       "sort": 38,
+      "lastUpdated": "2026-11-28",
       "birthday": "2026-02-27",
       "birthdayLabel": "02/27",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverLocal": "images/pc-covers/10d97533-5d7b-806e-9601-fa2643c6b62f.png",
+      "coverSource": "cover"
     },
     "properties": {
       "年齢｜性別｜種族": "27歳｜男性｜人間",
@@ -41237,11 +41549,10 @@
       "gender": "男性",
       "lastPlayed": "2026-02-13",
       "sort": 38,
+      "lastUpdated": "",
       "birthday": "2026-02-27",
       "birthdayLabel": "02/27",
-      "birthdayFree": "？",
-      "coverLocal": "images/pc-covers/47fe7139-0ab0-44de-9519-feb715e363ed.png",
-      "coverSource": "cover"
+      "birthdayFree": "？"
     },
     "properties": {
       "年齢｜性別｜種族": "27歳｜男性｜人間",
@@ -41544,6 +41855,7 @@
       "gender": "男性",
       "lastPlayed": "2019-11-03",
       "sort": 37,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -41704,6 +42016,7 @@
       "gender": "男性",
       "lastPlayed": "2018-10-21",
       "sort": 36,
+      "lastUpdated": "2026-11-22",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -41868,6 +42181,7 @@
       "gender": "男性",
       "lastPlayed": "2017-10-03",
       "sort": 35,
+      "lastUpdated": "",
       "birthday": "2026-03-09",
       "birthdayLabel": "03/09",
       "birthdayFree": "？"
@@ -42014,6 +42328,7 @@
       "gender": "男性",
       "lastPlayed": "2017-08-22",
       "sort": 34,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -42153,9 +42468,12 @@
       "gender": "男性",
       "lastPlayed": "2019-12-26",
       "sort": 33,
+      "lastUpdated": "2026-11-28",
       "birthday": "2025-10-19",
       "birthdayLabel": "10/19",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverLocal": "images/pc-covers/10d97533-5d7b-80c9-9dca-c4fbc8f39c44.png",
+      "coverSource": "cover"
     },
     "properties": {
       "年齢｜性別｜種族": "20代後半｜男性｜人間",
@@ -42289,6 +42607,7 @@
       "gender": "男性",
       "lastPlayed": "2017-06-06",
       "sort": 33,
+      "lastUpdated": "",
       "birthday": "2025-10-19",
       "birthdayLabel": "10/19",
       "birthdayFree": "？"
@@ -42787,6 +43106,7 @@
       "gender": "男性",
       "lastPlayed": "2017-12-13",
       "sort": 32,
+      "lastUpdated": "",
       "birthday": "2025-02-14",
       "birthdayLabel": "02/14",
       "birthdayFree": "？"
@@ -43084,6 +43404,7 @@
       "gender": "女性",
       "lastPlayed": "2017-01-05",
       "sort": 31,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -43207,6 +43528,7 @@
       "gender": "男性",
       "lastPlayed": "2023-02-25",
       "sort": 30,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -43366,6 +43688,7 @@
       "gender": "不定",
       "lastPlayed": "2018-06-30",
       "sort": 29,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -43513,6 +43836,7 @@
       "gender": "女性",
       "lastPlayed": "2016-11-04",
       "sort": 28,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -43620,6 +43944,7 @@
       "gender": "男性",
       "lastPlayed": "2018-12-09",
       "sort": 27,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": ""
@@ -43730,6 +44055,7 @@
       "gender": "男性",
       "lastPlayed": "2017-03-13",
       "sort": 27,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -43955,6 +44281,7 @@
       "gender": "男性",
       "lastPlayed": "2017-07-21",
       "sort": 26,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -44071,6 +44398,7 @@
       "gender": "男性",
       "lastPlayed": "2017-09-10",
       "sort": 26,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -44257,6 +44585,7 @@
       "gender": "男性",
       "lastPlayed": "2016-11-16",
       "sort": 25,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -44380,6 +44709,7 @@
       "gender": "男性",
       "lastPlayed": "2017-01-10",
       "sort": 24,
+      "lastUpdated": "",
       "birthday": "2025-05-09",
       "birthdayLabel": "05/09",
       "birthdayFree": "？"
@@ -44492,6 +44822,7 @@
       "gender": "男性",
       "lastPlayed": "2020-01-23",
       "sort": 24,
+      "lastUpdated": "2026-11-28",
       "birthday": "2025-05-09",
       "birthdayLabel": "05/09",
       "birthdayFree": "？"
@@ -44628,6 +44959,7 @@
       "gender": "男性",
       "lastPlayed": "2018-07-28",
       "sort": 24,
+      "lastUpdated": "",
       "birthday": "2025-05-09",
       "birthdayLabel": "05/09",
       "birthdayFree": "？"
@@ -45091,6 +45423,7 @@
       "gender": "女性",
       "lastPlayed": "2021-01-30",
       "sort": 23,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -45218,6 +45551,7 @@
       "gender": "女性",
       "lastPlayed": "2016-06-15",
       "sort": 22,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -45336,6 +45670,7 @@
       "gender": "女性",
       "lastPlayed": "2016-06-02",
       "sort": 21,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -45457,6 +45792,7 @@
       "gender": "男性",
       "lastPlayed": "2018-10-19",
       "sort": 20,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -45713,6 +46049,7 @@
       "gender": "女性",
       "lastPlayed": "2016-09-04",
       "sort": 19,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -45838,9 +46175,12 @@
       "gender": "男性",
       "lastPlayed": "2019-03-20",
       "sort": 18,
+      "lastUpdated": "2026-11-29",
       "birthday": "",
       "birthdayLabel": "？",
-      "birthdayFree": "？"
+      "birthdayFree": "？",
+      "coverLocal": "images/pc-covers/10897533-5d7b-80ce-8687-d0e495040491.png",
+      "coverSource": "cover"
     },
     "properties": {
       "年齢｜性別｜種族": "28歳｜男性｜人間",
@@ -45981,6 +46321,7 @@
       "gender": "女性",
       "lastPlayed": "2016-03-18",
       "sort": 17,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -46096,6 +46437,7 @@
       "gender": "女性",
       "lastPlayed": "2016-06-16",
       "sort": 16,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -46209,6 +46551,7 @@
       "gender": "男性",
       "lastPlayed": "2017-03-25",
       "sort": 15,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -46393,6 +46736,7 @@
       "gender": "男性",
       "lastPlayed": "2017-04-13",
       "sort": 14,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -46612,6 +46956,7 @@
       "gender": "男性",
       "lastPlayed": "2016-07-13",
       "sort": 13,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -46792,6 +47137,7 @@
       "gender": "男性",
       "lastPlayed": "2016-02-17",
       "sort": 12,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -46908,6 +47254,7 @@
       "gender": "男性",
       "lastPlayed": "2016-04-05",
       "sort": 11,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -47023,6 +47370,7 @@
       "gender": "男性",
       "lastPlayed": "2017-01-25",
       "sort": 11,
+      "lastUpdated": "2026-11-30",
       "birthday": "2026-09-03",
       "birthdayLabel": "09/03",
       "birthdayFree": "？",
@@ -47282,6 +47630,7 @@
       "gender": "女性",
       "lastPlayed": "2016-06-24",
       "sort": 10,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -47417,6 +47766,7 @@
       "gender": "男性",
       "lastPlayed": "2016-01-07",
       "sort": 9,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -47539,6 +47889,7 @@
       "gender": "男性",
       "lastPlayed": "2023-08-17",
       "sort": 8,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -47649,6 +48000,7 @@
       "gender": "男性",
       "lastPlayed": "2016-12-06",
       "sort": 8,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -47829,6 +48181,7 @@
       "gender": "女性",
       "lastPlayed": "2017-06-10",
       "sort": 7,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -48010,6 +48363,7 @@
       "gender": "男性",
       "lastPlayed": "2016-03-27",
       "sort": 6,
+      "lastUpdated": "",
       "birthday": "2025-03-07",
       "birthdayLabel": "03/07",
       "birthdayFree": "？"
@@ -48140,6 +48494,7 @@
       "gender": "男性",
       "lastPlayed": "2018-01-20",
       "sort": 6,
+      "lastUpdated": "",
       "birthday": "2025-03-07",
       "birthdayLabel": "03/07",
       "birthdayFree": "？"
@@ -48975,6 +49330,7 @@
       "gender": "男性",
       "lastPlayed": "2018-03-21",
       "sort": 5,
+      "lastUpdated": "",
       "birthday": "2025-10-15",
       "birthdayLabel": "10/15",
       "birthdayFree": "？"
@@ -49234,6 +49590,7 @@
       "gender": "女性",
       "lastPlayed": "2016-03-20",
       "sort": 4,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -49370,6 +49727,7 @@
       "gender": "女性",
       "lastPlayed": "2017-02-15",
       "sort": 3,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
@@ -49523,6 +49881,7 @@
       "gender": "男性",
       "lastPlayed": "",
       "sort": 2,
+      "lastUpdated": "",
       "birthday": "2025-09-08",
       "birthdayLabel": "09/08",
       "birthdayFree": "？"
@@ -49622,6 +49981,7 @@
       "gender": "男性",
       "lastPlayed": "2018-09-19",
       "sort": 2,
+      "lastUpdated": "",
       "birthday": "2025-09-08",
       "birthdayLabel": "09/08",
       "birthdayFree": "？"
@@ -50018,6 +50378,7 @@
       "gender": "男性",
       "lastPlayed": "2015-06-15",
       "sort": 1,
+      "lastUpdated": "",
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？"
