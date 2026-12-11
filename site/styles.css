@@ -45,7 +45,7 @@ body {
   font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, -apple-system, sans-serif;
   line-height: 1.7;
 }
-.wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 ::selection { background: var(--accent); color: #1e1e22; }
 
@@ -353,8 +353,7 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 10px;
   margin-top: 4px;
-}
-.count-cell {
+}.count-cell {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -369,6 +368,98 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   letter-spacing: .02em;
 }
 .count-cell .label { font-size: 13px; color: var(--muted); }
+
+/* TOPタブ：BIRTHDAY */
+.birthday-list { list-style: none; margin: 0; padding: 0; }
+.birthday-list li {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: baseline;
+}
+.birthday-list li:first-child { border-top: 1px solid var(--line); }
+.birthday-name { font-weight: 700; }
+.birthday-date { color: var(--accent-dim); font-family: var(--mono); font-size: 13px; }
+.birthday-today {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
+.birthday-badge { background: var(--accent); color: #1e1e22; border-color: var(--accent); }
+
+/* TOPタブ：n年前の今日 */
+.anniversary-list { list-style: none; margin: 0; padding: 0; }
+.anniversary-list li {
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: baseline;
+}
+.anniversary-list li:first-child { border-top: 1px solid var(--line); }
+.anniversary-list time { color: var(--accent-dim); font-size: 13px; font-family: var(--mono); white-space: nowrap; }
+
+/* TOPタブ：遊びの記録カレンダー */
+.cal-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.cal-nav .lock-btn { margin-top: 0; }
+.cal-title { font-family: var(--mono); font-size: 16px; font-weight: 700; color: #fff; letter-spacing: .06em; margin: 0 4px; }
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.cal-head {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  color: var(--muted);
+  text-align: center;
+  padding: 6px 0;
+}
+.cal-day {
+  min-height: 64px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+  font-size: 12px;
+  overflow: hidden;
+}
+.cal-day--empty { background: transparent; border-color: transparent; }
+.cal-day--has { border-color: var(--line-strong); }
+.cal-day--today {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.cal-num { display: block; font-family: var(--mono); font-weight: 700; color: var(--ink); }
+.cal-day--today .cal-num { color: var(--accent); }
+.cal-entry {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+.cal-entry--more { color: var(--accent-dim); font-family: var(--mono); }
+
+/* TOPタブ：雑一言紹介 */
+.quote-list { list-style: none; margin: 0; padding: 0; }
+.quote-list li {
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+.quote-list li:first-child { border-top: 1px solid var(--line); }
+.quote-pc { font-weight: 700; color: var(--accent-dim); white-space: nowrap; }
+.quote-pc::after { content: "："; }
+.quote-text { color: var(--ink); }
 
 @media (max-width: 640px) {
   .header-inner { flex-direction: column; align-items: start; }
