@@ -310,6 +310,48 @@ async function downloadBirthdayCovers(items, candidates, today = jstTodayPartsSy
   console.log(`  → 誕生日カードの画像を ${downloaded} / ${targets.length} 件ダウンロードしました（既存の使い回しを除く）`);
 }
 
+// PCタブに出る PC 全件のカバー画像をダウンロードする。
+// PCタブは検索・絞り込みで343件のどの PC でも表示されるため、
+// UPDATE の直近10件と BIRTHDAY の分だけでは足りない。カバー画像は
+// プロパティ（ページカバー／アイコン）から取るだけなので本文の
+// ブロック取得は不要で、343件でも同期は数十秒ほどしか延びない。
+// UPDATE・BIRTHDAY 用に既に落としてあるもの（coverLocal があるもの）と、
+// 前の手順で試して URL が無かった／失敗したもの（coverSource が
+// 入っているもの）は取り直さない。1件の失敗で全体を止めない。
+async function downloadRemainingPcCovers(items, candidates) {
+  const targets = [...items].filter((item) => {
+    if (item.locked) return false;
+    const d = item.display ?? {};
+    if (d.coverLocal) return false;
+    if (d.coverSource) return false;
+    return true;
+  });
+  let downloaded = 0;
+  for (const item of targets) {
+    const cand = candidates.get(item.id) ?? {};
+    const url = cand.cover ?? cand.icon ?? null;
+    item.display = item.display ?? {};
+    item.display.coverSource = cand.cover ? "cover" : cand.icon ? "icon" : null;
+    if (!url) {
+      item.display.coverLocal = null;
+      continue;
+    }
+    try {
+      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers");
+      if (local) {
+        item.display.coverLocal = local;
+        downloaded += 1;
+      } else {
+        item.display.coverLocal = null;
+      }
+    } catch (err) {
+      item.display.coverLocal = null;
+      console.warn(`  ⚠ PCタブ用のカバー画像取得に失敗しました（プレースホルダ表示）: ${item.id} ${err.message}`);
+    }
+  }
+  console.log(`  → PCタブ用のカバー画像を ${downloaded} / ${targets.length} 件ダウンロードしました（既存の使い回しを除く）`);
+}
+
 // 画像ブロック1件から URL を抜く。file 型は署名付き URL、external 型はそのまま。
 function imageBlockUrl(block) {
   const img = block?.image;
@@ -984,6 +1026,11 @@ async function main() {
       await downloadPcCovers(items, pcCoverCandidates);
       // BIRTHDAY に出る今月生まれの PC のカバー画像もダウンロードする。
       await downloadBirthdayCovers(items, pcCoverCandidates);
+      // PCタブに出る PC 全件のカバー画像もダウンロードする。
+      // PCタブは検索・絞り込みで343件のどの PC でも表示されるため、
+      // 直近10件・誕生日月だけでは足りない。UPDATE・BIRTHDAY 用に
+      // 既に落としてあるものは使い回す。
+      await downloadRemainingPcCovers(items, pcCoverCandidates);
     }
     // ON THIS DAY に出る今日が記念日の記録の、本文の最初の画像を
     // ダウンロードする。件数は通常 0〜5 件。
