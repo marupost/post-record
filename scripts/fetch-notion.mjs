@@ -81,12 +81,141 @@ function plainText(prop) {
   }
   if (prop.type === "select") return prop.select?.name ?? "";
   if (prop.type === "multi_select") return (prop.multi_select ?? []).map((s) => s.name);
+  if (prop.type === "status") return prop.status?.name ?? "";
   if (prop.type === "date") return prop.date?.start ?? "";
+  if (prop.type === "created_time") return String(prop.created_time ?? "").slice(0, 10);
+  if (prop.type === "last_edited_time") return String(prop.last_edited_time ?? "").slice(0, 10);
   if (prop.type === "checkbox") return Boolean(prop.checkbox);
   if (prop.type === "number") return prop.number;
   if (prop.type === "relation") return (prop.relation ?? []).map((r) => r.id);
   if (prop.type === "formula") return prop.formula?.string ?? prop.formula?.number ?? "";
+  if (prop.type === "rollup") {
+    const r = prop.rollup;
+    if (!r) return "";
+    if (r.type === "number") return r.number;
+    if (r.type === "date") return r.date?.start ?? "";
+    if (r.type === "array") return (r.array ?? []).map((v) => plainText(v));
+    return "";
+  }
+  if (prop.type === "url") return prop.url ?? "";
+  if (prop.type === "email") return prop.email ?? "";
+  if (prop.type === "people") return (prop.people ?? []).map((p) => p.name ?? "");
   return "";
+}
+
+// 表示用のフィールド定義。DB ごとに、サイトで表示する項目を
+// Notion のプロパティ名から抜き出す。プロパティ名は実データで確認済み。
+// title: 一覧で見出しになるもの。system/status などは絞り込み・バッジ用。
+// sort: 一覧の並び順に使う値（大きい/新しいものが先）。
+const DISPLAY = {
+  pc: {
+    title: "キャラ名",
+    reading: "名前",
+    intro: "一言紹介",
+    system: "システム",
+    status: "状態",
+    species: "種族",
+    gender: "性別",
+    lastPlayed: "直近稼働",
+    sort: "整列",
+  },
+  records: {
+    title: "シナリオタイトル",
+    system: "システム",
+    status: "状態",
+    date: "開始日",
+    endDate: "終了日",
+    role: "立場",
+    format: "形式",
+    sort: "並び変えるよ！",
+  },
+  memos: {
+    title: "タイトル",
+    genre: "ɢᴇɴʀᴇ",
+    type: "ᴛʏᴘᴇ",
+    spoiler: "ネタバレ有無",
+    isImage: "絵～？",
+    isVideo: "動画～？",
+    date: "最終更新",
+  },
+  tags: {
+    title: "名前",
+    group: "大分類",
+    sub: "小分類",
+    overview: "概要",
+    count: "PCリスト",
+  },
+  people: {
+    title: "名前",
+    group: "集合",
+    relation: "関係",
+    count: "同卓回数",
+  },
+  "others-children": {
+    title: "名前",
+    note: "読み方",
+    date: "数式",
+  },
+  works: {
+    title: "名前",
+    kind: "選択",
+  },
+  imagesongs: {
+    title: "名前",
+    artist: "MUSIC",
+    comment: "ここがポイ",
+  },
+  parodies: {
+    title: "名前",
+  },
+  games: {
+    title: "名前",
+    date: "📅",
+    game: "🎮",
+    members: "👥 メンバー",
+  },
+  supplements: {
+    title: "名前",
+    tag: "tag",
+    text: " ",
+  },
+};
+
+// props（plainText 化済みのプロパティ値の辞書）から表示用フィールドを作る。
+// 配列のまま返す項目もある（system/status/species/genre/type など）。
+// 空文字・空配列は落とさずそのまま残す（表示側で扱う）。
+function displayFields(dbKey, props) {
+  const spec = DISPLAY[dbKey] ?? { title: "名前" };
+  const out = {};
+  for (const [field, propName] of Object.entries(spec)) {
+    const v = props[propName];
+    out[field] = v ?? "";
+  }
+  // 日付のフォールバック: records は開始日が空なら日付（数式）を使う。
+  if (dbKey === "records" && !out.date) out.date = props["日付"] ?? "";
+  if (dbKey === "memos" && !out.date) out.date = props["投稿日"] ?? "";
+  // tag の件数は PCリスト（リレーションIDの配列）の件数。
+  if (dbKey === "tags") out.count = Array.isArray(props["PCリスト"]) ? props["PCリスト"].length : 0;
+  return out;
+}
+
+// 一覧の並び順。数値・日付は降順、名前は五十音・アルファベット順。
+function sortItems(dbKey, items) {
+  const by = {
+    pc: (a, b) => (Number(b.display?.sort) || 0) - (Number(a.display?.sort) || 0),
+    records: (a, b) => String(b.display?.sort || b.display?.date || "").localeCompare(String(a.display?.sort || a.display?.date || "")),
+    memos: (a, b) => String(b.display?.date || "").localeCompare(String(a.display?.date || "")),
+    tags: (a, b) => String(a.display?.group || "").localeCompare(String(b.display?.group || ""), "ja") || String(a.display?.title || "").localeCompare(String(b.display?.title || ""), "ja"),
+    people: (a, b) => (Number(b.display?.count) || 0) - (Number(a.display?.count) || 0) || String(a.display?.title || "").localeCompare(String(b.display?.title || ""), "ja"),
+    "others-children": (a, b) => String(a.display?.title || "").localeCompare(String(b.display?.title || ""), "ja"),
+    works: (a, b) => String(a.display?.title || "").localeCompare(String(b.display?.title || ""), "ja"),
+    imagesongs: (a, b) => String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")),
+    parodies: (a, b) => String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")),
+    games: (a, b) => String(b.display?.date || "").localeCompare(String(a.display?.date || "")),
+    supplements: (a, b) => String(a.display?.title || "").localeCompare(String(b.display?.title || ""), "ja"),
+  }[dbKey];
+  if (by) items.sort(by);
+  return items;
 }
 
 // 鍵付き対象かどうか。感想・絵・動画 DB の `ネタバレ有無` が真、
@@ -172,12 +301,17 @@ async function main() {
           id: page.id,
           locked: false,
           lastEdited: page.last_edited_time,
-          // TODO: 必要なプロパティだけを抜き出すよう、DB ごとに絞り込む。
-          // 今は全プロパティを素の形で残す。
-          // 注意: `パスワード` 欄は対象外ページのものでも JSON には出さないこと。
-          // TODO: ここで `パスワード` プロパティを除外する処理を入れる。
-          properties: Object.fromEntries(
+          // 表示用フィールド（タイトル・日付・絞り込み用など）。DB ごとの
+          // プロパティ名から抜き出したもの。サイトはこの display を読む。
+          display: displayFields(db.key, Object.fromEntries(
             Object.entries(props).map(([name, prop]) => [name, plainText(prop)])
+          )),
+          // 全プロパティを素の形で残す（表示側のフォールバック・将来用）。
+          // 注意: `パスワード` 欄は JSON には出さない。
+          properties: Object.fromEntries(
+            Object.entries(props)
+              .filter(([name]) => name !== PASSWORD_PROP)
+              .map(([name, prop]) => [name, plainText(prop)])
           ),
           // TODO: ページ本文（blocks）を取得して body に入れる。
           // TODO: 画像（アイコン・立ち絵）はダウンロードして site/assets へ置く。
@@ -185,6 +319,8 @@ async function main() {
         };
       })
       .filter((item) => item !== null);
+
+    sortItems(db.key, items);
 
     await writeFile(join(DATA_DIR, `${db.key}.json`), JSON.stringify(items, null, 2), "utf-8");
     summary.databases[db.key] = {
