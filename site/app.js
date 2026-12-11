@@ -25,7 +25,7 @@ const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "ga
 
 // display が無い JSON 用のフォールバック。fetch-notion.mjs の DISPLAY と同じ対応。
 const DISPLAY_FALLBACK = {
-  pc: { title: "キャラ名", reading: "名前", intro: "一言紹介", system: "システム", status: "状態", species: "種族", gender: "性別", lastPlayed: "直近稼働", sort: "整列", birthday: "誕生日", birthdayLabel: "誕生日表示用", birthdayFree: "誕生日自由記入枠" },
+  pc: { title: "キャラ名", reading: "名前", intro: "一言紹介", system: "システム", status: "状態", species: "種族", gender: "性別", lastPlayed: "直近稼働", sort: "整列", birthday: "誕生日", birthdayLabel: "誕生日表示用", birthdayFree: "誕生日自由記入枠", lastUpdated: "最終更新日時" },
   records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", role: "立場", format: "形式", sort: "並び変えるよ！" },
   memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新" },
   tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", count: "PCリスト" },
@@ -136,6 +136,47 @@ function monthDay(dateStr) {
   const m = String(dateStr).slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return null;
   return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
+}
+
+// ISO 時刻（UTC）を JST の YYYY-MM-DD にする。lastEdited は UTC のため
+// そのまま slice(0, 10) すると Notion の表示（JST）と1日ずれることがある。
+// 例：2026-11-22T23:52:00.000Z は JST では 2026-11-23。
+function jstDate(iso) {
+  if (!iso) return "";
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return String(iso).slice(0, 10);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date(t));
+}
+
+// UPDATE の PC の「最終更新日」：Notion プロパティ「最終更新日時」の値
+// （display.lastUpdated、古い JSON では properties から読む）。
+// item.lastEdited（page.last_edited_time）ではない。
+function pcUpdateDate(item) {
+  const d = item.display ?? {};
+  return asString(d.lastUpdated) || asString(item.properties?.["最終更新日時"]) || "";
+}
+
+// UPDATE の PC の並び順：Notion プロパティ「最終更新日時」の降順。
+// item.lastEdited（page.last_edited_time）ではない。理由：
+// page.last_edited_time はページへのあらゆる変更（一括操作を含む）で
+// 更新されるため、プロパティの値と大きくずれることがある（実測：
+// 泡 飛高は last_edited_time 2026-11-29 に対してプロパティは 2026-11-16、
+// 天才は 2026-11-29 に対して 2026-10-10。2件とも同じ秒の
+// last_edited_time で、一括で触られたと見られる）。
+// プロパティが空の PC は後ろに回す（Notion の並び替えと同じ挙動）。
+// 同じ日付の場合は lastEdited の降順、さらにタイトル順。
+// fetch-notion.mjs の compareUpdatePc と同じルールにすること
+// （カバー画像を落とす対象と、表示する対象を一致させるため）。
+function compareUpdatePc(a, b) {
+  const pa = pcUpdateDate(a);
+  const pb = pcUpdateDate(b);
+  if (pa !== pb) return pb.localeCompare(pa);
+  const ea = String(a.lastEdited ?? "");
+  const eb = String(b.lastEdited ?? "");
+  if (ea !== eb) return eb.localeCompare(ea);
+  return String(a.display?.title ?? "").localeCompare(String(b.display?.title ?? ""), "ja");
 }
 
 // BIRTHDAY：誕生日の月が今月と一致する PC。月日昇順。
@@ -444,15 +485,18 @@ function renderUpdateMemos(data) {
     .filter((item) => item.lastEdited)
     .sort((a, b) => String(b.lastEdited).localeCompare(String(a.lastEdited)));
   list.innerHTML = sorted.slice(0, 10).map((item) => `
-    <li><time>${esc(String(item.lastEdited).slice(0, 10))}</time><span>${esc(item.title)}</span>${memoTypeLabels(item)}</li>`).join("")
+    <li><time>${esc(String(item.lastEdited).slice(0, 10))}</time>${memoTypeLabels(item)}<span>${esc(item.title)}</span></li>`).join("")
     || `<li>更新はありません。</li>`;
 }
 
 // UPDATEタブのPC：Notion のページカバー画像のカードで表示する。
 // 画像は同期時に site/images/pc-covers/ へダウンロード済み（display.coverLocal）。
 // カバーが無い PC はプレースホルダのカード（名前＋システム、画像は壊れない）。
-// 名前は画像の左下に常に表示。オンマウス（またはフォーカス／タップ）で
+// 名前は画像の左下に常に表示。最終更新日（プロパティ「最終更新日時」）は
+// 左上のチップで表示する。オンマウス（またはフォーカス／タップ）で
 // システムと一言紹介がオーバーレイで出る。タップでも開閉できる。
+// 並び順はプロパティ「最終更新日時」の降順（compareUpdatePc）。
+// TOP のカード（BIRTHDAY / ON THIS DAY）の日付チップは右上のまま。
 function renderUpdatePc(data) {
   const grid = document.getElementById("update-list-pc");
   if (!grid) return;
@@ -461,20 +505,22 @@ function renderUpdatePc(data) {
     return;
   }
   const sorted = (data.pc ?? [])
-    .filter((item) => item.lastEdited)
-    .sort((a, b) => String(b.lastEdited).localeCompare(String(a.lastEdited)));
+    .filter((item) => item.lastEdited || pcUpdateDate(item))
+    .sort(compareUpdatePc);
   grid.innerHTML = sorted.slice(0, 10).map((item) => {
     const d = item.display ?? {};
     const cover = asString(d.coverLocal);
     const systems = asArray(d.system);
     const intro = asString(d.intro);
-    const date = String(item.lastEdited).slice(0, 10);
+    // チップの日付はプロパティ「最終更新日時」。空の場合だけ
+    // lastEdited を JST の日付にして出す。
+    const date = pcUpdateDate(item) || jstDate(item.lastEdited);
     return `
     <article class="update-pc-card" tabindex="0">
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
-        <span class="update-pc-date">${esc(date)}</span>
+        <span class="update-pc-date update-pc-date--left">${esc(date)}</span>
         <span class="update-pc-name">${esc(item.title)}</span>
         <div class="update-pc-hover">
           ${systems.length ? `<div class="badge-row">${systems.map((s) => `<span class="badge">${esc(s)}</span>`).join("")}</div>` : ""}
