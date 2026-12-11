@@ -37,6 +37,36 @@
         <p class="sync-note" id="sync-note">Notion を更新すると、毎時自動でこのサイトも更新されます。</p>
       </section>
 
+      <section id="birthday" class="section" aria-label="誕生日">
+        <h2>BIRTHDAY <span class="section-ja">誕生日</span></h2>
+        <p class="hint" id="birthday-hint">今月の誕生日のPCを表示します。当日のPCは目立つように表示します。</p>
+        <ul class="birthday-list" id="birthday-list"></ul>
+      </section>
+
+      <section id="anniversaries" class="section" aria-label="n年前の今日">
+        <h2>ON THIS DAY <span class="section-ja">n年前の今日</span></h2>
+        <p class="hint" id="anniversary-hint">今日と同じ月日に終わった（または始まった）卓を表示します。</p>
+        <ul class="anniversary-list" id="anniversary-list"></ul>
+      </section>
+
+      <section id="play-calendar" class="section" aria-label="遊びの記録">
+        <h2>PLAY LOG <span class="section-ja">遊びの記録</span></h2>
+        <p class="hint">ゲーム三昧の記録をカレンダーで表示します。</p>
+        <div class="cal-nav">
+          <button id="cal-prev" class="lock-btn" type="button">← 前の月</button>
+          <span id="cal-title" class="cal-title"></span>
+          <button id="cal-next" class="lock-btn" type="button">次の月 →</button>
+          <button id="cal-today" class="lock-btn" type="button">今月</button>
+        </div>
+        <div class="calendar" id="calendar"></div>
+      </section>
+
+      <section id="quotes" class="section" aria-label="雑一言紹介">
+        <h2>雑一言 <span class="section-ja">雑一言紹介</span></h2>
+        <p class="hint">PCの一言を紹介します。PCの整列順に並んでいます。</p>
+        <ul class="quote-list" id="quote-list"></ul>
+      </section>
+
       <section id="top-summary" class="section" aria-label="まとめ件数">
         <h2>TOP <span class="section-ja">まとめ</span></h2>
         <p class="hint">Notion の Post Record から毎時自動で更新されます。</p>
