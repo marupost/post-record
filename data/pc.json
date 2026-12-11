@@ -24,6 +24,7 @@
       "birthday": "2025-12-25",
       "birthdayLabel": "12/25",
       "birthdayFree": "",
+      "color": "#D2B792",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/24e97533-5d7b-8055-99c8-c831dd6876ef.png"
     },
@@ -149,6 +150,7 @@
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": "",
+      "color": "#8E84BD",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/3ee97533-5d7b-8032-9a59-c5cbccc03ba6.png"
     },
@@ -277,6 +279,7 @@
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": "",
+      "color": "#DCD7DA",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/3c897533-5d7b-8089-a3ba-fc49947be909.png"
     },
@@ -390,6 +393,7 @@
       "birthday": "2026-10-31",
       "birthdayLabel": "10/31",
       "birthdayFree": "",
+      "color": "#A0C51D",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/38b97533-5d7b-80cd-a94b-ca6b1fcacac5.png"
     },
@@ -617,6 +621,7 @@
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": "",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/36397533-5d7b-803b-8bd4-ec67cf69a3c0.png"
     },
@@ -723,6 +728,7 @@
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": "",
+      "color": "#DFBD3F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/33997533-5d7b-8030-86b2-f2cccb06489e.png"
     },
@@ -956,6 +962,7 @@
       "birthday": "2026-11-21",
       "birthdayLabel": "11/21",
       "birthdayFree": "",
+      "color": "#C8F713",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/30d97533-5d7b-800b-bb24-da5e256cc8b3.png"
     },
@@ -1162,6 +1169,7 @@
       "birthday": "2026-10-27",
       "birthdayLabel": "10/27",
       "birthdayFree": "",
+      "color": "#9E2529",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/30897533-5d7b-8087-bfac-d2fe728d9ae7.png"
     },
@@ -1302,6 +1310,7 @@
       "birthday": "2026-02-02",
       "birthdayLabel": "02/02",
       "birthdayFree": "",
+      "color": "#E1C84C",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/2c997533-5d7b-80bb-898d-fd30b2780a85.png"
     },
@@ -1528,6 +1537,7 @@
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": "",
+      "color": "#A24F44",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/2c997533-5d7b-8059-8bdd-c67a499c6b45.png"
     },
@@ -1639,6 +1649,7 @@
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": "",
+      "color": "#F45C44",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/2ad97533-5d7b-8081-a6a9-fe15dca44d0d.png"
     },
@@ -1752,6 +1763,7 @@
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": "",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/25197533-5d7b-8001-814a-dc2412fa8eea.png"
     },
@@ -1864,6 +1876,7 @@
       "birthday": "2025-01-28",
       "birthdayLabel": "01/28",
       "birthdayFree": "",
+      "color": "#F2F0F0",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/22d97533-5d7b-80bc-ae34-fd2ae7e34bbc.png"
     },
@@ -1998,6 +2011,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/20b97533-5d7b-80bb-8472-dcce899d8769.png"
     },
@@ -2567,6 +2581,7 @@
       "birthday": "2025-10-28",
       "birthdayLabel": "10/28",
       "birthdayFree": "？",
+      "color": "#B8A48F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/1fe97533-5d7b-803c-9cc4-e8f038f2f9fb.png"
     },
@@ -2726,6 +2741,7 @@
       "birthday": "2025-04-14",
       "birthdayLabel": "04/14",
       "birthdayFree": "？",
+      "color": "#962DFF",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/1fe97533-5d7b-80ca-aebd-e257b951beca.png"
     },
@@ -2881,6 +2897,7 @@
       "birthday": "",
       "birthdayLabel": "誕生日は気分",
       "birthdayFree": "誕生日は気分",
+      "color": "#FFEB00",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/1fe97533-5d7b-8040-beab-d952cdb407cb.png"
     },
@@ -3043,6 +3060,7 @@
       "birthday": "2026-07-15",
       "birthdayLabel": "07/15",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/19197533-5d7b-8098-9ce4-fee06711967b.png"
     },
@@ -3155,6 +3173,7 @@
       "birthday": "2026-07-14",
       "birthdayLabel": "07/14",
       "birthdayFree": "？",
+      "color": "#88779A",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/18197533-5d7b-8065-a504-c1e988bbb49a.png"
     },
@@ -3282,6 +3301,7 @@
       "birthday": "2026-12-19",
       "birthdayLabel": "12/19",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/18197533-5d7b-8098-870d-f53c043137a5.png"
     },
@@ -3433,6 +3453,7 @@
       "birthday": "2025-11-24",
       "birthdayLabel": "11/24",
       "birthdayFree": "？",
+      "color": "#9E1111",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/17397533-5d7b-8059-a1ec-f4e0622d94d8.png"
     },
@@ -3556,6 +3577,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/14f97533-5d7b-80c6-8653-e5a875669fb2.png"
     },
@@ -3732,6 +3754,7 @@
       "birthday": "2025-12-23",
       "birthdayLabel": "12/23",
       "birthdayFree": "？",
+      "color": "#BCAB6A",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/13897533-5d7b-80e4-b4ea-ee89a60c561c.png"
     },
@@ -3915,6 +3938,7 @@
       "birthday": "2025-08-19",
       "birthdayLabel": "08/19",
       "birthdayFree": "？",
+      "color": "#BF8088",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/13897533-5d7b-8064-a40d-faa56389a29f.png"
     },
@@ -4099,6 +4123,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#BD6541",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/11d97533-5d7b-8009-bb5c-cf2fdae61c99.png"
     },
@@ -4283,6 +4308,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/11a97533-5d7b-80d5-9324-f1b888a564a8.png"
     },
@@ -4395,6 +4421,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10f97533-5d7b-8021-8b25-c1a419ea380a.png"
     },
@@ -4503,6 +4530,7 @@
       "birthday": "2025-08-19",
       "birthdayLabel": "08/19",
       "birthdayFree": "？",
+      "color": "#BF8088",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/11497533-5d7b-80b7-9cef-f8aa96c3a569.png"
     },
@@ -4659,6 +4687,7 @@
       "birthday": "2025-01-20",
       "birthdayLabel": "01/20",
       "birthdayFree": "？",
+      "color": "#86A791",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10e97533-5d7b-80f4-b4b4-d99e03b4235d.png"
     },
@@ -4783,6 +4812,7 @@
       "birthday": "2025-11-24",
       "birthdayLabel": "11/24",
       "birthdayFree": "？",
+      "color": "#7DB40D",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10197533-5d7b-8084-a661-fe65f4f87bbb.png"
     },
@@ -5047,6 +5077,7 @@
       "birthday": "2025-01-22",
       "birthdayLabel": "01/22",
       "birthdayFree": "？",
+      "color": "#A11D20",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10a97533-5d7b-80d7-bc12-e81a978648c7.png"
     },
@@ -5311,6 +5342,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10a97533-5d7b-805f-98d6-ec113252b2c5.png"
     },
@@ -5422,6 +5454,7 @@
       "birthday": "2026-11-02",
       "birthdayLabel": "11/02",
       "birthdayFree": "？",
+      "color": "#509081",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8077-82f3-c2376ec0941d.png"
     },
@@ -5534,6 +5567,7 @@
       "birthday": "2026-06-03",
       "birthdayLabel": "06/03",
       "birthdayFree": "？",
+      "color": "#135C95",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10197533-5d7b-8052-aa75-ffe5f256b1d3.png"
     },
@@ -5649,6 +5683,7 @@
       "birthday": "2026-06-03",
       "birthdayLabel": "06/03",
       "birthdayFree": "？",
+      "color": "#FCBB1F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/defbdd61-2bfc-455a-b6b8-ad5e424690f4.png"
     },
@@ -5763,6 +5798,7 @@
       "birthday": "2026-05-31",
       "birthdayLabel": "05/31",
       "birthdayFree": "？",
+      "color": "#6659B6",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10197533-5d7b-8075-8863-e5bbe001810d.png"
     },
@@ -5881,6 +5917,7 @@
       "birthday": "2026-06-02",
       "birthdayLabel": "06/02",
       "birthdayFree": "？",
+      "color": "#833D60",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/75616f8f-5500-4d5a-8f0b-79a7007448c0.png"
     },
@@ -6003,6 +6040,7 @@
       "birthday": "2026-05-12",
       "birthdayLabel": "05/12",
       "birthdayFree": "？",
+      "color": "#4A673F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/ce58a183-6907-49ea-817f-42ebd9e41a55.png"
     },
@@ -6161,6 +6199,7 @@
       "birthday": "2025-12-12",
       "birthdayLabel": "12/12",
       "birthdayFree": "？",
+      "color": "#5D6677",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/abdb035b-cc03-44e5-83fe-7ad2bdf39c32.png"
     },
@@ -6326,6 +6365,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#D0C842",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/ad371add-cddd-49f6-a270-0bdf8cdfa772.png"
     },
@@ -6441,6 +6481,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/59ef1be2-2601-4aa0-b9ca-614be52317ab.png"
     },
@@ -6542,6 +6583,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#6270B0",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/d284cf04-cd2a-4e5d-8e31-3ececac1f135.png"
     },
@@ -6659,6 +6701,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/61fd5bd7-9dab-4833-a0f7-ade674273570.png"
     },
@@ -6771,6 +6814,7 @@
       "birthday": "2025-12-05",
       "birthdayLabel": "12/05",
       "birthdayFree": "？",
+      "color": "#CEE601",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/69d2dc56-47dd-4c02-8a1d-e0aa0e8c60c0.png"
     },
@@ -6906,6 +6950,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#9EAF48",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/8ba08839-4b17-4633-b61d-945de40cf1b4.png"
     },
@@ -7039,6 +7084,7 @@
       "birthday": "",
       "birthdayLabel": "-",
       "birthdayFree": "-",
+      "color": "#B8AE9A",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/dc21efd2-c6d1-4089-9e99-55c55205e801.png"
     },
@@ -7166,6 +7212,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#BBBCEC",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/2cfa7eab-fc7e-4611-b6e3-fa6e97c950a8.png"
     },
@@ -7324,6 +7371,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#8D7CC6",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/c9c5aff4-b29d-44af-903b-1580cd6735c5.png"
     },
@@ -7439,6 +7487,7 @@
       "birthday": "2025-01-08",
       "birthdayLabel": "01/08",
       "birthdayFree": "？",
+      "color": "#FEB800",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/9be15ccc-8215-4f10-bff3-63521f3913c4.png"
     },
@@ -7596,6 +7645,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#C1FF00",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/91a103eb-a4a4-4813-ba2c-d26382ced6ca.png"
     },
@@ -7724,6 +7774,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#675D8C",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/a0fa68b3-9b21-465e-8cb1-b260fdb63d9c.png"
     },
@@ -7881,6 +7932,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#9D8A73",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/71fe794b-356b-4251-b51b-eb1fc50b35aa.png"
     },
@@ -7994,6 +8046,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#D2E1F3",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/e09ca6e4-2138-41cb-beb3-f75a3804c108.png"
     },
@@ -8147,6 +8200,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#933E7B",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/05bc9bd1-96f8-47e4-a4b4-e104755cea8a.png"
     },
@@ -8265,6 +8319,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#ECD7D7",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/61e71639-b926-4f6b-8c4c-23e985ef16f4.png"
     },
@@ -8388,6 +8443,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#7A6FB3",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/faf32db2-ec01-42d1-8cf5-52922502bc61.png"
     },
@@ -8506,6 +8562,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#F39707",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/ec85dea1-92e5-4faf-9204-658ed139b1a4.png"
     },
@@ -8626,6 +8683,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#524D5C",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/49b71e6e-eb9c-4575-8b16-6e97846e5ea0.png"
     },
@@ -8808,6 +8866,7 @@
       "birthday": "2025-04-01",
       "birthdayLabel": "04/01",
       "birthdayFree": "？",
+      "color": "#93FFFD",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/0e1581fb-4dfa-430b-bc2d-0c73a733d47a.png"
     },
@@ -8951,6 +9010,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#6270B0",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/ce25eb87-5192-4b35-a57e-6e86bf392bc8.png"
     },
@@ -9064,6 +9124,7 @@
       "birthday": "2026-03-13",
       "birthdayLabel": "03/13",
       "birthdayFree": "？",
+      "color": "#B4FF00",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/226794da-0541-4185-b74a-d24486a72f8d.png"
     },
@@ -9215,6 +9276,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#6C7A85",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/41cd5138-d12c-4864-9212-55ff9ca30419.png"
     },
@@ -9339,6 +9401,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#6909DB",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/8184ce6e-85b9-4e67-b1a1-136cffd259e9.png"
     },
@@ -9476,6 +9539,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/26761419-8fcf-4b51-9ef7-aa5c44446744.png"
     },
@@ -9584,6 +9648,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#C5BEA0",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/c7dac115-85fb-4bb0-9967-cfec6ae09b89.png"
     },
@@ -9713,6 +9778,7 @@
       "birthday": "2025-07-26",
       "birthdayLabel": "07/26",
       "birthdayFree": "？",
+      "color": "#0BA6B4",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/9a76a072-df43-48a3-a7fa-9520deeb6538.png"
     },
@@ -9848,6 +9914,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#CCFF00",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/f72b1a49-9a84-4dd5-ad52-e06ef92c3156.png"
     },
@@ -9966,6 +10033,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#9E0E0F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/ca942795-65b4-4178-a287-2dd2ce9a5145.png"
     },
@@ -10084,6 +10152,7 @@
       "birthday": "2025-06-27",
       "birthdayLabel": "06/27",
       "birthdayFree": "？",
+      "color": "#6F6F6F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/8bb1614d-af11-4bd9-b636-e93c29edeac1.png"
     },
@@ -10217,6 +10286,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#6909DB",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/2e54a5c9-5e76-413d-81ae-f2b01dbb9fcd.png"
     },
@@ -10335,6 +10405,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#B3B3B3",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/dec8dbae-26d2-4862-9856-4ebeef300979.png"
     },
@@ -10468,6 +10539,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#989979",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/6c87757b-3671-475d-84be-268d20281850.png"
     },
@@ -10582,6 +10654,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#67A08F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/25f2525c-c5de-49d9-8a22-f5dd75fff44f.png"
     },
@@ -10700,6 +10773,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#6D635D",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/2e50752b-79fb-459e-84e0-3f965636b730.png"
     },
@@ -10803,6 +10877,7 @@
       "birthday": "2025-11-18",
       "birthdayLabel": "11/18",
       "birthdayFree": "？",
+      "color": "#B55D64",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/b8ec0767-366e-4679-9b2b-8d4e3ceac60b.png"
     },
@@ -10923,6 +10998,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#533491",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/a2518f41-3cd8-417b-a0d6-f1fd6d0665db.png"
     },
@@ -11014,6 +11090,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/34f0e559-f799-4aa5-891e-05560fc0c0ae.png"
     },
@@ -11098,6 +11175,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#F60E43",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/33438404-d9ec-466d-a56c-d6072734a34e.png"
     },
@@ -11203,6 +11281,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#748994",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/f767d528-bf49-4fae-a378-28172b5bbd7f.png"
     },
@@ -11302,6 +11381,7 @@
       "birthday": "2025-06-10",
       "birthdayLabel": "06/10",
       "birthdayFree": "？",
+      "color": "#C92E2E",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/1b5e8900-9ee3-4ee2-94bb-f876188f1fc5.png"
     },
@@ -11557,6 +11637,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#AA9E57",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/05eabf77-fe8a-4a3e-8c9d-32e3df25517e.png"
     },
@@ -11676,6 +11757,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/d0a0b631-3145-4b95-9b2c-52e58ffda791.png"
     },
@@ -11777,6 +11859,7 @@
       "birthday": "2025-09-07",
       "birthdayLabel": "09/07",
       "birthdayFree": "？",
+      "color": "#FBF9F5",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/0f7881d7-6dc4-4d78-9e3c-b7dcdc8e424f.png"
     },
@@ -11891,6 +11974,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/58136275-91c0-4750-9d81-a141c0c61a07.png"
     },
@@ -11999,6 +12083,7 @@
       "birthday": "2025-09-12",
       "birthdayLabel": "09/12",
       "birthdayFree": "？",
+      "color": "#91AE0A",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/3013f189-8e2c-476a-b482-29c2e3032f1e.png"
     },
@@ -12159,6 +12244,7 @@
       "birthday": "2025-12-12",
       "birthdayLabel": "12/12",
       "birthdayFree": "？",
+      "color": "#9EAF48",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/63790c41-fcf6-4cb3-a688-96f56fda0bc7.png"
     },
@@ -12582,6 +12668,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#C8FF00",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/42fe7ea3-7b45-45c5-a2c0-ddaff07a96c4.png"
     },
@@ -12720,6 +12807,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#5F576E",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/f220111a-3d1e-48ca-b8fb-7477701aabb7.png"
     },
@@ -12837,6 +12925,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#956A6B",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/161bdce8-62e6-4c5c-a104-47aa2b66aa9f.png"
     },
@@ -12957,6 +13046,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#9C4E4F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/98f2b807-d8f1-4389-b9fe-429f18604a87.png"
     },
@@ -13094,6 +13184,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/7633fda0-2885-498b-8a09-0eb8fd58a2f3.png"
     },
@@ -13217,6 +13308,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/f64af576-1c8c-48b6-b918-8d48fd777af0.png"
     },
@@ -13331,6 +13423,7 @@
       "birthday": "2025-01-18",
       "birthdayLabel": "01/18",
       "birthdayFree": "？",
+      "color": "#4F5268",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/c0f9741c-49e0-4ad3-823c-c8fbef6b1c5b.png"
     },
@@ -13577,6 +13670,7 @@
       "birthday": "2025-09-17",
       "birthdayLabel": "09/17",
       "birthdayFree": "？",
+      "color": "#878D87",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/24b97533-5d7b-8025-8da3-e614f3d7e2e1.png"
     },
@@ -13690,6 +13784,7 @@
       "birthday": "2025-09-17",
       "birthdayLabel": "09/17",
       "birthdayFree": "？",
+      "color": "#878D87",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/42a1cef6-e9a6-4a6f-9acb-b12e54888072.png"
     },
@@ -13989,6 +14084,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#FFD900",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/787d9307-1928-4661-864c-d0dce4687c35.png"
     },
@@ -14118,6 +14214,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#1F1F1F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/95122264-1369-4505-916b-195a87a8bd22.png"
     },
@@ -14278,6 +14375,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#CF3F7D",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/eb3c3829-502d-42d7-bd5c-65bd57079412.png"
     },
@@ -14402,6 +14500,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#84628B",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/24b97533-5d7b-807d-b21e-df7af0eb9f89.png"
     },
@@ -14504,6 +14603,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#84628B",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/d8abcd9f-f30e-44c6-99c2-291e6f1a0ee4.png"
     },
@@ -14638,6 +14738,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/dfa3046f-56f0-48b2-9676-c324203d189e.png"
     },
@@ -14750,6 +14851,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#AEFF09",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/9c1d0df4-c1b8-4756-b9d5-107c176b2512.png"
     },
@@ -14876,6 +14978,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#6C526F",
       "coverLocal": "images/pc-covers/05036587-d124-433b-853c-7efd998576e9.png",
       "coverSource": "cover"
     },
@@ -15024,6 +15127,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/7fb735a6-b517-4122-852d-7cab7fab5d39.png"
     },
@@ -15161,6 +15265,7 @@
       "birthday": "2025-02-11",
       "birthdayLabel": "02/11",
       "birthdayFree": "？",
+      "color": "#7FFF00",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/e1bb3631-b856-4d72-aff4-e89d812b2875.png"
     },
@@ -15303,6 +15408,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#632C2C",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/0c1e638d-242f-42cd-9eca-5576abcfedd7.png"
     },
@@ -15439,6 +15545,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#473171",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/8f4d1bb1-1014-4414-a5d0-abfbe4e43686.png"
     },
@@ -15564,6 +15671,7 @@
       "birthday": "2025-09-24",
       "birthdayLabel": "09/24",
       "birthdayFree": "？",
+      "color": "#8D7598",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/1102c7c0-6caa-480d-8c0c-fe47e3031669.png"
     },
@@ -15701,6 +15809,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/e44e47db-b1d6-4271-83e6-5bf0dcb06a8b.png"
     },
@@ -15836,6 +15945,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#357D92",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/ff44d2f2-99d2-4ffb-9eb5-8a0e7be84701.png"
     },
@@ -15950,6 +16060,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#958980",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/1f5f40a4-f12d-4643-adc8-8a8bbbd0bd06.png"
     },
@@ -16125,6 +16236,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#A49548",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/2f834552-b290-46ab-a4cc-4b840222eb76.png"
     },
@@ -16439,6 +16551,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/f6a54ff3-90ea-48f4-ad49-734791442e28.png"
     },
@@ -16542,6 +16655,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#7A8085",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/b44a6005-cd14-4279-b2fa-bf1421417991.png"
     },
@@ -16729,6 +16843,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#B22447",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/a01094b6-5618-4e3c-a65c-1a4d49a7e769.png"
     },
@@ -16853,6 +16968,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/49dd8b97-c051-4ebd-9422-cebc8c78d38f.png"
     },
@@ -16957,6 +17073,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/f70451b8-3e84-4a87-a996-0bdfdde7d312.png"
     },
@@ -17067,6 +17184,7 @@
       "birthday": "2025-09-18",
       "birthdayLabel": "09/18",
       "birthdayFree": "？",
+      "color": "#3C4F84",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/527207c2-67c8-4f55-9c97-c10900a86684.png"
     },
@@ -17198,6 +17316,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#704B77",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/7088eb40-50e0-4fca-898e-9572514693fb.png"
     },
@@ -17328,6 +17447,7 @@
       "birthday": "2025-04-03",
       "birthdayLabel": "04/03",
       "birthdayFree": "？",
+      "color": "#7B3435",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/3ef2276c-746d-40c2-922c-0544f214f7b2.png"
     },
@@ -17460,6 +17580,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/c7044d83-1615-4d18-95de-74d0590fbcd1.png"
     },
@@ -17693,6 +17814,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#A02A4F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/364f99c1-d734-4e20-b42c-dc7f9032d36c.png"
     },
@@ -17846,6 +17968,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#A1A55F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/ca1b4f79-e653-4c10-b532-a9dcfa51f3b1.png"
     },
@@ -17963,6 +18086,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#446383",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/dec9017a-7fd0-41e0-acb4-fc3f582a6a2a.png"
     },
@@ -18088,6 +18212,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#952B53",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/7c2ddd16-cfe6-4519-be96-53373363687f.png"
     },
@@ -18219,6 +18344,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#879DAF",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/11a820c3-fc82-4994-bf1f-1b51680896e3.png"
     },
@@ -18360,6 +18486,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#2AD7F1",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/29fa0520-03a0-46c4-bb05-8ee8c38fbec8.png"
     },
@@ -18488,6 +18615,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#446383",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/77559816-f3ff-44d2-a040-b005ee616cfe.png"
     },
@@ -18603,6 +18731,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10597533-5d7b-80c5-a59e-c577816bcc21.png"
     },
@@ -18711,6 +18840,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#544359",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/e0becc9f-bf93-4f35-91eb-486b02d14a82.png"
     },
@@ -18891,6 +19021,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/0410d397-1d88-4fb3-bf51-463eec81bee7.png"
     },
@@ -19023,6 +19154,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80a9-b105-d6cdee7723a7.png"
     },
@@ -19125,6 +19257,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#BBB8BB",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/e1b19090-0e55-4f1a-873d-8e30d0a254ab.png"
     },
@@ -19240,6 +19373,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#83768F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/dbd88ba9-52a9-4de5-a1c1-bcd7c4e7ecfe.png"
     },
@@ -19381,6 +19515,7 @@
       "birthday": "2026-06-01",
       "birthdayLabel": "06/01",
       "birthdayFree": "？",
+      "color": "#5D554C",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10597533-5d7b-8013-9735-c09912fc22e0.png"
     },
@@ -19474,6 +19609,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#5D554C",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/c53bc159-73b3-4192-b200-f364fbc177da.png"
     },
@@ -19590,6 +19726,7 @@
       "birthday": "2026-01-02",
       "birthdayLabel": "01/02",
       "birthdayFree": "？",
+      "color": "#B38113",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/14866afc-2f32-4cc9-bfbc-ef62181b31d9.png"
     },
@@ -19719,6 +19856,7 @@
       "birthday": "2025-05-31",
       "birthdayLabel": "05/31",
       "birthdayFree": "？",
+      "color": "#ACA032",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/3ca16b03-d4b2-4f1f-9e85-8f3973ce0bbc.png"
     },
@@ -19839,6 +19977,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#AD0F30",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/ad3cc8a0-5b6f-4b96-a847-afeff18e71cc.png"
     },
@@ -19965,6 +20104,7 @@
       "birthday": "2026-11-22",
       "birthdayLabel": "11/22",
       "birthdayFree": "？",
+      "color": "#C9BF46",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/24b97533-5d7b-8005-b30c-daefd2719cd5.png"
     },
@@ -20076,6 +20216,7 @@
       "birthday": "2026-11-22",
       "birthdayLabel": "11/22",
       "birthdayFree": "？",
+      "color": "#C9BF46",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/c87fd2e7-a652-4e40-b88e-6193611a7a3c.png"
     },
@@ -20230,6 +20371,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#ADACA3",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/45329350-7e2e-46cc-830f-09f3d194e5b0.png"
     },
@@ -20355,6 +20497,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#989979",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/39f048df-4e69-42d0-b919-e7062afac4a5.png"
     },
@@ -20473,6 +20616,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#812625",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/0b3f7c74-44ba-483f-9cab-f3bca684e356.png"
     },
@@ -20588,6 +20732,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#BD6541",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/6c9c636b-3336-4f80-a938-e50b2383c972.png"
     },
@@ -20936,6 +21081,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-803b-837a-e59b7f1b9229.png"
     },
@@ -21038,6 +21184,7 @@
       "birthday": "2026-05-05",
       "birthdayLabel": "05/05",
       "birthdayFree": "？",
+      "color": "#94B81F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/f3b9c7c8-ba07-4db6-b8be-2473df95ba3a.png"
     },
@@ -21194,6 +21341,7 @@
       "birthday": "2026-07-27",
       "birthdayLabel": "07/27",
       "birthdayFree": "？",
+      "color": "#B8A4DA",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8012-8cd4-dc9b1b4808e7.png"
     },
@@ -21310,6 +21458,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#C98D3D",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80a3-8dd4-d71b5523b27e.png"
     },
@@ -21433,6 +21582,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#524E64",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/a9c05dbd-caf7-4a84-9efe-403eb0979b94.png"
     },
@@ -21569,6 +21719,7 @@
       "birthday": "2025-12-31",
       "birthdayLabel": "12/31",
       "birthdayFree": "？",
+      "color": "#546686",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80be-b2d9-f5e8f8e9fa34.png"
     },
@@ -21716,6 +21867,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#6D8B00",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/fe242842-19df-4d5b-82a0-eb90439658aa.png"
     },
@@ -21851,6 +22003,7 @@
       "birthday": "",
       "birthdayLabel": "不明",
       "birthdayFree": "不明",
+      "color": "#A2C2C0",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80dd-a326-dd5ae6103d4e.png"
     },
@@ -21972,6 +22125,7 @@
       "birthday": "2026-04-30",
       "birthdayLabel": "04/30",
       "birthdayFree": "？",
+      "color": "#1E9A9E",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/9355c71f-bda8-4595-b2e5-43c18ae9c92f.png"
     },
@@ -22265,6 +22419,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80d4-8be6-ed923e3d3bb6.png"
     },
@@ -22378,6 +22533,7 @@
       "birthday": "2026-08-11",
       "birthdayLabel": "08/11",
       "birthdayFree": "？",
+      "color": "#85B6AD",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/90207282-f912-4ae1-bb5c-0252ee1d5281.png"
     },
@@ -22556,6 +22712,7 @@
       "birthday": "2026-09-21",
       "birthdayLabel": "09/21",
       "birthdayFree": "？",
+      "color": "#81718D",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-804f-84a1-d903af27c77e.png"
     },
@@ -22678,6 +22835,7 @@
       "birthday": "2025-09-25",
       "birthdayLabel": "09/25",
       "birthdayFree": "？",
+      "color": "#7A6777",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/24b97533-5d7b-804a-ae4d-fa1874031844.png"
     },
@@ -22781,6 +22939,7 @@
       "birthday": "2025-09-25",
       "birthdayLabel": "09/25",
       "birthdayFree": "？",
+      "color": "#7A6777",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/e8a326eb-abb5-46b5-9219-f37035133ac3.png"
     },
@@ -23374,6 +23533,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#86D05A",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/4a84c06b-511f-4f72-bfca-3eda6c9e63d9.png"
     },
@@ -23497,6 +23657,7 @@
       "birthday": "2026-09-09",
       "birthdayLabel": "09/09",
       "birthdayFree": "？",
+      "color": "#6F95A8",
       "coverLocal": "images/pc-covers/b17eaa40-14ae-448b-a0c2-fe5e285b3734.png",
       "coverSource": "cover"
     },
@@ -23649,6 +23810,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-803d-9a0a-e99ad6c41f34.png"
     },
@@ -23750,6 +23912,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#ABA9B7",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/798a24b7-53b0-483e-99a0-1afc75423551.png"
     },
@@ -23867,6 +24030,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#808C61",
       "coverLocal": "images/pc-covers/4f79cfc8-baf1-4187-aa79-10b785a031b0.png",
       "coverSource": "cover"
     },
@@ -23996,6 +24160,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#E4CC37",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/bb9115f1-ad85-4f73-ba6d-82bf2c295791.png"
     },
@@ -24170,6 +24335,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#14324D",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/76c7c51a-30fe-46bb-a547-b8412762bd54.png"
     },
@@ -24292,6 +24458,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#B17177",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80af-a1f8-cae5c6e2c043.png"
     },
@@ -24606,6 +24773,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#FF007D",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8083-8fc6-c68a7026032d.png"
     },
@@ -24759,6 +24927,7 @@
       "birthday": "2026-05-05",
       "birthdayLabel": "05/05",
       "birthdayFree": "？",
+      "color": "#714E06",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8096-be2a-cd555af9e9a5.png"
     },
@@ -24958,6 +25127,7 @@
       "birthday": "2025-09-20",
       "birthdayLabel": "09/20",
       "birthdayFree": "？",
+      "color": "#D6BBD2",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/5f6fb039-2676-457d-8e6d-b6241268a09d.png"
     },
@@ -25214,6 +25384,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#F0F0EE",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80ab-9fa6-d77d599aaaee.png"
     },
@@ -25338,6 +25509,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#000000",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80c3-8163-fa8041ce2d9e.png"
     },
@@ -25450,6 +25622,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#6C856A",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/035c8739-d9d9-4d17-b88f-a2f52cd9ebe0.png"
     },
@@ -25580,6 +25753,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/7a9a4922-f79c-46fa-be81-7062e11d5fbd.png"
     },
@@ -25682,6 +25856,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/c35c0171-1014-4be3-ad96-a8e817d33fd9.png"
     },
@@ -25801,6 +25976,7 @@
       "birthday": "2026-05-25",
       "birthdayLabel": "05/25",
       "birthdayFree": "？",
+      "color": "#F5C511",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-801a-bea5-d27db32ceeeb.png"
     },
@@ -26258,6 +26434,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#64576D",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-802d-882a-f450014b160a.png"
     },
@@ -26385,6 +26562,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80f6-a7ec-e07a4eb6d8cc.png"
     },
@@ -26489,6 +26667,7 @@
       "birthday": "2026-08-01",
       "birthdayLabel": "08/01",
       "birthdayFree": "？",
+      "color": "#8A5F96",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8048-a3df-c6f0309c4b5a.png"
     },
@@ -26611,6 +26790,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#EDFF80",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/54bb89d6-f9d8-47aa-92b0-6c570369a6de.png"
     },
@@ -26764,6 +26944,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8000-a691-d48c579857f3.png"
     },
@@ -26872,6 +27053,7 @@
       "birthday": "",
       "birthdayLabel": "-",
       "birthdayFree": "-",
+      "color": "#392D58",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10797533-5d7b-80c5-b94a-cf6cd416ac78.png"
     },
@@ -27024,6 +27206,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#C1C1C1",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/69948b00-85fb-4400-8551-df57f9f4a4ae.png"
     },
@@ -27142,6 +27325,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#9900FE",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/4fc23746-611b-464e-af71-462626a81259.png"
     },
@@ -27248,6 +27432,7 @@
       "birthday": "2026-11-16",
       "birthdayLabel": "11/16",
       "birthdayFree": "？",
+      "color": "#9900FE",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8031-9762-da38b30b5a68.png"
     },
@@ -27344,6 +27529,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#D94D41",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/209ffd87-b6af-4c87-a97d-a3083b504e96.png"
     },
@@ -27462,6 +27648,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#DEC63F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/d6bdfdd5-92c5-48d2-8e9f-9de1542dca6e.png"
     },
@@ -27689,6 +27876,7 @@
       "birthday": "2026-01-29",
       "birthdayLabel": "01/29",
       "birthdayFree": "？",
+      "color": "#CBD4D4",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80e3-940a-eeb65a84c1de.png"
     },
@@ -27812,6 +28000,7 @@
       "birthday": "2025-12-23",
       "birthdayLabel": "12/23",
       "birthdayFree": "？",
+      "color": "#A6A57A",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-807e-9f41-f3e4d87f3612.png"
     },
@@ -27972,6 +28161,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#BC49E9",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/27cd26b8-2ce4-4187-8b76-34c03372acd5.png"
     },
@@ -28100,6 +28290,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#1E60A2",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8081-b6ad-f8b8f1ce1764.png"
     },
@@ -28223,6 +28414,7 @@
       "birthday": "2025-10-01",
       "birthdayLabel": "10/01",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-808d-b678-e7923739ea68.png"
     },
@@ -28326,6 +28518,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8001-a4f7-cfe665daeae9.png"
     },
@@ -28437,6 +28630,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/96a16ae1-39e0-4941-b5e7-341f63791260.png"
     },
@@ -28544,6 +28738,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8058-92ae-fc28543269c6.png"
     },
@@ -28647,6 +28842,7 @@
       "birthday": "2026-07-19",
       "birthdayLabel": "07/19",
       "birthdayFree": "？",
+      "color": "#FF0100",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/aae80ed7-8214-4ac7-b404-c9ac264878b9.png"
     },
@@ -28771,6 +28967,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/e575cf6d-c0e1-453a-8f8e-4e2d5f061525.png"
     },
@@ -28901,6 +29098,7 @@
       "birthday": "2025-07-08",
       "birthdayLabel": "07/08",
       "birthdayFree": "？",
+      "color": "#CFE1E4",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80cb-85d3-d3202670b612.png"
     },
@@ -29020,6 +29218,7 @@
       "birthday": "2025-04-04",
       "birthdayLabel": "04/04",
       "birthdayFree": "？",
+      "color": "#87E639",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8057-8d1f-db0ae918689e.png"
     },
@@ -29142,6 +29341,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#DCCBCE",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80fd-a8b4-f2187f7c1e51.png"
     },
@@ -29288,6 +29488,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#3C9594",
       "coverLocal": "images/pc-covers/10897533-5d7b-80c1-b06f-da04b07dfe7d.png",
       "coverSource": "cover"
     },
@@ -29434,6 +29635,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#8B0100",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80dd-987f-db1a6995553b.png"
     },
@@ -29580,6 +29782,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8010-86d6-e28ebfdb76c0.png"
     },
@@ -29684,6 +29887,7 @@
       "birthday": "2026-08-07",
       "birthdayLabel": "08/07",
       "birthdayFree": "？",
+      "color": "#2D323E",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/75c48ba1-c369-46d4-ae2d-d40d576baaaf.png"
     },
@@ -30405,6 +30609,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/f459d637-ec70-49e1-a20f-d8cb37a48b50.png"
     },
@@ -30516,6 +30721,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#D2BEBC",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8008-ba60-fdec4b13330f.png"
     },
@@ -30631,6 +30837,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/2128fe88-b4b8-4cb0-9da0-6442332bf971.png"
     },
@@ -30733,6 +30940,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8082-b951-ee3665d5c153.png"
     },
@@ -30843,6 +31051,7 @@
       "birthday": "2025-05-12",
       "birthdayLabel": "05/12",
       "birthdayFree": "？",
+      "color": "#B36682",
       "coverLocal": "images/pc-covers/10897533-5d7b-8095-a8e6-f3d8a0d1ec58.png",
       "coverSource": "cover"
     },
@@ -31057,6 +31266,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10597533-5d7b-8023-82b4-fbca9ab7fa97.png"
     },
@@ -31167,6 +31377,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8017-9be6-d30ca8b955c2.png"
     },
@@ -31283,6 +31494,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80d6-b779-e086afee105c.png"
     },
@@ -31426,6 +31638,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#725784",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/4d0707ab-4c86-451e-88c1-b641c493b8df.png"
     },
@@ -31550,6 +31763,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10597533-5d7b-8049-ad6e-dc02a6db9c55.png"
     },
@@ -31657,6 +31871,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/d9879c5b-25da-4de1-99bb-8a1c0f70d9b9.png"
     },
@@ -31758,6 +31973,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#725784",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/2504db31-452d-411c-a562-6a8a1afdcafb.png"
     },
@@ -31879,6 +32095,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#FF0301",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80f3-890f-cfd02ecceb5e.png"
     },
@@ -32000,6 +32217,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/90fed651-f092-46e7-82f0-b754831bf9ab.png"
     },
@@ -32101,6 +32319,7 @@
       "birthday": "2026-02-02",
       "birthdayLabel": "02/02",
       "birthdayFree": "？",
+      "color": "#2C1A1B",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8062-a052-f5658d03d310.png"
     },
@@ -32221,6 +32440,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#7FA8AC",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80c4-a4c4-ecc26ea94739.png"
     },
@@ -32376,6 +32596,7 @@
       "birthday": "2026-02-08",
       "birthdayLabel": "02/08",
       "birthdayFree": "？",
+      "color": "#F5C511",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80ea-ad49-f75ef0f42b8e.png"
     },
@@ -32496,6 +32717,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#F5C511",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/3b7cabe4-01ac-4b0e-8f79-fb042ef3220f.png"
     },
@@ -32617,6 +32839,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8051-b5f0-f3d58aecaf7c.png"
     },
@@ -32776,6 +32999,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80d9-ac99-c625450e8825.png"
     },
@@ -32885,6 +33109,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/605f0e9a-93ee-43f4-bcbd-dba9931cdd42.png"
     },
@@ -33004,6 +33229,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80e4-80b2-f8776ad878a7.png"
     },
@@ -33103,6 +33329,7 @@
       "birthday": "2026-11-11",
       "birthdayLabel": "11/11",
       "birthdayFree": "？",
+      "color": "#E1FF00",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80e6-b694-f80ab5f29426.png"
     },
@@ -33256,6 +33483,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#11D8F2",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8034-bd97-dd5d637ad100.png"
     },
@@ -33372,6 +33600,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-805c-9332-c01fb97e3138.png"
     },
@@ -33479,6 +33708,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#8F2F26",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/944a6662-adcf-40c1-9861-9f09643aca3a.png"
     },
@@ -33622,6 +33852,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/1d767bcc-fd3b-40c5-bc2c-e5872b8c9674.png"
     },
@@ -33750,6 +33981,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8039-9d5e-de249b8b3777.png"
     },
@@ -33851,6 +34083,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8055-b6e6-e72bdc10062b.png"
     },
@@ -33996,6 +34229,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8041-b087-ceb9289878dc.png"
     },
@@ -34101,6 +34335,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-805b-aa6c-c175e9dbfc82.png"
     },
@@ -34201,6 +34436,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-809d-8f6d-f8f0490bc122.png"
     },
@@ -34314,6 +34550,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8007-a180-d6243f9c9f76.png"
     },
@@ -34421,6 +34658,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#DC82A3",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/2f297533-5d7b-806d-bdd8-db3f4444771c.png"
     },
@@ -34545,6 +34783,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#DC82A3",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8075-b4f6-c3225071a29a.png"
     },
@@ -34665,6 +34904,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/86eafe12-fbc3-4774-a60a-f74080d2df9a.png"
     },
@@ -34764,6 +35004,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80d8-85ad-d1f937515070.png"
     },
@@ -34869,6 +35110,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8068-80d8-c3bd26927e1a.png"
     },
@@ -34975,6 +35217,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8008-8eb2-c0f5636ed8f3.png"
     },
@@ -35076,6 +35319,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80d0-9724-dac8a92644ac.png"
     },
@@ -35184,6 +35428,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8099-921a-f4898ab01a17.png"
     },
@@ -35288,6 +35533,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8038-93e2-f4a5a417fb72.png"
     },
@@ -35392,6 +35638,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#64576D",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/a27cda6e-c724-473b-9a3e-2f41c672b7e1.png"
     },
@@ -35521,6 +35768,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#F5C511",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/1c3f53c9-08d9-4dd2-8570-4f2623cec820.png"
     },
@@ -35660,6 +35908,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/0807bc0f-05b0-4b89-bce0-3f127f02681d.png"
     },
@@ -35768,6 +36017,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-803b-9b6d-e94762065e8c.png"
     },
@@ -35902,6 +36152,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80d1-bc8e-f6ebfcb4175f.png"
     },
@@ -36023,6 +36274,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80ce-abaf-de070c781322.png"
     },
@@ -36123,6 +36375,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-807f-b187-c2e26f6d4dd1.png"
     },
@@ -36224,6 +36477,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8060-a1aa-f48c6970709d.png"
     },
@@ -36325,6 +36579,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/0d35220d-a4d3-4061-9fc6-c781460f12ea.png"
     },
@@ -36427,6 +36682,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-805d-b5ed-c526f03b1c4b.png"
     },
@@ -36543,6 +36799,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#000000",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/a47cb8f2-b353-4590-a26a-eb20c7a5b079.png"
     },
@@ -36664,6 +36921,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#3FBCA4",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80c1-ade0-fd5db8fdf476.png"
     },
@@ -36780,6 +37038,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/6d0448bc-3015-43a7-a51a-3445a96aad5a.png"
     },
@@ -36885,6 +37144,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80d6-b95a-ddb2403e4b36.png"
     },
@@ -37013,6 +37273,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80a8-84da-f88b1e38b3fd.png"
     },
@@ -37116,6 +37377,7 @@
       "birthday": "2026-04-30",
       "birthdayLabel": "04/30",
       "birthdayFree": "？",
+      "color": "#0E585B",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10197533-5d7b-803e-8263-f3c4a6bb046b.png"
     },
@@ -37323,6 +37585,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80bd-98e0-e3a1c6eb858d.png"
     },
@@ -37427,6 +37690,7 @@
       "birthday": "2025-03-01",
       "birthdayLabel": "03/01",
       "birthdayFree": "？",
+      "color": "#83768F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/aa6ae3ba-5363-4fef-8a5d-074a7907bf54.png"
     },
@@ -37660,6 +37924,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#E8C41A",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/ff9f0ce7-637c-499f-b40a-6806cf1dd083.png"
     },
@@ -37791,6 +38056,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-807b-901a-d30f9cc5934e.png"
     },
@@ -37921,6 +38187,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80f0-b897-f384fb7919f6.png"
     },
@@ -38025,6 +38292,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#00F2FF",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8072-b028-ec3d79481b11.png"
     },
@@ -38145,6 +38413,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#697843",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/24b97533-5d7b-8086-b117-f84e95aeb070.png"
     },
@@ -38254,6 +38523,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#697843",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/c6c7f614-4655-4aad-8e2e-4425ecd6791d.png"
     },
@@ -38389,6 +38659,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80e4-bc85-eba5bb148f96.png"
     },
@@ -38506,6 +38777,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/41e1953f-d852-4bbf-9ec1-06814dbcf861.png"
     },
@@ -38820,6 +39092,7 @@
       "birthday": "2025-04-18",
       "birthdayLabel": "04/18",
       "birthdayFree": "？",
+      "color": "#F3EFEA",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10d97533-5d7b-808d-8447-e208f98d0993.png"
     },
@@ -38940,6 +39213,7 @@
       "birthday": "2025-04-18",
       "birthdayLabel": "04/18",
       "birthdayFree": "？",
+      "color": "#7B7991",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/c99c636a-1729-4040-a8d3-09a696fe92e5.png"
     },
@@ -39131,6 +39405,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8011-9985-cd2bd6d50ece.png"
     },
@@ -39232,6 +39507,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#79303B",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/06dbc22b-d70f-48eb-943a-2508c81586a5.png"
     },
@@ -39344,6 +39620,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8049-9d8b-fe0d97e1e8ab.png"
     },
@@ -39448,6 +39725,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#2B6481",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8084-8098-d5a62541c08f.png"
     },
@@ -39585,6 +39863,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#832A2A",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8027-ba38-c365372d09b9.png"
     },
@@ -39697,6 +39976,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8026-bfc1-e2ff9d7d4e3a.png"
     },
@@ -39809,6 +40089,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#20FFFF",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80e1-a7a2-f11d420233ff.png"
     },
@@ -39925,6 +40206,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#F78600",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/813c1435-4abe-4a53-8f52-11992231cd8f.png"
     },
@@ -40087,6 +40369,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#C5A2BE",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/dc150feb-d2f9-4cbd-a53d-4379416b2afc.png"
     },
@@ -40220,6 +40503,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#A981A6",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-809a-8631-c6660a29b141.png"
     },
@@ -40345,6 +40629,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#C32E45",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/c121df3c-6bfd-4148-ba7e-d0f97eb2b808.png"
     },
@@ -40471,6 +40756,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#925C87",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/9145e569-6aa5-4eaa-9c95-9f6adfdd5b44.png"
     },
@@ -40594,6 +40880,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#798CA8",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-807d-9700-ecfa8704aaf2.png"
     },
@@ -40711,6 +40998,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#C8C3C7",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/8ed20895-165a-454c-bab2-50359263b6d8.png"
     },
@@ -40837,6 +41125,7 @@
       "birthday": "2025-12-31",
       "birthdayLabel": "12/31",
       "birthdayFree": "？",
+      "color": "#EB83B6",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8052-a7a0-fa4d8845b1ec.png"
     },
@@ -40986,6 +41275,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#8DAD0E",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/24b97533-5d7b-8045-8cb8-c6215a2fc9bc.png"
     },
@@ -41088,6 +41378,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#8DAD0E",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/f4274bb9-6e3c-4ace-a0d1-429ce2ddbb37.png"
     },
@@ -41285,6 +41576,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#E16F04",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80f9-ab37-f665636ff564.png"
     },
@@ -41401,6 +41693,7 @@
       "birthday": "2025-10-20",
       "birthdayLabel": "10/20",
       "birthdayFree": "？",
+      "color": "#654C64",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/583c41cd-4167-484b-b4f6-63ece53bd8a7.png"
     },
@@ -41547,6 +41840,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#732526",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/e6873d1a-635a-4f68-84f0-19a75eef2c0c.png"
     },
@@ -41710,6 +42004,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#CED81F",
       "coverLocal": "images/pc-covers/43ef0037-6b95-4353-a504-531f3f1f262c.png",
       "coverSource": "cover"
     },
@@ -41988,6 +42283,7 @@
       "birthday": "2026-02-27",
       "birthdayLabel": "02/27",
       "birthdayFree": "？",
+      "color": "#F5C511",
       "coverLocal": "images/pc-covers/10d97533-5d7b-806e-9601-fa2643c6b62f.png",
       "coverSource": "cover"
     },
@@ -42113,6 +42409,7 @@
       "birthday": "2026-02-27",
       "birthdayLabel": "02/27",
       "birthdayFree": "？",
+      "color": "#F5C416",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/47fe7139-0ab0-44de-9519-feb715e363ed.png"
     },
@@ -42421,6 +42718,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#C4C400",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-809b-aff5-d6ad897795c9.png"
     },
@@ -42584,6 +42882,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#D7BBB0",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/5932501a-ec1c-46d1-b628-968ae8367ed8.png"
     },
@@ -42751,6 +43050,7 @@
       "birthday": "2026-03-09",
       "birthdayLabel": "03/09",
       "birthdayFree": "？",
+      "color": "#879DAF",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/4f532df2-7165-4dee-8da2-ab20f21044c9.png"
     },
@@ -42900,6 +43200,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#F9D800",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80dd-b391-d321870786bf.png"
     },
@@ -43042,6 +43343,7 @@
       "birthday": "2025-10-19",
       "birthdayLabel": "10/19",
       "birthdayFree": "？",
+      "color": "#D6C16F",
       "coverLocal": "images/pc-covers/10d97533-5d7b-80c9-9dca-c4fbc8f39c44.png",
       "coverSource": "cover"
     },
@@ -43181,6 +43483,7 @@
       "birthday": "2025-10-19",
       "birthdayLabel": "10/19",
       "birthdayFree": "？",
+      "color": "#8660A2",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/65fc23fd-1b8a-47d9-8d4c-9eedad7167ab.png"
     },
@@ -43682,6 +43985,7 @@
       "birthday": "2025-02-14",
       "birthdayLabel": "02/14",
       "birthdayFree": "？",
+      "color": "#00F2FF",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-80c7-841c-df55efc4d147.png"
     },
@@ -43982,6 +44286,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#F5C511",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/75f8860d-9c97-44cc-9370-bcd59fffe476.png"
     },
@@ -44108,6 +44413,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#971A19",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/86caac35-1841-44d0-90b7-47afaca7f574.png"
     },
@@ -44270,6 +44576,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#8660A2",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/72a385d0-5f34-4f4d-85ef-d072785fa802.png"
     },
@@ -44420,6 +44727,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#C1C1C1",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/2e625468-4043-48b8-af9c-e12c8abdf59b.png"
     },
@@ -44530,6 +44838,7 @@
       "birthday": "",
       "birthdayLabel": "",
       "birthdayFree": "",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/2f197533-5d7b-8006-8362-c832feb8d394.png"
     },
@@ -44643,6 +44952,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#D6C16F",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/df88cc4b-10e7-4024-9b3f-984818948469.png"
     },
@@ -44871,6 +45181,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#829B3A",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/24c97533-5d7b-80af-8f85-c12f0ce8b20e.png"
     },
@@ -44990,6 +45301,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#829B3A",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/bfb90e82-94fc-4796-bcc9-80396b61a37a.png"
     },
@@ -45179,6 +45491,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#776247",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/c6c6ad69-cfa2-4f42-a214-a5c362aa0767.png"
     },
@@ -45305,6 +45618,7 @@
       "birthday": "2025-05-09",
       "birthdayLabel": "05/09",
       "birthdayFree": "？",
+      "color": "#1E9A9E",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/24b97533-5d7b-8071-92d5-fd33aa842f3d.png"
     },
@@ -45420,6 +45734,7 @@
       "birthday": "2025-05-09",
       "birthdayLabel": "05/09",
       "birthdayFree": "？",
+      "color": "#C92E2E",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10d97533-5d7b-8015-b0e6-f1682c775885.png"
     },
@@ -45559,6 +45874,7 @@
       "birthday": "2025-05-09",
       "birthdayLabel": "05/09",
       "birthdayFree": "？",
+      "color": "#F5C511",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/da2bdbec-82a4-4555-bec0-8d9d9fe385de.png"
     },
@@ -46025,6 +46341,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#7EA5BC",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/3ef2a47f-cafd-4367-9e1b-1522bc4cd5c9.png"
     },
@@ -46155,6 +46472,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#A6C355",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/259827d3-a474-4dbe-8ecb-6e4e909e0811.png"
     },
@@ -46276,6 +46594,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#D84B62",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/194155c7-2675-4646-898c-ac592fc24a4e.png"
     },
@@ -46400,6 +46719,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#E78382",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/b6beb5cb-6875-49a2-bf55-3da2a3cd13cc.png"
     },
@@ -46659,6 +46979,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#C3C9B3",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/f94fbd92-6d26-448d-96ed-4ca5ec8f39a8.png"
     },
@@ -46787,6 +47108,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#93AE41",
       "coverLocal": "images/pc-covers/10897533-5d7b-80ce-8687-d0e495040491.png",
       "coverSource": "cover"
     },
@@ -46933,6 +47255,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#9F7BAE",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-804c-b610-d9fbe4f4b279.png"
     },
@@ -47051,6 +47374,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#D0342D",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/64f48baa-60a6-4eb3-bfbe-f20c5adfbf87.png"
     },
@@ -47167,6 +47491,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#2A2A2A",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8067-a603-c093192bac63.png"
     },
@@ -47354,6 +47679,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#DB1C97",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/d565061f-b585-4e10-9eb4-95ca74660d45.png"
     },
@@ -47576,6 +47902,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#694C61",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10897533-5d7b-8058-9af9-d4a2531386e3.png"
     },
@@ -47759,6 +48086,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#D4A2A3",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/10797533-5d7b-802b-8a00-e863cdaf813d.png"
     },
@@ -47878,6 +48206,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#2A2A2A",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/24b97533-5d7b-803a-946f-ea059742ea14.png"
     },
@@ -47996,6 +48325,7 @@
       "birthday": "2026-09-03",
       "birthdayLabel": "09/03",
       "birthdayFree": "？",
+      "color": "#2A2A2A",
       "coverLocal": "images/pc-covers/b96c7dd9-ea41-4606-9aef-84ed67c57e2c.png",
       "coverSource": "cover"
     },
@@ -48256,6 +48586,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#FCB8A8",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/a38287cc-4a56-4458-9233-df5dd2677022.png"
     },
@@ -48394,6 +48725,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#A875A2",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/cf05a171-7b63-4849-8673-4835476a6f7f.png"
     },
@@ -48519,6 +48851,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#AA4073",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/24b97533-5d7b-8072-a733-e12032dc6a85.png"
     },
@@ -48632,6 +48965,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#AA4073",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/60a5fc62-d23a-4e59-adba-43d618b0903b.png"
     },
@@ -48815,6 +49149,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#FFCD01",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/e26812e4-c151-4e35-aeb9-5871ec159914.png"
     },
@@ -48999,6 +49334,7 @@
       "birthday": "2025-03-07",
       "birthdayLabel": "03/07",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/24b97533-5d7b-80c5-bb12-cb41a582df73.png"
     },
@@ -49132,6 +49468,7 @@
       "birthday": "2025-03-07",
       "birthdayLabel": "03/07",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/4e6347fe-66e1-4a92-9fb7-ecbbb8ba1de2.png"
     },
@@ -49970,6 +50307,7 @@
       "birthday": "2025-10-15",
       "birthdayLabel": "10/15",
       "birthdayFree": "？",
+      "color": "#A18C73",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/45ed2b77-0618-426a-ab52-16ca900a67f0.png"
     },
@@ -50232,6 +50570,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#2A2A2A",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/1e3b78f5-b9ad-4c19-a399-4a6742c3d8d0.png"
     },
@@ -50371,6 +50710,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": "#649898",
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/e6ab2b20-63d7-4974-a553-f52861888753.png"
     },
@@ -50527,6 +50867,7 @@
       "birthday": "2025-09-08",
       "birthdayLabel": "09/08",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/24b97533-5d7b-8002-b0ce-ed853040da74.png"
     },
@@ -50629,6 +50970,7 @@
       "birthday": "2025-09-08",
       "birthdayLabel": "09/08",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/65f35a96-bdd1-4bd4-ac82-788bee4dadae.png"
     },
@@ -51028,6 +51370,7 @@
       "birthday": "",
       "birthdayLabel": "？",
       "birthdayFree": "？",
+      "color": null,
       "coverSource": "cover",
       "coverLocal": "images/pc-covers/4f436449-0f22-4450-93f9-629c6d4e27c7.png"
     },
