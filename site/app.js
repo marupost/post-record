@@ -26,7 +26,7 @@ const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "ga
 // display が無い JSON 用のフォールバック。fetch-notion.mjs の DISPLAY と同じ対応。
 const DISPLAY_FALLBACK = {
   pc: { title: "キャラ名", reading: "名前", intro: "一言紹介", system: "システム", status: "状態", species: "種族", gender: "性別", lastPlayed: "直近稼働", sort: "整列", birthday: "誕生日", birthdayLabel: "誕生日表示用", birthdayFree: "誕生日自由記入枠", lastUpdated: "最終更新日時" },
-  records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", role: "立場", format: "形式", sort: "並び変えるよ！" },
+  records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", role: "立場", format: "形式", sort: "並び変えるよ！", gm: "ɢᴍ", pl: "ᴘʟ", pcNames: "ᴘᴄ", pcText: "PCテキスト用" },
   memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新" },
   tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", count: "PCリスト" },
   people: { title: "名前", group: "集合", relation: "関係", count: "同卓回数" },
@@ -113,7 +113,8 @@ function moreButton(listEl, shown, total, onMore) {
 }
 
 // 表示件数の状態。件数が多い一覧は最初は一部だけ出して、ボタンで増やす。
-const shown = { pc: 100, records: 100, others: 200 };
+// SESSION は最初30件で、「もっと見る」で30件ずつ増やす。
+const shown = { pc: 100, records: 30, others: 200 };
 
 // ---- TOPタブの日付ロジック（ここが重要）----
 // 「今日」はページを開いた瞬間に JST（Asia/Tokyo）で計算する。
@@ -338,6 +339,68 @@ function renderPc(data, query, system) {
   moreButton(list, visible.length, filtered.length, () => { shown.pc += 100; renderPc(data, query, system); });
 }
 
+// ---- SESSIONタブ ----
+// 並び順は記録プロパティ「日付」と同じ決め方：終了日があれば終了日、
+// なければ開始日の新しい順。日付が無い記録は後ろに回す。
+// 並び変えるよ！ は同じ日付を "YYYY/MM/DD" にしたもの。
+// fetch-notion.mjs の sessionDateKey / sortItems と同じルールにすること
+// （画像を落とす対象と、表示する対象を一致させるため）。
+function sessionDateKey(display) {
+  const end = String(display?.endDate || "").slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(end)) return end;
+  const start = String(display?.date || "").slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(start)) return start;
+  const found = String(display?.date || "").match(/(\d{4})\/(\d{2})\/(\d{2})/g);
+  if (found && found.length) {
+    const p = found[found.length - 1].split("/");
+    return `${p[0]}-${p[1]}-${p[2]}`;
+  }
+  return "";
+}
+
+function compareSessions(a, b) {
+  const ka = sessionDateKey(a.display);
+  const kb = sessionDateKey(b.display);
+  if (ka !== kb) return kb.localeCompare(ka);
+  const ea = String(a.lastEdited || "");
+  const eb = String(b.lastEdited || "");
+  if (ea !== eb) return eb.localeCompare(ea);
+  return String(a.display?.title || "").localeCompare(String(b.display?.title || ""), "ja");
+}
+
+// 日付の表示。終了日があれば「開始日 → 終了日」、無ければ開始日だけ。
+// スクリーンショット（Notion の SESSION ギャラリー）に合わせて
+// "2026/11/11 → 2026/12/09" の形にする。
+function formatSessionDate(display) {
+  const start = String(display?.date || "").slice(0, 10);
+  const end = String(display?.endDate || "").slice(0, 10);
+  const f = (s) => s.replaceAll("-", "/");
+  if (end && end !== start) return `${f(start)} → ${f(end)}`;
+  return start ? f(start) : "";
+}
+
+// 記録の GM / PL / PC の名前を解決する。優先順位は
+// テキスト欄（ɢᴍ / ᴘʟ / ᴘᴄ / PCテキスト用）→ リレーション ID の名前解決。
+// pcById / peopleById は id → 名前の Map。返す pc は "、" 区切りの文字列。
+function sessionPeople(item, pcById, peopleById) {
+  const d = item.display ?? {};
+  const props = item.properties ?? {};
+  const resolveIds = (ids, map) => (Array.isArray(ids) ? ids : [])
+    .map((id) => map.get(id)).filter(Boolean).join("、");
+  const gm = asString(d.gm ?? props["ɢᴍ"]) || resolveIds(props["GMLIST"], peopleById);
+  const pl = asString(d.pl ?? props["ᴘʟ"]) || resolveIds(props["PLLIST"], peopleById);
+  let pc = asArray(d.pcNames ?? props["ᴘᴄ"]);
+  if (!pc.length) {
+    const t = asString(d.pcText ?? props["PCテキスト用"]);
+    if (t) pc = [t];
+  }
+  if (!pc.length) {
+    const names = resolveIds(props["自PCLIST"], pcById);
+    if (names) pc = [names];
+  }
+  return { gm, pl, pc: pc.join("、") };
+}
+
 function renderSessions(data, status) {
   const list = document.getElementById("session-list");
   if (data.failed.has("records")) {
@@ -345,23 +408,49 @@ function renderSessions(data, status) {
     return;
   }
   const filtered = data.records.filter((r) => !status || asString(r.display.status) === status);
+  filtered.sort(compareSessions);
   const visible = filtered.slice(0, shown.records);
+  const pcById = new Map(data.pc.map((p) => [p.id, p.title]));
+  const peopleById = new Map(data.people.map((p) => [p.id, p.title]));
   list.innerHTML = visible.map((r) => {
     const d = r.display;
-    const date = d.endDate && d.endDate !== d.date ? `${d.date} 〜 ${d.endDate}` : d.date;
+    if (r.locked) {
+      // 鍵付きの卓はタイトルと鍵ボタンだけ。GM / PL / PC や画像は出さない。
+      return `
+    <article class="session-card">
+      <div class="update-pc-cover">
+        <div class="update-pc-cover--none"><span>NO COVER</span></div>
+      </div>
+      <div class="session-body">
+        <h3 class="session-title">${esc(r.title)}</h3>
+        <div class="badge-row">${lockBadge()}</div>
+        <button class="lock-btn" data-title="${esc(r.title)}">🔒 パスワードを入力して開く</button>
+      </div>
+    </article>`;
+    }
+    const img = asString(d.firstImageLocal);
+    const dateLine = formatSessionDate(d);
+    const meta = [d.system, d.role, d.format, d.status]
+      .map((x) => asString(x)).filter(Boolean).map((x) => esc(x))
+      .join(` <span class="session-meta-sep">|</span> `);
+    const { gm, pl, pc } = sessionPeople(r, pcById, peopleById);
+    const rows = [["GM", gm], ["PL", pl], ["PC", pc]].map(([label, value]) => `
+        <div class="session-row"><span class="session-row-label">${label}</span><span>${esc(value || "—")}</span></div>`).join("");
     return `
-    <li>
-      <time>${esc(date || "")}</time>
-      <span>${esc(r.title)}</span>
-      <span class="badge">${esc(d.system || "")}</span>
-      ${d.status ? `<span class="badge">${esc(d.status)}</span>` : ""}
-      ${d.role ? `<span class="badge">${esc(d.role)}</span>` : ""}
-      ${d.format ? `<span class="badge">${esc(d.format)}</span>` : ""}
-      ${r.locked ? lockBadge() : ""}
-      ${r.locked ? `<button class="lock-btn" data-title="${esc(r.title)}">🔒 開く</button>` : ""}
-    </li>`;
-  }).join("") || `<li>該当する卓がありません。</li>`;
-  moreButton(list, visible.length, filtered.length, () => { shown.records += 100; renderSessions(data, status); });
+    <article class="session-card">
+      <div class="update-pc-cover">
+        <div class="update-pc-cover--none"><span>NO COVER</span></div>
+        ${img ? `<img class="update-pc-cover-img" src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+      </div>
+      <div class="session-body">
+        <h3 class="session-title">${esc(r.title)}</h3>
+        ${dateLine ? `<p class="session-date">${esc(dateLine)}</p>` : ""}
+        ${meta ? `<p class="session-meta">${meta}</p>` : ""}
+        <div class="session-rows">${rows}</div>
+      </div>
+    </article>`;
+  }).join("") || `<p>該当する卓がありません。</p>`;
+  moreButton(list, visible.length, filtered.length, () => { shown.records += 30; renderSessions(data, status); });
 }
 
 function renderMemos(data) {
@@ -869,7 +958,8 @@ async function main() {
   select.addEventListener("change", rerenderPc);
 
   const status = document.getElementById("session-status");
-  status.addEventListener("change", () => renderSessions(data, status.value));
+  // 状態を切り替えたら、絞り込んだ一覧の最初の30件から表示し直す。
+  status.addEventListener("change", () => { shown.records = 30; renderSessions(data, status.value); });
 
   // 既定は「終幕」のみ。ただし古い JSON（status がまだ空のもの）では
   // 終幕が 0 件になってしまうので、その場合は「すべて」を既定にする。
