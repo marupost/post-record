@@ -113,7 +113,7 @@ function moreButton(listEl, shown, total, onMore) {
 }
 
 // 表示件数の状態。件数が多い一覧は最初は一部だけ出して、ボタンで増やす。
-const shown = { pc: 100, records: 100, others: 200, quotes: 30 };
+const shown = { pc: 100, records: 100, others: 200 };
 
 // ---- TOPタブの日付ロジック（ここが重要）----
 // 「今日」はページを開いた瞬間に JST（Asia/Tokyo）で計算する。
@@ -579,20 +579,87 @@ function bindCalendar(data) {
   });
 }
 
-// 雑一言紹介：「PC名：雑一言」を整列順に。最初は30件、もっと見るで増やす。
+// 雑一言紹介：ランダムに1つだけ表示し、60秒ごとに別の1つへ切り替わる。
+// タイマーは1本だけ（main() から1回だけ呼ばれる renderQuotes で作る）。
+// タブ切替で作り直さないので、TOP に戻ってきても回り続ける。
+// ページが非表示の間はタイマーを止め、表示されたら再開する。
+// 直前と同じ一言が連続しないように、直前の番号を除外して選ぶ。
+const quoteState = { items: [], idx: -1, timer: null, visibilityBound: false };
+
+function pickQuoteIndex(count, exclude) {
+  if (count <= 0) return -1;
+  if (count === 1) return 0;
+  let idx;
+  do { idx = Math.floor(Math.random() * count); } while (idx === exclude);
+  return idx;
+}
+
+function stopQuoteTimer() {
+  if (quoteState.timer != null) {
+    clearInterval(quoteState.timer);
+    quoteState.timer = null;
+  }
+}
+
+function restartQuoteTimer() {
+  stopQuoteTimer();
+  if (!quoteState.items.length || document.hidden) return;
+  quoteState.timer = setInterval(nextQuote, 60000);
+}
+
+function showQuote(idx) {
+  const box = document.getElementById("quote-single");
+  if (!box) return;
+  const q = quoteState.items[idx];
+  if (!q) return;
+  quoteState.idx = idx;
+  // 中身を作り直すので .quote-card のフェードインが毎回再生される。
+  box.innerHTML = `
+    <blockquote class="quote-card">
+      <p class="quote-pc">${esc(q.pcName)}</p>
+      <p class="quote-text">${esc(q.text)}</p>
+    </blockquote>`;
+}
+
+function nextQuote() {
+  if (!quoteState.items.length) return;
+  const idx = pickQuoteIndex(quoteState.items.length, quoteState.idx);
+  showQuote(idx);
+  restartQuoteTimer();
+}
+
 function renderQuotes(data) {
-  const list = document.getElementById("quote-list");
-  if (!list) return;
+  const box = document.getElementById("quote-single");
+  const nextBtn = document.getElementById("quote-next");
+  if (!box) return;
   if (data.failed.has("misc-quotes")) {
-    list.innerHTML = loadErrorHtml();
+    box.innerHTML = `<p class="hint">雑一言を読み込めませんでした。</p>`;
+    if (nextBtn) nextBtn.hidden = true;
     return;
   }
   const items = quoteItems(data["misc-quotes"]);
-  const visible = items.slice(0, shown.quotes);
-  list.innerHTML = visible.map((q) => `
-    <li><span class="quote-pc">${esc(q.pcName)}</span><span class="quote-text">${esc(q.text)}</span></li>`).join("")
-    || `<li>雑一言がありません。</li>`;
-  moreButton(list, visible.length, items.length, () => { shown.quotes += 30; renderQuotes(data); });
+  if (!items.length) {
+    box.innerHTML = `<p class="hint">雑一言がありません。</p>`;
+    if (nextBtn) nextBtn.hidden = true;
+    return;
+  }
+  quoteState.items = items;
+  if (nextBtn) {
+    nextBtn.hidden = false;
+    if (!nextBtn.dataset.bound) {
+      nextBtn.dataset.bound = "1";
+      nextBtn.addEventListener("click", nextQuote);
+    }
+  }
+  if (!quoteState.visibilityBound) {
+    quoteState.visibilityBound = true;
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopQuoteTimer();
+      else restartQuoteTimer();
+    });
+  }
+  // 初回はランダムに1つ選んで表示し、60秒タイマーを開始する。
+  nextQuote();
 }
 
 // タブ切替：TOP / UPDATE / SESSION / PC / MEMO・ILLUST / YOU の6タブ。
@@ -642,7 +709,9 @@ function bindLocks() {
 
   document.addEventListener("click", (e) => {
     const btn = e.target.closest(".lock-btn");
-    if (!btn || btn.classList.contains("more-btn")) return;
+    // data-title を持つ鍵付きボタンだけが対象。カレンダー操作や
+    // 「次の一言を見る」ボタンも lock-btn 流用なので、ここで弾く。
+    if (!btn || btn.classList.contains("more-btn") || !btn.dataset.title) return;
     titleEl.textContent = `🔒 ${btn.dataset.title || "鍵付きページ"}`;
     errorEl.hidden = true;
     bodyEl.hidden = true;
