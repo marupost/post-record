@@ -1,0 +1,201 @@
+// Post Record — Notion API から data/*.json を生成するスクリプト
+// 使い方: NOTION_TOKEN=<Notion連携トークン> node scripts/fetch-notion.mjs
+// 依存: @notionhq/client（package.json 参照）
+//
+// 設計:
+// - Notion を唯一の情報源にする。ここで作る JSON がサイトの表示内容そのもの。
+// - API キーが無い場合はダミーデータで動かさない。エラーで止める。
+// - 鍵付きページは、ネタバレ / NSFW のページだけ。
+//   判定は感想・絵・動画 DB の `ネタバレ有無` チェック、または
+//   `ᴛʏᴘᴇ` に「ネタバレ」「NSFW」を含むこと。
+//   パスワードはページごとに違い、Notion の各ページの `パスワード` 欄
+//   （テキスト型、仮の名前）から読む。本文を data/*.json には含めず、
+//   `locked: true, passwordSource: "notion"` のようにマークだけ残す。
+//   パスワードが空の対象ページは暗号化できないため、同期時に警告を出して
+//   一覧からは伏せる。暗号化の本体は docs/password-design.md を参照。
+//   未実装部分は TODO。
+//
+// 注意: このスクリプトは骨格です。ページ本文の取得・画像ダウンロード・
+// LaTeX 装飾の変換・ページネーションの最適化は TODO として残してあります。
+
+import { writeFile, mkdir } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const DATA_DIR = join(__dirname, "..", "data");
+
+// 11 データベース（調査ファイル post-record-survey.md §2 より）
+// collection ID = Notion API の data_source_id として使う。
+// TODO: Notion API の仕様変更で data_source_id が必要な場合はここを調整する。
+export const DATABASES = [
+  { key: "pc", name: "PC", collectionId: "05bf2a43-2915-4855-ac56-f0159c8ac5fd" },
+  { key: "records", name: "記録", collectionId: "891c56ff-a036-487b-ac89-5d71dd2f325d" },
+  { key: "tags", name: "tag", collectionId: "21e97533-5d7b-8081-8ba3-000bf093d6bc" },
+  { key: "imagesongs", name: "イメソン", collectionId: "26697533-5d7b-80fb-b8c0-000b06799b32" },
+  { key: "parodies", name: "パロディ", collectionId: "24297533-5d7b-80db-b2cf-000bd7b31151" },
+  { key: "works", name: "遊んだもの一覧", collectionId: "e85b47af-2a87-4edb-a2a2-d539e26fb262" },
+  { key: "people", name: "一緒に遊んだ人", collectionId: "e7c299fd-ab1a-457a-96f7-ca380c9be05d" },
+  { key: "memos", name: "感想・絵・動画", collectionId: "f824980d-e4eb-494f-99d3-5184549ee994" },
+  { key: "supplements", name: "補足所", collectionId: "22297533-5d7b-80c4-bbc5-000bb22039e9" },
+  { key: "others-children", name: "よその子", collectionId: "b0e2a638-789d-4b7e-a0c3-c4a2ea84a4e7" },
+  { key: "games", name: "ゲーム三昧", collectionId: "1cd97533-5d7b-8020-8819-000b8926cca1" },
+];
+
+// 鍵付き対象の判定に使うプロパティ名（感想・絵・動画 DB）。
+// ネタバレ有無: チェックボックス。ᴛʏᴘᴇ: マルチセレクト。
+const SPOILER_PROP = "ネタバレ有無";
+const TYPE_PROP = "ᴛʏᴘᴇ";
+
+// ページごとのパスワード用プロパティ名。Notion 側でこの名前のプロパティを作る運用を想定。
+// 値はそのページ専用のパスワード。共通パスワードではない。
+// TODO: ユーザーと相談して正式なプロパティ名・型（テキスト）を決める。
+// パスワードの値そのものは JSON に出さない。存在するかどうかだけを見る。
+// 同期スクリプトは読んだパスワードでその場で暗号化し、使い終わったら破棄する。
+const PASSWORD_PROP = "パスワード";
+
+const token = process.env.NOTION_TOKEN;
+if (!token) {
+  // ダミーデータでは動かさない。Secrets の設定ミスに気づけるよう、ここで止める。
+  // @notionhq/client の読み込みより先に確認する（未インストール時も分かりやすくするため）。
+  console.error("NOTION_TOKEN が設定されていません。GitHub Secrets に Notion 連携トークンを入れてください。");
+  console.error("Muse の OAuth とは別のトークンです。詳しくは README.md を参照。");
+  process.exit(1);
+}
+
+// 動的 import にしているのは、トークン無しのときに依存パッケージの有無ではなく
+// NOTION_TOKEN 未設定のエラーを先に出すため。
+const { Client } = await import("@notionhq/client");
+const notion = new Client({ auth: token });
+
+// Notion のプロパティ値を、サイトで扱いやすい形にざっくり抜き出す。
+// TODO: 各 DB のプロパティ型に合わせた整形（日付・マルチセレクト・リレーション・
+// LaTeX 装飾 `$…$` のバッジ化など）をここに追加する。
+function plainText(prop) {
+  if (!prop) return "";
+  if (prop.type === "title" || prop.type === "rich_text") {
+    return (prop[prop.type] ?? []).map((t) => t.plain_text ?? "").join("");
+  }
+  if (prop.type === "select") return prop.select?.name ?? "";
+  if (prop.type === "multi_select") return (prop.multi_select ?? []).map((s) => s.name);
+  if (prop.type === "date") return prop.date?.start ?? "";
+  if (prop.type === "checkbox") return Boolean(prop.checkbox);
+  if (prop.type === "number") return prop.number;
+  if (prop.type === "relation") return (prop.relation ?? []).map((r) => r.id);
+  if (prop.type === "formula") return prop.formula?.string ?? prop.formula?.number ?? "";
+  return "";
+}
+
+// 鍵付き対象かどうか。感想・絵・動画 DB の `ネタバレ有無` が真、
+// または `ᴛʏᴘᴇ` に「ネタバレ」「NSFW」を含むものだけが対象。
+// それ以外の DB にはこのプロパティが無いので、原則として false になる。
+function isSpoilerOrNsfw(properties) {
+  const spoiler = properties?.[SPOILER_PROP];
+  if (spoiler?.type === "checkbox" && spoiler.checkbox) return true;
+  const types = plainText(properties?.[TYPE_PROP]);
+  const list = Array.isArray(types) ? types : [types];
+  return list.some((t) => t === "ネタバレ" || t === "NSFW");
+}
+
+// ページ専用のパスワードを返す。平文を返すため、呼び出し側は
+// その場で暗号化に使って破棄し、ログや JSON には絶対に出さないこと。
+function getPassword(properties) {
+  const value = plainText(properties?.[PASSWORD_PROP]);
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
+// 1 つのデータソースを全件取得する（ページネーション対応）。
+async function queryAll(dataSourceId) {
+  const rows = [];
+  let cursor;
+  do {
+    const res = await notion.dataSources.query({
+      data_source_id: dataSourceId,
+      start_cursor: cursor,
+      page_size: 100,
+    });
+    rows.push(...res.results);
+    cursor = res.has_more ? res.next_cursor : undefined;
+  } while (cursor);
+  return rows;
+}
+
+async function main() {
+  await mkdir(DATA_DIR, { recursive: true });
+
+  const summary = { generatedAt: new Date().toISOString(), databases: {} };
+
+  for (const db of DATABASES) {
+    console.log(`取得中: ${db.name} (${db.key}) …`);
+    const rows = await queryAll(db.collectionId);
+
+    let hiddenWithoutPassword = 0;
+    const items = rows
+      .map((page) => {
+        const props = page.properties ?? {};
+        // 鍵付き対象はネタバレ / NSFW のページだけ。
+        // 判定: `ネタバレ有無` が真、または `ᴛʏᴘᴇ` に「ネタバレ」「NSFW」を含む。
+        const locked = isSpoilerOrNsfw(props);
+
+        // 鍵付きページは本文を JSON に含めない。タイトル等の公開してよい情報だけ残し、
+        // locked: true, passwordSource: "notion" と暗号化ファイルへの参照だけを出す。
+        // パスワードはそのページの `パスワード` 欄の値（ページごとに違う）。
+        // TODO: ページ本文の取得（blocks.children.list）と、AES-GCM での暗号化を
+        // ここに実装する。暗号化ファイルは data/<key>.enc.json に出す想定。
+        // パスワードの平文はログにも JSON にも出さない。暗号化に使ったら破棄する。
+        if (locked) {
+          const password = getPassword(props);
+          if (!password) {
+            // パスワードが空の対象ページは暗号化できないため、一覧から伏せる。
+            // タイトルも出さない。同期ログに警告だけ出す（ID は出すがパスワードは出さない）。
+            console.warn(`  ⚠ 鍵付き対象だがパスワードが空のため伏せます: ${page.id} (${db.key})`);
+            hiddenWithoutPassword += 1;
+            return null;
+          }
+          return {
+            id: page.id,
+            locked: true,
+            passwordSource: "notion",
+            // TODO: 暗号化ファイルのパスをここに入れる（例: `enc/${page.id}.enc.json`）。
+            encryptedFile: null,
+            title: plainText(props["名前"] ?? props["タイトル"] ?? props["シナリオタイトル"]),
+            // TODO: 鍵付きでも表示してよいプロパティ（システム等）があればここに足す。
+          };
+        }
+
+        return {
+          id: page.id,
+          locked: false,
+          lastEdited: page.last_edited_time,
+          // TODO: 必要なプロパティだけを抜き出すよう、DB ごとに絞り込む。
+          // 今は全プロパティを素の形で残す。
+          // 注意: `パスワード` 欄は対象外ページのものでも JSON には出さないこと。
+          // TODO: ここで `パスワード` プロパティを除外する処理を入れる。
+          properties: Object.fromEntries(
+            Object.entries(props).map(([name, prop]) => [name, plainText(prop)])
+          ),
+          // TODO: ページ本文（blocks）を取得して body に入れる。
+          // TODO: 画像（アイコン・立ち絵）はダウンロードして site/assets へ置く。
+          body: null,
+        };
+      })
+      .filter((item) => item !== null);
+
+    await writeFile(join(DATA_DIR, `${db.key}.json`), JSON.stringify(items, null, 2), "utf-8");
+    summary.databases[db.key] = {
+      name: db.name,
+      count: items.length,
+      locked: items.filter((i) => i.locked).length,
+      hiddenWithoutPassword,
+    };
+    console.log(`  → ${items.length} 件（うち鍵付き ${summary.databases[db.key].locked} 件、パスワード無しで伏せた ${hiddenWithoutPassword} 件）を data/${db.key}.json に保存`);
+  }
+
+  await writeFile(join(DATA_DIR, "summary.json"), JSON.stringify(summary, null, 2), "utf-8");
+  console.log("完了。summary.json を更新しました。");
+}
+
+main().catch((err) => {
+  console.error("同期に失敗しました:", err);
+  process.exit(1);
+});
