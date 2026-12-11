@@ -298,31 +298,90 @@ function quoteItems(quotes) {
     .sort((a, b) => a.sort - b.sort || a.pcName.localeCompare(b.pcName, "ja"));
 }
 
-function renderPc(data, query, system) {
-  const list = document.getElementById("pc-list");
-  if (data.failed.has("pc")) {
-    document.getElementById("pc-count").textContent = "";
-    list.innerHTML = loadErrorHtml();
-    return;
+// ---- PCタブのサブタブ ----
+// PCタブの中に「直近稼働」「更新」「番号」の3つの並び替えタブがある。
+// 既定は「直近稼働」（一番「最近の動き」が分かる並び。Notion の PC ビューにも
+// 直近稼働順がある）。検索ボックスとシステム絞り込みは、どのサブタブでも
+// 先に絞り込んでから並び替える。サブタブを切り替えると表示件数は最初から。
+// 状態はモジュール変数で持ち、renderPc が読む。
+let pcSubTab = "lastPlayed";
+
+// 直近稼働の値。display.lastPlayed、古い JSON では properties から読む。
+// 実データでは "YYYY-MM-DD" の文字列（334/343件に値あり、9件は空）。
+function pcLastPlayed(item) {
+  const d = item.display ?? {};
+  return asString(d.lastPlayed) || asString(item.properties?.["直近稼働"]) || "";
+}
+
+// 整列の値。実データでは 1〜323 の整数（343件全件に値あり）。
+// 空文字・空欄・数値でないものは NaN（無いものとして扱う）。
+// 注意：Number("") は 0 になるので、空文字は先に弾くこと。
+function pcSortValue(item) {
+  const raw = item.display?.sort ?? item.properties?.["整列"];
+  if (raw === "" || raw == null) return NaN;
+  const v = Number(raw);
+  return Number.isFinite(v) ? v : NaN;
+}
+
+// 直近稼働の降順。値が無い PC は後ろに回す。同日の場合は整列の降順、
+// さらにタイトル順。
+function comparePcLastPlayed(a, b) {
+  const pa = pcLastPlayed(a);
+  const pb = pcLastPlayed(b);
+  if (pa !== pb) return pb.localeCompare(pa);
+  const sa = pcSortValue(a);
+  const sb = pcSortValue(b);
+  if (sa !== sb) {
+    if (Number.isNaN(sa)) return 1;
+    if (Number.isNaN(sb)) return -1;
+    return sb - sa;
   }
-  const q = (query || "").trim();
-  const filtered = data.pc.filter((p) => {
-    const d = p.display;
-    const hay = `${p.title} ${d.reading} ${d.intro}`.toLowerCase();
-    const okQ = !q || hay.includes(q.toLowerCase());
-    const okS = !system || asArray(d.system).includes(system);
-    return okQ && okS;
-  });
-  document.getElementById("pc-count").textContent = `${filtered.length} 件 / 全 ${data.pc.length} 件`;
-  const visible = filtered.slice(0, shown.pc);
-  list.innerHTML = visible.map((p) => {
-    const d = p.display;
-    const meta = [
-      d.gender ? `性別：${d.gender}` : "",
-      asArray(d.species).join("・"),
-      d.lastPlayed ? `直近稼働：${d.lastPlayed}` : "",
-    ].filter(Boolean).join(" · ");
-    return `
+  return String(a.display?.title ?? "").localeCompare(String(b.display?.title ?? ""), "ja");
+}
+
+// 整列の降順。値が無い PC は後ろに回す（実データでは全件に値がある）。
+function comparePcNumber(a, b) {
+  const sa = pcSortValue(a);
+  const sb = pcSortValue(b);
+  if (sa !== sb) {
+    if (Number.isNaN(sa)) return 1;
+    if (Number.isNaN(sb)) return -1;
+    return sb - sa;
+  }
+  return String(a.display?.title ?? "").localeCompare(String(b.display?.title ?? ""), "ja");
+}
+
+// 番号タブのグループ分け：整列を50区切りで分ける。
+// base = floor(整列/50)*50。ラベルは "300–349" の形。
+// 整列が無い／数値でないものは最後の「その他」グループに入れる。
+// 返す順序は base の降順（大きい番号が先）。
+function pcNumberGroups(items) {
+  const groups = new Map(); // base（数値）または "other" -> items
+  for (const item of items) {
+    const v = pcSortValue(item);
+    const key = Number.isNaN(v) ? "other" : Math.floor(v / 50) * 50;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  }
+  const numeric = [...groups.keys()].filter((k) => k !== "other").sort((a, b) => b - a);
+  const ordered = numeric.map((base) => ({ label: `${base}–${base + 49}`, items: groups.get(base) }));
+  if (groups.has("other")) ordered.push({ label: "その他", items: groups.get("other") });
+  return ordered;
+}
+
+// PCカード1件分の HTML。list 表示と番号グループ表示で使い回す。
+// showUpdated: 「更新」タブのとき、最終更新日時もメタ行に出す。
+// showNumber: 「番号」タブのとき、整列の番号（No. n）もメタ行に出す。
+function pcCardHtml(p, showUpdated, showNumber) {
+  const d = p.display;
+  const meta = [
+    d.gender ? `性別：${d.gender}` : "",
+    asArray(d.species).join("・"),
+    d.lastPlayed ? `直近稼働：${d.lastPlayed}` : "",
+    showUpdated && pcUpdateDate(p) ? `最終更新：${pcUpdateDate(p)}` : "",
+    showNumber && !Number.isNaN(pcSortValue(p)) ? `No. ${pcSortValue(p)}` : "",
+  ].filter(Boolean).join(" · ");
+  return `
     <article class="card">
       <h3>${esc(p.title)}</h3>
       <p class="reading">${esc(d.reading || "")}</p>
@@ -335,7 +394,47 @@ function renderPc(data, query, system) {
       </div>
       ${p.locked ? `<button class="lock-btn" data-title="${esc(p.title)}">🔒 パスワードを入力して開く</button>` : ""}
     </article>`;
-  }).join("") || `<p>該当する PC がありません。</p>`;
+}
+
+function renderPc(data, query, system) {
+  const list = document.getElementById("pc-list");
+  if (data.failed.has("pc")) {
+    document.getElementById("pc-count").textContent = "";
+    list.classList.remove("pc-list--groups");
+    list.innerHTML = loadErrorHtml();
+    return;
+  }
+  const q = (query || "").trim();
+  const filtered = data.pc.filter((p) => {
+    const d = p.display;
+    const hay = `${p.title} ${d.reading} ${d.intro}`.toLowerCase();
+    const okQ = !q || hay.includes(q.toLowerCase());
+    const okS = !system || asArray(d.system).includes(system);
+    return okQ && okS;
+  });
+  document.getElementById("pc-count").textContent = `${filtered.length} 件 / 全 ${data.pc.length} 件`;
+  if (pcSubTab === "number") {
+    // 番号タブ：整列の降順に並べ、50区切りでグループ化して折りたたむ。
+    // グループ自体が折りたたみ機構なので「もっと見る」ボタンは出さない。
+    // （1グループは最大50の範囲で、実データでは各グループ40〜50件程度）
+    // #pc-list はふだん .cards のグリッドなので、グループ表示のときだけ
+    // ブロック表示に切り替える（でないと details がグリッドの1セルに潰れる）。
+    list.classList.add("pc-list--groups");
+    const sorted = [...filtered].sort(comparePcNumber);
+    const groups = pcNumberGroups(sorted);
+    list.innerHTML = groups.map((g, i) => `
+      <details class="pc-num-group"${i === 0 ? " open" : ""}>
+        <summary>${esc(g.label)}（${g.items.length}件）</summary>
+        <div class="cards">${g.items.map((p) => pcCardHtml(p, false, true)).join("")}</div>
+      </details>`).join("") || `<p>該当する PC がありません。</p>`;
+    const old = list.parentElement.querySelector(".more-btn");
+    if (old) old.remove();
+    return;
+  }
+  const sorted = [...filtered].sort(pcSubTab === "updated" ? compareUpdatePc : comparePcLastPlayed);
+  list.classList.remove("pc-list--groups");
+  const visible = sorted.slice(0, shown.pc);
+  list.innerHTML = visible.map((p) => pcCardHtml(p, pcSubTab === "updated", false)).join("") || `<p>該当する PC がありません。</p>`;
   moreButton(list, visible.length, filtered.length, () => { shown.pc += 100; renderPc(data, query, system); });
 }
 
@@ -956,6 +1055,17 @@ async function main() {
   const rerenderPc = () => renderPc(data, search.value, select.value);
   search.addEventListener("input", rerenderPc);
   select.addEventListener("change", rerenderPc);
+
+  // PCタブのサブタブ（直近稼働 / 更新 / 番号）。切り替えると並び替え直し、
+  // 表示件数も最初（100件）からに戻す。検索・絞り込みはそのまま効く。
+  document.querySelectorAll(".sub-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      pcSubTab = btn.dataset.pcSort || "lastPlayed";
+      document.querySelectorAll(".sub-tab").forEach((b) => b.classList.toggle("active", b === btn));
+      shown.pc = 100;
+      renderPc(data, search.value, select.value);
+    });
+  });
 
   const status = document.getElementById("session-status");
   // 状態を切り替えたら、絞り込んだ一覧の最初の30件から表示し直す。
