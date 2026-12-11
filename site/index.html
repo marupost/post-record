@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>𝗣𝗼𝘀𝘁 𝗥𝗲𝗰𝗼𝗿𝗱 — まる｜ポスト</title>
+  <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。Notion の Post Record から毎時自動更新。" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div>
+        <p class="eyebrow">𝗣𝗼𝘀𝘁 𝗥𝗲𝗰𝗼𝗿𝗱</p>
+        <h1>まる｜ポスト</h1>
+        <p class="sub">TRPG・ゲーム活動の個人まとめ &nbsp;·&nbsp; since 2016/04/21</p>
+      </div>
+      <p class="pc-note">PC からの閲覧推奨</p>
+    </div>
+    <nav class="nav wrap" aria-label="サイト内ナビゲーション">
+      <a href="#top" class="active">TOP</a>
+      <a href="#update">UPDATE</a>
+      <a href="#session">SESSION</a>
+      <a href="#pc">PC</a>
+      <a href="#memo">MEMO・ILLUST</a>
+      <a href="#you">YOU</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section id="top" class="notice" aria-label="注意書き">
+      <p><strong>Do not re-upload art or text from this site.</strong><br />
+      <strong>Do not use art from this site for AI training.</strong></p>
+      <p class="ja">当サイトのテキスト・画像・イラストの、無断転載・複製・直接的な AI 学習への使用を固く禁じます。</p>
+      <p class="ja">直接的なネタバレは伏せるようにしてるけど、無いわけではないので各ページを開く際は<strong>自己責任</strong>で。</p>
+      <p class="sync-note" id="sync-note">Notion を更新すると、毎時自動でこのサイトも更新されます。</p>
+    </section>
+
+    <section id="update" class="section">
+      <h2>UPDATE <span class="section-ja">直近更新</span></h2>
+      <p class="hint">Notion の最終更新日時をもとに並べます。いまは見た目確認用のダミーです。</p>
+      <ul class="update-list" id="update-list"></ul>
+    </section>
+
+    <section id="pc" class="section">
+      <h2>PC <span class="section-ja">PC まとめ</span></h2>
+      <div class="controls">
+        <label class="search">
+          <span class="sr-only">PC を検索</span>
+          <input id="pc-search" type="search" placeholder="PC名・読みで検索" autocomplete="off" />
+        </label>
+        <label>
+          <span class="sr-only">システムで絞り込み</span>
+          <select id="pc-system">
+            <option value="">すべてのシステム</option>
+          </select>
+        </label>
+      </div>
+      <p class="count" id="pc-count"></p>
+      <div class="cards" id="pc-list"></div>
+    </section>
+
+    <section id="session" class="section">
+      <h2>SESSION <span class="section-ja">卓履歴</span></h2>
+      <p class="hint">終幕した卓を新しい順に。予定・現行は別枠に分けます。</p>
+      <div class="controls">
+        <label>
+          <span class="sr-only">状態で絞り込み</span>
+          <select id="session-status">
+            <option value="終幕">終幕のみ</option>
+            <option value="">すべて</option>
+            <option value="予定確定">予定確定</option>
+            <option value="現行">現行</option>
+          </select>
+        </label>
+      </div>
+      <ul class="session-list" id="session-list"></ul>
+    </section>
+
+    <section id="memo" class="section">
+      <h2>MEMO・ILLUST <span class="section-ja">感想・絵・動画</span></h2>
+      <p class="hint">ネタバレ有りのものは、タイトルだけ表示して本文はワンクッションで開きます。</p>
+      <div class="cards" id="memo-list"></div>
+    </section>
+
+    <section id="tags" class="section">
+      <h2>tag <span class="section-ja">タグ</span></h2>
+      <p class="hint">大分類 → 小分類の 2 階層で、PC の絞り込みに使います。</p>
+      <div class="tag-cloud" id="tag-list"></div>
+    </section>
+
+    <section id="you" class="section">
+      <h2>YOU <span class="section-ja">遊んでくれた人</span></h2>
+      <p class="hint">一緒に遊んだ人と、よその子の一覧。五十音順に並べます。</p>
+      <ul class="people-list" id="people-list"></ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>𝗣𝗼𝘀𝘁 𝗥𝗲𝗰𝗼𝗿𝗱 — まる｜ポスト（佐藤まる） · since 2016/04/21 · このサイトは 2020/07/22 から</p>
+      <p>内容は Notion の Post Record から毎時自動で更新されます。無断転載・AI 学習への使用は禁止です。</p>
+    </div>
+  </footer>
+
+  <!-- 鍵付きページ用のダイアログ -->
+  <dialog id="lock-dialog" class="lock-dialog">
+    <form method="dialog">
+      <h3 id="lock-title">🔒 鍵付きページ</h3>
+      <p>このページはパスワードで保護されています。パスワードを入力してください。</p>
+      <label>パスワード
+        <input id="lock-password" type="password" autocomplete="off" />
+      </label>
+      <p class="lock-error" id="lock-error" hidden>パスワードが違います。もう一度お試しください。</p>
+      <div class="dialog-actions">
+        <button value="cancel" formnovalidate>閉じる</button>
+        <button id="lock-submit" value="default">開く</button>
+      </div>
+      <p class="lock-note">※ 復号はお使いのブラウザの中だけで行います。パスワードはサーバーに送られません。</p>
+    </form>
+    <div class="lock-body" id="lock-body" hidden></div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
