@@ -113,6 +113,13 @@ const SESSIONS_DIR = join(__dirname, "..", "site", "images", "sessions");
 // ILLUST / MOVIE の感想ページのカバー画像の置き場所。
 // MEMO（どちらもチェック無し）はテキスト一覧なのでカバーは要らない。
 const MEMOS_DIR = join(__dirname, "..", "site", "images", "memos");
+// 雑一言紹介のアイコンの置き場所。雑一言のプロパティ「アイコン」は
+// PC の アイコン ファイルのロールアップで、plainText 化すると "" に
+// なってしまうため、PC の アイコン ファイル URL からここに落とす。
+// PC カードの画像（ページカバー → アイコン）とは別物。
+// PC にページカバーが無くアイコンがカード画像になっている場合だけ、
+// カード画像（site/images/pc-covers/）を使い回す。
+const QUOTE_ICONS_DIR = join(__dirname, "..", "site", "images", "quote-icons");
 // SESSION 画像の台帳。data/ に置くので git にコミットされ、次の同期でも残る。
 // 中身は画像の URL そのものではなく URL のハッシュとローカルパスのみ
 // （署名付き URL を公開 JSON に残さないため）。
@@ -394,6 +401,35 @@ async function downloadMemoCovers(items, candidates) {
     }
   }
   console.log(`  → 感想のカバー画像を ${downloaded} / ${targets.length} 件ダウンロードしました`);
+}
+
+// 雑一言紹介のアイコン画像をダウンロードする。アイコンは PC の アイコン
+// ファイル（雑一言の「アイコン」はそのロールアップ）。署名付き URL は
+// 期限切れするため、同期のたびに site/images/quote-icons/ へ落とす。
+// PC カードの画像がそもそもアイコン（カバー無し）の場合だけ使い回す。
+// 同じ PC の一言が複数あっても、downloadImageTo が同 id の既存ファイルを
+// 使い回すので1回だけ落とす。1件の失敗で全体を止めない。
+// items には display.iconLocal を付ける（無ければ null）。
+async function downloadQuoteIcons(items, pcIconInfo) {
+  await mkdir(QUOTE_ICONS_DIR, { recursive: true });
+  let downloaded = 0, reused = 0, none = 0;
+  for (const item of items) {
+    const d = item.display ?? {};
+    const pcIds = Array.isArray(d.pc) ? d.pc : [];
+    const pcId = pcIds.find((id) => pcIconInfo.has(id)) ?? pcIds[0] ?? null;
+    const plan = quoteIconPlan(pcId ? pcIconInfo.get(pcId) : null);
+    d.iconLocal = null;
+    if (plan.kind === "reuse") { d.iconLocal = plan.local; reused += 1; continue; }
+    if (plan.kind === "none") { none += 1; continue; }
+    try {
+      const local = await downloadImageTo(plan.url, QUOTE_ICONS_DIR, pcId, "images/quote-icons");
+      if (local) { d.iconLocal = local; downloaded += 1; } else { none += 1; }
+    } catch (err) {
+      console.warn(`  ⚠ 雑一言のアイコン取得に失敗しました（アイコン無しで表示）: ${item.id} ${err.message}`);
+      none += 1;
+    }
+  }
+  console.log(`  → 雑一言のアイコンを ${downloaded} 件ダウンロード、${reused} 件はPCカバーを流用、${none} 件はアイコン無し`);
 }
 
 // ページの本文をプレーンテキストで抜き出す（壁打ち用）。
@@ -913,6 +949,22 @@ function parsePcColor(v) {
   return /^[0-9a-fA-F]{6}$/.test(raw) ? `#${raw.toUpperCase()}` : null;
 }
 
+// 雑一言のアイコン表示の方針を決める（純粋関数）。
+// info: { iconUrl, coverLocal, coverSource }（対象 PC のもの）。
+// 返す: { kind: "download", url }（PC の アイコン ファイルを別途落とす）
+//      | { kind: "reuse", local }（PC カードの画像がそもそもアイコンなら使い回す）
+//      | { kind: "none" }（アイコンが無いので何も出さない）。
+// 雑一言の「アイコン」は PC の アイコン ファイルのロールアップだが、
+// plainText 化すると "" になるため、PC 側のファイル URL から取る。
+// 全 PC にページカバーがある現状では coverLocal は常にカバーなので、
+// ふつうは download になる。カバーが無くアイコンがカード画像の PC だけ reuse。
+function quoteIconPlan(info) {
+  if (!info) return { kind: "none" };
+  if (info.coverSource === "icon" && info.coverLocal) return { kind: "reuse", local: info.coverLocal };
+  if (info.iconUrl) return { kind: "download", url: info.iconUrl };
+  return { kind: "none" };
+}
+
 // props（plainText 化済みのプロパティ値の辞書）から表示用フィールドを作る。
 // 配列のまま返す項目もある（system/status/species/genre/type など）。
 // 空文字・空配列は落とさずそのまま残す（表示側で扱う）。
@@ -1017,6 +1069,9 @@ async function main() {
   // PC の id → カバー画像の候補 URL（{ cover, icon }）。UPDATE の直近10件の
   // カバー画像をダウンロードするために、取得時に控えておく。
   const pcCoverCandidates = new Map();
+  // PC の id → 雑一言のアイコン表示に使う情報（{ iconUrl, coverLocal, coverSource }）。
+  // PC の処理が終わった時点で埋まる（misc-quotes は PC より後なので使える）。
+  const pcIconInfo = new Map();
   // 記録の id → ページカバーの URL。ON THIS DAY のフォールバック用
   // （本文に画像が無い場合に使う）。
   const recordCoverCandidates = new Map();
@@ -1159,6 +1214,15 @@ async function main() {
       // 直近10件・誕生日月だけでは足りない。UPDATE・BIRTHDAY 用に
       // 既に落としてあるものは使い回す。
       await downloadRemainingPcCovers(items, pcCoverCandidates);
+      // 雑一言のアイコン用に、各 PC のアイコン URL とカード画像を控える。
+      for (const item of items) {
+        const cand = pcCoverCandidates.get(item.id) ?? {};
+        pcIconInfo.set(item.id, {
+          iconUrl: cand.icon ?? null,
+          coverLocal: item.display?.coverLocal ?? null,
+          coverSource: item.display?.coverSource ?? null,
+        });
+      }
     }
     // ON THIS DAY に出る今日が記念日の記録の、本文の最初の画像を
     // ダウンロードする。件数は通常 0〜5 件。
@@ -1173,6 +1237,10 @@ async function main() {
     }
     if (db.key === "misc-quotes" && miscFilteredOut > 0) {
       console.log(`  → 表示する？ が no のため伏せた ${miscFilteredOut} 件`);
+    }
+    // 雑一言：各 PC の アイコン ファイルをダウンロードして display.iconLocal に入れる。
+    if (db.key === "misc-quotes") {
+      await downloadQuoteIcons(items, pcIconInfo);
     }
     // 感想・絵・動画：ILLUST / MOVIE のページのカバー画像をダウンロードする。
     if (db.key === "memos") {
