@@ -17,8 +17,9 @@
 //
 // 注意: このスクリプトは骨格です。ページ本文の取得・
 // LaTeX 装飾の変換・ページネーションの最適化は TODO として残してあります。
-// 画像のうち、UPDATE の PC カバー画像（直近10件分）だけは
-// ここでダウンロードして site/images/pc-covers/ に置く。
+// 画像のうち、UPDATE の PC カバー画像（直近10件分）と、TOP の
+// BIRTHDAY（今月が誕生日の PC）と ON THIS DAY（今日が記念日の記録）の
+// 画像だけはここでダウンロードして site/images/ に置く。
 // Notion の署名付き URL は期限切れするため、直リンクはしない。
 
 import { writeFile, mkdir } from "node:fs/promises";
@@ -84,8 +85,30 @@ const notion = new Client({ auth: token });
 // その回のデプロイに含まれる（git にはコミットされない）。
 // 署名付き URL は期限切れするため、毎回の同期で取り直す。
 const COVERS_DIR = join(__dirname, "..", "site", "images", "pc-covers");
+// ON THIS DAY（n年前の今日）の記録ページの、本文の最初の画像の置き場所。
+const ON_THIS_DAY_DIR = join(__dirname, "..", "site", "images", "on-this-day");
 // 「画像なし.png」のようなプレースホルダ画像はカバーとして使わない。
 const COVER_PLACEHOLDER_NAMES = ["画像なし"];
+
+// 同期時の「今日」を JST（Asia/Tokyo）で計算する。app.js の jstTodayParts()
+// と同じ判定（月日だけを見る）にすること。2026-12-12 などの日付を
+// ハードコードしない。画像のダウンロード対象の選び方と、サイト側の
+// 表示対象の選び方を同じルールにそろえるためのもの。
+function jstTodayPartsSync(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(now);
+  const get = (type) => Number(parts.find((p) => p.type === type).value);
+  return { y: get("year"), m: get("month"), d: get("day") };
+}
+
+// "YYYY-MM-DD" から月日だけを抜く。誕生日は年が任意の値なので月日だけを見る。
+function monthDaySync(dateStr) {
+  if (!dateStr) return null;
+  const m = String(dateStr).slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
+}
 
 // ページのカバー画像（Notion REST API の page.cover）の URL を返す。
 // 外部 URL（Unsplash 等）と Notion 内ファイル（署名付き S3 URL）の両方に対応。
@@ -124,6 +147,33 @@ function extFromUrl(url, contentType = "") {
   return "jpg";
 }
 
+// 画像1件をダウンロードして dir/<id>.<ext> に置き、サイトからの
+// 相対パス（images/<dir名>/<id>.<ext>）を返す。失敗したら null。
+// 同じ id のファイルが dir に既にあれば（この同期の中で別の用途で
+// ダウンロード済みの場合）、取り直さずにそれを使い回す。
+// 署名付き URL は期限切れするため、毎回の同期で取り直すのが原則。
+import { readdir } from "node:fs/promises";
+
+async function downloadImageTo(url, dir, id, relPrefix) {
+  if (!url) return null;
+  await mkdir(dir, { recursive: true });
+  try {
+    const existing = (await readdir(dir)).find((f) => f.startsWith(`${id}.`));
+    if (existing) return `${relPrefix}/${existing}`;
+  } catch { /* ディレクトリが無い等。後で mkdir 済みなので通常ここには来ない */ }
+  const res = await fetch(url, {
+    signal: AbortSignal.timeout(20000),
+    headers: { "User-Agent": "post-record-sync/1.0" },
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (!buf.length) throw new Error("empty body");
+  const ext = extFromUrl(url, res.headers.get("content-type") ?? "");
+  const file = `${id}.${ext}`;
+  await writeFile(join(dir, file), buf);
+  return `${relPrefix}/${file}`;
+}
+
 // UPDATE に出る PC（lastEdited 降順の直近10件）のカバー画像をダウンロードする。
 // 優先順位: ページカバー → アイコン → 無し（display.coverLocal = null で
 // サイト側がプレースホルダ表示）。1件の失敗で全体を止めない。
@@ -143,23 +193,147 @@ async function downloadPcCovers(items, candidates) {
     item.display.coverSource = cand.cover ? "cover" : cand.icon ? "icon" : null;
     if (!url) continue;
     try {
-      const res = await fetch(url, {
-        signal: AbortSignal.timeout(20000),
-        headers: { "User-Agent": "post-record-sync/1.0" },
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const buf = Buffer.from(await res.arrayBuffer());
-      if (!buf.length) throw new Error("empty body");
-      const ext = extFromUrl(url, res.headers.get("content-type") ?? "");
-      const file = `${item.id}.${ext}`;
-      await writeFile(join(COVERS_DIR, file), buf);
-      item.display.coverLocal = `images/pc-covers/${file}`;
-      downloaded += 1;
+      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers");
+      if (local) {
+        item.display.coverLocal = local;
+        downloaded += 1;
+      }
     } catch (err) {
       console.warn(`  ⚠ カバー画像の取得に失敗しました（プレースホルダ表示）: ${item.id} ${err.message}`);
     }
   }
   console.log(`  → カバー画像を ${downloaded} / ${top.length} 件ダウンロードしました`);
+}
+
+// BIRTHDAY に出る PC（誕生日の月が今月と一致するもの）のカバー画像を
+// ダウンロードする。UPDATE の直近10件と重なる PC は downloadPcCovers で
+// 既に落としてあるので、downloadImageTo の使い回しで取り直さない。
+// 選び方は app.js の birthdayItems() と同じルール（誕生日の月 == 今月）。
+// 同期時の JST の「今月」で選ぶので、サイトを開いた月の変わり目（深夜）
+// には次の同期まで画像がプレースホルダになることがある。
+async function downloadBirthdayCovers(items, candidates, today = jstTodayPartsSync()) {
+  const targets = [...items].filter((item) => {
+    if (item.locked) return false;
+    const md = monthDaySync(item.display?.birthday);
+    return md && md.m === today.m;
+  });
+  let downloaded = 0;
+  for (const item of targets) {
+    item.display = item.display ?? {};
+    if (item.display.coverLocal) continue; // UPDATE 用に既に落としてある
+    const cand = candidates.get(item.id) ?? {};
+    const url = cand.cover ?? cand.icon ?? null;
+    item.display.coverSource = cand.cover ? "cover" : cand.icon ? "icon" : null;
+    if (!url) {
+      item.display.coverLocal = null;
+      continue;
+    }
+    try {
+      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers");
+      if (local) {
+        item.display.coverLocal = local;
+        downloaded += 1;
+      } else {
+        item.display.coverLocal = null;
+      }
+    } catch (err) {
+      item.display.coverLocal = null;
+      console.warn(`  ⚠ 誕生日カードの画像取得に失敗しました（プレースホルダ表示）: ${item.id} ${err.message}`);
+    }
+  }
+  console.log(`  → 誕生日カードの画像を ${downloaded} / ${targets.length} 件ダウンロードしました（既存の使い回しを除く）`);
+}
+
+// 画像ブロック1件から URL を抜く。file 型は署名付き URL、external 型はそのまま。
+function imageBlockUrl(block) {
+  const img = block?.image;
+  if (!img) return null;
+  if (img.type === "file") return img.file?.url ?? null;
+  if (img.type === "external") return img.external?.url ?? null;
+  return null;
+}
+
+// ページの本文を深さ優先でたどり、最初に見つかった画像ブロックの URL を返す。
+// 画像はカラム（column）の中など、入れ子のブロックにあることが多い
+// （例: Elish Cradle は左右2カラムの左側に画像がある）ため、
+// has_children のブロックは子もたどる。深さは 3 まで、
+// ブロック取得は1ページあたり最大 25 回まで。
+// listChildren はテストで差し替えられるよう引数にする。
+async function findFirstImageUrl(pageId, listChildren = (blockId, cursor) => notion.blocks.children.list({ block_id: blockId, page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) })) {
+  let calls = 0;
+  async function walk(blockId, depth) {
+    if (calls >= 25 || depth > 3) return null;
+    calls += 1;
+    const res = await listChildren(blockId);
+    for (const block of res.results ?? []) {
+      if (block.type === "image") {
+        const url = imageBlockUrl(block);
+        if (url) return url;
+      }
+      if (block.has_children) {
+        const found = await walk(block.id, depth + 1);
+        if (found) return found;
+      }
+    }
+    // ページネーション：次の100件も見る（最初の画像が後ろにある場合）。
+    // ただし呼び出し回数の上限に達したら打ち切る。
+    let cursor = res.has_more ? res.next_cursor : null;
+    while (cursor && calls < 25) {
+      calls += 1;
+      const page = await listChildren(blockId, cursor);
+      for (const block of page.results ?? []) {
+        if (block.type === "image") {
+          const url = imageBlockUrl(block);
+          if (url) return url;
+        }
+        if (block.has_children) {
+          const found = await walk(block.id, depth + 1);
+          if (found) return found;
+        }
+      }
+      cursor = page.has_more ? page.next_cursor : null;
+    }
+    return null;
+  }
+  return walk(pageId, 0);
+}
+
+// ON THIS DAY に出る記録（今日が記念日の終幕の卓）の画像をダウンロードする。
+// 優先順位: 本文の最初の画像 → ページカバー → 無し（プレースホルダ表示）。
+// 選び方は app.js の anniversaryItems() と同じルール（終了日、なければ
+// 開始日の月日が今日と一致し、状態が「終幕」で、同年は含めない）。
+// 1ページの失敗で全体を止めない。件数は通常 0〜5 件程度。
+async function downloadAnniversaryImages(items, recordCovers, today = jstTodayPartsSync()) {
+  const targets = [...items].filter((item) => {
+    if (item.locked) return false;
+    const d = item.display ?? {};
+    if (String(d.status ?? "") !== "終幕") return false;
+    const raw = String(d.endDate || d.date || "");
+    const md = monthDaySync(raw);
+    if (!md || md.m !== today.m || md.d !== today.d) return false;
+    return today.y - md.y >= 1;
+  });
+  await mkdir(ON_THIS_DAY_DIR, { recursive: true });
+  let downloaded = 0;
+  for (const item of targets) {
+    item.display = item.display ?? {};
+    item.display.firstImageLocal = null;
+    item.display.firstImageSource = null;
+    try {
+      const bodyUrl = await findFirstImageUrl(item.id);
+      const url = bodyUrl ?? recordCovers.get(item.id) ?? null;
+      item.display.firstImageSource = bodyUrl ? "body" : recordCovers.get(item.id) ? "cover" : null;
+      if (!url) continue;
+      const local = await downloadImageTo(url, ON_THIS_DAY_DIR, item.id, "images/on-this-day");
+      if (local) {
+        item.display.firstImageLocal = local;
+        downloaded += 1;
+      }
+    } catch (err) {
+      console.warn(`  ⚠ ON THIS DAY の画像取得に失敗しました（プレースホルダ表示）: ${item.id} ${err.message}`);
+    }
+  }
+  console.log(`  → ON THIS DAY の画像を ${downloaded} / ${targets.length} 件ダウンロードしました`);
 }
 
 // Notion のプロパティ値を、サイトで扱いやすい形にざっくり抜き出す。
@@ -376,6 +550,9 @@ async function main() {
   // PC の id → カバー画像の候補 URL（{ cover, icon }）。UPDATE の直近10件の
   // カバー画像をダウンロードするために、取得時に控えておく。
   const pcCoverCandidates = new Map();
+  // 記録の id → ページカバーの URL。ON THIS DAY のフォールバック用
+  // （本文に画像が無い場合に使う）。
+  const recordCoverCandidates = new Map();
   let miscFilteredOut = 0;
 
   for (const db of DATABASES) {
@@ -393,6 +570,10 @@ async function main() {
             cover: coverUrlOf(page),
             icon: firstFileUrl(props["アイコン"]),
           });
+        }
+        // 記録のページカバーも控える（ON THIS DAY のフォールバック用）。
+        if (db.key === "records") {
+          recordCoverCandidates.set(page.id, coverUrlOf(page));
         }
         // 鍵付き対象はネタバレ / NSFW のページだけ。
         // 判定: `ネタバレ有無` が真、または `ᴛʏᴘᴇ` に「ネタバレ」「NSFW」を含む。
@@ -476,6 +657,13 @@ async function main() {
       // UPDATE に出る直近10件のカバー画像をダウンロードする。
       // 署名付き URL は期限切れするため、毎回の同期で取り直す。
       await downloadPcCovers(items, pcCoverCandidates);
+      // BIRTHDAY に出る今月生まれの PC のカバー画像もダウンロードする。
+      await downloadBirthdayCovers(items, pcCoverCandidates);
+    }
+    // ON THIS DAY に出る今日が記念日の記録の、本文の最初の画像を
+    // ダウンロードする。件数は通常 0〜5 件。
+    if (db.key === "records") {
+      await downloadAnniversaryImages(items, recordCoverCandidates);
     }
     if (db.key === "misc-quotes" && miscFilteredOut > 0) {
       console.log(`  → 表示する？ が no のため伏せた ${miscFilteredOut} 件`);
