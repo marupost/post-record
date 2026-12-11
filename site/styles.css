@@ -320,6 +320,10 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   padding: 2px 6px;
   border-radius: 3px;
 }
+/* UPDATEタブのPCカードの日付チップは左上に置く。
+ * TOPのカード（BIRTHDAY / ON THIS DAY）のチップは右上のまま。
+ * 左上には他に何も無い（「今日！」バッジは TOP の誕生日カードだけ）。 */
+.update-pc-date--left { left: 8px; right: auto; }
 .update-pc-hover {
   position: absolute; inset: 0; z-index: 2;
   display: flex;
