@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T22:14:00.451Z",
+  "generatedAt": "2026-12-11T22:46:31.383Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -64,6 +64,12 @@
     "games": {
       "name": "ゲーム三昧",
       "count": 860,
+      "locked": 0,
+      "hiddenWithoutPassword": 0
+    },
+    "misc-quotes": {
+      "name": "雑一言",
+      "count": 142,
       "locked": 0,
       "hiddenWithoutPassword": 0
     }
