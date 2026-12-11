@@ -1,29 +1,32 @@
-/* Post Record — サイバー / モノクロ × 蛍光イエロー＆グリーン
+/* Post Record — サイバー / モノクロ × くすみイエロー＆グリーン（やさしめ版）
  *
- * 白黒メイン、蛍光イエロー(#d8ff00)を主アクセント、
- * 蛍光グリーン(#00ff9d)を副アクセントにしたダークテーマ。
+ * 白黒メイン、くすみイエロー(#b7d94a)を主アクセント、
+ * くすみグリーン(#4cc38a)を副アクセントにしたダークテーマ。
+ * 明度・彩度の差を小さくして目がちかちかしないように：
+ * 背景は真っ黒ではなくやわらかいダークグレー、蛍光色は彩度を落とし、
+ * グローとグリッド／スキャンラインは控えめに。
  * 角はほぼ直角、線は細く、見出し・日付・件数は等幅フォントで。
  * 本文は読みやすさ優先で日本語サンセリフのまま。
  * 外部フォント・画像は使わない（システムフォントのみ）。
  */
 :root {
-  --ink: #f2f2f0;            /* 本文：オフホワイト */
-  --muted: #a8a8a3;          /* 補足：明るめグレー（黒背景でも読める） */
-  --faint: #6e6e6a;          /* さらに控えめなグレー */
-  --line: #2a2a2e;           /* 境界線：ダークグレー */
-  --line-strong: #45454b;    /* 強調したい境界線 */
-  --bg: #0a0a0b;             /* 背景：ほぼ黒 */
-  --bg-panel: #0d0d0f;       /* パネル背景 */
-  --card: #111113;           /* カード：黒に近いグレー */
-  --card-hover: #16161a;
-  --accent: #d8ff00;         /* 蛍光イエロー（主） */
-  --accent-dim: #a8c400;     /* イエローを少し落とした版（文字用） */
-  --accent-soft: rgb(216 255 0 / .08); /* イエローの薄い面 */
-  --accent-glow: rgb(216 255 0 / .28);
-  --green: #00ff9d;          /* 蛍光グリーン（副） */
-  --green-soft: rgb(0 255 157 / .09);
-  --green-dim: #00d68a;
-  --warn: #ff5c5c;           /* 警告・ネタバレ：赤は控えめに使う */
+  --ink: #e9e9e5;            /* 本文：やわらかいオフホワイト */
+  --muted: #b8b8b0;          /* 補足：明るめグレー（背景でも読める） */
+  --faint: #93938c;          /* さらに控えめなグレー */
+  --line: #3a3a41;           /* 境界線：ミディアムグレー */
+  --line-strong: #52525b;    /* 強調したい境界線 */
+  --bg: #1e1e22;             /* 背景：やわらかいダークグレー（真っ黒ではない） */
+  --bg-panel: #232328;       /* パネル背景 */
+  --card: #28282e;           /* カード：背景より一段明るいグレー */
+  --card-hover: #2e2e35;
+  --accent: #b7d94a;         /* くすみイエロー（主） */
+  --accent-dim: #9dbf3d;     /* イエローを少し落とした版（文字用） */
+  --accent-soft: rgb(183 217 74 / .10); /* イエローの薄い面 */
+  --accent-glow: rgb(183 217 74 / .14);
+  --green: #4cc38a;          /* くすみグリーン（副） */
+  --green-soft: rgb(76 195 138 / .10);
+  --green-dim: #3fae7a;
+  --warn: #e07070;           /* 警告・ネタバレ：彩度を落とした赤 */
   --radius: 6px;             /* ほぼ直角、少しだけ丸める */
   --shadow: 0 0 0 1px var(--line);
   --mono: "SF Mono", "Cascadia Code", Consolas, "Roboto Mono", "Noto Sans Mono CJK JP", monospace;
@@ -35,8 +38,8 @@ body {
   margin: 0;
   background: var(--bg);
   background-image:
-    linear-gradient(rgb(255 255 255 / .022) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / .022) 1px, transparent 1px);
+    linear-gradient(rgb(255 255 255 / .012) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / .012) 1px, transparent 1px);
   background-size: 48px 48px;
   color: var(--ink);
   font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, -apple-system, sans-serif;
@@ -44,7 +47,7 @@ body {
 }
 .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-::selection { background: var(--accent); color: #0a0a0b; }
+::selection { background: var(--accent); color: #1e1e22; }
 
 /* ヘッダー */
 .site-header {
@@ -60,14 +63,14 @@ body {
   left: 0; right: 0; bottom: 0;
   height: 2px;
   background: linear-gradient(90deg, var(--accent) 0%, var(--accent) 55%, var(--green) 100%);
-  box-shadow: 0 0 12px var(--accent-glow);
+  box-shadow: 0 0 6px var(--accent-glow);
 }
 .site-header::before {
   /* 控えめなスキャンライン */
   content: "";
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(0deg, transparent 0 3px, rgb(255 255 255 / .012) 3px 4px);
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgb(255 255 255 / .006) 3px 4px);
   pointer-events: none;
 }
 .header-inner { display: flex; justify-content: space-between; align-items: end; gap: 16px; padding: 36px 20px 20px; position: relative; }
@@ -79,7 +82,7 @@ body {
   font-size: 13px;
   text-transform: uppercase;
   color: var(--accent);
-  text-shadow: 0 0 14px var(--accent-glow);
+  text-shadow: 0 0 6px var(--accent-glow);
 }
 .eyebrow::before { content: "// "; color: var(--green); }
 h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; letter-spacing: .02em; color: #fff; }
@@ -116,9 +119,9 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 .nav a:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .nav a.active {
   background: var(--accent);
-  color: #0a0a0b;
+  color: #1e1e22;
   border-color: var(--accent);
-  box-shadow: 0 0 16px var(--accent-glow);
+  box-shadow: 0 0 8px var(--accent-glow);
 }
 
 /* 注意書き・セクション */
@@ -129,7 +132,7 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   border: 1px solid var(--line-strong);
   border-left: 4px solid var(--accent);
   border-radius: var(--radius);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .4);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .25);
 }
 .notice p { margin: 6px 0; }
 .notice p:first-child { color: #fff; letter-spacing: .02em; }
@@ -154,7 +157,7 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   width: 10px;
   height: 10px;
   background: var(--accent);
-  box-shadow: 0 0 10px var(--accent-glow);
+  box-shadow: 0 0 4px var(--accent-glow);
   flex: none;
   transform: translateY(-1px);
 }
@@ -181,7 +184,7 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 .controls input:focus, .controls select:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent), 0 0 14px var(--accent-glow);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 6px var(--accent-glow);
 }
 
 /* カード */
@@ -197,18 +200,18 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 .card:hover {
   border-color: var(--accent);
   background: var(--card-hover);
-  box-shadow: 0 0 0 1px var(--accent), 0 0 20px rgb(216 255 0 / .12);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 20px rgb(183 217 74 / .05);
   transform: translateY(-2px);
 }
 .card h3 { margin: 0 0 4px; font-size: 17px; color: #fff; }
 .card .reading { margin: 0; color: var(--muted); font-size: 13px; font-family: var(--mono); }
-.card .intro { margin: 10px 0 0; font-size: 14px; color: #d8d8d3; }
+.card .intro { margin: 10px 0 0; font-size: 14px; color: #d2d2cc; }
 .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .badge {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 3px;
-  border: 1px solid rgb(0 255 157 / .45);
+  border: 1px solid rgb(76 195 138 / .45);
   background: var(--green-soft);
   color: var(--green);
   font-family: var(--mono);
@@ -217,14 +220,14 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   letter-spacing: .04em;
 }
 .badge.lock {
-  background: rgb(216 255 0 / .1);
-  border-color: rgb(216 255 0 / .55);
+  background: rgb(183 217 74 / .10);
+  border-color: rgb(183 217 74 / .45);
   color: var(--accent);
 }
 .badge.spoiler {
-  background: rgb(255 92 92 / .1);
-  border-color: rgb(255 92 92 / .5);
-  color: #ff8a8a;
+  background: rgb(229 138 138 / .10);
+  border-color: rgb(229 138 138 / .45);
+  color: #e58a8a;
 }
 
 /* 一覧 */
@@ -252,7 +255,7 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 }
 .tag-cloud h3:first-child { margin-top: 0; }
 .tag-cloud .badge { font-size: 13px; padding: 5px 11px; cursor: pointer; transition: background .15s, box-shadow .15s; }
-.tag-cloud .badge:hover { background: rgb(0 255 157 / .18); box-shadow: 0 0 12px rgb(0 255 157 / .2); }
+.tag-cloud .badge:hover { background: rgb(76 195 138 / .12); box-shadow: 0 0 12px rgb(76 195 138 / .12); }
 
 /* よその子ラッパー（app.js が生成） */
 .others-wrap { margin-top: 18px; }
@@ -274,7 +277,7 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   cursor: pointer;
   transition: background .15s, box-shadow .15s;
 }
-.lock-btn:hover { background: var(--accent-soft); box-shadow: 0 0 14px var(--accent-glow); }
+.lock-btn:hover { background: var(--accent-soft); box-shadow: 0 0 6px var(--accent-glow); }
 .more-btn { display: block; margin: 16px auto 0; }
 .lock-dialog {
   border: 1px solid var(--accent);
@@ -284,7 +287,7 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   width: calc(100% - 40px);
   background: var(--bg-panel);
   color: var(--ink);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .6), 0 0 32px var(--accent-glow);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .35), 0 0 12px var(--accent-glow);
 }
 .lock-dialog::backdrop { background: rgb(0 0 0 / .72); }
 .lock-dialog h3 { color: var(--accent); font-family: var(--mono); letter-spacing: .08em; }
@@ -310,9 +313,9 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   font: inherit;
   cursor: pointer;
 }
-.dialog-actions button:last-child { background: var(--accent); color: #0a0a0b; border-color: var(--accent); font-weight: 700; }
-.dialog-actions button:hover { box-shadow: 0 0 12px var(--accent-glow); }
-.lock-error { color: #ff8a8a; font-size: 14px; }
+.dialog-actions button:last-child { background: var(--accent); color: #1e1e22; border-color: var(--accent); font-weight: 700; }
+.dialog-actions button:hover { box-shadow: 0 0 6px var(--accent-glow); }
+.lock-error { color: #e58a8a; font-size: 14px; }
 .lock-note { color: var(--muted); font-size: 12px; }
 .lock-body { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
 
@@ -327,6 +330,33 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 }
 .site-footer p:first-child { color: var(--ink); }
 .site-footer p:first-child::before { content: "// "; color: var(--accent); font-family: var(--mono); }
+
+/* タブ表示：1つのタブだけ見せる。フッターは常に表示 */
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* TOPタブの件数サマリー */
+.count-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+.count-cell {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.count-cell .num {
+  display: block;
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: .02em;
+}
+.count-cell .label { font-size: 13px; color: var(--muted); }
 
 @media (max-width: 640px) {
   .header-inner { flex-direction: column; align-items: start; }
