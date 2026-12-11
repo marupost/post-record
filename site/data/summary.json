@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T23:35:19.064Z",
+  "generatedAt": "2026-12-11T23:46:11.317Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -72,6 +72,13 @@
       "count": 142,
       "locked": 0,
       "hiddenWithoutPassword": 0
+    },
+    "talk": {
+      "name": "壁打ち",
+      "count": 128,
+      "locked": 0,
+      "hiddenWithoutPassword": 7,
+      "shared": true
     }
   }
 }
