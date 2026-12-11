@@ -819,6 +819,19 @@ const DISPLAY = {
   },
 };
 
+// PC の Color プロパティ（数式が返す TEX 文字列）から色を抜き出す。
+// 形は `\color{#FFF}\colorbox{#F5C511}{\textbf{F5C511}}` で、
+// 色は \textbf{...} の中身（6桁の16進数）。ユーザーの言葉通り、
+// \textbf{...} を優先する（\colorbox と違ったらこちらを使う）。
+// "--"（色未設定）や欠け・不正な値は null にして、サイト側では
+// 既定のアクセント色の光にする。返す値は "#F5C511" の形。
+function parsePcColor(v) {
+  if (!v) return null;
+  const m = String(v).match(/\\textbf\{([^}]*)\}/);
+  const raw = (m ? m[1] : String(v)).trim().replace(/^#/, "");
+  return /^[0-9a-fA-F]{6}$/.test(raw) ? `#${raw.toUpperCase()}` : null;
+}
+
 // props（plainText 化済みのプロパティ値の辞書）から表示用フィールドを作る。
 // 配列のまま返す項目もある（system/status/species/genre/type など）。
 // 空文字・空配列は落とさずそのまま残す（表示側で扱う）。
@@ -829,6 +842,9 @@ function displayFields(dbKey, props) {
     const v = props[propName];
     out[field] = v ?? "";
   }
+  // PC の Color：TEX 文字列から16進数の色だけ抜いて display.color に入れる。
+  // "--" など色が無い場合は null。raw の TEX 文字列は properties に残る。
+  if (dbKey === "pc") out.color = parsePcColor(props["Color"] ?? "");
   // 日付のフォールバック: records は開始日が空なら日付（数式）を使う。
   if (dbKey === "records" && !out.date) out.date = props["日付"] ?? "";
   if (dbKey === "memos" && !out.date) out.date = props["投稿日"] ?? "";
