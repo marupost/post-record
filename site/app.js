@@ -21,7 +21,7 @@
 // works / imagesongs / parodies / supplements は data/*.json として
 // 生成されるが、表示するセクションがまだ無いのでここでは読まない（TODO）。
 // games は TOP の遊びの記録カレンダー用、misc-quotes は TOP の雑一言紹介用。
-const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "games", "misc-quotes"];
+const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "games", "misc-quotes", "talk"];
 
 // display が無い JSON 用のフォールバック。fetch-notion.mjs の DISPLAY と同じ対応。
 const DISPLAY_FALLBACK = {
@@ -33,6 +33,7 @@ const DISPLAY_FALLBACK = {
   "others-children": { title: "名前", note: "読み方", date: "数式" },
   games: { title: "名前", date: "📅", game: "🎮", members: "👥 メンバー" },
   "misc-quotes": { title: "名前", text: "雑一言", pc: "PC", show: "表示する？", sort: "整列", pcName: "" },
+  talk: { title: "名前", genre: "ɢᴇɴʀᴇ", date: "日付", text: "" },
 };
 
 function asArray(v) {
@@ -104,6 +105,12 @@ async function loadData() {
       data.failed.add(key);
     }
   });
+  // summary.json（同期の結果）も読む。無くても表示は続ける。
+  // 壁打ちが post-record-sync と共有されているかどうかを見るため。
+  try {
+    const r = await fetch("data/summary.json");
+    if (r.ok) data.summary = await r.json();
+  } catch { /* 無ければ無視 */ }
   return data;
 }
 
@@ -134,7 +141,7 @@ function moreButton(listEl, shown, total, onMore) {
 
 // 表示件数の状態。件数が多い一覧は最初は一部だけ出して、ボタンで増やす。
 // SESSION は最初30件で、「もっと見る」で30件ずつ増やす。
-const shown = { pc: 100, records: 30, others: 200 };
+const shown = { pc: 100, records: 30, others: 200, talk: 30 };
 
 // ---- TOPタブの日付ロジック（ここが重要）----
 // 「今日」はページを開いた瞬間に JST（Asia/Tokyo）で計算する。
@@ -605,15 +612,18 @@ function renderSessions(data, status) {
   moreButton(list, visible.length, filtered.length, () => { shown.records += 30; renderSessions(data, status); });
 }
 
-function renderMemos(data) {
-  const list = document.getElementById("memo-list");
-  if (data.failed.has("memos")) {
-    list.innerHTML = loadErrorHtml();
-    return;
-  }
-  list.innerHTML = data.memos.map((m) => {
-    const d = m.display;
-    return `
+// ---- MEMO・ILLUSTタブのサブタブ ----
+// MEMO / TALK / ILLUST / MOVIE の4つ。Notion の｜MEMO・ILLUST ページの
+// 並び（MEMO、TALK、ILLUST、MOVIE）と同じ順番。既定は MEMO。
+// MEMO = 絵～？・動画～？ どちらも無し、ILLUST = 絵～？ あり、
+// MOVIE = 動画～？ あり。両方にチェックがあるものは ILLUST と MOVIE の
+// 両方に出る。TALK は壁打ち DB の Talk / Daily（Spoil / NSFW は鍵付き扱い）。
+let memoSubTab = "memo";
+
+// 感想1件分のテキストカード（MEMO サブタブ用）。従来の表示と同じ。
+function memoTextCardHtml(m) {
+  const d = m.display;
+  return `
     <article class="card">
       <h3>${esc(m.title)}</h3>
       <p class="reading">${esc(d.date || "")}</p>
@@ -628,7 +638,116 @@ function renderMemos(data) {
       <p class="intro">${m.locked ? "このページはパスワードで保護されています。" : d.spoiler ? "ネタバレ有りの投稿です。本文はワンクッションで開きます。" : ""}</p>
       ${m.locked ? `<button class="lock-btn" data-title="${esc(m.title)}">🔒 パスワードを入力して開く</button>` : ""}
     </article>`;
-  }).join("") || `<p>感想・絵・動画がありません。</p>`;
+}
+
+// 感想1件分の画像カード（ILLUST / MOVIE サブタブ用）。
+// UPDATE の PC カード（.update-pc-card）と同じ見た目：カバー画像が
+// カードいっぱい、タイトルは左下に常に表示、種別ラベルは左上のチップ。
+// オンマウス／フォーカス／タップで日付・ジャンル・種別が出る。
+// カバーが無いものはプレースホルダのカード（画像は壊れない）。
+// 鍵付きのものはカバーを出さず、鍵ボタンだけ出す。
+function memoImageCardHtml(m) {
+  const d = m.display ?? {};
+  const cover = m.locked ? "" : asString(d.coverLocal);
+  const date = asString(d.date) || jstDate(m.lastEdited);
+  const genres = asArray(d.genre);
+  const types = asArray(d.type);
+  return `
+    <article class="update-pc-card" tabindex="0">
+      <div class="update-pc-cover">
+        <div class="update-pc-cover--none"><span>NO COVER</span></div>
+        ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        <span class="memo-cover-label">${memoTypeLabels(m)}</span>
+        <span class="update-pc-name">${esc(m.title)}</span>
+        <div class="update-pc-hover">
+          ${date ? `<p class="update-pc-reading">${esc(date)}</p>` : ""}
+          ${genres.length || types.length ? `<div class="badge-row">${[...genres, ...types].map((s) => `<span class="badge">${esc(s)}</span>`).join("")}</div>` : ""}
+          ${m.locked ? `<p class="update-pc-intro">このページはパスワードで保護されています。</p>` : ""}
+        </div>
+      </div>
+      ${m.locked ? `<div class="pc-card-lock">${lockBadge()}<button class="lock-btn" data-title="${esc(m.title)}">🔒 パスワードを入力して開く</button></div>` : ""}
+    </article>`;
+}
+
+// 壁打ち1件分。スクリーンショットの Notion の表示と同じく、
+// 種別ラベル（Daily / Talk）＋日付、その下に本文を出す。
+// 日付は "2026-12-11" を "2026/12/11" の形にして出す。
+function talkItemHtml(t) {
+  const d = t.display ?? {};
+  const genre = asString(d.genre) || "Talk";
+  const date = asString(d.date || "").replace(/-/g, "/");
+  const labelClass = genre === "Daily" ? "talk-label--daily" : "talk-label--talk";
+  const text = asString(d.text);
+  return `
+    <article class="talk-item">
+      <p class="talk-head"><span class="memo-label ${labelClass}">${esc(genre)}</span>${date ? `<time>${esc(date)}</time>` : ""}</p>
+      ${text ? `<p class="talk-text">${esc(text)}</p>` : `<p class="talk-text talk-text--empty">（本文はありません）</p>`}
+    </article>`;
+}
+
+function renderMemos(data) {
+  const list = document.getElementById("memo-list");
+  const count = document.getElementById("memo-count");
+  // タップ（ホバーの無い端末）でも画像カードのオーバーレイを開閉できるようにする。
+  // bindCardTap は1つのグリッドに1回だけ結ぶ（2回目以降は無視される）。
+  bindCardTap(list);
+  const memos = data.memos ?? [];
+  const isIllust = (m) => Boolean(m.display?.isImage);
+  const isMovie = (m) => Boolean(m.display?.isVideo);
+
+  if (memoSubTab === "talk") {
+    // TALK サブタブ：壁打ち DB。日付の新しい順（同期スクリプトで並べ済み）。
+    list.className = "talk-list";
+    if (count) count.textContent = "";
+    if (data.failed.has("talk")) {
+      list.innerHTML = loadErrorHtml();
+      return;
+    }
+    // 壁打ち DB が post-record-sync と共有されていない場合、
+    // 同期スクリプトが summary.json に shared: false を残している。
+    if (data.summary?.databases?.talk?.shared === false) {
+      list.innerHTML = `<p class="hint">壁打ち（TALK）はまだ Notion から読み込めていません。Notion で壁打ちデータベースを ••• →「接続を追加」→ post-record-sync と共有してから、同期を実行すると表示されます。</p>`;
+      return;
+    }
+    const items = [...(data.talk ?? [])].sort((a, b) =>
+      String(b.display?.date || "").localeCompare(String(a.display?.date || "")) ||
+      String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")));
+    if (count) count.textContent = `${items.length} 件`;
+    const visible = items.slice(0, shown.talk);
+    list.innerHTML = visible.map(talkItemHtml).join("") || `<p>壁打ちはまだありません。</p>`;
+    moreButton(list, visible.length, items.length, () => { shown.talk += 30; renderMemos(data); });
+    return;
+  }
+
+  if (memoSubTab === "illust" || memoSubTab === "movie") {
+    // ILLUST / MOVIE サブタブ：カバー画像のカードで表示する。
+    // 両方にチェックがあるものは両方のタブに出る。
+    list.className = "update-pc-grid";
+    if (data.failed.has("memos")) {
+      if (count) count.textContent = "";
+      list.innerHTML = loadErrorHtml();
+      return;
+    }
+    const items = memos.filter((m) => (memoSubTab === "illust" ? isIllust(m) : isMovie(m)));
+    if (count) count.textContent = `${items.length} 件`;
+    list.innerHTML = items.map(memoImageCardHtml).join("") || `<p>該当する投稿がありません。</p>`;
+    const old = list.parentElement.querySelector(".more-btn");
+    if (old) old.remove();
+    return;
+  }
+
+  // MEMO サブタブ（既定）：どちらもチェックが無いもののテキスト一覧。
+  list.className = "cards";
+  if (data.failed.has("memos")) {
+    if (count) count.textContent = "";
+    list.innerHTML = loadErrorHtml();
+    return;
+  }
+  const items = memos.filter((m) => !isIllust(m) && !isMovie(m));
+  if (count) count.textContent = `${items.length} 件`;
+  list.innerHTML = items.map(memoTextCardHtml).join("") || `<p>感想・絵・動画がありません。</p>`;
+  const old = list.parentElement.querySelector(".more-btn");
+  if (old) old.remove();
 }
 
 function renderTags(data) {
@@ -1116,12 +1235,24 @@ async function main() {
 
   // PCタブのサブタブ（直近稼働 / 更新 / 番号）。切り替えると並び替え直し、
   // 表示件数も最初（100件）からに戻す。検索・絞り込みはそのまま効く。
-  document.querySelectorAll(".sub-tab").forEach((btn) => {
+  // data-pc-sort を持つボタンだけが対象（MEMO のサブタブは別で結ぶ）。
+  document.querySelectorAll(".sub-tab[data-pc-sort]").forEach((btn) => {
     btn.addEventListener("click", () => {
       pcSubTab = btn.dataset.pcSort || "lastPlayed";
-      document.querySelectorAll(".sub-tab").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".sub-tab[data-pc-sort]").forEach((b) => b.classList.toggle("active", b === btn));
       shown.pc = 100;
       renderPc(data, search.value, select.value);
+    });
+  });
+
+  // MEMO・ILLUSTタブのサブタブ（MEMO / TALK / ILLUST / MOVIE）。
+  // 切り替えると表示件数も最初（TALK は30件）からに戻す。
+  document.querySelectorAll(".sub-tab[data-memo-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      memoSubTab = btn.dataset.memoTab || "memo";
+      document.querySelectorAll(".sub-tab[data-memo-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+      shown.talk = 30;
+      renderMemos(data);
     });
   });
 
