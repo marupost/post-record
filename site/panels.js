@@ -283,3 +283,49 @@ function childDbHtml(rows, label) {
   if (kind === "絵" || kind === "記録") return childDbGridHtml(list, kind);
   return childDbListHtml(list);
 }
+
+// 右側タブリスト（app.js の上限対策でこちらに置く）
+function bindSideNav() {
+  const side = document.getElementById("side-nav");
+  const topNav = document.querySelector(".nav");
+  if (!side || !topNav) return;
+  let current = false;
+  let anim = null;
+  const setVisible = (visible) => {
+    if (visible === current && anim === null) {
+      side.classList.toggle("visible", visible);
+      side.setAttribute("aria-hidden", visible ? "false" : "true");
+      side.querySelectorAll("a").forEach((a) => { a.tabIndex = visible ? 0 : -1; });
+      return;
+    }
+    current = visible;
+    side.setAttribute("aria-hidden", visible ? "false" : "true");
+    side.querySelectorAll("a").forEach((a) => { a.tabIndex = visible ? 0 : -1; });
+    const from = Number(getComputedStyle(side).opacity) || 0;
+    const to = visible ? 1 : 0;
+    side.classList.toggle("visible", visible);
+    if (typeof side.animate !== "function" || from === to) return;
+    if (anim) anim.cancel();
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const slide = (x) => `translate(${x}px, -50%)`;
+    anim = side.animate(
+      reduced
+        ? [{ opacity: from }, { opacity: to }]
+        : [
+            { opacity: from, transform: slide(visible ? 12 : 0) },
+            { opacity: to, transform: slide(visible ? 0 : 12) },
+          ],
+      { duration: reduced ? 250 : 550, easing: "ease", fill: "backwards" }
+    );
+    anim.onfinish = anim.oncancel = () => { anim = null; };
+  };
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => {
+      for (const e of entries) setVisible(!e.isIntersecting && e.boundingClientRect.top < 0);
+    }).observe(topNav);
+  } else {
+    const onScroll = () => setVisible(topNav.getBoundingClientRect().bottom < 0);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+}
