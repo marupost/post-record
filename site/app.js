@@ -1250,11 +1250,12 @@ function talkLegacyFlow(sections) {
 // 古い JSON（flow 無し）では sections を流れに直して出す。
 function talkItemHtml(t) {
   const d = t.display ?? {};
-  const genre = asString(d.genre) || "Talk";
-  const date = asString(d.date || "").replace(/-/g, "/");
+  // 見出しは panels.js の talkHeadHtml（種別ラベル＋日付＋ᴘᴄ＋ᴍᴇᴍᴏʀʏ）。
   // 種別ラベルの色は Notion の ɢᴇɴʀᴇ の色（display.genreColor）を使う。
-  const labelClass = notionColorClass(d.genreColor) || (genre === "Daily" ? "talk-label--daily" : "talk-label--talk");
-  const head = `<p class="talk-head"><span class="memo-label ${labelClass}">${esc(genre)}</span>${date ? `<time>${esc(date)}</time>` : ""}</p>`;
+  const head = talkHeadHtml({
+    genre: asString(d.genre), genreColor: d.genreColor, date: asString(d.date || ""),
+    pcNames: d.pcNames, pcIds: d.pc, memory: d.memory,
+  });
   let body = "";
   if (Array.isArray(d.flow) && d.flow.length) {
     body = talkFlowHtml(d.flow);
