@@ -35,6 +35,7 @@
    * だけなので font-weight は 400 にする（合成ボールドを避ける）。
    * 読めないときは丸ゴシック寄りのシステムフォントにフォールバックする。 */
   --display: "WDXL Lubrifont JP N", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
+  --body: "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, -apple-system, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -47,7 +48,7 @@ body {
     linear-gradient(90deg, rgb(255 255 255 / .012) 1px, transparent 1px);
   background-size: 48px 48px;
   color: var(--ink);
-  font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+  font-family: var(--body);
   line-height: 1.7;
 }
 .wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
@@ -1284,7 +1285,7 @@ body.lightbox-open { overflow: hidden; }
 .pc-history-row:hover { background: var(--card); }
 .pc-history-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pc-history-no { flex: none; color: var(--faint); font-family: var(--mono); font-size: 12px; }
-.pc-history-title { flex: 1; min-width: 0; font-family: var(--display); font-weight: 400; font-size: 16px; }
+.pc-history-title { flex: 1; min-width: 0; font-family: var(--body); font-size: 14px; line-height: 1.55; }
 .pc-history-role { flex: none; color: var(--green); font-family: var(--mono); font-size: 12px; }
 .pc-history-date { flex: none; color: var(--muted); font-family: var(--mono); font-size: 12px; }
 .pc-history-more { margin-top: 14px; }
@@ -1360,6 +1361,13 @@ body.lightbox-open { overflow: hidden; }
   color: var(--ink); text-decoration: none; font-size: 13.5px; line-height: 1.45;
 }
 .childdb-row:last-child { border-bottom: none; }
+/* tag パネルの行は tag ページのアイコン色（取れない場合は小分類の色）で染める */
+.childdb-row[class*="notion-color--"] {
+  background: var(--label-bg);
+  box-shadow: inset 3px 0 0 var(--label-border);
+  padding-left: 9px;
+}
+.childdb-row[class*="notion-color--"] .childdb-title { color: var(--label-fg); }
 a.childdb-row:hover .childdb-title { color: var(--accent); }
 .childdb-thumb {
   width: 44px; height: 44px; flex: none; object-fit: cover;
