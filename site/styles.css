@@ -1181,6 +1181,53 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
 .detail-body .talk-text { font-size: 15px; }
 .detail-body .talk-img { margin-left: auto; margin-right: auto; }
 
+/* MEMO / ILLUST / MOVIE 詳細（ギャラリー先行） */
+.detail.memo-detail { max-width: 980px; }
+.memo-hero {
+  border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden;
+  background: var(--bg-panel); margin: 0 0 22px;
+}
+.memo-hero img { display: block; width: 100%; max-height: 68vh; object-fit: contain; margin: 0 auto; background: #17171b; }
+.memo-detail-title { font-size: clamp(30px, 5vw, 46px); }
+.memo-detail-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 14px; }
+.memo-detail-meta .badge-row { margin-top: 0; }
+.memo-detail-date { margin: 0; color: var(--muted); font-family: var(--mono); font-size: 13px; }
+.memo-linked { margin-top: 20px; }
+.memo-linked-head { margin: 0 0 10px; color: var(--accent-dim); font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+.memo-linked-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.memo-linked-pc {
+  display: flex; align-items: center; gap: 10px; min-width: 180px; max-width: 280px;
+  padding: 8px 12px 8px 8px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card); color: var(--ink); text-decoration: none;
+}
+.memo-linked-pc img, .memo-linked-pc-none {
+  flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: 50% 0;
+  display: grid; place-items: center; background: var(--bg-panel); color: var(--faint); font-size: 9px; text-align: center;
+}
+.memo-linked-pc-name { font-family: var(--display); font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+a.memo-linked-pc:hover, a.memo-linked-pc:focus-visible {
+  border-color: var(--pc-color, var(--accent));
+  box-shadow: 0 0 0 1px var(--pc-color, var(--accent)), 0 0 14px color-mix(in srgb, var(--pc-color, var(--accent)) 35%, transparent);
+}
+.memo-body-card {
+  border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+  padding: 18px 20px;
+}
+.memo-body-card > :first-child { margin-top: 0; }
+.memo-body-card > :last-child { margin-bottom: 0; }
+.memo-thumbs { margin-top: 24px; }
+.memo-thumb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.memo-thumb { margin: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg-panel); }
+.memo-thumb img { display: block; width: 100%; height: 130px; object-fit: contain; }
+.memo-thumb figcaption { padding: 6px 8px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+@media (max-width: 640px) {
+  .memo-hero img { max-height: 52vh; }
+  .memo-linked-pc { min-width: 0; flex: 1 1 150px; }
+  .memo-body-card { padding: 14px; }
+  .memo-thumb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .memo-thumb img { height: 110px; }
+}
+
 /* 本文の流れの追加要素（コード・表・動画・リンク等） */
 .flow-code {
   margin: 10px 0;
