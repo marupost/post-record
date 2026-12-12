@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>𝗣𝗼𝘀𝘁 𝗥𝗲𝗰𝗼𝗿𝗱 — まる｜ポスト</title>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261213-previewlink" />
+  <link rel="stylesheet" href="styles.css?v=20261213-tagselect" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -25,6 +25,7 @@
       <a href="#update" data-tab="update">UPDATE</a>
       <a href="#session" data-tab="session">SESSION</a>
       <a href="#pc" data-tab="pc">PC</a>
+      <a href="#tag" data-tab="tag">TAG</a>
       <a href="#memo" data-tab="memo">MEMO・ILLUST</a>
       <a href="#you" data-tab="you">YOU</a>
     </nav>
@@ -36,6 +37,7 @@
     <a href="#update" data-tab="update" tabindex="-1">UPDATE</a>
     <a href="#session" data-tab="session" tabindex="-1">SESSION</a>
     <a href="#pc" data-tab="pc" tabindex="-1">PC</a>
+    <a href="#tag" data-tab="tag" tabindex="-1">TAG</a>
     <a href="#memo" data-tab="memo" tabindex="-1">MEMO・ILLUST</a>
     <a href="#you" data-tab="you" tabindex="-1">YOU</a>
   </nav>
@@ -145,10 +147,12 @@
         </div>
         <div id="pc-list"></div>
       </section>
+    </div>
 
+    <div class="tab-panel" id="tab-tag">
       <section id="tags" class="section">
-        <h2>tag <span class="section-ja">タグ</span></h2>
-        <div class="tag-cloud" id="tag-list"></div>
+        <h2>TAG <span class="section-ja">タグ</span></h2>
+        <div id="tag-list"></div>
       </section>
     </div>
 
@@ -204,7 +208,7 @@
     <div class="lock-body" id="lock-body" hidden></div>
   </dialog>
 
-  <script src="panels.js?v=20261213-previewlink"></script>
-  <script src="app.js?v=20261213-previewlink"></script>
+  <script src="panels.js?v=20261213-tagselect"></script>
+  <script src="app.js?v=20261213-tagselect"></script>
 </body>
 </html>
