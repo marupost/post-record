@@ -641,17 +641,8 @@ function pcUpdateDate(item) {
   return asString(d.lastUpdated) || asString(item.properties?.["最終更新日時"]) || "";
 }
 
-// UPDATE の PC の並び順：Notion プロパティ「最終更新日時」の降順。
-// item.lastEdited（page.last_edited_time）ではない。理由：
-// page.last_edited_time はページへのあらゆる変更（一括操作を含む）で
-// 更新されるため、プロパティの値と大きくずれることがある（実測：
-// 泡 飛高は last_edited_time 2026-11-29 に対してプロパティは 2026-11-16、
-// 天才は 2026-11-29 に対して 2026-10-10。2件とも同じ秒の
-// last_edited_time で、一括で触られたと見られる）。
-// プロパティが空の PC は後ろに回す（Notion の並び替えと同じ挙動）。
-// 同じ日付の場合は lastEdited の降順、さらにタイトル順。
-// fetch-notion.mjs の compareUpdatePc と同じルールにすること
-// （カバー画像を落とす対象と、表示する対象を一致させるため）。
+// UPDATE PC の並び順：プロパティ「最終更新日時」降順（空は後ろ、
+// 同日は lastEdited 降順→タイトル順）。fetch-notion.mjs と同じルール。
 function compareUpdatePc(a, b) {
   const pa = pcUpdateDate(a);
   const pb = pcUpdateDate(b);
@@ -866,16 +857,8 @@ function pcNumberGroups(items) {
   return ordered;
 }
 
-// PCカード1件分の HTML。UPDATE の PC カード（.update-pc-card）と同じ見た目：
-// カバー画像がカードいっぱい、名前は左下に常に表示、オンマウス／フォーカス／
-// タップでシステム・一言紹介・読み・メタ情報のオーバーレイが出る。
-// カバーが無い PC はプレースホルダのカード（画像は壊れない）。
-// list 表示と番号グループ表示で使い回す。
-// showUpdated: 「更新」タブのときだけ、最終更新日のチップを左上に表示し、
-// 最終更新日もメタ行に出す。直近稼働・番号タブではチップは出さない。
-// showNumber: 「番号」タブのとき、整列の番号（No. n）もメタ行に出す。
-// チップの日付はプロパティ「最終更新日時」。空の場合だけ lastEdited を
-// JST の日付にして出す（UPDATE の PC カードと同じ）。
+// PCカード1件分の HTML（UPDATE と同じ見た目）。
+// showUpdated: 最終更新日チップを左上に。showNumber: No. をメタ行に。
 function pcCardHtml(p, showUpdated, showNumber) {
   const d = p.display ?? {};
   const cover = asString(d.coverLocal);
@@ -1933,6 +1916,7 @@ function pcBodyParts(flow) {
   const remove = new Set();
   let quote = [];
   let illustration = "";
+  let illustrations = [];
   let hidData = false;
 
   // DATA タブ（情報＋嗜好/他）。直前の「- DATA -」見出しも一緒に隠す。
@@ -1956,11 +1940,27 @@ function pcBodyParts(flow) {
     remove.add(eqIdx);
   }
 
+  // 立ち絵タブ：セリフ数式の後、DATA タブより前にあり、ラベルが
+  // 全部数字（1,2,3… / 00）で各タブに画像1枚だけのタブブロック。
+  // 複数なら縦長ストリップ、1つ（00）なら通常の立ち絵として扱う。
+  const limit = dataIdx >= 0 ? dataIdx : Math.min(items.length, 8);
+  const numTabIdx = items.findIndex((it, i) => i > eqIdx && i < limit && it.type === "tabs"
+    && (it.tabs ?? []).length >= 1
+    && it.tabs.every((t) => /^[0-9]+$/.test(String(t.label ?? "").trim().normalize("NFKC"))
+      && (t.items ?? []).filter((x) => x.type === "image" && x.src).length === 1
+      && (t.items ?? []).every((x) => x.type === "image" || x.type === "spacer" || x.type === "divider")));
+  if (numTabIdx >= 0) {
+    illustrations = items[numTabIdx].tabs.map((t) => t.items.find((x) => x.type === "image").src);
+    illustration = illustrations[0] ?? "";
+    remove.add(numTabIdx);
+  }
+
   // 立ち絵：セリフ数式の後、DATA タブより前にある最初の画像。
   // 数式が無い場合は DATA タブの直前にある画像だけを立ち絵とみなす。
-  const limit = dataIdx >= 0 ? dataIdx : items.length;
   let imgIdx = -1;
-  if (eqIdx >= 0) {
+  if (illustrations.length) {
+    imgIdx = -1;
+  } else if (eqIdx >= 0) {
     imgIdx = items.findIndex((it, i) => i > eqIdx && i < limit && it.type === "image" && it.src);
   } else if (dataIdx >= 0) {
     for (let i = dataIdx - 1; i >= 0; i -= 1) {
@@ -1984,7 +1984,7 @@ function pcBodyParts(flow) {
   }
   while (rest.length && (rest[0].type === "divider" || rest[0].type === "spacer")) rest.shift();
   while (rest.length && (rest[rest.length - 1].type === "divider" || rest[rest.length - 1].type === "spacer")) rest.pop();
-  return { quote, illustration, rest, hidData };
+  return { quote, illustration, illustrations, rest, hidData };
 }
 
 // パーソナルデータの行（値があるものだけ）。"-" や「未記入」は出さない。
@@ -2070,6 +2070,10 @@ function pcDetailHeadHtml(data, item, parts) {
   const face = asString(pcField(item, "face", "見目ある？"));
   const cover = asString(d.coverLocal);
   const illustration = (face === "顔ない" ? "" : asString(parts?.illustration)) || cover;
+  const illustrations = face === "顔ない" ? [] : (parts?.illustrations ?? []).filter(Boolean);
+  const illustHtml = illustrations.length >= 2
+    ? `<div class="pc-illust-strips">${illustrations.map((src) => `<img class="pc-illust-strip zoomable" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onerror="this.remove()">`).join("")}</div>`
+    : (illustration ? `<img class="pc-illust-img zoomable" src="${esc(illustration)}" title="クリックで拡大" alt="" decoding="async" onerror="this.remove()">` : "");
   const quote = parts?.quote ?? [];
   const badges = [...asArray(d.system), ...asArray(d.status)]
     .map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("");
@@ -2087,7 +2091,7 @@ function pcDetailHeadHtml(data, item, parts) {
       ${asString(d.intro) ? `<p class="pc-intro">${richTextHtml(asString(d.intro))}</p>` : ""}
     </div>
     <div class="pc-illust">
-      ${illustration ? `<img class="pc-illust-img zoomable" src="${esc(illustration)}" title="クリックで拡大" alt="" decoding="async" onerror="this.remove()">` : ""}
+      ${illustHtml}
       ${quote.length ? `<div class="pc-quotes">${quote.map((bubble) => `<div class="pc-quote">${bubble.map((q) => `<p>${esc(q)}</p>`).join("")}</div>`).join("")}</div>` : ""}
     </div>
     <div class="pc-info-data">
