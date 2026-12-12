@@ -1184,6 +1184,7 @@ function flowTextLength(items) {
   return n;
 }
 
+
 function talkFlowHtml(items, opts = {}) {
   let numbered = 0;
   return (items ?? []).map((item) => {
@@ -1229,6 +1230,8 @@ function talkFlowHtml(items, opts = {}) {
       </div>`).join("")}
     </div>`;
       }
+      case "childdb":
+        return childDbHtml(item.rows);
       case "code":
         return `<pre class="flow-code"><code>${esc(item.text)}</code></pre>`;
       case "table":
