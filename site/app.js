@@ -702,9 +702,10 @@ function memoImageCardHtml(m, showCount = false) {
 // 壁打ち1件分。スクリーンショットの Notion の表示と同じく、
 // 種別ラベル（Daily / Talk）＋日付、その下に本文を出す。
 // 日付は "2026-12-11" を "2026/12/11" の形にして出す。
-// ページの内容が複数のセクション（コールアウトごと・区切りごと）に
-// 分かれている場合は、そのセクションをタブで切り替えて見られるように
-// する（タブ名は各セクションの最初の行。画像だけのセクションは「画像」）。
+// ページの内容が複数のセクション（コールアウトごと・区切りごと・
+// Notion のタブブロックのタブごと）に分かれている場合は、そのセクションを
+// タブで切り替えて見られるようにする（タブ名は Notion のタブ名そのまま、
+// それ以外は各セクションの最初の行。画像だけのセクションは「画像」）。
 // セクションが1つだけの場合はタブを出さず、従来通りの表示。
 // 画像はそのセクションの中に出す。古い JSON（sections 無し）では
 // display.text だけの従来表示になる。
@@ -740,7 +741,7 @@ function talkItemHtml(t) {
     <article class="talk-item">
       ${head}
       <div class="talk-tabs" role="tablist" aria-label="内容の切り替え">
-        ${sections.map((s, i) => `<button type="button" class="talk-tab-btn${i === 0 ? " active" : ""}" data-sec="${i}" role="tab" aria-selected="${i === 0}">${esc(s.label || `その${i + 1}`)}</button>`).join("")}
+        ${sections.map((s, i) => `<button type="button" class="talk-tab-btn${i === 0 ? " active" : ""}" data-sec="${i}" role="tab" aria-selected="${i === 0}">${esc(s.icon ? `${s.icon} ` : "")}${esc(s.label || `その${i + 1}`)}</button>`).join("")}
       </div>
       ${sections.map((s, i) => `
       <div class="talk-sec${i === 0 ? " active" : ""}" data-sec="${i}" role="tabpanel">
