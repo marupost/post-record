@@ -60,43 +60,43 @@ body {
  * 対象はページ全体と、内部スクロールする領域（PCアイコン一覧、
  * ライトボックス、コード・表・数式）。つまみは掴みやすい太さを残す。 */
 html, .pc-icon-scroll, .lightbox-scroll,
-.flow-code, .flow-table-wrap, .flow-equation {
+.flow-code, .flow-table-wrap, .flow-equation, .custom-select-list {
   scrollbar-width: thin;
   scrollbar-color: var(--accent-dim) var(--bg-panel);
 }
 html::-webkit-scrollbar, .pc-icon-scroll::-webkit-scrollbar,
 .lightbox-scroll::-webkit-scrollbar, .flow-code::-webkit-scrollbar,
-.flow-table-wrap::-webkit-scrollbar, .flow-equation::-webkit-scrollbar {
+.flow-table-wrap::-webkit-scrollbar, .flow-equation::-webkit-scrollbar, .custom-select-list::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 html::-webkit-scrollbar-track, .pc-icon-scroll::-webkit-scrollbar-track,
 .lightbox-scroll::-webkit-scrollbar-track, .flow-code::-webkit-scrollbar-track,
-.flow-table-wrap::-webkit-scrollbar-track, .flow-equation::-webkit-scrollbar-track {
+.flow-table-wrap::-webkit-scrollbar-track, .flow-equation::-webkit-scrollbar-track, .custom-select-list::-webkit-scrollbar-track {
   background: var(--bg-panel);
   border-left: 1px solid var(--line);
 }
 html::-webkit-scrollbar-thumb, .pc-icon-scroll::-webkit-scrollbar-thumb,
 .lightbox-scroll::-webkit-scrollbar-thumb, .flow-code::-webkit-scrollbar-thumb,
-.flow-table-wrap::-webkit-scrollbar-thumb, .flow-equation::-webkit-scrollbar-thumb {
+.flow-table-wrap::-webkit-scrollbar-thumb, .flow-equation::-webkit-scrollbar-thumb, .custom-select-list::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, var(--accent-dim), var(--green-dim));
   border: 2px solid var(--bg-panel);
   border-radius: 999px;
 }
 html::-webkit-scrollbar-thumb:hover, .pc-icon-scroll::-webkit-scrollbar-thumb:hover,
 .lightbox-scroll::-webkit-scrollbar-thumb:hover, .flow-code::-webkit-scrollbar-thumb:hover,
-.flow-table-wrap::-webkit-scrollbar-thumb:hover, .flow-equation::-webkit-scrollbar-thumb:hover {
+.flow-table-wrap::-webkit-scrollbar-thumb:hover, .flow-equation::-webkit-scrollbar-thumb:hover, .custom-select-list::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, var(--accent), var(--green));
   box-shadow: 0 0 6px var(--accent-glow);
 }
 html::-webkit-scrollbar-thumb:active, .pc-icon-scroll::-webkit-scrollbar-thumb:active,
 .lightbox-scroll::-webkit-scrollbar-thumb:active, .flow-code::-webkit-scrollbar-thumb:active,
-.flow-table-wrap::-webkit-scrollbar-thumb:active, .flow-equation::-webkit-scrollbar-thumb:active {
+.flow-table-wrap::-webkit-scrollbar-thumb:active, .flow-equation::-webkit-scrollbar-thumb:active, .custom-select-list::-webkit-scrollbar-thumb:active {
   background: var(--accent);
 }
 html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .lightbox-scroll::-webkit-scrollbar-corner, .flow-code::-webkit-scrollbar-corner,
-.flow-table-wrap::-webkit-scrollbar-corner, .flow-equation::-webkit-scrollbar-corner {
+.flow-table-wrap::-webkit-scrollbar-corner, .flow-equation::-webkit-scrollbar-corner, .custom-select-list::-webkit-scrollbar-corner {
   background: var(--bg-panel);
 }
 
@@ -343,6 +343,44 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent), 0 0 6px var(--accent-glow);
 }
+
+/* システム絞り込みのカスタムドロップダウン。
+ * ネイティブ select のリスト（スクロールバー含む）は装飾できないため、
+ * ボタン＋リストで置き換え、上のカスタムスクロールバーを効かせる。
+ * 値の保持は隠した select が担う（app.js）。 */
+.custom-select { position: relative; }
+.custom-select-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-width: 200px; padding: 10px 12px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--card); color: var(--ink);
+  font: inherit; font-size: 14px; cursor: pointer; text-align: left;
+  transition: border-color .15s, box-shadow .15s;
+}
+.custom-select-btn:hover { border-color: var(--accent); }
+.custom-select-btn:focus-visible, .custom-select-btn[aria-expanded="true"] {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 6px var(--accent-glow);
+}
+.custom-select-arrow { color: var(--accent); font-size: 12px; transition: transform .15s; }
+.custom-select-btn[aria-expanded="true"] .custom-select-arrow { transform: rotate(180deg); }
+.custom-select-list {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 70;
+  min-width: 100%; max-height: 320px; overflow-y: auto;
+  margin: 0; padding: 6px; list-style: none;
+  background: var(--bg-panel); border: 1px solid var(--line-strong);
+  border-radius: var(--radius); box-shadow: 0 10px 28px rgb(0 0 0 / .45);
+}
+.custom-select-list[hidden] { display: none; }
+.custom-select-option {
+  padding: 7px 10px; border-radius: 3px; cursor: pointer;
+  font-size: 14px; line-height: 1.5; color: var(--ink); white-space: nowrap;
+}
+.custom-select-option:hover, .custom-select-option:focus-visible {
+  outline: none; background: var(--accent-soft); color: var(--accent);
+}
+.custom-select-option.selected { background: var(--accent); color: #1e1e22; font-weight: 700; }
+.custom-select-option.selected:hover, .custom-select-option.selected:focus-visible { color: #1e1e22; }
 
 /* カード */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
