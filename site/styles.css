@@ -524,6 +524,28 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   color: #d2d2cc;
 }
 .talk-text--empty { color: var(--muted); }
+/* TALK のセクション切り替え（タブ）。内容が複数のセクションに
+ * 分かれているページだけに出る。1セクションのページには出ない。 */
+.talk-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.talk-tab-btn {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 3px 10px;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.talk-tab-btn:hover { border-color: var(--accent); color: var(--accent); }
+.talk-tab-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.talk-sec { display: none; }
+.talk-sec.active { display: block; }
+.talk-img { display: block; max-width: 100%; border-radius: var(--radius); margin: 8px 0 0; }
 .tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
 .tag-cloud h3 {
   flex-basis: 100%;
