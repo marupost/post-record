@@ -92,6 +92,78 @@ if (!token) {
 const { Client } = await import("@notionhq/client");
 const notion = new Client({ auth: token });
 
+// ---- Notion API の呼び出し共通の下ごしらえ ----
+// sleep: 再試行の待ち時間と、ページ間の間隔に使う。
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Notion API のレート制限 (429) / サーバーエラー (5xx) に対する再試行。
+// 2026-12-12 の同期 #19 では、queryAll（supplements の取得中）に
+// `APIResponseError: You have been rate limited` (status 429,
+// rate_limit_reason: public_api_request_rate_limit, retry_after: 12)
+// が出て同期全体が止まった。TALK 本文 128 ページ、ILLUST 画像枚数
+// ~75 ページ、SESSION 画像の取り直し 100 ページ、PC カバー 343 件など、
+// ページごとのブロック取得が増えて Notion の制限（平均 約3リクエスト/秒）
+// を超えるようになったため。1 回の制限で同期を止めないよう、
+// 429 / 5xx だけ再試行する。429 以外のエラー（object_not_found 等）は
+// 再試行しない。
+// - retry_after がエラーに付いている場合（#19 では 12 秒）はその秒数だけ待つ。
+// - 付いていない場合は指数バックオフ（2秒、4秒、8秒、16秒、32秒）。
+// - 最大 5 回まで再試行し、それでもだめならエラーをそのまま投げる。
+//   データベースの取得（queryAll）で投げた場合は同期全体が止まるが、
+//   画像・本文の取得では呼び出し側が1ページの失敗として吸収する。
+const NOTION_MAX_RETRIES = 5;
+const NOTION_BACKOFF_BASE_MS = 2000;
+const NOTION_BACKOFF_CAP_MS = 32000;
+const NOTION_RETRY_AFTER_CAP_MS = 60000;
+
+function retryAfterSeconds(err) {
+  const body = err?.body;
+  const v = body?.retry_after ?? err?.retry_after
+    ?? err?.headers?.["retry-after"] ?? err?.headers?.["Retry-After"];
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function isRetryableNotionError(err) {
+  const status = err?.status ?? err?.statusCode;
+  if (status === 429) return true;
+  if (typeof status === "number" && status >= 500 && status < 600) return true;
+  if (err?.code === "rate_limited") return true;
+  return false;
+}
+
+async function withNotionRetry(fn, label) {
+  let attempt = 0;
+  for (;;) {
+    try {
+      return await fn();
+    } catch (err) {
+      attempt += 1;
+      if (!isRetryableNotionError(err) || attempt > NOTION_MAX_RETRIES) throw err;
+      const retryAfter = retryAfterSeconds(err);
+      const waitMs = retryAfter != null
+        ? Math.min(retryAfter * 1000, NOTION_RETRY_AFTER_CAP_MS)
+        : Math.min(NOTION_BACKOFF_BASE_MS * 2 ** (attempt - 1), NOTION_BACKOFF_CAP_MS);
+      console.warn(`  ⚠ Notion に制限されました、${Math.round(waitMs / 1000)}秒待って再試行します (${attempt}/${NOTION_MAX_RETRIES}) [${label}]`);
+      await sleep(waitMs);
+    }
+  }
+}
+
+// blocks.children.list の共通呼び出し（再試行付き）。
+// TALK 本文・ILLUST 画像枚数・SESSION/ON THIS DAY の最初の画像で使う。
+// テストで差し替えられるよう、各関数は listChildren を引数で受け取るが、
+// 既定はこの関数（＝再試行付き）になる。
+async function listNotionBlocks(blockId, cursor) {
+  return withNotionRetry(
+    () => notion.blocks.children.list({
+      block_id: blockId, page_size: 100,
+      ...(cursor ? { start_cursor: cursor } : {}),
+    }),
+    "blocks.children.list",
+  );
+}
+
 // ---- UPDATE の PC カバー画像 ----
 // 置き場所は site/images/pc-covers/。sync.yml は site/ 全体を
 // Pages アーティファクトとしてアップロードするため、ここに置いた画像は
@@ -132,7 +204,7 @@ const QUOTE_ICONS_DIR = join(__dirname, "..", "site", "images", "quote-icons");
 //   none:   { "<pageId>": { checkedAt } } }
 const SESSION_IMAGE_MANIFEST = join(DATA_DIR, "session-images.json");
 // 1回の同期で「新しく」ダウンロードする SESSION 画像の上限。
-// 1ページあたり本文のブロック取得（通常1〜3回、最大25回）＋120msの間＋
+// 1ページあたり本文のブロック取得（通常1〜3回、最大25回）＋350msの間＋
 // 画像ダウンロードで、実測では100件で同期が1〜2分ほど長くなる。
 // これ以上増やすと1回の同期が長くなりすぎ、Notion のレート制限にも
 // 当たりやすくなるため 100 件にしている。
@@ -435,7 +507,7 @@ async function countMemoImages(items) {
       failed += 1;
       console.warn(`  ⚠ 感想の画像枚数の取得に失敗しました（バッジ無しで表示）: ${item.id} ${err.message}`);
     }
-    await new Promise((r) => setTimeout(r, 120));
+    await new Promise((r) => setTimeout(r, 350));
   }
   const distStr = [...dist.entries()].sort((a, b) => a[0] - b[0]).map(([n, c]) => `${n}枚:${c}件`).join("、");
   console.log(`  → ILLUST の画像枚数を ${counted} / ${targets.length} 件数えました（複数枚 ${multi} 件、失敗 ${failed} 件。内訳：${distStr || "なし"}）`);
@@ -499,7 +571,7 @@ function talkSectionLabel(text, images) {
   return "";
 }
 
-async function fetchTalkSections(pageId, listChildren = (blockId, cursor) => notion.blocks.children.list({ block_id: blockId, page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) }), download = downloadImageTo) {
+async function fetchTalkSections(pageId, listChildren = (blockId, cursor) => listNotionBlocks(blockId, cursor), download = downloadImageTo) {
   const sections = [];
   let current = { label: "", text: "", images: [] };
   let calls = 0;
@@ -580,7 +652,7 @@ function imageBlockUrl(block) {
 // 画像はトグル・カラム・コールアウトの中にもあるため、findFirstImageUrl と
 // 同じく深さ 3 までたどる。ブロック取得は1ページあたり最大 25 回まで。
 // listChildren はテストで差し替えられるよう引数にする。
-async function countBodyImages(pageId, listChildren = (blockId, cursor) => notion.blocks.children.list({ block_id: blockId, page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) })) {
+async function countBodyImages(pageId, listChildren = (blockId, cursor) => listNotionBlocks(blockId, cursor)) {
   let calls = 0;
   let count = 0;
   async function walk(blockId, depth) {
@@ -607,7 +679,7 @@ async function countBodyImages(pageId, listChildren = (blockId, cursor) => notio
 // has_children のブロックは子もたどる。深さは 3 まで、
 // ブロック取得は1ページあたり最大 25 回まで。
 // listChildren はテストで差し替えられるよう引数にする。
-async function findFirstImageUrl(pageId, listChildren = (blockId, cursor) => notion.blocks.children.list({ block_id: blockId, page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) })) {
+async function findFirstImageUrl(pageId, listChildren = (blockId, cursor) => listNotionBlocks(blockId, cursor)) {
   let calls = 0;
   async function walk(blockId, depth) {
     if (calls >= 25 || depth > 3) return null;
@@ -758,7 +830,6 @@ async function removeImageFiles(dir, id) {
 //   Notion のレート制限に当たりやすいため、実際にブロックを
 //   取りに行ったページの後だけ少し間を置く。
 async function downloadSessionImages(items, recordCovers) {
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const nowIso = new Date().toISOString();
   const manifest = await loadSessionImageManifest();
   const onDisk = await scanImageDir(SESSIONS_DIR);
@@ -906,7 +977,7 @@ async function downloadSessionImages(items, recordCovers) {
       }
       console.warn(`  ⚠ SESSION の画像取得に失敗しました（プレースホルダ表示）: ${item.id} ${err.message}`);
     }
-    await sleep(120);
+    await sleep(350);
   }
 
   await writeFile(SESSION_IMAGE_MANIFEST, JSON.stringify(manifest, null, 2), "utf-8");
@@ -1199,13 +1270,18 @@ async function queryAll(databaseId) {
   const rows = [];
   let cursor;
   do {
-    const res = await notion.databases.query({
-      database_id: databaseId,
-      start_cursor: cursor,
-      page_size: 100,
-    });
+    const res = await withNotionRetry(
+      () => notion.databases.query({
+        database_id: databaseId,
+        start_cursor: cursor,
+        page_size: 100,
+      }),
+      "databases.query",
+    );
     rows.push(...res.results);
     cursor = res.has_more ? res.next_cursor : undefined;
+    // ページネーションも連続すると制限に当たりやすいので、次があるときだけ間を置く。
+    if (cursor) await sleep(350);
   } while (cursor);
   return rows;
 }
@@ -1440,7 +1516,7 @@ async function main() {
         } catch (err) {
           console.warn(`  ⚠ 壁打ちの本文取得に失敗しました: ${item.id} ${err.message}`);
         }
-        await new Promise((r) => setTimeout(r, 120));
+        await new Promise((r) => setTimeout(r, 350));
       }
       console.log(`  → 壁打ちの本文を ${done} / ${visible.length} 件取得しました（複数セクション ${multiSection} 件、画像付き ${withImages} 件）`);
     }
