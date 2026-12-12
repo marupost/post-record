@@ -284,11 +284,13 @@ function childDbGridCardHtml(r, label) {
   const hover = label === "記録"
     ? `<div class="childdb-grid-hover"><span class="childdb-grid-hover-title">${richTextHtml(r.t || "")}</span>${meta.map((m) => `<span class="childdb-grid-meta">${richTextHtml(m)}</span>`).join("")}</div>`
     : "";
-  const badge = label === "絵" && r.sub ? `<span class="memo-count-badge">${esc(r.sub)}</span>` : "";
+  const badge = label === "絵" && r.sub && !r.locked ? `<span class="memo-count-badge">${esc(r.sub)}</span>` : "";
+  const warnBadge = r.cushion ? `<span class="cushion-card-badge">⚠️ ${esc(r.warn || "ネタバレ")}・閲覧注意</span>` : "";
+  const lockBadgeHtml = r.locked ? `<span class="cushion-card-badge cushion-card-badge--lock">🔒 パスワード付き</span>` : "";
   const inner = `<div class="childdb-grid-cover">
       <div class="update-pc-cover--none"><span>NO COVER</span></div>
-      ${r.img ? `<img class="update-pc-cover-img" src="${esc(r.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
-      ${badge}
+      ${r.img && !r.locked ? `<img class="update-pc-cover-img${r.cushion ? " cushion-img" : ""}" src="${esc(r.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+      ${warnBadge}${lockBadgeHtml}${badge}
       <span class="childdb-grid-name">${richTextHtml(r.t || "")}</span>
       ${hover}
     </div>${label === "MEMO" ? memoGridMetaHtml(r) : ""}`;
@@ -375,14 +377,23 @@ function talkHeadHtml({ genre, genreColor, date, pcNames, pcIds, pcIcons, pcColo
 // 本文は flow そのまま（区切り線・コールアウト・画像・伏せタブも同じ）。
 // 古い JSON（flow 無し）では冒頭文だけのカードになる。
 function childDbTalkCardHtml(r) {
+  if (r.locked && r.enc) {
+    window.__encPayloads = window.__encPayloads ?? {};
+    window.__encPayloads[r.id] = r.enc;
+  }
   const head = talkHeadHtml({
     genre: r.sub, genreColor: r.gc, date: r.d,
     pcNames: r.pcn, pcIds: r.pci, pcIcons: r.picon, pcColors: r.pccol, memory: r.mem,
   });
-  const body = Array.isArray(r.flow) && r.flow.length
-    ? talkFlowHtml(r.flow)
-    : (r.t ? `<p class="talk-text">${richTextHtml(r.t)}</p>` : "");
-  return `<article class="talk-item talk-item--panel">${head}${body}</article>`;
+  let body = r.locked
+    ? lockBoxHtml("talk", r.id, `${r.sub || "Talk"} ${r.d || ""}`)
+    : Array.isArray(r.flow) && r.flow.length
+      ? talkFlowHtml(r.flow)
+      : (r.t ? `<p class="talk-text">${richTextHtml(r.t)}</p>` : "");
+  if (r.cushion && !r.locked && body) body = cushionGateHtml(body, r.warn);
+  const badges = (r.cushion || r.locked)
+    ? `<div class="badge-row">${r.cushion ? `<span class="badge spoiler">⚠️ ${esc(r.warn || "ネタバレ")}・閲覧注意</span>` : ""}${r.locked ? lockBadge() : ""}</div>` : "";
+  return `<article class="talk-item talk-item--panel">${head}${badges}${body}</article>`;
 }
 function childDbTalkListHtml(rows, limit = 8) {
   const list = rows ?? [];
