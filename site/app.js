@@ -1403,7 +1403,7 @@ function renderTags(data) {
     <h3>${richTextHtml(g)}（${items.length}）</h3>
     <div class="tag-cloud">${items.map((t) => {
       const tip = [t.display.overview, t.display.count ? `PC ${t.display.count}件` : ""].filter(Boolean).join(" — ");
-      return `<span class="badge" title="${esc(latexPlainText(tip))}">${richTextHtml(t.title)}</span>`;
+      return `<span class="badge ${notionColorClass(t.display.iconColor || t.display.subColor)}" title="${esc(latexPlainText(tip))}">${richTextHtml(t.title)}</span>`;
     }).join("")}</div>`).join("") || `<p>タグがありません。</p>`;
 }
 
@@ -2075,8 +2075,7 @@ function pcDetailHeadHtml(data, item, parts) {
     ? `<div class="pc-illust-strips">${illustrations.map((src) => `<img class="pc-illust-strip zoomable" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onerror="this.remove()">`).join("")}</div>`
     : (illustration ? `<img class="pc-illust-img zoomable" src="${esc(illustration)}" title="クリックで拡大" alt="" decoding="async" onerror="this.remove()">` : "");
   const quote = parts?.quote ?? [];
-  const badges = [...asArray(d.system), ...asArray(d.status)]
-    .map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("");
+  const badges = colorBadges(d.system, d.systemColors) + colorBadges(d.status, d.statusColors);
   const rows = pcPersonalRows(item);
   const attribute = asArray(pcField(item, "attribute", "属性"));
   const tags = asArray(pcField(item, "attributeTags", "属性タグ"))
@@ -2102,7 +2101,7 @@ function pcDetailHeadHtml(data, item, parts) {
           ${rows.map(([label, v]) => `<div class="pc-personal-item"><dt>${esc(label)}</dt><dd>${richTextHtml(v)}</dd></div>`).join("")}
           ${attribute.length ? `<div class="pc-personal-item"><dt>属性</dt><dd>${colorBadges(attribute, d.attributeColors)}</dd></div>` : ""}
         </dl>
-        ${tags.length ? `<div class="pc-tags">${tags.map((t) => `<span class="badge">${richTextHtml(t)}</span>`).join("")}</div>` : ""}
+        ${tags.length ? `<div class="pc-tags">${colorBadges(tags, d.attributeTagColors)}</div>` : ""}
       </section>` : ""}
       ${pcHistoryHtml(data, item)}
     </div>
@@ -2120,8 +2119,7 @@ function detailHeadHtml(data, db, item) {
   let sub = "";
   if (db === "pc") {
     cover = asString(d.coverLocal);
-    badges = [...asArray(d.system), ...asArray(d.status)]
-      .map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("");
+    badges = colorBadges(d.system, d.systemColors) + colorBadges(d.status, d.statusColors);
     sub = asString(d.reading);
     rows = [
       ["一言紹介", asString(d.intro)],
