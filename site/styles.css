@@ -708,19 +708,20 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 .count-cell .label { font-size: 13px; color: var(--muted); }
 
 /* TOPタブ：BIRTHDAY と雑一言紹介を横並びにする2列レイアウト。
+ * BIRTHDAY を広く（4列分）、雑一言紹介を狭くする。
  * 幅が狭い画面（900px以下）では縦に積む。 */
 .top-row {
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
+  grid-template-columns: 1.7fr 1fr;
   gap: 24px;
   align-items: start;
 }
 
-/* TOPタブ：BIRTHDAY のカードを一回り小さく、横3列で表示する。
+/* TOPタブ：BIRTHDAY のカードを一回り小さく、横4列で表示する。
  * UPDATE の PC カードと同じ見た目で、名前・日付チップ・
  * 「今日！」バッジ・オーバーレイを少しずつ小さくする。 */
 .update-pc-grid--small {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 10px;
 }
 .update-pc-grid--small .update-pc-name { font-size: 13px; left: 8px; bottom: 6px; }
