@@ -1629,10 +1629,11 @@ body.lightbox-open { overflow: hidden; }
   font-family: var(--mono); font-size: 12px;
   pointer-events: none;
 }
-/* 立ち絵切り替え：揺れはなしで、一瞬だけ弱めのノイズ
- * （小さな横ずれ・薄い赤/シアンの色ずれ・帯のずれ）。約0.38秒。 */
+/* 立ち絵切り替え：揺れはなしで、参考動画のように横帯が大きく
+ * ずれる強いノイズ（大きな横ずれ・赤/シアンの色ずれ・複数帯）。
+ * 約0.45秒で収まる。 */
 .pc-illust-stack.illust-switching .illust-card[data-offset="0"] .vcard-img:not(.illust-glitch-layer) {
-  animation: illust-noise-only .38s steps(1, end);
+  animation: illust-noise-only .45s steps(1, end);
   transition: none;
 }
 @keyframes illust-noise-only {
@@ -1640,46 +1641,76 @@ body.lightbox-open { overflow: hidden; }
     transform: translateX(0);
     filter: drop-shadow(0 12px 26px rgb(0 0 0 / .5));
   }
-  18% {
-    transform: translateX(-3px);
-    filter: drop-shadow(2px 0 rgb(255 70 90 / .35))
-      drop-shadow(-2px 0 rgb(70 220 255 / .35))
+  10% {
+    transform: translateX(-10px);
+    filter: drop-shadow(8px 0 rgb(255 45 85 / .85))
+      drop-shadow(-8px 0 rgb(45 220 255 / .85))
       drop-shadow(0 12px 26px rgb(0 0 0 / .5));
   }
-  38% {
-    transform: translateX(2px);
-    filter: drop-shadow(-1px 0 rgb(255 70 90 / .25))
-      drop-shadow(1px 0 rgb(70 220 255 / .25))
+  24% {
+    transform: translateX(8px);
+    filter: drop-shadow(-7px 0 rgb(255 45 85 / .8))
+      drop-shadow(7px 0 rgb(45 220 255 / .8))
       drop-shadow(0 12px 26px rgb(0 0 0 / .5));
   }
-  58% { transform: translateX(-1px); }
-  76% { transform: translateX(0); }
+  40% {
+    transform: translateX(-6px);
+    filter: drop-shadow(6px 0 rgb(255 45 85 / .7))
+      drop-shadow(-6px 0 rgb(45 220 255 / .7))
+      drop-shadow(0 12px 26px rgb(0 0 0 / .5));
+  }
+  58% { transform: translateX(4px); }
+  76% { transform: translateX(-2px); }
 }
-/* グリッチの帯：中心の絵の複製を少しだけ横にずらし、細い帯だけ見せる。 */
+/* グリッチの帯：中心の絵の複製を大きく横にずらし、細い帯だけ見せる。 */
 .pc-illust-stack .illust-glitch-layer {
   z-index: 2;
   pointer-events: none;
   opacity: 0;
 }
 .pc-illust-stack.illust-switching .illust-card[data-offset="0"] .illust-glitch-layer--a {
-  animation: illust-glitch-a .38s steps(1, end);
-  filter: drop-shadow(2px 0 rgb(255 70 90 / .45));
+  animation: illust-glitch-a .45s steps(1, end);
+  filter: drop-shadow(6px 0 rgb(255 45 85 / .8));
 }
 .pc-illust-stack.illust-switching .illust-card[data-offset="0"] .illust-glitch-layer--b {
-  animation: illust-glitch-b .38s steps(1, end);
-  filter: drop-shadow(-2px 0 rgb(70 220 255 / .45));
+  animation: illust-glitch-b .45s steps(1, end);
+  filter: drop-shadow(-6px 0 rgb(45 220 255 / .8));
+}
+.pc-illust-stack.illust-switching .illust-card[data-offset="0"] .illust-glitch-layer--c {
+  animation: illust-glitch-c .45s steps(1, end);
+  filter: drop-shadow(-5px 0 rgb(255 45 85 / .75));
+}
+.pc-illust-stack.illust-switching .illust-card[data-offset="0"] .illust-glitch-layer--d {
+  animation: illust-glitch-d .45s steps(1, end);
+  filter: drop-shadow(5px 0 rgb(45 220 255 / .75));
 }
 @keyframes illust-glitch-a {
   0%, 100% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
-  16% { opacity: .45; transform: translateX(-6px); clip-path: inset(18% 0 64% 0); }
-  38% { opacity: .3; transform: translateX(3px); clip-path: inset(54% 0 28% 0); }
-  60% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
+  10% { opacity: .95; transform: translateX(-24px); clip-path: inset(12% 0 72% 0); }
+  26% { opacity: .9; transform: translateX(18px); clip-path: inset(48% 0 36% 0); }
+  44% { opacity: .75; transform: translateX(-14px); clip-path: inset(70% 0 14% 0); }
+  64% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
 }
 @keyframes illust-glitch-b {
   0%, 100% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
-  24% { opacity: .4; transform: translateX(5px); clip-path: inset(36% 0 46% 0); }
-  46% { opacity: .25; transform: translateX(-3px); clip-path: inset(66% 0 16% 0); }
-  68% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
+  16% { opacity: .9; transform: translateX(22px); clip-path: inset(30% 0 54% 0); }
+  34% { opacity: .85; transform: translateX(-20px); clip-path: inset(58% 0 26% 0); }
+  52% { opacity: .65; transform: translateX(12px); clip-path: inset(22% 0 66% 0); }
+  72% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
+}
+@keyframes illust-glitch-c {
+  0%, 100% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
+  12% { opacity: .9; transform: translateX(16px); clip-path: inset(40% 0 48% 0); }
+  30% { opacity: .95; transform: translateX(-26px); clip-path: inset(64% 0 20% 0); }
+  50% { opacity: .7; transform: translateX(10px); clip-path: inset(8% 0 80% 0); }
+  70% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
+}
+@keyframes illust-glitch-d {
+  0%, 100% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
+  20% { opacity: .85; transform: translateX(-18px); clip-path: inset(52% 0 32% 0); }
+  38% { opacity: .9; transform: translateX(24px); clip-path: inset(18% 0 64% 0); }
+  56% { opacity: .6; transform: translateX(-10px); clip-path: inset(76% 0 10% 0); }
+  76% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
 }
 /* 動きを減らす設定ではノイズなし、短いフェードだけ。 */
 .pc-illust-stack.illust-switching--fade .illust-card[data-offset="0"] .vcard-img {
