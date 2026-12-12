@@ -1171,20 +1171,33 @@ body.lightbox-open { overflow: hidden; }
   mask-image: linear-gradient(to bottom, #000 82%, transparent 99%);
 }
 .pc-quotes {
-  position: absolute; left: 8px; right: 8px; bottom: 12px;
-  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  position: absolute; left: 14px; right: 10px; bottom: 16px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+  isolation: isolate;
+  /* 台詞の文字だけを出すので、クリックは下の立ち絵（原寸大表示）へ通す */
+  pointer-events: none;
+}
+/* 枠の代わりに、文字の後ろへだけ柔らかく暗いぼかしを敷く（箱の形は出さない） */
+.pc-quotes::before {
+  content: "";
+  position: absolute; inset: -46px -14px -16px;
+  z-index: -1;
+  background: radial-gradient(120% 100% at 30% 100%, rgb(30 30 34 / .62), rgb(30 30 34 / 0) 72%);
 }
 .pc-quote {
-  max-width: 94%;
-  padding: 9px 14px;
-  border: 1px solid color-mix(in srgb, var(--pc-color, var(--accent)) 55%, transparent);
-  border-radius: 10px;
-  background: rgb(24 24 28 / .88);
-  font-size: 14px; line-height: 1.8;
+  max-width: 96%;
+  /* 丸角の四角い枠はやめて、台詞の文字だけを大きめに出す */
+  font-family: var(--display); font-weight: 400;
+  font-size: 17px; line-height: 1.75; letter-spacing: .03em;
+  color: #fff;
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / .9),
+    0 0 12px rgb(0 0 0 / .75),
+    0 0 28px rgb(30 30 34 / .9);
 }
 .pc-quote:nth-child(even) { margin-left: 28px; }
 .pc-quote p { margin: 0; }
-.pc-quote p + p { margin-top: 4px; }
+.pc-quote p + p { margin-top: 2px; }
 .pc-section-title {
   margin: 26px 0 12px;
   padding-left: 10px;
@@ -1281,6 +1294,8 @@ body.lightbox-open { overflow: hidden; }
     gap: 18px;
   }
   .pc-illust { height: auto; min-height: 460px; max-height: none; }
+  .pc-quote { font-size: 16px; }
+  .pc-quote:nth-child(even) { margin-left: 18px; }
   /* 分割パネルはスマホでは1列に積む。 */
   .pc-split { grid-template-columns: minmax(0, 1fr); }
   .pc-split-panel--wide { grid-column: auto; }
