@@ -797,61 +797,13 @@ function pcNumberGroups(items) {
   return ordered;
 }
 
-// PCカード1件分の HTML（UPDATE と同じ見た目）。
-// showUpdated: 最終更新日チップを左上に。showNumber: No. をメタ行に。
-function pcCardHtml(p, showUpdated, showNumber) {
-  const d = p.display ?? {};
-  const cover = asString(d.coverLocal);
-  const systems = asArray(d.system);
-  const status = asArray(d.status);
-  const intro = p.locked ? "" : asString(d.intro);
-  const meta = [
-    d.gender ? `性別：${d.gender}` : "",
-    asArray(d.species).join("・"),
-    d.lastPlayed ? `直近稼働：${d.lastPlayed}` : "",
-    showUpdated && pcUpdateDate(p) ? `最終更新：${pcUpdateDate(p)}` : "",
-    showNumber && !Number.isNaN(pcSortValue(p)) ? `No. ${pcSortValue(p)}` : "",
-  ].filter(Boolean).join(" · ");
-  const dateChip = showUpdated ? (pcUpdateDate(p) || jstDate(p.lastEdited)) : "";
-  const reading = asString(d.reading);
-  const badges = [...systems, ...status];
-  // ホバー時の光の色をその PC の Color にする。色が無い PC は
-  // 何も付けず、既定のアクセント色（イエロー）で光る。
-  const color = pcColor(p);
-  const style = color ? ` style="--pc-color:${esc(color)}"` : "";
-  return `
-    <article class="update-pc-card" tabindex="0"${style}${p.locked ? "" : ` data-detail-db="pc" data-detail-id="${esc(p.id)}"`}>
-      <div class="update-pc-cover">
-        <div class="update-pc-cover--none"><span>NO COVER</span></div>
-        ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
-        ${dateChip ? `<span class="update-pc-date update-pc-date--left">${esc(dateChip)}</span>` : ""}
-        <span class="update-pc-name">${richTextHtml(p.title)}</span>
-        <div class="update-pc-hover">
-          ${reading ? `<p class="update-pc-reading">${richTextHtml(reading)}</p>` : ""}
-          ${badges.length ? `<div class="badge-row">${badges.map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("")}</div>` : ""}
-          ${p.locked
-            ? `<p class="update-pc-intro">このページはパスワードで保護されています。</p>`
-            : intro
-              ? `<p class="update-pc-intro">${richTextHtml(intro)}</p>`
-              : ""}
-          ${meta ? `<p class="update-pc-meta">${richTextHtml(meta)}</p>` : ""}
-        </div>
-      </div>
-      ${p.locked ? `<div class="pc-card-lock">${lockBadge()}<button class="lock-btn" data-title="${esc(latexPlainText(p.title))}">🔒 パスワードを入力して開く</button></div>` : ""}
-    </article>`;
-}
-
 function renderPc(data, query, system) {
   const list = document.getElementById("pc-list");
   if (data.failed.has("pc")) {
     document.getElementById("pc-count").textContent = "";
-    list.classList.remove("pc-list--groups");
     list.innerHTML = loadErrorHtml();
     return;
   }
-  // タップ（ホバーの無い端末）でもオーバーレイを開閉できるようにする。
-  // UPDATE の PC カードと同じ仕組み。グリッド要素は残るので1回だけ結ぶ。
-  bindCardTap(list);
   const q = (query || "").trim();
   const filtered = data.pc.filter((p) => {
     const d = p.display;
@@ -861,27 +813,17 @@ function renderPc(data, query, system) {
     return okQ && okS;
   });
   document.getElementById("pc-count").textContent = `${filtered.length} 件 / 全 ${data.pc.length} 件`;
+  const old = list.parentElement.querySelector(".more-btn");
+  if (old) old.remove();
+  // アイコン選択＋プレビュー（panels.js）。番号タブは 50 区切りの
+  // ラベル付きグループ、それ以外は並び順そのままの1グループ。
   if (pcSubTab === "number") {
-    // 番号タブ：整列の降順に並べ、50区切りでグループ化して折りたたむ。
-    // （1グループは最大50の範囲で、実データでは各グループ40〜50件程度）
-    // #pc-list はふだん .cards のグリッドなので、グループ表示のときだけ
-    list.classList.add("pc-list--groups");
-    const sorted = [...filtered].sort(comparePcNumber);
-    const groups = pcNumberGroups(sorted);
-    list.innerHTML = groups.map((g, i) => `
-      <details class="pc-num-group"${i === 0 ? " open" : ""}>
-        <summary>${esc(g.label)}（${g.items.length}件）</summary>
-        <div class="update-pc-grid">${g.items.map((p) => pcCardHtml(p, false, true)).join("")}</div>
-      </details>`).join("") || `<p>該当する PC がありません。</p>`;
-    const old = list.parentElement.querySelector(".more-btn");
-    if (old) old.remove();
+    const groups = pcNumberGroups([...filtered].sort(comparePcNumber));
+    renderPcSelect(list, groups);
     return;
   }
   const sorted = [...filtered].sort(pcSubTab === "updated" ? compareUpdatePc : comparePcLastPlayed);
-  list.classList.remove("pc-list--groups");
-  const visible = sorted.slice(0, shown.pc);
-  list.innerHTML = visible.map((p) => pcCardHtml(p, pcSubTab === "updated", false)).join("") || `<p>該当する PC がありません。</p>`;
-  moreButton(list, visible.length, filtered.length, () => { shown.pc += 100; renderPc(data, query, system); });
+  renderPcSelect(list, [{ label: null, items: sorted }]);
 }
 
 // ---- SESSIONタブ ----
