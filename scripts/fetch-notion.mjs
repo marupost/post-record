@@ -567,6 +567,7 @@ async function downloadQuoteIcons(items, pcIconInfo) {
 //   { type: "callout", icon, text, items } コールアウト（items は中の流れ）
 //   { type: "divider" }                  区切り線
 //   { type: "image", src, caption }      画像（ダウンロード済みローカルパス）
+//   { type: "toggle", text, items }      トグル（中身は開くまで隠す）
 //   { type: "tabs", tabs: [{ label, icon, items }] } タブブロック
 // icon は絵文字のときだけその絵文字（Notion のネイティブアイコン等は付けない）。
 // 深さは 4 までたどる（コールアウト→カラム→段落・画像は深さ 3 にある）。
@@ -660,6 +661,22 @@ async function fetchTalkFlow(pageId, listChildren = (blockId, cursor) => listNot
         }
         continue;
       }
+      // トグル（toggle / トグル付き見出し）は、中身を流れに平たく
+      // 出さず、トグルの中に入れたまま取り出す。タブの中にある
+      // トグルも同じで、区切り線やトグルでタブの外へ漏らさない
+      // （例：2026-11-05「閲覧する」タブ内の区切り線＋
+      // 「ネタバレ｜例のシナリオ」トグル）。
+      if (block.type === "toggle" || block[block.type]?.is_toggleable) {
+        let inner = [];
+        if (block.has_children && depth < 4) {
+          try { inner = await collect(block.id, depth + 1); } catch { /* 子の取得失敗は無視 */ }
+        }
+        const text = blockText(block).trim();
+        if (text || inner.length) {
+          items.push({ type: "toggle", style: block.type, text, items: inner });
+        }
+        continue;
+      }
       // カラムは左右の並びを縦の流れにほぐす（中身の順番はそのまま）。
       if (block.type === "column_list" || block.type === "column") {
         if (block.has_children && depth < 4) {
@@ -684,7 +701,7 @@ function talkFlowText(items) {
   const parts = [];
   for (const item of items ?? []) {
     if (item.type === "text" && item.text) parts.push(item.text);
-    else if (item.type === "callout") {
+    else if (item.type === "callout" || item.type === "toggle") {
       if (item.text) parts.push(item.text);
       const inner = talkFlowText(item.items);
       if (inner) parts.push(inner);
@@ -703,7 +720,7 @@ function talkFlowText(items) {
 function talkFlowHas(items, type) {
   for (const item of items ?? []) {
     if (item.type === type) return true;
-    if (item.type === "callout" && talkFlowHas(item.items, type)) return true;
+    if ((item.type === "callout" || item.type === "toggle") && talkFlowHas(item.items, type)) return true;
     if (item.type === "tabs" && (item.tabs ?? []).some((t) => talkFlowHas(t.items, type))) return true;
   }
   return false;
