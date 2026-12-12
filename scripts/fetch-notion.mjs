@@ -1521,14 +1521,14 @@ function buildPcChildRows(itemsByDb) {
     const d = it.display ?? {};
     const text = String(d.text ?? "").split("\n").map((x) => x.trim()).find(Boolean) ?? "";
     for (const pcId of rel(it, "ᴘᴄ")) bucket(pcId)["文"].push({
-      t: text.slice(0, 80), d: childRowDate(d.date), sub: d.genre ?? "",
+      t: text.slice(0, 80), d: childRowDate(d.date), sub: d.genre ?? "", k: "talk",
     });
   }
   for (const it of visible("memos")) {
     const d = it.display ?? {};
     const label = d.isVideo ? "動画" : d.isImage ? "絵" : "文";
     for (const pcId of rel(it, "ᴘᴄ")) bucket(pcId)[label].push({
-      t: d.title ?? "", d: childRowDate(d.date), href: `#memos/${it.id}`,
+      t: d.title ?? "", d: childRowDate(d.date), href: `#memos/${it.id}`, k: "memo",
       ...(d.coverLocal ? { img: d.coverLocal } : {}),
       ...(d.imageCount > 1 ? { sub: `#${d.imageCount}` } : {}),
     });
@@ -1556,6 +1556,7 @@ function buildPcChildRows(itemsByDb) {
       bucket(pcId)["記録"].push({
         t: d.title ?? "", d: childRowDate(d.date), href: `#records/${it.id}`,
         sub: [d.role, d.system].filter(Boolean).join(" / "),
+        sys: d.system ?? "", role: d.role ?? "",
         ...(d.firstImageLocal ? { img: d.firstImageLocal } : {}),
       });
       for (const oid of rel(it, "よその子LIST")) {
@@ -1600,7 +1601,7 @@ function embedChildRowsInFlow(flow, rowsByLabel) {
       || (item.type === "text" && item.style === "child_database");
     if (isPlaceholder && label && rowsByLabel && label in rowsByLabel) {
       const rows = rowsByLabel[label];
-      return rows.length ? [{ type: "childdb", rows }] : [];
+      return rows.length ? [{ type: "childdb", label, rows }] : [];
     }
     return [item];
   });
