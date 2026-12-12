@@ -468,8 +468,100 @@ function childDbHtml(rows, label) {
     return childDbListHtml(list);
   }
   if (kind === "絵" || kind === "記録" || kind === "MEMO") return childDbGridHtml(list, kind);
+  if (kind === "タグ") return childDbTagListHtml(list);
   return childDbListHtml(list);
 }
+
+// PC 詳細のタグ：説明（無ければ概要）を一緒に出し、押すとページ移動
+// ではなくポップアップでそのタグ（概要・説明・該当PC）を見せる。
+// 説明は同期が childdb 行に埋め込む（古い JSON では出ないが、
+// ポップアップは tags.json をその場で読み込むので開ける）。
+function childDbTagRowHtml(r) {
+  const cls = /^(default|gray|brown|orange|yellow|green|blue|purple|pink|red)$/.test(r.c || "") ? ` notion-color--${r.c}` : "";
+  const desc = stripTagBoxLabel(r.desc) || stripTagBoxLabel(r.ov);
+  return `<button type="button" class="childdb-row childdb-row--tag${cls}" data-tag-popup="${esc(r.t || "")}"${r.id ? ` data-tag-id="${esc(r.id)}"` : ""} title="タグの説明を見る">
+    <span class="childdb-main"><span class="childdb-title"># ${richTextHtml(r.t || "")}</span>${r.sub ? `<span class="childdb-sub">${richTextHtml(r.sub)}</span>` : ""}${desc ? `<span class="childdb-tag-desc">${richTextHtml(desc)}</span>` : ""}</span>
+  </button>`;
+}
+function childDbTagListHtml(rows, limit = 8) {
+  const list = rows ?? [];
+  const head = list.slice(0, limit).map(childDbTagRowHtml).join("");
+  const rest = list.slice(limit);
+  return `<div class="childdb">${head}${rest.length
+    ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary>${rest.map(childDbTagRowHtml).join("")}</details>`
+    : ""}</div>`;
+}
+let tagPopupReturnFocus = null;
+function closeTagPopup() {
+  document.querySelector(".tag-popup-backdrop")?.remove();
+  document.body.classList.remove("tag-popup-open");
+  tagPopupReturnFocus?.focus?.();
+  tagPopupReturnFocus = null;
+}
+function tagPopupHtml(t) {
+  const d = t.display ?? {};
+  const byId = new Map((data.pc ?? []).map((p) => [p.id, p]));
+  const byName = new Map();
+  for (const p of data.pc ?? []) for (const name of asArray(p.display?.attributeTags)) {
+    if (!byName.has(name)) byName.set(name, []);
+    byName.get(name).push(p);
+  }
+  const ids = Array.isArray(d.pcIds) ? d.pcIds : [];
+  const linked = ids.length ? ids.map((id) => byId.get(id)).filter(Boolean) : (byName.get(t.title) ?? []);
+  const chips = [
+    asString(d.group) ? `<span class="badge ${notionColorClass(Array.isArray(d.groupColor) ? d.groupColor[0] : d.groupColor)}">${richTextHtml(d.group)}</span>` : "",
+    asString(d.sub) ? `<span class="badge ${notionColorClass(Array.isArray(d.subColor) ? d.subColor[0] : d.subColor)}">${richTextHtml(d.sub)}</span>` : "",
+  ].join("");
+  const box = (label, value) => {
+    const text = stripTagBoxLabel(value);
+    return text ? `<div class="tag-preview-box"><h4>${label}</h4><p>${richTextHtml(text)}</p></div>` : "";
+  };
+  const pcCard = (p) => {
+    const src = p.locked ? "" : pcIconSrc(p);
+    const color = pcColor(p);
+    const style = color ? ` style="--pc-color:${esc(color)}"` : "";
+    const inner = `${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="pc-icon-none">?</span>`}<span class="pc-icon-name">${richTextHtml(p.title)}</span>`;
+    return p.locked
+      ? `<span class="tag-pc-card"${style} title="${esc(latexPlainText(p.title))}">${inner}</span>`
+      : `<a class="tag-pc-card"${style} href="#pc/${esc(p.id)}" data-tag-popup-close title="${esc(latexPlainText(p.title))}">${inner}</a>`;
+  };
+  return `<h3 class="tag-preview-name ${tagColorClass(t)}"><span class="tag-card-hash" aria-hidden="true">#</span>${richTextHtml(t.title)}</h3>
+    ${chips ? `<div class="badge-row tag-preview-chips">${chips}</div>` : ""}
+    ${box("概要", d.overview)}${box("説明", d.description)}
+    <h4 class="tag-preview-pcs-head">該当PC（${linked.length}）</h4>
+    ${linked.length ? `<div class="tag-pc-grid tag-popup-pcs">${linked.map(pcCard).join("")}</div>` : `<p class="pc-preview-empty">該当するPCがありません。</p>`}
+    <p class="tag-popup-foot"><a href="#tag" data-tag-popup-tag="${esc(t.id)}">TAGタブで見る →</a></p>`;
+}
+async function openTagPopup(name, id, trigger) {
+  closeTagPopup();
+  tagPopupReturnFocus = trigger ?? null;
+  const backdrop = document.createElement("div");
+  backdrop.className = "tag-popup-backdrop";
+  backdrop.innerHTML = `<div class="tag-popup" role="dialog" aria-modal="true" aria-label="タグ ${esc(name)}">
+    <button type="button" class="tag-popup-close" aria-label="閉じる">×</button>
+    <div class="tag-popup-body"><p class="pc-preview-empty">読み込み中…</p></div></div>`;
+  document.body.appendChild(backdrop);
+  document.body.classList.add("tag-popup-open");
+  backdrop.querySelector(".tag-popup-close").focus();
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop || e.target.closest?.(".tag-popup-close, [data-tag-popup-close]")) closeTagPopup();
+    const toTag = e.target.closest?.("[data-tag-popup-tag]");
+    if (toTag) { tagSelectId = toTag.dataset.tagPopupTag; closeTagPopup(); }
+  });
+  try { await ensureData(["tags", "pc"]); } catch { /* 下で未検出として出す */ }
+  if (!backdrop.isConnected) return;
+  const t = (data.tags ?? []).find((x) => (id && x.id === id) || x.title === name);
+  backdrop.querySelector(".tag-popup-body").innerHTML = t
+    ? tagPopupHtml(t)
+    : `<h3 class="tag-preview-name"># ${richTextHtml(name)}</h3><p class="pc-preview-empty">タグの説明が見つかりませんでした。</p>`;
+}
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest?.("[data-tag-popup]");
+  if (btn) openTagPopup(btn.dataset.tagPopup, btn.dataset.tagId || "", btn);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.querySelector(".tag-popup-backdrop")) closeTagPopup();
+});
 
 // 右側タブリスト（app.js の上限対策でこちらに置く）
 function bindSideNav() {
