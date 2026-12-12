@@ -612,8 +612,41 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
   line-height: 1.8;
   color: #d2d2cc;
 }
-/* TALK のセクション切り替え（タブ）。内容が複数のセクションに
- * 分かれているページだけに出る。1セクションのページには出ない。 */
+/* TALK の本文の流れ。区切り線は区切り線のまま、コールアウトは
+ * 箱のまま出す（タブに分けない）。 */
+.talk-text + .talk-text, .talk-text + .talk-heading, .talk-heading + .talk-text { margin-top: 8px; }
+.talk-divider { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+.talk-callout {
+  display: flex;
+  gap: 10px;
+  background: rgb(76 195 138 / .07);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+.talk-callout-icon { flex: none; font-size: 16px; line-height: 1.6; }
+.talk-callout-body { min-width: 0; flex: 1; }
+.talk-callout-body > :first-child { margin-top: 0; }
+.talk-callout-body > :last-child { margin-bottom: 0; }
+.talk-heading { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.6; color: var(--ink); }
+.talk-li { display: flex; gap: 8px; }
+.talk-li-mark { flex: none; color: var(--muted); }
+.talk-quote {
+  margin: 10px 0;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--line);
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #d2d2cc;
+}
+.talk-figure { margin: 8px 0 0; }
+.talk-figure .talk-img { margin-top: 0; }
+.talk-caption { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.talk-tabs-wrap { margin: 10px 0; }
+/* TALK のタブブロックの切り替え。Notion のタブブロックがある
+ * ページだけに出る（区切り線やコールアウトでは出ない）。 */
 .talk-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
 .talk-tab-btn {
   border: 1px solid var(--line);
