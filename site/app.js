@@ -2262,11 +2262,22 @@ function buildPcSystemOptions() {
   const select = document.getElementById("pc-system");
   if (!select) return;
   const systems = [...new Set(data.pc.flatMap((p) => asArray(p.display.system)))].sort((a, b) => a.localeCompare(b, "ja"));
+  const list = document.getElementById("pc-system-list");
   systems.forEach((s) => {
     const opt = document.createElement("option");
     opt.value = s;
     opt.textContent = s;
     select.appendChild(opt);
+    if (list) {
+      const li = document.createElement("li");
+      li.className = "custom-select-option";
+      li.setAttribute("role", "option");
+      li.dataset.value = s;
+      li.setAttribute("aria-selected", "false");
+      li.tabIndex = -1;
+      li.textContent = s;
+      list.appendChild(li);
+    }
   });
 }
 
@@ -2393,6 +2404,81 @@ function activateRoute() {
   requestTabRender(tab);
 }
 
+// システム絞り込みのカスタムドロップダウン。
+// ネイティブ select のリストは装飾できないためボタン＋リストにし、
+// 値は隠した select に保持して change で従来通り再描画する。
+function bindPcSystemDropdown(select) {
+  const wrap = document.getElementById("pc-system-wrap");
+  const btn = document.getElementById("pc-system-btn");
+  const label = document.getElementById("pc-system-label");
+  const list = document.getElementById("pc-system-list");
+  if (!wrap || !btn || !label || !list || !select) return;
+  const options = () => [...list.querySelectorAll(".custom-select-option")];
+  const isOpen = () => !list.hidden;
+  const close = (focusBtn) => {
+    list.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    if (focusBtn) btn.focus();
+  };
+  const open = (focusSelected) => {
+    list.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    if (focusSelected) {
+      const cur = options().find((o) => o.dataset.value === select.value) || options()[0];
+      cur?.focus();
+      cur?.scrollIntoView({ block: "nearest" });
+    }
+  };
+  const choose = (opt) => {
+    if (!opt) return;
+    select.value = opt.dataset.value;
+    label.textContent = opt.textContent;
+    options().forEach((o) => {
+      const on = o === opt;
+      o.classList.toggle("selected", on);
+      o.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    close(true);
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  btn.addEventListener("click", () => (isOpen() ? close(false) : open(false)));
+  btn.addEventListener("keydown", (e) => {
+    if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
+      e.preventDefault();
+      open(true);
+    }
+  });
+  list.addEventListener("click", (e) => choose(e.target.closest(".custom-select-option")));
+  list.addEventListener("keydown", (e) => {
+    const opts = options();
+    const i = opts.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = opts[Math.min(opts.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))];
+      next?.focus();
+      next?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      (e.key === "Home" ? opts[0] : opts[opts.length - 1])?.focus();
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      choose(document.activeElement.closest(".custom-select-option"));
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      close(true);
+    } else if (e.key === "Tab") {
+      close(false);
+    } else if (e.key.length === 1) {
+      const hit = opts.find((o) => o.textContent.toLowerCase().startsWith(e.key.toLowerCase()));
+      hit?.focus();
+      hit?.scrollIntoView({ block: "nearest" });
+    }
+  });
+  document.addEventListener("click", (e) => {
+    if (isOpen() && !wrap.contains(e.target)) close(false);
+  });
+}
+
 function bindTabs() {
   document.querySelectorAll(".nav a, .side-nav a").forEach((a) => {
     a.addEventListener("click", (e) => {
@@ -2464,6 +2550,7 @@ function main() {
   };
   search.addEventListener("input", rerenderPc);
   select.addEventListener("change", rerenderPc);
+  bindPcSystemDropdown(select);
 
   // 表示件数も最初（100件）からに戻す。検索・絞り込みはそのまま効く。
   // data-pc-sort を持つボタンだけが対象（MEMO のサブタブは別で結ぶ）。
