@@ -121,8 +121,9 @@ function heroCardHtml(p, i, total) {
   const d = p.display ?? {};
   const color = pcColor(p);
   const offset = carouselOffset(i, 0, total);
-  // 初回表示のフェードインは左のカードから順に少しずつ遅らせる。
-  const enterDelay = Math.abs(offset) <= 3 ? (offset + 3) * 70 : 0;
+  // 初回表示のフェードインは左のカードから順に遅らせる。
+  // デスクトップでも分かるよう、間隔は少し長めにする。
+  const enterDelay = Math.abs(offset) <= 3 ? (offset + 3) * 110 : 0;
   const style = ` style="${color ? `--pc-color:${esc(color)};` : ""}--enter-delay:${enterDelay}ms"`;
   const reading = asString(d.reading);
   // 立ち絵は全体が見えるよう contain。TOP用は TOP カード用に用意
@@ -131,7 +132,7 @@ function heroCardHtml(p, i, total) {
   const isIllust = d.heroSource === "illustration" || d.heroSource === "standing";
   const src = asString(d.heroImage) || asString(d.coverLocal);
   return `<article class="vcard hero-card" data-offset="${offset}" tabindex="${i === 0 ? 0 : -1}"${style} data-detail-db="pc" data-detail-id="${esc(p.id)}">
-    <img class="vcard-img${isIllust ? " vcard-img--contain" : ""}" src="${esc(src)}" alt="" decoding="async" onerror="this.remove()">
+    <img class="vcard-img${isIllust ? " vcard-img--contain" : ""}" src="${esc(src)}" alt="" loading="${Math.abs(offset) <= 3 ? "eager" : "lazy"}"${Math.abs(offset) <= 3 ? ' fetchpriority="high"' : ""} decoding="async" onerror="this.remove()">
     <div class="vcard-plate">
       ${reading ? `<span class="vcard-reading">${richTextHtml(reading)}</span>` : ""}
       <span class="vcard-name">${richTextHtml(p.title)}</span>
@@ -148,16 +149,49 @@ function renderTopHero(data) {
   const picked = pickRandomPcs(data.pc, 15);
   if (!picked.length) { box.innerHTML = ""; return; }
   heroRendered = true;
-  // 初回描画だけ、上から控えめにフェードインさせる。終わったら
-  // クラスを外し、‹ › 切り替えでは再びアニメーションさせない。
-  box.innerHTML = `<div class="vcarousel hero-carousel hero-carousel--enter" data-index="0" tabindex="0" aria-label="PC">
+  // 初回描画だけ、上からフェードインさせる。画像が届く前に
+  // アニメーションが終わってしまわないよう、見えているカードの
+  // 画像が読み込める（最大1秒待つ）まで開始状態で止めておく。
+  // 終わったらクラスを外し、‹ › 切り替えでは再び動かさない。
+  box.innerHTML = `<div class="vcarousel hero-carousel hero-carousel--enter-pending" data-index="0" tabindex="0" aria-label="PC">
     ${picked.map((p, i) => heroCardHtml(p, i, picked.length)).join("")}
     ${vcardNavHtml("PC")}
   </div>`;
   const root = box.querySelector(".hero-carousel");
   carouselApply(root);
-  const endEnter = () => root.classList.remove("hero-carousel--enter");
-  setTimeout(endEnter, 1200);
+  let enterTimer = null;
+  let enterCancelled = false;
+  const endEnter = () => {
+    enterCancelled = true;
+    if (enterTimer) clearTimeout(enterTimer);
+    root.classList.remove("hero-carousel--enter-pending", "hero-carousel--enter");
+  };
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) {
+    endEnter();
+  } else {
+    const visibleImgs = [...root.querySelectorAll(".hero-card")]
+      .filter((card) => Math.abs(Number(card.dataset.offset) || 0) <= 3)
+      .map((card) => card.querySelector("img"))
+      .filter(Boolean);
+    const ready = visibleImgs.map((img) => {
+      if (img.complete) return img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+      return new Promise((resolve) => {
+        img.addEventListener("load", resolve, { once: true });
+        img.addEventListener("error", resolve, { once: true });
+      });
+    });
+    const wait = new Promise((resolve) => setTimeout(resolve, 1000));
+    Promise.race([Promise.all(ready), wait]).then(() => {
+      if (enterCancelled) return;
+      // 開始状態を1フレーム描画してから動かし、瞬間移動に見せない。
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (enterCancelled) return;
+        root.classList.replace("hero-carousel--enter-pending", "hero-carousel--enter");
+        enterTimer = setTimeout(endEnter, 1900);
+      }));
+    });
+  }
   root.addEventListener("click", (e) => {
     endEnter();
     const nav = e.target.closest?.("[data-carousel-step]");
