@@ -748,9 +748,20 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
   color: var(--muted);
 }
 /* TALK カード見出しの ᴘᴄ（名前リンク）と ᴍᴇᴍᴏʀʏ（数式の結果）。 */
-.talk-pc { color: var(--ink); overflow-wrap: anywhere; }
+.talk-pc { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); overflow-wrap: anywhere; }
 .talk-pc-link { color: var(--accent); text-decoration: none; }
 .talk-pc-link:hover { text-decoration: underline; }
+/* TALK の PC は名前ではなくアイコン（押すと PC 詳細へ）。 */
+.talk-pc-link--icon {
+  display: inline-flex; border-radius: 50%; overflow: hidden; line-height: 0;
+  border: 1px solid var(--line-strong); transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.talk-pc-link--icon:hover, .talk-pc-link--icon:focus-visible {
+  border-color: var(--pc-color, var(--accent));
+  box-shadow: 0 0 0 1px var(--pc-color, var(--accent)), 0 0 8px var(--accent-glow);
+  transform: translateY(-1px); outline: none; text-decoration: none;
+}
+.talk-pc-icon { width: 28px; height: 28px; object-fit: cover; object-position: 50% 0; display: block; background: var(--bg-panel); }
 .talk-memory { color: var(--faint); overflow-wrap: anywhere; }
 /* PC 詳細「文」パネル内の TALK カード（TALK タブと同じ形、小さめ）。 */
 .childdb-talk-list { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
@@ -2087,8 +2098,21 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
   font-family: var(--mono); font-size: 11px; line-height: 1.5;
   color: var(--muted);
 }
+/* MEMO グリッド（絵パネルの下の MEMO パネル。横幅いっぱいで4列） */
+.childdb-grid--memo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.childdb-memo-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+  padding: 7px 9px 9px;
+}
+.childdb-memo-upd { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.childdb-memo-types { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.childdb-memo-types .badge { font-size: 10.5px; padding: 1px 6px; }
+@media (max-width: 900px) {
+  .childdb-grid--memo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 640px) {
   .childdb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .childdb-grid--memo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* PCタブ：アイコン選択＋プレビュー（キャラセレクト風）。
