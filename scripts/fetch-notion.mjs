@@ -1149,6 +1149,7 @@ const DISPLAY = {
     group: "集合",
     relation: "関係",
     count: "同卓回数",
+    played: "遊んだ回数",
   },
   "others-children": {
     title: "名前",
