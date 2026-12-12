@@ -113,6 +113,10 @@ const SESSIONS_DIR = join(__dirname, "..", "site", "images", "sessions");
 // ILLUST / MOVIE の感想ページのカバー画像の置き場所。
 // MEMO（どちらもチェック無し）はテキスト一覧なのでカバーは要らない。
 const MEMOS_DIR = join(__dirname, "..", "site", "images", "memos");
+// 壁打ちページの本文中の画像の置き場所。1ページに複数ある場合もある。
+// 鍵付き（Spoil / NSFW）のページの画像は落とさない・出さない。
+// MEMO・PC カバーと同じく git にはコミットされず、毎回の同期で取り直す。
+const TALK_DIR = join(__dirname, "..", "site", "images", "talk");
 // 雑一言紹介のアイコンの置き場所。雑一言のプロパティ「アイコン」は
 // PC の アイコン ファイルのロールアップで、plainText 化すると "" に
 // なってしまうため、PC の アイコン ファイル URL からここに落とす。
@@ -437,27 +441,92 @@ async function downloadQuoteIcons(items, pcIconInfo) {
 // トグルやカラムの中身も深さ 2 までたどる。ブロック取得は1ページ
 // あたり最大 10 回まで。壁打ちの本文は短いので、子のページネーションは
 // 追わない（最初の100ブロックまで）。
-async function fetchPageText(pageId, listChildren = (blockId) => notion.blocks.children.list({ block_id: blockId, page_size: 100 })) {
-  const lines = [];
+// 壁打ちページの本文を「セクション」に分けて取り出す。
+// Notion の壁打ちページはコールアウトの集まりで、1つのコールアウトの
+// 中が `---`（divider）でさらに分かれていることもある（実測 14 ページ：
+// 単一コールアウトが大半、複数コールアウトや divider 分割があるものも）。
+// Notion にタブ専用のブロックは無いので、この「コールアウトごと・
+// 区切りごと」のまとまりが、ユーザーが言う「タブで別れた内容」にあたる。
+// 画像はコールアウトの中（単独の画像ブロック。キャプション付きのことも）
+// や、コールアウトの中のカラム（左右2カラムの片側に画像）に入っている。
+// 返すのは [{ label, text, images: [ローカルパス...] }]。
+// label はそのセクションの最初の行（最大14文字。画像だけのセクションは
+// 「画像」）。text は後方互換のため display.text にも残す（全セクションを
+// \n\n で結合したもの）。
+// 深さは 3 までたどる（カラムの中の段落・画像は深さ 3 にあるため。
+// 従来の深さ 2 だとカラムの中身が取れず、2026-12-08 のように本文が
+// 空になってしまう）。ブロック取得は1ページあたり最大 25 回まで。
+// 画像1件の失敗で全体を止めない。listChildren / download は
+// テストで差し替えられるよう引数にする。
+function talkSectionLabel(text, images) {
+  const first = String(text || "").split("\n").map((s) => s.trim()).find(Boolean) || "";
+  if (first) return first.length > 14 ? first.slice(0, 14) + "…" : first;
+  if (images.length) return "画像";
+  return "";
+}
+
+async function fetchTalkSections(pageId, listChildren = (blockId, cursor) => notion.blocks.children.list({ block_id: blockId, page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) }), download = downloadImageTo) {
+  const sections = [];
+  let current = { label: "", text: "", images: [] };
   let calls = 0;
+  let imgIndex = 0;
   function blockText(block) {
     const rich = block?.[block.type]?.rich_text ?? [];
     return (rich ?? []).map((t) => t.plain_text ?? "").join("");
   }
-  async function walk(blockId, depth) {
-    if (calls >= 10 || depth > 2) return;
-    calls += 1;
-    const res = await listChildren(blockId);
-    for (const block of res.results ?? []) {
-      const text = blockText(block);
-      if (text) lines.push(text);
-      if (block.has_children && depth < 2) {
-        try { await walk(block.id, depth + 1); } catch { /* 子の取得失敗は無視 */ }
+  function captionText(block) {
+    const cap = block?.image?.caption ?? [];
+    return (cap ?? []).map((t) => t.plain_text ?? "").join("");
+  }
+  function pushText(t) {
+    t = String(t || "").trim();
+    if (!t) return;
+    current.text = current.text ? current.text + "\n\n" + t : t;
+  }
+  function splitSection() {
+    // 空のセクションは作らない（連続した区切りなど）。
+    if (current.text.trim() || current.images.length) sections.push(current);
+    current = { label: "", text: "", images: [] };
+  }
+  async function visit(block, depth, topLevel) {
+    if (block.type === "divider") { splitSection(); return; }
+    if (block.type === "image") {
+      const url = imageBlockUrl(block);
+      if (url) {
+        try {
+          const local = await download(url, TALK_DIR, `${pageId}-${imgIndex}`, "images/talk");
+          if (local) { current.images.push(local); imgIndex += 1; }
+        } catch { /* 画像1件の失敗で全体を止めない */ }
       }
+      pushText(captionText(block));
+      return;
+    }
+    // トップレベルのコールアウトが切り替わったら新しいセクションにする。
+    if (topLevel && block.type === "callout" && (current.text.trim() || current.images.length)) splitSection();
+    const text = blockText(block);
+    if (text) pushText(text);
+    if (block.has_children && depth < 3) {
+      try { await walk(block.id, depth + 1, false); } catch { /* 子の取得失敗は無視 */ }
     }
   }
-  await walk(pageId, 0);
-  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  async function walk(blockId, depth, topLevel) {
+    if (depth > 3) return;
+    let cursor;
+    do {
+      if (calls >= 25) return;
+      calls += 1;
+      const res = await listChildren(blockId, cursor);
+      for (const block of res.results ?? []) await visit(block, depth, topLevel);
+      cursor = res.has_more ? res.next_cursor : null;
+    } while (cursor);
+  }
+  await walk(pageId, 0, true);
+  splitSection();
+  for (const s of sections) {
+    s.text = s.text.replace(/\n{3,}/g, "\n\n").trim();
+    s.label = talkSectionLabel(s.text, s.images);
+  }
+  return sections.filter((s) => s.text || s.images.length);
 }
 
 // 画像ブロック1件から URL を抜く。file 型は署名付き URL、external 型はそのまま。
@@ -1033,6 +1102,15 @@ function isSpoilerOrNsfw(properties) {
   return list.some((t) => t === "ネタバレ" || t === "NSFW");
 }
 
+// 感想・絵・動画 DB の `ᴛʏᴘᴇ` に「⚠️ネガ寄り」を含むもの。
+// ネタバレ / NSFW の鍵付き扱いとは別に、完全に非表示にする
+// （タイトルも公開 JSON に出さない）。実測 3 件（291 件中）。
+function isNegativeMemo(properties) {
+  const types = plainText(properties?.[TYPE_PROP]);
+  const list = Array.isArray(types) ? types : [types];
+  return list.some((t) => t === "⚠️ネガ寄り");
+}
+
 // ページ専用のパスワードを返す。平文を返すため、呼び出し側は
 // その場で暗号化に使って破棄し、ログや JSON には絶対に出さないこと。
 function getPassword(properties) {
@@ -1100,6 +1178,7 @@ async function main() {
     }
 
     let hiddenWithoutPassword = 0;
+    let hiddenNegative = 0;
     const items = rows
       .map((page) => {
         const props = page.properties ?? {};
@@ -1118,6 +1197,14 @@ async function main() {
         // 感想のページカバーも控える（ILLUST / MOVIE のカード用）。
         if (db.key === "memos") {
           memoCoverCandidates.set(page.id, coverUrlOf(page));
+        }
+        // 「⚠️ネガ寄り」を含む感想は、鍵付きかどうかに関わらず
+        // 完全に非表示にする。タイトルも出さない。件数は同期ログに出す。
+        // 鍵付き判定より先に見る（ネタバレ＋ネガ寄りの両方を持つものも
+        // こちらで数える）。
+        if (db.key === "memos" && isNegativeMemo(props)) {
+          hiddenNegative += 1;
+          return null;
         }
         // 鍵付き対象はネタバレ / NSFW のページだけ。
         // 感想・絵・動画は `ネタバレ有無` / `ᴛʏᴘᴇ` で判定する。
@@ -1246,23 +1333,31 @@ async function main() {
     if (db.key === "memos") {
       await downloadMemoCovers(items, memoCoverCandidates);
     }
-    // 壁打ち：各ページの本文を display.text に入れる。
+    // 壁打ち：各ページの本文をセクション分けして display.sections に入れる。
+    // 後方互換のため display.text にも全セクションを結合して残す。
     // 1ページずつブロックを取りに行くので、少し間を置く。
     // 135件で数十秒ほど延びる。1件の失敗で全体を止めない。
     if (db.key === "talk" && talkShared) {
-      let done = 0;
+      let done = 0, withImages = 0, multiSection = 0;
       const visible = items.filter((i) => !i.locked);
       for (const item of visible) {
         try {
           item.display = item.display ?? {};
-          item.display.text = await fetchPageText(item.id);
+          const sections = await fetchTalkSections(item.id);
+          item.display.sections = sections;
+          item.display.text = sections.map((s) => s.text).filter(Boolean).join("\n\n");
+          if (sections.some((s) => s.images.length)) withImages += 1;
+          if (sections.length > 1) multiSection += 1;
           done += 1;
         } catch (err) {
           console.warn(`  ⚠ 壁打ちの本文取得に失敗しました: ${item.id} ${err.message}`);
         }
         await new Promise((r) => setTimeout(r, 120));
       }
-      console.log(`  → 壁打ちの本文を ${done} / ${visible.length} 件取得しました`);
+      console.log(`  → 壁打ちの本文を ${done} / ${visible.length} 件取得しました（複数セクション ${multiSection} 件、画像付き ${withImages} 件）`);
+    }
+    if (db.key === "memos" && hiddenNegative > 0) {
+      console.log(`  → ⚠️ネガ寄り のため伏せた ${hiddenNegative} 件`);
     }
 
     await writeFile(join(DATA_DIR, `${db.key}.json`), JSON.stringify(items, null, 2), "utf-8");
@@ -1271,6 +1366,8 @@ async function main() {
       count: items.length,
       locked: items.filter((i) => i.locked).length,
       hiddenWithoutPassword,
+      // 感想だけ、⚠️ネガ寄りで伏せた件数も残す。
+      ...(db.key === "memos" ? { hiddenNegative } : {}),
       // 壁打ちだけ、post-record-sync と共有されているかどうかを残す。
       // 共有されていなければサイト側で共有のお願いを出す。
       ...(db.key === "talk" ? { shared: talkShared } : {}),
