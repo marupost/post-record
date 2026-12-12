@@ -1490,6 +1490,146 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
   return stats;
 }
 
+
+// ---- PC 詳細パネル（文/絵/曲/タグ/記録/同卓者/動画/パロ）の中身 ----
+// これらは PC ページ内のインライン子DBに見えるが、実体は既存 DB
+// （壁打ち・感想・イメソン・tag・記録・パロディ）のリンクドビューで、
+// PC リレーションで絞り込んだもの（2026-12-12 調査）。子DBを
+// 343人×8件クエリすると Notion 呼び出しが爆発するため、同期で既に
+// 取得済みの各 DB の行から PC ごとに組み立て、PC 詳細 JSON の
+// child_database プレースホルダを { type: "childdb", rows } に
+// 置き換える。毎同期、保存済みの PC 詳細 JSON 全部に埋め直すので、
+// 本文の取り直し（FLOW_VERSION 上げ）は不要で、行の増減も次回同期で
+// 反映される。鍵付き・非表示（Spoil/NSFW/⚠️ネガ寄り）は items に
+// 入っていない／locked なので、ここでも絶対に含めない。
+// 同卓者は よその子 のビューだが、記録の 自PCLIST×よその子LIST の
+// 共起から同じ集合が作れる（実測で PC の同卓者ロールアップと一致）。
+const CHILD_ROW_CAP = 60;
+function childRowDate(v) { return String(v ?? "").slice(0, 10); }
+function buildPcChildRows(itemsByDb) {
+  const byPc = new Map();
+  const bucket = (pcId) => {
+    if (!byPc.has(pcId)) byPc.set(pcId, { "文": [], "絵": [], "曲": [], "タグ": [], "記録": [], "同卓者": [], "動画": [], "パロ": [] });
+    return byPc.get(pcId);
+  };
+  const rel = (item, name) => {
+    const v = item?.properties?.[name];
+    return Array.isArray(v) ? v : [];
+  };
+  const visible = (key) => (itemsByDb?.[key] ?? []).filter((i) => i && !i.locked);
+  for (const it of visible("talk")) {
+    const d = it.display ?? {};
+    const text = String(d.text ?? "").split("\n").map((x) => x.trim()).find(Boolean) ?? "";
+    for (const pcId of rel(it, "ᴘᴄ")) bucket(pcId)["文"].push({
+      t: text.slice(0, 80), d: childRowDate(d.date), sub: d.genre ?? "",
+    });
+  }
+  for (const it of visible("memos")) {
+    const d = it.display ?? {};
+    const label = d.isVideo ? "動画" : d.isImage ? "絵" : "文";
+    for (const pcId of rel(it, "ᴘᴄ")) bucket(pcId)[label].push({
+      t: d.title ?? "", d: childRowDate(d.date), href: `#memos/${it.id}`,
+      ...(d.coverLocal ? { img: d.coverLocal } : {}),
+      ...(d.imageCount > 1 ? { sub: `#${d.imageCount}` } : {}),
+    });
+  }
+  for (const it of visible("imagesongs")) {
+    const d = it.display ?? {};
+    for (const pcId of rel(it, "PC")) bucket(pcId)["曲"].push({
+      t: d.title ?? "", sub: [d.artist, d.comment].filter(Boolean).join(" / "),
+    });
+  }
+  for (const it of visible("tags")) {
+    const d = it.display ?? {};
+    for (const pcId of rel(it, "PCリスト")) bucket(pcId)["タグ"].push({
+      t: d.title ?? "", sub: [d.group, d.sub].filter(Boolean).join(" / "),
+    });
+  }
+  const otherName = new Map(visible("others-children").map((i) => [i.id, i.display?.title ?? ""]));
+  const coCount = new Map();
+  for (const it of visible("records")) {
+    const d = it.display ?? {};
+    for (const pcId of rel(it, "自PCLIST")) {
+      bucket(pcId)["記録"].push({
+        t: d.title ?? "", d: childRowDate(d.date), href: `#records/${it.id}`,
+        sub: [d.role, d.system].filter(Boolean).join(" / "),
+        ...(d.firstImageLocal ? { img: d.firstImageLocal } : {}),
+      });
+      for (const oid of rel(it, "よその子LIST")) {
+        const key = `${pcId}\n${oid}`;
+        coCount.set(key, (coCount.get(key) ?? 0) + 1);
+      }
+    }
+  }
+  for (const [key, n] of coCount) {
+    const [pcId, oid] = key.split("\n");
+    const name = otherName.get(oid);
+    if (name) bucket(pcId)["同卓者"].push({ t: name, sub: n > 1 ? `${n}回` : "", _n: n });
+  }
+  for (const it of visible("parodies")) {
+    const d = it.display ?? {};
+    const sub = ["Fate/Grand Order", "ポケットモンスター", "Limbus Company", "Other"]
+      .map((k) => it.properties?.[k]).filter(Boolean).join(" / ");
+    for (const pcId of rel(it, "PC")) bucket(pcId)["パロ"].push({ t: d.title ?? "", sub });
+  }
+  for (const rows of byPc.values()) {
+    for (const label of Object.keys(rows)) {
+      rows[label].sort((a, b) => (b._n ?? 0) - (a._n ?? 0)
+        || String(b.d ?? "").localeCompare(String(a.d ?? ""))
+        || String(a.t ?? "").localeCompare(String(b.t ?? ""), "ja"));
+      rows[label] = rows[label].slice(0, CHILD_ROW_CAP)
+        .map(({ _n, ...row }) => Object.fromEntries(Object.entries(row).filter(([, v]) => v !== "" && v != null)));
+    }
+  }
+  return byPc;
+}
+
+// flow のタブ（パネル）内の child_database プレースホルダ／既存の
+// childdb を、そのタブラベルに対応する行一覧に置き換える（純粋関数）。
+// 対応表に無いラベル・タブ外の子DBはそのまま残す。
+function embedChildRowsInFlow(flow, rowsByLabel) {
+  const walk = (items, label) => (items ?? []).flatMap((item) => {
+    if (item.type === "tabs") {
+      return [{ ...item, tabs: (item.tabs ?? []).map((t) => ({ ...t, items: walk(t.items, String(t.label ?? "").trim()) })) }];
+    }
+    if (Array.isArray(item.items)) return [{ ...item, items: walk(item.items, label) }];
+    const isPlaceholder = item.type === "childdb" || item.type === "child_database"
+      || (item.type === "text" && item.style === "child_database");
+    if (isPlaceholder && label && rowsByLabel && label in rowsByLabel) {
+      const rows = rowsByLabel[label];
+      return rows.length ? [{ type: "childdb", rows }] : [];
+    }
+    return [item];
+  });
+  return walk(flow, null);
+}
+
+// 保存済みの PC 詳細 JSON 全部にパネルの行を埋め直す。
+// 1ファイルの失敗で同期を止めない。
+async function embedPcChildRows(itemsByDb, detailDir = DETAIL_DIR) {
+  const byPc = buildPcChildRows(itemsByDb);
+  const dir = join(detailDir, "pc");
+  let files = [];
+  try { files = await readdir(dir); } catch { return { files: 0, rows: 0 }; }
+  let done = 0, rowTotal = 0;
+  for (const f of files) {
+    if (!f.endsWith(".json")) continue;
+    try {
+      const path = join(dir, f);
+      const detail = JSON.parse(await readFile(path, "utf-8"));
+      const rowsByLabel = byPc.get(detail.id) ?? {};
+      detail.flow = embedChildRowsInFlow(detail.flow, rowsByLabel);
+      await writeFile(path, JSON.stringify(detail), "utf-8");
+      done += 1;
+      rowTotal += Object.values(rowsByLabel).reduce((n, r) => n + r.length, 0);
+    } catch (err) {
+      console.warn(`  ⚠ PC パネルの埋め込みに失敗しました: ${f} ${err.message}`);
+    }
+  }
+  console.log(`  → PC 詳細パネル（文/絵/曲/タグ/記録/同卓者/動画/パロ）：${done} 件の詳細に計 ${rowTotal} 行を埋め込みました`);
+  return { files: done, rows: rowTotal };
+}
+
 // Notion のプロパティ値を、サイトで扱いやすい形にざっくり抜き出す。
 // TODO: 各 DB のプロパティ型に合わせた整形（日付・マルチセレクト・リレーション・
 // LaTeX 装飾 `$…$` のバッジ化など）をここに追加する。
@@ -1883,6 +2023,8 @@ async function main() {
   // 詳細ページの本文取得の候補（表示中の PC / 記録 / 感想）。
   // 鍵付き・非表示のものは本文を取らない（fetchPageBodies でも弾く）。
   const detailCandidates = [];
+  // PC 詳細パネルの行組み立て用（DB キー → 表示中の行）。
+  const itemsByDb = {};
 
   for (const db of DATABASES) {
     console.log(`取得中: ${db.name} (${db.key}) …`);
@@ -2033,6 +2175,7 @@ async function main() {
       .filter((item) => item !== null && item.display !== null);
 
     sortItems(db.key, items);
+    itemsByDb[db.key] = items;
 
     if (DETAIL_DBS.includes(db.key)) {
       for (const item of items) {
@@ -2139,6 +2282,9 @@ async function main() {
   // 1回の同期で最大 BODY_NEW_PER_SYNC 件）。鍵付き・非表示のページの
   // 詳細 JSON と画像はここで消される。
   summary.bodies = await fetchPageBodies(detailCandidates);
+  // PC 詳細パネルの中身（文/絵/曲/タグ/記録/同卓者/動画/パロ）を、
+  // 取得済みの各 DB の行から組み立てて詳細 JSON に埋め直す。
+  summary.pcPanels = await embedPcChildRows(itemsByDb);
 
   await writeFile(join(DATA_DIR, "summary.json"), JSON.stringify(summary, null, 2), "utf-8");
   console.log("完了。summary.json を更新しました。");
@@ -2146,7 +2292,7 @@ async function main() {
 
 // テストから読み込めるよう、純粋関数と本文取得を export する。
 // 直接実行されたときだけ main() を回す（import では同期しない）。
-export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo };
+export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
