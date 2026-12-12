@@ -121,14 +121,17 @@ function pickRandomPcs(pcList, count, rng = Math.random) {
 function heroCardHtml(p, i, total) {
   const d = p.display ?? {};
   const color = pcColor(p);
-  const style = color ? ` style="--pc-color:${esc(color)}"` : "";
+  const offset = carouselOffset(i, 0, total);
+  // 初回表示のフェードインは左のカードから順に少しずつ遅らせる。
+  const enterDelay = Math.abs(offset) <= 3 ? (offset + 3) * 70 : 0;
+  const style = ` style="${color ? `--pc-color:${esc(color)};` : ""}--enter-delay:${enterDelay}ms"`;
   const reading = asString(d.reading);
   // 立ち絵は全体が見えるよう contain。TOP用は TOP カード用に用意
   // された絵なので枠いっぱいの cover、アイコン代替も顔が大きく
   // 見えるよう cover（上寄せ）。古い JSON のカバー代替も cover。
   const isIllust = d.heroSource === "illustration" || d.heroSource === "standing";
   const src = asString(d.heroImage) || asString(d.coverLocal);
-  return `<article class="vcard hero-card" data-offset="${carouselOffset(i, 0, total)}" tabindex="${i === 0 ? 0 : -1}"${style} data-detail-db="pc" data-detail-id="${esc(p.id)}">
+  return `<article class="vcard hero-card" data-offset="${offset}" tabindex="${i === 0 ? 0 : -1}"${style} data-detail-db="pc" data-detail-id="${esc(p.id)}">
     <img class="vcard-img${isIllust ? " vcard-img--contain" : ""}" src="${esc(src)}" alt="" decoding="async" onerror="this.remove()">
     <div class="vcard-plate">
       ${reading ? `<span class="vcard-reading">${richTextHtml(reading)}</span>` : ""}
@@ -146,13 +149,18 @@ function renderTopHero(data) {
   const picked = pickRandomPcs(data.pc, 15);
   if (!picked.length) { box.innerHTML = ""; return; }
   heroRendered = true;
-  box.innerHTML = `<div class="vcarousel hero-carousel" data-index="0" tabindex="0" aria-label="PC">
+  // 初回描画だけ、上から控えめにフェードインさせる。終わったら
+  // クラスを外し、‹ › 切り替えでは再びアニメーションさせない。
+  box.innerHTML = `<div class="vcarousel hero-carousel hero-carousel--enter" data-index="0" tabindex="0" aria-label="PC">
     ${picked.map((p, i) => heroCardHtml(p, i, picked.length)).join("")}
     ${vcardNavHtml("PC")}
   </div>`;
   const root = box.querySelector(".hero-carousel");
   carouselApply(root);
+  const endEnter = () => root.classList.remove("hero-carousel--enter");
+  setTimeout(endEnter, 1200);
   root.addEventListener("click", (e) => {
+    endEnter();
     const nav = e.target.closest?.("[data-carousel-step]");
     if (nav) { carouselStep(root, Number(nav.dataset.carouselStep) || 0); return; }
     const card = e.target.closest?.(".vcard");
@@ -163,6 +171,7 @@ function renderTopHero(data) {
     }
   });
   root.addEventListener("keydown", (e) => {
+    endEnter();
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
       carouselStep(root, e.key === "ArrowRight" ? 1 : -1);
