@@ -1264,15 +1264,6 @@ body.lightbox-open { overflow: hidden; }
   font-family: var(--mono); font-weight: 700;
   font-size: 11px; letter-spacing: .18em; line-height: 1.7;
 }
-.pc-name-row { display: flex; gap: 12px; align-items: center; min-width: 0; }
-.pc-name-icon {
-  width: 58px; height: 58px; flex: none;
-  object-fit: cover;
-  border: 1px solid var(--line-strong);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--pc-color, var(--accent)) 35%, var(--card));
-}
-.pc-name-main { min-width: 0; }
 .pc-card-name .badge-row { margin-top: 10px; }
 .pc-reading { margin: 0; color: var(--muted); font-size: 12px; letter-spacing: .12em; }
 .pc-name {
