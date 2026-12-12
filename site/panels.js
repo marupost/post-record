@@ -452,11 +452,16 @@ function pcPreviewHtml(p) {
     ["誕生日", asString(d.birthdayLabel)], ["直近稼働", asString(d.lastPlayed)],
   ].filter(([, v]) => v && v !== "未記入");
   const num = pcSortValue(p);
+  const illustInner = src ? `<img src="${esc(src)}" alt="" decoding="async" onerror="this.remove()">` : `<span class="pc-preview-noimg">NO IMAGE</span>`;
+  // プレビュー画像クリックでも詳細へ（鍵付きは開かない）。a 要素なので
+  // フォーカス＋Enter でも開ける。ボタンは従来通り残す。
+  const illust = p.locked
+    ? `<div class="pc-preview-illust"${style}>${illustInner}</div>`
+    : `<a class="pc-preview-illust pc-preview-illust--link" href="#pc/${esc(p.id)}"${style}
+        aria-label="${esc(latexPlainText(p.title))}の詳細プロフィールを開く" title="詳細プロフィールを開く">${illustInner}<span class="pc-preview-illust-hint" aria-hidden="true">詳細プロフィール →</span></a>`;
   return `
     <div class="pc-preview-head"><span class="pc-preview-selected">選択中 / SELECTED</span>${Number.isNaN(num) ? "" : `<span class="pc-preview-no">No. ${num}</span>`}</div>
-    <div class="pc-preview-illust"${style}>
-      ${src ? `<img src="${esc(src)}" alt="" decoding="async" onerror="this.remove()">` : `<span class="pc-preview-noimg">NO IMAGE</span>`}
-    </div>
+    ${illust}
     ${reading ? `<p class="pc-preview-reading">${richTextHtml(reading)}</p>` : ""}
     <h3 class="pc-preview-name">${richTextHtml(p.title)}</h3>
     ${badges ? `<div class="badge-row pc-preview-badges">${badges}</div>` : ""}
