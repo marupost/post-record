@@ -1926,7 +1926,8 @@ function pcBodyParts(flow) {
 
   // 立ち絵タブ：セリフ数式の後、DATA タブより前にあり、ラベルが
   // 全部数字（1,2,3… / 00）で各タブに画像1枚だけのタブブロック。
-  // 複数なら縦長ストリップ、1つ（00）なら通常の立ち絵として扱う。
+  // 複数なら重ね表示＋＜＞切り替え、1つ（00）なら通常の立ち絵。
+  // タブが無く画像1枚だけの場合も、下で立ち絵「1」として扱う。
   const limit = dataIdx >= 0 ? dataIdx : Math.min(items.length, 8);
   const numTabIdx = items.findIndex((it, i) => i > eqIdx && i < limit && it.type === "tabs"
     && (it.tabs ?? []).length >= 1
