@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T07:39:53.794Z",
+  "generatedAt": "2026-12-12T09:13:09.570Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -85,10 +85,10 @@
   "bodies": {
     "total": 2016,
     "fetched": 150,
-    "kept": 0,
-    "pending": 1866,
+    "kept": 150,
+    "pending": 1716,
     "failed": 0,
     "pruned": 0,
-    "stored": 150
+    "stored": 300
   }
 }
