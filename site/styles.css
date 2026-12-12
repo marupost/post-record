@@ -1382,3 +1382,67 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
   padding: 7px 2px 3px; list-style: none;
 }
 .childdb-more > summary:hover { color: var(--accent); }
+
+/* PC 詳細「関係」欄：左に小さいアイコン、右に名前・呼び方・説明。
+ * Notion の見た目（色付き縦線＋名前、「呼び方」、PL ラベル）に寄せる。 */
+.rel-entry {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin: 14px 0;
+}
+.rel-icon { flex: none; width: 88px; margin: 0; }
+.rel-icon-img {
+  display: block;
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+.rel-main { flex: 1; min-width: 0; }
+.rel-head, .rel-nick {
+  padding-left: 12px;
+  border-left: 3px solid var(--pc-color, var(--accent));
+}
+.rel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  line-height: 1.5;
+}
+.rel-name {
+  font-size: 15px;
+  color: var(--pc-color, var(--accent));
+  overflow-wrap: anywhere;
+}
+.rel-pl {
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 1px 9px;
+  border-radius: 3px;
+  background: var(--accent-soft, rgb(183 217 74 / .14));
+  color: var(--muted);
+  white-space: nowrap;
+}
+.rel-nick {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rel-desc {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #d2d2cc;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .rel-entry { gap: 12px; }
+  .rel-icon, .rel-icon-img { width: 64px; }
+  .rel-icon-img { height: 64px; }
+}
