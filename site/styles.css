@@ -933,6 +933,98 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
   to { opacity: 1; transform: translateY(0); }
 }
 
+
+/* ---- 各ページ詳細 ---- */
+/* カードを押すと開く本文ページ。見出し・プロパティ・本文の流れ。 */
+[data-detail-id] { cursor: pointer; }
+[data-detail-id]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.detail { max-width: 860px; }
+.detail-back { margin: 0 0 14px; }
+.detail-back .lock-btn { margin-top: 0; }
+.detail-cover {
+  border: 1px solid var(--pc-color, var(--line));
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin: 0 0 18px;
+  background: var(--bg-panel);
+}
+.detail-cover img { display: block; width: 100%; max-height: 520px; object-fit: contain; }
+.detail-title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(26px, 4vw, 38px);
+  line-height: 1.35;
+  color: var(--ink);
+}
+.detail-sub { margin: 6px 0 0; color: var(--muted); font-family: var(--mono); font-size: 13px; }
+.detail .badge-row { margin-top: 12px; }
+.detail-rows {
+  margin: 16px 0 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.detail-row { display: flex; gap: 14px; font-size: 14px; line-height: 1.7; }
+.detail-row-label {
+  flex: none;
+  min-width: 96px;
+  color: var(--accent-dim);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding-top: 3px;
+}
+.detail-body { margin-top: 22px; }
+.detail-body .talk-text { font-size: 15px; }
+.detail-body .talk-img { margin-left: auto; margin-right: auto; }
+
+/* 本文の流れの追加要素（コード・表・動画・リンク等） */
+.flow-code {
+  margin: 10px 0;
+  padding: 12px 14px;
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  color: #d2d2cc;
+}
+.flow-table-wrap { margin: 10px 0; overflow-x: auto; }
+.flow-table { border-collapse: collapse; font-size: 14px; }
+.flow-table td {
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  vertical-align: top;
+  white-space: pre-wrap;
+}
+.flow-video { position: relative; aspect-ratio: 16 / 9; }
+.flow-video iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: var(--radius);
+}
+.flow-link { color: var(--green); word-break: break-all; }
+.flow-link:hover { color: var(--accent); }
+.flow-equation { font-family: var(--mono); font-size: 13px; overflow-x: auto; }
+.flow-child {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 13px;
+  font-family: var(--mono);
+}
+
 @media (max-width: 900px) {
   /* TOPタブ：BIRTHDAY と雑一言紹介を縦に積む。 */
   .top-row { grid-template-columns: 1fr; }
