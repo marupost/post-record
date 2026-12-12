@@ -555,6 +555,26 @@ let tagSelectId = "";
 let tagSelectItems = [];
 let tagSelectPcById = new Map();
 let tagSelectPcByTagName = new Map();
+// 小分類グループの開閉状態（キーは JSON 化した [大分類, 小分類]）。
+// null は初回描画前で、そのときだけ選択中タグのグループを開く。
+// それ以外は既定で全部折りたたみ、ユーザーの開閉を再描画でも保つ。
+let tagOpenGroups = null;
+// 概要・説明の冒頭にある LaTeX ラベル装飾
+// （例: \sf\footnotesize\fbox{　𝗘𝘅𝗽𝗹𝗮𝗻𝗮𝘁𝗶𝗼𝗻　}）を取り除く。
+// 箱の中身が英字だけのラベルらしいものに限り、本文は原文のまま残す。
+// ラベルしか無い場合は空になり、呼び出し側で箱ごと出さない。
+function stripTagBoxLabel(value) {
+  let s = asString(value);
+  const labelRe = /^\s*(?:\\(?:sf|footnotesize|small|scriptsize|tiny|normalsize|bfseries|mdseries)\s*)*(?:\\(?:fbox|boxed)\{([^}]*)\}|\\colorbox\{[^}]*\}\{([^}]*)\}|\\fcolorbox\{[^}]*\}\{[^}]*\}\{([^}]*)\})\s*/;
+  for (;;) {
+    const m = s.match(labelRe);
+    if (!m) break;
+    const inner = (m[1] ?? m[2] ?? m[3] ?? "").normalize("NFKC").replace(/[\s　]+/g, " ").trim();
+    if (!/^[A-Za-z][A-Za-z ]*$/.test(inner)) break;
+    s = s.slice(m[0].length);
+  }
+  return s.replace(/^[\s　]+/, "").replace(/[\s　]+$/, "");
+}
 function tagColorClass(t) {
   const d = t.display ?? {};
   const first = (v) => (Array.isArray(v) ? v[0] : v);
@@ -588,15 +608,20 @@ function tagPreviewHtml(t) {
     asString(d.group) ? `<span class="badge ${notionColorClass(Array.isArray(d.groupColor) ? d.groupColor[0] : d.groupColor)}">${richTextHtml(d.group)}</span>` : "",
     asString(d.sub) ? `<span class="badge ${notionColorClass(Array.isArray(d.subColor) ? d.subColor[0] : d.subColor)}">${richTextHtml(d.sub)}</span>` : "",
   ].join("");
-  const box = (label, value) => asString(value)
-    ? `<div class="tag-preview-box"><h4>${label}</h4><p>${richTextHtml(value)}</p></div>` : "";
+  const box = (label, value) => {
+    const text = stripTagBoxLabel(value);
+    return text
+      ? `<div class="tag-preview-box"><h4>${label}</h4><p>${richTextHtml(text)}</p></div>` : "";
+  };
   const pcCard = (p) => {
     const src = p.locked ? "" : pcIconSrc(p);
+    const color = pcColor(p);
+    const style = color ? ` style="--pc-color:${esc(color)}"` : "";
     const inner = `${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="pc-icon-none">?</span>`}
       <span class="pc-icon-name">${richTextHtml(p.title)}</span>`;
     return p.locked
-      ? `<span class="tag-pc-card" title="${esc(latexPlainText(p.title))}">${inner}</span>`
-      : `<a class="tag-pc-card" href="#pc/${esc(p.id)}" title="${esc(latexPlainText(p.title))}">${inner}</a>`;
+      ? `<span class="tag-pc-card"${style} title="${esc(latexPlainText(p.title))}">${inner}</span>`
+      : `<a class="tag-pc-card"${style} href="#pc/${esc(p.id)}" title="${esc(latexPlainText(p.title))}">${inner}</a>`;
   };
   return `
     <div class="pc-preview-head"><span class="pc-preview-selected">選択中 / SELECTED</span><span class="pc-preview-no">PC ${tagPcCount(t)}件</span></div>
@@ -633,16 +658,35 @@ function renderTagSelect(list, groups, pcs) {
     return [...subs.entries()].sort(([a], [b]) =>
       (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b, "ja")));
   };
+  const grouped = groups.map(([g, items]) => [g, items, subGroups(items)]);
+  if (tagOpenGroups === null) {
+    // 初回だけ、選択中タグの小分類を開いておく（他は全部折りたたみ）。
+    tagOpenGroups = new Set();
+    for (const [g, , subs] of grouped) {
+      for (const [s, subItems] of subs) {
+        if (picked && subItems.some((t) => t.id === picked.id)) {
+          tagOpenGroups.add(JSON.stringify([g, s]));
+        }
+      }
+    }
+  }
+  const gallery = (subItems) =>
+    `<div class="tag-gallery">${subItems.map((t) => tagCardHtml(t, picked && t.id === picked.id)).join("")}</div>`;
   list.innerHTML = tagSelectItems.length ? `
   <div class="tag-select">
     <div class="tag-select-left">
       <div class="pc-select-head"><span>タグ選択 — ${tagSelectItems.length}件</span></div>
       <div class="tag-scroll">
-        ${groups.map(([g, items]) => `
+        ${grouped.map(([g, items, subs]) => `
           <div class="pc-icon-group-label">${richTextHtml(g)}（${items.length}件）</div>
-          ${subGroups(items).map(([s, subItems]) => `
-            ${s ? `<div class="tag-sub-label">${richTextHtml(s)}（${subItems.length}件）</div>` : ""}
-            <div class="tag-gallery">${subItems.map((t) => tagCardHtml(t, picked && t.id === picked.id)).join("")}</div>`).join("")}`).join("")}
+          ${subs.map(([s, subItems]) => {
+            if (!s) return gallery(subItems);
+            const key = JSON.stringify([g, s]);
+            return `<details class="tag-sub-group" data-tag-group="${esc(key)}"${tagOpenGroups.has(key) ? " open" : ""}>
+              <summary class="tag-sub-label"><span class="tag-sub-caret" aria-hidden="true">▸</span>${richTextHtml(s)}（${subItems.length}件）</summary>
+              ${gallery(subItems)}
+            </details>`;
+          }).join("")}`).join("")}
       </div>
     </div>
     <aside class="tag-preview" aria-live="polite">${tagPreviewHtml(picked)}</aside>
@@ -656,11 +700,28 @@ function renderTagSelect(list, groups, pcs) {
       const on = b.dataset.tagCard === item.id;
       b.classList.toggle("tag-card--selected", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
-      if (on && focus) { b.focus(); b.scrollIntoView({ block: "nearest" }); }
+      if (on && focus) {
+        // 折りたたまれた小分類の中へ矢印キーで移るときは開いてから寄せる。
+        const group = b.closest?.("details.tag-sub-group");
+        if (group && !group.open) {
+          group.open = true;
+          tagOpenGroups?.add(group.dataset.tagGroup);
+        }
+        b.focus();
+        b.scrollIntoView({ block: "nearest" });
+      }
     });
     const preview = list.querySelector(".tag-preview");
     if (preview) preview.innerHTML = tagPreviewHtml(item);
   };
+  // 小分類の開閉を覚えて、再描画してもユーザーの状態を保つ。
+  // toggle はバブルしないのでキャプチャで拾う。
+  list.addEventListener("toggle", (e) => {
+    const group = e.target.closest?.("details.tag-sub-group");
+    if (!group || !tagOpenGroups) return;
+    if (group.open) tagOpenGroups.add(group.dataset.tagGroup);
+    else tagOpenGroups.delete(group.dataset.tagGroup);
+  }, true);
   list.addEventListener("click", (e) => {
     const btn = e.target.closest?.("[data-tag-card]");
     if (btn) apply(tagSelectItems.find((t) => t.id === btn.dataset.tagCard), false);
@@ -670,7 +731,8 @@ function renderTagSelect(list, groups, pcs) {
     if (!btn) return;
     const idx = tagSelectItems.findIndex((t) => t.id === btn.dataset.tagCard);
     if (idx < 0) return;
-    const cards = [...list.querySelectorAll(".tag-card")];
+    // 列数は見えているカードだけで数える（折りたたみ内は offsetTop が 0）。
+    const cards = [...list.querySelectorAll(".tag-card")].filter((b) => b.offsetParent !== null);
     const firstTop = cards[0]?.offsetTop ?? 0;
     const cols = Math.max(1, cards.filter((b) => b.offsetTop === firstTop).length);
     const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
