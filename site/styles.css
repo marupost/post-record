@@ -772,8 +772,9 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
 .talk-callout {
   display: flex;
   gap: 10px;
-  background: rgb(76 195 138 / .07);
-  border: 1px solid var(--line);
+  /* 緑系の面は文字の視認性が落ちるため、暗い灰色の箱にする。 */
+  background: #202025;
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   padding: 12px 14px;
   margin: 10px 0;
