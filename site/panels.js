@@ -327,7 +327,7 @@ function childDbGridCardHtml(r, label) {
     ? `<div class="childdb-grid-hover"><span class="childdb-grid-hover-title">${richTextHtml(r.t || "")}</span>${meta.map((m) => `<span class="childdb-grid-meta">${richTextHtml(m)}</span>`).join("")}</div>`
     : "";
   const badge = label === "絵" && r.sub && !r.locked ? `<span class="memo-count-badge">${esc(r.sub)}</span>` : "";
-  const warnBadge = r.cushion ? `<span class="cushion-card-badge">⚠️ ${esc(r.warn || "ネタバレ")}・閲覧注意</span>` : "";
+  const warnBadge = r.cushion ? `<span class="cushion-card-badge">${esc(r.warn || "ネタバレ")}・閲覧注意</span>` : "";
   const lockBadgeHtml = r.locked ? `<span class="cushion-card-badge cushion-card-badge--lock">🔒 パスワード付き</span>` : "";
   // MEMO は画像エリアなしのテキストのみ（タイトル＋最終更新表示＋TYPE）。
   const inner = label === "MEMO"
@@ -440,7 +440,7 @@ function childDbTalkCardHtml(r) {
       : (r.t ? `<p class="talk-text">${richTextHtml(r.t)}</p>` : "");
   if (r.cushion && !r.locked && body) body = cushionGateHtml(body, r.warn);
   const badges = (r.cushion || r.locked)
-    ? `<div class="badge-row">${r.cushion ? `<span class="badge spoiler">⚠️ ${esc(r.warn || "ネタバレ")}・閲覧注意</span>` : ""}${r.locked ? lockBadge() : ""}</div>` : "";
+    ? `<div class="badge-row">${r.cushion ? `<span class="badge spoiler">${esc(r.warn || "ネタバレ")}・閲覧注意</span>` : ""}${r.locked ? lockBadge() : ""}</div>` : "";
   return `<article class="talk-item talk-item--panel">${head}${badges}${body}</article>`;
 }
 function childDbTalkListHtml(rows, limit = 8) {
