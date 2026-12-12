@@ -1,3 +1,149 @@
+// app.js より先に読み込む補助スクリプト（index.html の script 順）。
+// app.js がアップロード上限に近いため、PC 詳細パネルの行一覧・関係欄・
+// 縦長カードのカルーセル（TOP / 立ち絵）はこちらに置く。
+// esc / richTextHtml / pcColor 等は app.js 側の定義を、呼ばれる時点で使う。
+
+// ---- 縦長カードのカルーセル（TOP ヒーロー / PC 詳細の立ち絵）----
+// 真ん中のカードが一番大きく、両側は少し小さく・暗く、
+// 両端（|offset| >= 2）はぼかして背景に溶けさせる。
+// offset は中心からの符号付き距離（中心 0、右が正）。
+function carouselIndex(current, delta, count) {
+  if (!count) return 0;
+  return ((current + delta) % count + count) % count;
+}
+// i 番目のカードの中心からの距離。円環の最短距離で、
+// ちょうど反対側（偶数枚のとき）は右側（正）に置く。
+function carouselOffset(i, index, count) {
+  let d = carouselIndex(i, -index, count);
+  if (d > count / 2) d -= count;
+  return d;
+}
+// カルーセル内のカード全部に offset を付け直す。
+// 中心カードだけフォーカス可能にし、中心の画像だけ拡大対象にする。
+function carouselApply(root) {
+  const cards = [...root.querySelectorAll(".vcard")];
+  const index = Number(root.dataset.index) || 0;
+  cards.forEach((card, i) => {
+    const offset = carouselOffset(i, index, cards.length);
+    card.dataset.offset = String(offset);
+    card.classList.toggle("vcard--center", offset === 0);
+    card.tabIndex = offset === 0 ? 0 : -1;
+    card.setAttribute("aria-hidden", Math.abs(offset) > 3 ? "true" : "false");
+    const img = card.querySelector("img");
+    if (img) img.classList.toggle("zoomable", offset === 0 && card.dataset.zoom === "1");
+  });
+  const count = root.querySelector(".vcard-count");
+  if (count) count.textContent = `${index + 1} / ${cards.length}`;
+}
+function carouselStep(root, delta) {
+  const cards = root.querySelectorAll(".vcard");
+  if (cards.length < 2) return;
+  root.dataset.index = String(carouselIndex(Number(root.dataset.index) || 0, delta, cards.length));
+  carouselApply(root);
+}
+// 横のカードを押したらそのカードを中心へ持ってくる。
+function carouselGoTo(root, card) {
+  const cards = [...root.querySelectorAll(".vcard")];
+  const i = cards.indexOf(card);
+  if (i < 0 || i === (Number(root.dataset.index) || 0)) return false;
+  root.dataset.index = String(i);
+  carouselApply(root);
+  return true;
+}
+function vcardNavHtml(label) {
+  return `<button type="button" class="vcard-nav vcard-nav--prev" data-carousel-step="-1" aria-label="前の${label}">‹</button>`
+    + `<button type="button" class="vcard-nav vcard-nav--next" data-carousel-step="1" aria-label="次の${label}">›</button>`;
+}
+
+// TOP ヒーローの抽選対象：カバー画像があり、顔がある PC だけ。
+// （顔ない・描くかも・鍵付きは出さない。）
+function heroPool(pcList) {
+  return (pcList ?? []).filter((p) => !p.locked
+    && asString(p.display?.coverLocal)
+    && asString(p.display?.face).startsWith("顔ある"));
+}
+// 重複なしで count 人をランダムに選ぶ（ページ更新のたびに変わる）。
+function pickRandomPcs(pcList, count, rng = Math.random) {
+  const pool = [...heroPool(pcList)];
+  const picked = [];
+  while (pool.length && picked.length < count) {
+    picked.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+  }
+  return picked;
+}
+function heroCardHtml(p, i, total) {
+  const d = p.display ?? {};
+  const color = pcColor(p);
+  const style = color ? ` style="--pc-color:${esc(color)}"` : "";
+  const reading = asString(d.reading);
+  return `<article class="vcard hero-card" data-offset="${carouselOffset(i, 0, total)}" tabindex="${i === 0 ? 0 : -1}"${style} data-detail-db="pc" data-detail-id="${esc(p.id)}">
+    <img class="vcard-img" src="${esc(asString(d.coverLocal))}" alt="" decoding="async" onerror="this.remove()">
+    <div class="vcard-plate">
+      ${reading ? `<span class="vcard-reading">${richTextHtml(reading)}</span>` : ""}
+      <span class="vcard-name">${richTextHtml(p.title)}</span>
+    </div>
+  </article>`;
+}
+// TOP ヒーロー：ランダムな PC を縦長カードで並べ、‹ › で切り替える。
+// 中心カードを押すと PC 詳細へ、横のカードを押すと中心へ移動する。
+let heroRendered = false;
+function renderTopHero(data) {
+  const box = document.getElementById("top-hero-cards");
+  if (!box || heroRendered) return;
+  if (data.failed.has("pc")) { box.innerHTML = ""; return; }
+  const picked = pickRandomPcs(data.pc, 15);
+  if (!picked.length) { box.innerHTML = ""; return; }
+  heroRendered = true;
+  box.innerHTML = `<div class="vcarousel hero-carousel" data-index="0" tabindex="0" aria-label="PC">
+    ${picked.map((p, i) => heroCardHtml(p, i, picked.length)).join("")}
+    ${vcardNavHtml("PC")}
+  </div>`;
+  const root = box.querySelector(".hero-carousel");
+  carouselApply(root);
+  root.addEventListener("click", (e) => {
+    const nav = e.target.closest?.("[data-carousel-step]");
+    if (nav) { carouselStep(root, Number(nav.dataset.carouselStep) || 0); return; }
+    const card = e.target.closest?.(".vcard");
+    if (card && carouselGoTo(root, card)) {
+      // 中心へ移動しただけなので、詳細は開かない。
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  });
+  root.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      carouselStep(root, e.key === "ArrowRight" ? 1 : -1);
+      return;
+    }
+    if (e.key !== "Enter") return;
+    const card = e.target.closest?.(".vcard");
+    if (card && carouselGoTo(root, card)) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  });
+}
+
+// PC 詳細の立ち絵：縦長カードのメイン表示＋両側のカード。
+// 1枚だけのときも同じカードで出す（矢印・枚数表示は出さない）。
+// 全体が切れずに見えるよう画像は contain。
+function pcIllustStackHtml(srcs) {
+  const cards = srcs.map((src, i) => `<article class="vcard illust-card" data-offset="${carouselOffset(i, 0, srcs.length)}" data-zoom="1" tabindex="${i === 0 ? 0 : -1}">
+    <img class="vcard-img vcard-img--contain${i === 0 ? " zoomable" : ""}" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.vcard').remove()">
+    ${srcs.length >= 2 ? `<div class="vcard-plate"><span class="vcard-name">${i + 1}</span></div>` : ""}
+  </article>`).join("");
+  return `<div class="vcarousel pc-illust-stack" data-index="0" data-count="${srcs.length}" tabindex="0" aria-label="立ち絵">${cards}`
+    + (srcs.length >= 2
+      ? vcardNavHtml("立ち絵").replaceAll("vcard-nav", "vcard-nav pc-illust-nav")
+        + `<span class="vcard-count pc-illust-count">1 / ${srcs.length}</span>`
+      : "")
+    + `</div>`;
+}
+function pcIllustStackStep(stack, delta) {
+  carouselStep(stack, delta);
+}
+
 // PC 詳細「関係」欄の1件（アイコン＋名前/呼び方/説明）。
 // Notion では左に小さいアイコン、右に色付き縦線＋名前、
 // 「呼び方」、PL ラベル、説明文が並ぶ形。flow ではカラムが
@@ -20,19 +166,80 @@ function relEntryHtml(image, quoteText, descText) {
 }
 
 // PC 詳細パネル（文/絵/曲/タグ/記録/同卓者/動画/パロ）の行一覧。
-// app.js が大きくなったため分割（index.html で app.js より先に読む）。
-function childDbHtml(rows) {
-  const row = (r) => {
-    const cls = /^(default|gray|brown|orange|yellow|green|blue|purple|pink|red)$/.test(r.c || "") ? ` notion-color--${r.c}` : "";
-    const inner = `${r.img ? `<img class="childdb-thumb" src="${esc(r.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<span class="childdb-main"><span class="childdb-title">${richTextHtml(r.t || "")}</span>${r.sub ? `<span class="childdb-sub">${richTextHtml(r.sub)}</span>` : ""}</span>${r.d ? `<time class="childdb-date">${esc(String(r.d).replace(/-/g, "/"))}</time>` : ""}`;
-    return r.href
-      ? `<a class="childdb-row${cls}" href="${esc(r.href)}">${inner}</a>`
-      : `<div class="childdb-row${cls}">${inner}</div>`;
-  };
+// label はパネル名（同期が childdb に付ける。古い JSON では
+// 行の href から推測する）。
+function childDbLabel(rows, label) {
+  if (label) return label;
   const list = rows ?? [];
-  const head = list.slice(0, 8).map(row).join("");
-  const rest = list.slice(8);
+  if (list.some((r) => String(r.href ?? "").startsWith("#records/"))) return "記録";
+  if (list.some((r) => r.k === "talk") || list.some((r) => !r.href && (r.sub === "Talk" || r.sub === "Daily"))) return "文";
+  if (list.some((r) => r.img)) return "絵";
+  return "";
+}
+function childDbRowHtml(r) {
+  const cls = /^(default|gray|brown|orange|yellow|green|blue|purple|pink|red)$/.test(r.c || "") ? ` notion-color--${r.c}` : "";
+  const inner = `${r.img ? `<img class="childdb-thumb" src="${esc(r.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<span class="childdb-main"><span class="childdb-title">${richTextHtml(r.t || "")}</span>${r.sub ? `<span class="childdb-sub">${richTextHtml(r.sub)}</span>` : ""}</span>${r.d ? `<time class="childdb-date">${esc(String(r.d).replace(/-/g, "/"))}</time>` : ""}`;
+  return r.href
+    ? `<a class="childdb-row${cls}" href="${esc(r.href)}">${inner}</a>`
+    : `<div class="childdb-row${cls}">${inner}</div>`;
+}
+// 一覧（8件＋もっと見る）。文のグループ分けでも使う。
+function childDbListHtml(rows, limit = 8) {
+  const list = rows ?? [];
+  const head = list.slice(0, limit).map(childDbRowHtml).join("");
+  const rest = list.slice(limit);
   return `<div class="childdb">${head}${rest.length
-    ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary>${rest.map(row).join("")}</details>`
+    ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary>${rest.map(childDbRowHtml).join("")}</details>`
     : ""}</div>`;
+}
+// 絵・記録のグリッドカード（ILLUST グリッドの小さい版）。
+// 記録はオンマウスで名前・日付・システム・立場を小さく出す。
+function childDbGridCardHtml(r, label) {
+  const meta = label === "記録"
+    ? [r.d ? String(r.d).replace(/-/g, "/") : "", r.sys || "", r.role || ""].filter(Boolean)
+    : [];
+  // 古い JSON には sys / role が無く sub（立場 / システム）だけがある。
+  if (label === "記録" && !r.sys && !r.role && r.sub) {
+    meta.push(...String(r.sub).split(" / ").filter(Boolean).reverse());
+  }
+  const hover = label === "記録"
+    ? `<div class="childdb-grid-hover"><span class="childdb-grid-hover-title">${richTextHtml(r.t || "")}</span>${meta.map((m) => `<span class="childdb-grid-meta">${richTextHtml(m)}</span>`).join("")}</div>`
+    : "";
+  const badge = label === "絵" && r.sub ? `<span class="memo-count-badge">${esc(r.sub)}</span>` : "";
+  const inner = `<div class="childdb-grid-cover">
+      <div class="update-pc-cover--none"><span>NO COVER</span></div>
+      ${r.img ? `<img class="update-pc-cover-img" src="${esc(r.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+      ${badge}
+      <span class="childdb-grid-name">${richTextHtml(r.t || "")}</span>
+      ${hover}
+    </div>`;
+  return r.href
+    ? `<a class="childdb-grid-card" href="${esc(r.href)}">${inner}</a>`
+    : `<div class="childdb-grid-card">${inner}</div>`;
+}
+function childDbGridHtml(rows, label, limit = 9) {
+  const list = rows ?? [];
+  const head = list.slice(0, limit).map((r) => childDbGridCardHtml(r, label)).join("");
+  const rest = list.slice(limit);
+  return `<div class="childdb-grid">${head}</div>${rest.length
+    ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary><div class="childdb-grid">${rest.map((r) => childDbGridCardHtml(r, label)).join("")}</div></details>`
+    : ""}`;
+}
+function childDbHtml(rows, label) {
+  const list = rows ?? [];
+  const kind = childDbLabel(list, label);
+  if (kind === "文") {
+    // MEMO（感想・絵・動画の文）と TALK（壁打ち）を分ける。
+    const isTalk = (r) => r.k === "talk"
+      || (!r.href && (r.sub === "Talk" || r.sub === "Daily" || r.k == null));
+    const memo = list.filter((r) => !isTalk(r));
+    const talk = list.filter(isTalk);
+    if (memo.length && talk.length) {
+      return `<h5 class="childdb-group">𝗠𝗘𝗠𝗢</h5>${childDbListHtml(memo)}`
+        + `<h5 class="childdb-group">𝗧𝗔𝗟𝗞</h5>${childDbListHtml(talk)}`;
+    }
+    return childDbListHtml(list);
+  }
+  if (kind === "絵" || kind === "記録") return childDbGridHtml(list, kind);
+  return childDbListHtml(list);
 }
