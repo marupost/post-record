@@ -1980,7 +1980,7 @@ function pcColorChipsHtml(item) {
   return chips.length ? `<div class="pc-chips">${chips.join("")}</div>` : "";
 }
 
-// シナリオ履歴：記録の自PCLIST にこの PC が入っているもの。
+// 最近のシナリオ：記録の自PCLIST にこの PC が入っているもの。
 // 日付は開始日（無ければ終了日）。表示は最新1件だけ
 // （古い分は本文の「記録」パネルで見られる）。
 function pcScenarioHistory(records, pcId) {
@@ -2007,15 +2007,14 @@ function pcHistoryHtml(data, item) {
   const date = String(h.date || "").replace(/-/g, "/");
   return `
     <section class="pc-float-card pc-card-history">
-      <h3 class="pc-card-title">シナリオ履歴</h3>
+      <h3 class="pc-card-title">最近のシナリオ</h3>
       <div class="pc-history-latest" tabindex="0" data-detail-db="records" data-detail-id="${esc(h.id)}">
         ${h.img ? `<img class="pc-history-thumb" src="${esc(h.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`
           : `<span class="pc-history-thumb pc-history-thumb--none" aria-hidden="true"></span>`}
         <span class="pc-history-main">
           <span class="pc-history-title">${richTextHtml(h.title)}</span>
-          ${sub.length ? `<span class="pc-history-sub">${sub.map((s) => richTextHtml(s)).join(" / ")}</span>` : ""}
+          ${(sub.length || date) ? `<span class="pc-history-meta">${sub.length ? `<span class="pc-history-sub">${sub.map((s) => richTextHtml(s)).join(" / ")}</span>` : ""}${date ? `<time class="pc-history-date">${esc(date)}</time>` : ""}</span>` : ""}
         </span>
-        ${date ? `<time class="pc-history-date">${esc(date)}</time>` : ""}
       </div>
     </section>`;
 }
