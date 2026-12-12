@@ -1003,16 +1003,19 @@ function talkFlowHtml(items, opts = {}) {
         const tabs = item.tabs ?? [];
         if (!tabs.length) return "";
         if (opts.pcSplit && !isSpoilerTabBlock(tabs)) {
-          return `<div class="pc-split">
-      ${pcSplitTabsWithMemo(tabs).map((t, i) => {
+          const panelHtml = (t, i) => {
             const label = String(t.label ?? "").trim();
-            const wide = label.normalize("NFKC") === "説明" || label === "MEMO" || flowTextLength(t.items) > 360;
+            const wide = label.normalize("NFKC") === "説明" || flowTextLength(t.items) > 360;
             return `
       <details class="pc-split-panel${wide ? " pc-split-panel--wide" : ""}" open>
         <summary class="pc-split-title">${esc(t.icon ? `${t.icon} ` : "")}${richTextHtml(label || `その${i + 1}`)}</summary>
         <div class="pc-split-body">${talkFlowHtml(t.items, { ...opts, rel: opts.rel || ["関係", "よそ", "うち"].includes(label.normalize("NFKC")) })}</div>
       </details>`;
-          }).join("")}
+          };
+          return `<div class="pc-split">
+      ${pcSplitTabsWithMemo(tabs).map((t, i) => t.below
+            ? `<div class="pc-split-stack">${panelHtml(t, i)}${panelHtml(t.below, i)}</div>`
+            : panelHtml(t, i)).join("")}
     </div>`;
         }
         return `<div class="talk-tabs-wrap">
