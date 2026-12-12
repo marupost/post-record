@@ -40,29 +40,19 @@ export const DATABASES = [
 const SPOILER_PROP = "ネタバレ有無";
 const TYPE_PROP = "ᴛʏᴘᴇ";
 
-// ページごとのパスワード用プロパティ名。Notion 側でこの名前のプロパティを作る運用を想定。
 // 値はそのページ専用のパスワード。共通パスワードではない。
-// TODO: ユーザーと相談して正式なプロパティ名・型（テキスト）を決める。
-// パスワードの値そのものは JSON に出さない。存在するかどうかだけを見る。
-// 同期スクリプトは読んだパスワードでその場で暗号化し、使い終わったら破棄する。
 const PASSWORD_PROP = "パスワード";
 
 const token = process.env.NOTION_TOKEN;
 if (!token) {
-  // ダミーデータでは動かさない。Secrets の設定ミスに気づけるよう、ここで止める。
-  // @notionhq/client の読み込みより先に確認する（未インストール時も分かりやすくするため）。
   console.error("NOTION_TOKEN が設定されていません。GitHub Secrets に Notion 連携トークンを入れてください。");
   console.error("Muse の OAuth とは別のトークンです。詳しくは README.md を参照。");
   process.exit(1);
 }
 
-// 動的 import にしているのは、トークン無しのときに依存パッケージの有無ではなく
 // NOTION_TOKEN 未設定のエラーを先に出すため。
 const { Client } = await import("@notionhq/client");
 const notion = new Client({ auth: token });
-// ブロック取得だけ Notion-Version 2026-03-11 を使う。
-// タブブロック（type: "tab"）は 2026-03-11 以降の API でしか型付きで
-// 返らず、既定の 2022-06-28 では "unsupported" になるため。
 // 壁打ちのタブを読み分けるのに必要。データベースの取得は従来の
 // クライアントのまま変えない。
 const notionBlocks = new Client({ auth: token, notionVersion: "2026-03-11" });
@@ -70,8 +60,6 @@ const notionBlocks = new Client({ auth: token, notionVersion: "2026-03-11" });
 // sleep: 再試行の待ち時間と、ページ間の間隔に使う。
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Notion API の 429 / 5xx に対する再試行（同期 #19 で 429 で止まったため）。
-// retry_after があればその秒数、無ければ指数バックオフ 2〜32 秒、最大5回。
 // 429/5xx 以外は再試行しない。
 function retryAfterSeconds(err) {
   const body = err?.body;
@@ -108,8 +96,6 @@ async function withNotionRetry(fn, label) {
 }
 
 // blocks.children.list の共通呼び出し（再試行付き）。
-// TALK 本文・ILLUST 画像枚数・SESSION/ON THIS DAY の最初の画像で使う。
-// テストで差し替えられるよう、各関数は listChildren を引数で受け取るが、
 // 既定はこの関数（＝再試行付き）になる。
 async function listNotionBlocks(blockId, cursor) {
   return withNotionRetry(
@@ -121,60 +107,44 @@ async function listNotionBlocks(blockId, cursor) {
   );
 }
 
-// 置き場所は site/images/pc-covers/。sync.yml は site/ 全体を
-// Pages アーティファクトとしてアップロードするため、ここに置いた画像は
 // その回のデプロイに含まれる（git にはコミットされない）。
 // 署名付き URL は期限切れするため、毎回の同期で取り直す。
 const COVERS_DIR = join(__dirname, "..", "site", "images", "pc-covers");
-// ON THIS DAY（n年前の今日）の記録ページの、本文の最初の画像の置き場所。
 const ON_THIS_DAY_DIR = join(__dirname, "..", "site", "images", "on-this-day");
 // SESSION の記録ページの、本文の最初の画像の置き場所。
-// 少しずつためてリポジトリに残す方式（2026-12-12 決定。全部の画像を入れるため）。
 const SESSIONS_DIR = join(__dirname, "..", "site", "images", "sessions");
 // ILLUST / MOVIE の感想ページのカバー画像の置き場所。
 // MEMO（どちらもチェック無し）はテキスト一覧なのでカバーは要らない。
 const MEMOS_DIR = join(__dirname, "..", "site", "images", "memos");
 // 壁打ちページの本文中の画像の置き場所。1ページに複数ある場合もある。
 // 鍵付き（Spoil / NSFW）のページの画像は落とさない・出さない。
-// MEMO・PC カバーと同じく git にはコミットされず、毎回の同期で取り直す。
 const TALK_DIR = join(__dirname, "..", "site", "images", "talk");
 // 雑一言紹介のアイコンの置き場所。雑一言のプロパティ「アイコン」は
-// PC の アイコン ファイルのロールアップで、plainText 化すると "" に
 const QUOTE_ICONS_DIR = join(__dirname, "..", "site", "images", "quote-icons");
-// TOP ヒーローカード用。プロパティ「TOP用」に登録された画像を最優先で
-// PC_TOP_DIR に落とし、無ければ立ち絵（詳細本文画像・原寸）の長辺800px
 const HERO_DIR = join(__dirname, "..", "site", "images", "hero");
 const PC_TOP_DIR = join(__dirname, "..", "site", "images", "top");
 const PC_ICONS_DIR = join(__dirname, "..", "site", "images", "pc-icons");
+// PCタブのアイコン選択グリッド用。プロパティ「アイコン」を小さく落とす。
+const PC_FACE_ICONS_DIR = join(__dirname, "..", "site", "images", "pc-face-icons");
 // プロパティ「立ち絵用」の画像。PC詳細の中心表示＋原寸表示に使うため
 // 縮小・透過の平坦化はせず原寸のまま落とす（git には残さず毎回取得）。
 const PC_ILLUST_DIR = join(__dirname, "..", "site", "images", "illustrations");
-// SESSION 画像の台帳。data/ に置くので git にコミットされ、次の同期でも残る。
-// 中身は画像の URL そのものではなく URL のハッシュとローカルパスのみ
 const SESSION_IMAGE_MANIFEST = join(DATA_DIR, "session-images.json");
-// 1回の同期で新しくダウンロードする SESSION 画像の上限（レート制限対策）。
 const SESSION_IMAGE_NEW_PER_SYNC = 100;
 // 画像が無いと確認したページを調べ直すまでの日数。
 // 毎回ブロック取得すると同期が重くなるため、30 日間は調べ直さない。
 const SESSION_IMAGE_NONE_RECHECK_DAYS = 30;
 // 「画像なし.png」のようなプレースホルダ画像はカバーとして使わない。
-// 詳細本文はページごとの JSON（site/data/detail/<db>/<pageId>.json）。
 // 開いたときだけ読み込む。git add 対象なので次の同期でも残る。
 const DETAIL_DIR = join(__dirname, "..", "site", "data", "detail");
 // 本文中の画像の置き場所。増分取得（下記）では変更の無いページを
 // 取り直さないため、画像はリポジトリに残す必要がある。sync.yml が
-// git add するのは site/images/sessions だけなので、その下に置く。
-// 名前を site/images/detail 等に変えたい場合は sync.yml の git add の
 // 編集（ユーザーの手動編集）が必要。
 const DETAIL_IMAGES_DIR = join(SESSIONS_DIR, "detail");
 // 本文取得の台帳。data/ に置くので git にコミットされる。
-// 形式: { version: 1, pages: { "<pageId>": { db, lastEdited, fetchedAt, flowVersion, images: [...] } } }
 const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 // 本文（flow）の抽出形式のバージョン。抽出の仕方を変えたら上げる。
-// 台帳の flowVersion がこれと違うページは、Notion 側で編集されて
 // いなくても取り直し対象になる（既存の 150 件/同期の枠内）。
-//   1: 空白ブロック（spacer）対応前（flowVersion が無い台帳もこれ扱い）
-//   2: 空白ブロック対応（前後に中身がある空白を spacer として残す）
 const FLOW_VERSION = 2;
 // 1回の同期で本文を取りに行く上限。台帳に無い／編集された分だけ
 // 新しい順に少しずつためる（レート制限対策）。
@@ -186,8 +156,6 @@ const DETAIL_DBS = ["pc", "records", "memos"];
 
 const COVER_PLACEHOLDER_NAMES = ["画像なし"];
 
-// 同期時の「今日」を JST（Asia/Tokyo）で計算する。app.js の jstTodayParts()
-// と同じ判定（月日だけを見る）にすること。2026-12-12 などの日付を
 // ハードコードしない。画像のダウンロード対象の選び方と、サイト側の
 // 表示対象の選び方を同じルールにそろえるためのもの。
 function jstTodayPartsSync(now = new Date()) {
@@ -198,7 +166,6 @@ function jstTodayPartsSync(now = new Date()) {
   return { y: get("year"), m: get("month"), d: get("day") };
 }
 
-// "YYYY-MM-DD" から月日だけを抜く。誕生日は年が任意の値なので月日だけを見る。
 function monthDaySync(dateStr) {
   if (!dateStr) return null;
   const m = String(dateStr).slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -206,8 +173,6 @@ function monthDaySync(dateStr) {
   return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
 }
 
-// SESSION の並び順に使う日付キー。Notion の「日付」プロパティと同じ決め方：
-// 終了日があれば終了日、なければ開始日。返すのは "YYYY-MM-DD"。
 function sessionDateKey(display) {
   const end = String(display?.endDate || "").slice(0, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(end)) return end;
@@ -221,9 +186,6 @@ function sessionDateKey(display) {
   return "";
 }
 
-// ページのカバー画像（Notion REST API の page.cover）の URL を返す。
-// 外部 URL（Unsplash 等）と Notion 内ファイル（署名付き S3 URL）の両方に対応。
-// カバーが無ければ null。MCP の fetch 表示にはカバーが出ないため、
 // 有無の確認はこのスクリプトが同期時に REST API で行う。
 function coverUrlOf(page) {
   const c = page?.cover;
@@ -233,9 +195,7 @@ function coverUrlOf(page) {
   return null;
 }
 
-// file 型プロパティ（アイコン等）から、最初の実ファイルの URL を返す。
 // プレースホルダ名のファイルは飛ばす。無ければ null。
-// extraSkipNames は追加で飛ばすファイル名（文字列の部分一致か正規表現）。
 function firstFileUrl(prop, extraSkipNames = []) {
   const files = prop?.files ?? [];
   for (const f of files) {
@@ -248,15 +208,12 @@ function firstFileUrl(prop, extraSkipNames = []) {
   return null;
 }
 
-// プロパティ「TOP用」の画像 URL。未登録の PC には共通のプレースホルダ
-// （「00.png」。実測 2026-12-13: 343件中272件がこれ、個別登録は71件）が
 // 入っているため、それは「登録なし」として飛ばす。個別登録のファイル名は
 // 「300.png」「301.png」のような番号付きだった。
 function topFileUrl(prop) {
   return firstFileUrl(prop, [/^00\.(png|jpe?g|webp|gif)$/i, /no[\s_-]?image/i]);
 }
 
-// file 型プロパティの実ファイル URL を全部（登録順）。プレースホルダ除外。
 function fileUrls(prop, extraSkipNames = []) {
   const urls = [];
   for (const f of prop?.files ?? []) {
@@ -269,7 +226,6 @@ function fileUrls(prop, extraSkipNames = []) {
   return urls;
 }
 
-// プロパティ「立ち絵用」の画像 URL 一覧。未作成・未登録・プレースホルダ
 // （00.png 等）のみなら空配列＝従来の本文推測にフォールバックする。
 // 複数ファイルは登録順のまま複数立ち絵として使う。
 function standingFileUrls(prop) {
@@ -288,7 +244,6 @@ function extFromUrl(url, contentType = "") {
   return "jpg";
 }
 
-// カード表示は幅270pxほどなのに、元の画像は数百KB〜MB級のことがある
 // （実測：PCカバー425KB、感想カバー1.8MB）。表示が小さい用途
 let convertState = null; // null: 未確認 / true: 使える / false: 使えない
 
@@ -344,8 +299,6 @@ function resizeImageBuffer(buf, maxDim, quality) {
   });
 }
 
-// 画像1件をダウンロードして dir/<id>.<ext> に置き、サイトからの
-// 相対パス（images/<dir名>/<id>.<ext>）を返す。失敗したら null。
 async function downloadImageTo(url, dir, id, relPrefix, opts = {}) {
   if (!url) return null;
   await mkdir(dir, { recursive: true });
@@ -377,8 +330,6 @@ async function downloadImageTo(url, dir, id, relPrefix, opts = {}) {
   return `${relPrefix}/${file}`;
 }
 
-// UPDATE の PC の並び順：Notion プロパティ「最終更新日時」
-// （display.lastUpdated）の降順。page.last_edited_time ではない。
 function compareUpdatePc(a, b) {
   const pa = String(a.display?.lastUpdated ?? "");
   const pb = String(b.display?.lastUpdated ?? "");
@@ -389,8 +340,6 @@ function compareUpdatePc(a, b) {
   return String(a.display?.title ?? "").localeCompare(String(b.display?.title ?? ""), "ja");
 }
 
-// UPDATE に出る PC（最終更新日時の降順の直近10件）のカバー画像をダウンロードする。
-// 優先順位: ページカバー → アイコン → 無し（display.coverLocal = null で
 // サイト側がプレースホルダ表示）。1件の失敗で全体を止めない。
 // items はソート済みの PC アイテム配列。candidates は id → { cover, icon }。
 async function downloadPcCovers(items, candidates) {
@@ -1608,6 +1557,29 @@ async function applyStandingIllustrations(pcItems, candidates) {
   return { pcs, images };
 }
 
+// display.iconImage を付ける（PCタブの顔アイコングリッド用）。
+// プロパティ「アイコン」がある PC 全件を長辺320pxに縮小して落とす。
+// 無い PC は表示側で heroImage / カバーで代替する。
+async function applyPcFaceIcons(pcItems, candidates) {
+  let done = 0, none = 0;
+  for (const item of pcItems ?? []) {
+    if (item.locked) continue;
+    item.display = item.display ?? {};
+    delete item.display.iconImage;
+    const url = candidates?.get(item.id)?.icon ?? null;
+    if (!url) { none += 1; continue; }
+    try {
+      const local = await downloadImageTo(url, PC_FACE_ICONS_DIR, item.id, "images/pc-face-icons", { maxDim: 320, quality: 82 });
+      if (local) { item.display.iconImage = local; done += 1; } else none += 1;
+    } catch (err) {
+      none += 1;
+      console.warn(`  ⚠ PC アイコン取得に失敗しました: ${item.id} ${err.message}`);
+    }
+  }
+  console.log(`  → PC アイコン画像：${done} 件、アイコン無し ${none} 件`);
+  return { done, none };
+}
+
 // display.heroImage / heroSource を付ける。
 // candidates は id → { cover, icon, top }（アイコン・TOP用 URL の控え）。
 // TOP用が登録されている PC は「見目ある？」が顔ないでも対象にする
@@ -2406,6 +2378,7 @@ async function main() {
   if (itemsByDb.pc) {
     summary.standing = await applyStandingIllustrations(itemsByDb.pc, pcCoverCandidates);
     summary.hero = await applyHeroImages(itemsByDb.pc, pcCoverCandidates);
+    summary.pcIcons = await applyPcFaceIcons(itemsByDb.pc, pcCoverCandidates);
     await writeFile(join(DATA_DIR, "pc.json"), JSON.stringify(itemsByDb.pc.map((item) => trimItemForWrite("pc", item))), "utf-8");
   }
 
@@ -2415,7 +2388,7 @@ async function main() {
 
 // テストから読み込めるよう、純粋関数と本文取得を export する。
 // 直接実行されたときだけ main() を回す（import では同期しない）。
-export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyStandingIllustrations, firstFileUrl, topFileUrl, standingFileUrls };
+export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyStandingIllustrations, applyPcFaceIcons, firstFileUrl, topFileUrl, standingFileUrls };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
