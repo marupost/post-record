@@ -35,9 +35,9 @@ function carouselApply(root) {
   const count = root.querySelector(".vcard-count");
   if (count) count.textContent = `${index + 1} / ${cards.length}`;
 }
-// PC 詳細の立ち絵切り替えだけ、一瞬だけ弱めのノイズが入る
+// PC 詳細の立ち絵切り替えだけ、参考動画のように横帯が大きくずれる強いノイズが入る
 // アニメーションを付ける（揺れなし。TOP ヒーローは従来のスライドのまま）。
-// 中心の絵の複製を2枚重ね、横ずれした帯だけを見せてグリッチに
+// 中心の絵の複製を4枚重ね、横ずれした帯だけを見せてグリッチに
 // する。複製はクリックを通すので拡大（ライトボックス）は邪魔しない。
 function illustSwitchFx(root, direction) {
   if (!root.classList.contains("pc-illust-stack")) return;
@@ -55,7 +55,7 @@ function illustSwitchFx(root, direction) {
       () => root.classList.remove("illust-switching--fade"), 300);
     return;
   }
-  for (const side of ["a", "b"]) {
+  for (const side of ["a", "b", "c", "d"]) {
     const layer = img.cloneNode(false);
     layer.classList.remove("zoomable");
     layer.classList.add("illust-glitch-layer", `illust-glitch-layer--${side}`);
@@ -68,7 +68,7 @@ function illustSwitchFx(root, direction) {
   root._illustFxTimer = setTimeout(() => {
     root.classList.remove("illust-switching");
     root.querySelectorAll(".illust-glitch-layer").forEach((el) => el.remove());
-  }, 450);
+  }, 520);
 }
 function carouselStep(root, delta) {
   const cards = root.querySelectorAll(".vcard");
