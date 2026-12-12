@@ -1297,17 +1297,12 @@ body.lightbox-open { overflow: hidden; }
 .detail.pc-detail { max-width: 1160px; }
 .pc-hero {
   position: relative;
-  min-height: 960px;
   display: grid;
   grid-template-columns: 228px minmax(0, 1fr) 280px;
-  grid-template-areas:
-    "personal stage name"
-    "notes stage colors"
-    "notes stage scenario"
-    "history stage tags";
-  gap: 14px 16px;
-  align-items: start;
-  padding: 46px 16px 16px;
+  grid-template-areas: "left stage right";
+  gap: 0 14px;
+  align-items: stretch;
+  padding: 42px 16px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
@@ -1341,13 +1336,20 @@ body.lightbox-open { overflow: hidden; }
   background: rgb(35 35 41 / .92);
   box-shadow: 0 8px 24px rgb(0 0 0 / .35);
 }
-.pc-card-personal { grid-area: personal; margin-top: 26px; }
+.pc-hero-col {
+  position: relative; z-index: 6;
+  display: flex; flex-direction: column; gap: 10px;
+  min-width: 0;
+}
+.pc-hero-col--left { grid-area: left; padding-top: 24px; }
+.pc-hero-col--right { grid-area: right; }
+.pc-card-personal { grid-area: personal; }
 .pc-card-notes { grid-area: notes; }
 .pc-card-name { grid-area: name; }
 .pc-card-colors { grid-area: colors; }
 .pc-card-scenario { grid-area: scenario; }
 .pc-card-tags { grid-area: tags; }
-.pc-card-history { grid-area: history; align-self: end; }
+.pc-card-history { grid-area: history; }
 .pc-card-title {
   display: inline-block;
   margin: -13px 0 9px -15px;
@@ -1410,7 +1412,7 @@ body.lightbox-open { overflow: hidden; }
   grid-area: stage;
   position: relative;
   align-self: stretch;
-  min-height: 880px;
+  min-height: 720px;
   min-width: 0;
 }
 .pc-stage-empty {
@@ -1433,16 +1435,14 @@ body.lightbox-open { overflow: hidden; }
   -webkit-mask-image: none;
   mask-image: none;
 }
-/* 中心の立ち絵は、参考イメージのように情報カードより背が高く
- * ドンと大きく出す。立ち絵PNGは周囲に透明な余白があることが
- * 多く、箱を大きくするだけでは人物が小さく見えるため、
- * 中心では絵そのものも拡大して余白をはみ出させる
- * （頭から足まではヒーローの中に収まる大きさに留める）。
- * 両サイドは同じ大きさ・同じ高さの枠を左右対称に揃え、
- * 中心の後ろの枠と上下の位置も合わせる。 */
+/* 中心の立ち絵はステージの高さいっぱいに contain で収める。
+ * 絵そのものを拡大すると余白の少ない画像で頭・足が切れるため
+ * 拡大はしない（余白の多い画像はその分小さく見えるが切れない）。
+ * 中心の後ろに四角い枠は出さない。両サイドは同じ大きさ・
+ * 同じ高さの枠を左右対称に揃える。 */
 .pc-illust-stack .illust-card {
-  width: min(56%, 320px);
-  height: 512px;
+  width: min(52%, 290px);
+  height: 460px;
   max-height: none;
   transition: transform .45s ease, opacity .45s ease, filter .45s ease,
     width .45s ease, height .45s ease, border-color .2s, box-shadow .2s;
@@ -1451,9 +1451,8 @@ body.lightbox-open { overflow: hidden; }
   transition: transform .45s ease;
 }
 .pc-illust-stack .illust-card[data-offset="0"] {
-  /* 箱は細めにして両サイドを押せる余地を残し、絵の拡大で大きく見せる。 */
-  width: min(78%, 450px);
-  height: calc(100% + 30px);
+  width: min(88%, 500px);
+  height: 100%;
   max-height: none;
   overflow: visible;
   background: transparent;
@@ -1462,46 +1461,34 @@ body.lightbox-open { overflow: hidden; }
 }
 .pc-illust-stack .illust-card[data-offset="0"] .vcard-img {
   z-index: 1;
-  transform: scale(1.58);
+  transform: none;
   filter: drop-shadow(0 12px 26px rgb(0 0 0 / .5));
-}
-/* 中心の後ろの枠：上下を両サイドの枠（高さ512px）と揃える。 */
-.pc-illust-stack:not(.pc-illust-stack--single) .illust-card[data-offset="0"]::before {
-  content: "";
-  position: absolute;
-  top: calc(50% - 256px); bottom: calc(50% - 256px);
-  left: 8%; right: 8%;
-  z-index: 0;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: rgb(35 35 41 / .45);
-  pointer-events: none;
 }
 /* 中心では番号プレートの帯を出さない（右下の 1 / N で分かる）。 */
 .pc-illust-stack .illust-card[data-offset="0"] .vcard-plate { display: none; }
 .pc-illust-stack--single .illust-card[data-offset="0"] {
-  width: min(82%, 470px);
+  width: min(92%, 520px);
 }
 .pc-illust-stack--single .illust-card[data-offset="0"] .vcard-img {
-  transform: scale(1.5);
+  transform: none;
 }
 /* 両サイド：左右とも同じ枠の大きさ・高さ・明るさで揃える。 */
 .pc-illust-stack .illust-card[data-offset="1"],
 .pc-illust-stack .illust-card[data-offset="-1"] {
   --s: 1; --o: .92; --f: brightness(.82);
-  width: min(56%, 320px);
-  height: 512px;
+  width: min(52%, 290px);
+  height: 460px;
   border-color: var(--line-strong);
   background: linear-gradient(165deg, #34343b, var(--bg-panel) 65%);
   box-shadow: 0 8px 24px rgb(0 0 0 / .35);
 }
-.pc-illust-stack .illust-card[data-offset="1"] { --x: 92%; }
-.pc-illust-stack .illust-card[data-offset="-1"] { --x: -92%; }
+.pc-illust-stack .illust-card[data-offset="1"] { --x: 88%; }
+.pc-illust-stack .illust-card[data-offset="-1"] { --x: -88%; }
 .pc-illust-stack .illust-card[data-offset="2"],
 .pc-illust-stack .illust-card[data-offset="-2"] {
   --s: 1; --o: .45; --f: brightness(.62) blur(1.5px);
-  width: min(48%, 280px);
-  height: 448px;
+  width: min(46%, 250px);
+  height: 400px;
   border-color: var(--line);
   background: linear-gradient(165deg, #34343b, var(--bg-panel) 65%);
   box-shadow: none;
@@ -1511,8 +1498,8 @@ body.lightbox-open { overflow: hidden; }
 .pc-illust-stack .illust-card[data-offset="3"],
 .pc-illust-stack .illust-card[data-offset="-3"] {
   --s: 1; --o: .22; --f: brightness(.55) blur(3px);
-  width: min(42%, 240px);
-  height: 384px;
+  width: min(40%, 215px);
+  height: 344px;
   border-color: var(--line);
   background: linear-gradient(165deg, #34343b, var(--bg-panel) 65%);
   box-shadow: none;
@@ -1521,7 +1508,7 @@ body.lightbox-open { overflow: hidden; }
 .pc-illust-stack .illust-card[data-offset="-3"] { --x: -165%; }
 /* サイド枠の中でも透明余白ぶん少し拡大して人物を見せる。 */
 .pc-illust-stack .illust-card:not([data-offset="0"]) .vcard-img {
-  transform: scale(1.16);
+  transform: scale(1.08);
 }
 .pc-illust-stack .illust-card:not([data-offset="0"]) .vcard-plate {
   padding: 14px 8px 6px;
@@ -1531,9 +1518,11 @@ body.lightbox-open { overflow: hidden; }
 }
 /* 矢印はサイド枠より前に出して常に見えるようにする。 */
 .pc-illust-stack .pc-illust-nav {
-  z-index: 9;
+  z-index: 20;
   background: rgb(30 30 34 / .85);
 }
+.pc-illust-stack .vcard-nav--prev { left: 2px; }
+.pc-illust-stack .vcard-nav--next { right: 2px; }
 .pc-illust-count {
   position: absolute; right: 10px; bottom: 8px; z-index: 8;
   padding: 2px 8px;
@@ -1547,9 +1536,9 @@ body.lightbox-open { overflow: hidden; }
  * 矢印（ステージ両端）と重ならないよう幅を制限し、長い台詞は
  * 高さで折り返して次の列へ回す。クリックは立ち絵へ通す。 */
 .pc-quotes {
-  position: absolute; top: 50%; z-index: 7;
-  transform: translateY(-50%);
-  display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+  position: absolute; top: 10px; bottom: 10px; z-index: 7;
+  display: flex; flex-direction: column; align-items: flex-start;
+  justify-content: center; gap: 14px;
   max-width: calc(50% - 104px);
   writing-mode: vertical-rl;
   text-orientation: mixed;
@@ -1569,7 +1558,7 @@ body.lightbox-open { overflow: hidden; }
   right: calc(50% + 140px);
 }
 .pc-quote {
-  max-height: 860px;
+  max-height: 100%;
   font-family: var(--display); font-weight: 400;
   font-size: 25px; line-height: 1.85; letter-spacing: .03em;
   color: color-mix(in srgb, var(--pc-color, var(--accent)) 62%, #fff);
@@ -1683,60 +1672,56 @@ body.lightbox-open { overflow: hidden; }
 }
 @media (max-width: 900px) {
   .pc-hero {
-    min-height: 0;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "name" "stage" "personal" "notes" "colors" "scenario" "history" "tags";
-    gap: 12px;
+    gap: 10px;
     padding: 48px 12px 14px;
   }
-  .pc-card-personal { margin-top: 0; }
+  .pc-hero-col { display: contents; }
+  .pc-hero-col--left { padding-top: 0; }
   .pc-stage {
     display: flex; flex-direction: column;
     min-height: 0;
   }
   .vcarousel.pc-illust-stack {
     position: relative; inset: auto;
-    height: 640px; flex: none;
+    height: 560px; flex: none;
   }
   /* スマホでも中心は大きく、両サイドの枠は同じ高さで揃える。
    * 横にはみ出した分は .pc-hero で切り取るので横スクロールは出ない。 */
   .pc-illust-stack .illust-card[data-offset="0"],
   .pc-illust-stack--single .illust-card[data-offset="0"] {
-    width: min(84%, 340px);
-    height: calc(100% + 24px);
+    width: min(88%, 340px);
+    height: 100%;
   }
   .pc-illust-stack .illust-card[data-offset="0"] .vcard-img {
-    transform: scale(1.5);
-  }
-  .pc-illust-stack:not(.pc-illust-stack--single) .illust-card[data-offset="0"]::before {
-    top: calc(50% - 176px); bottom: calc(50% - 176px);
-    left: 14%; right: 14%;
+    transform: none;
   }
   .pc-illust-stack .illust-card[data-offset="1"],
   .pc-illust-stack .illust-card[data-offset="-1"] {
-    width: min(58%, 220px);
-    height: 352px;
+    width: min(54%, 200px);
+    height: 320px;
   }
   .pc-illust-stack .illust-card[data-offset="1"] { --x: 88%; }
   .pc-illust-stack .illust-card[data-offset="-1"] { --x: -88%; }
   .pc-illust-stack .illust-card[data-offset="2"],
   .pc-illust-stack .illust-card[data-offset="-2"] {
-    width: min(50%, 190px);
-    height: 304px;
+    width: min(47%, 175px);
+    height: 280px;
   }
   .pc-illust-stack .illust-card[data-offset="2"] { --x: 125%; }
   .pc-illust-stack .illust-card[data-offset="-2"] { --x: -125%; }
   .pc-illust-stack .illust-card[data-offset="3"],
   .pc-illust-stack .illust-card[data-offset="-3"] {
-    width: min(44%, 165px);
-    height: 264px;
+    width: min(41%, 150px);
+    height: 240px;
   }
   .pc-illust-stack .illust-card[data-offset="3"] { --x: 160%; }
   .pc-illust-stack .illust-card[data-offset="-3"] { --x: -160%; }
   /* スマホでは縦書きの両脇配置は窮屈なので、立ち絵の下に横書きで出す。 */
   .pc-quotes, .pc-stage:has(.pc-illust-stack--single) .pc-quotes {
     position: static;
-    transform: none;
+    top: auto; bottom: auto;
     writing-mode: horizontal-tb;
     max-width: none;
     align-items: center;
