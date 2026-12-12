@@ -1994,6 +1994,7 @@ function pcDetailHeadHtml(data, item, parts) {
   return `
   <div class="pc-hero"${style}>
     <div class="pc-plate">${richTextHtml(plate)}</div>
+    <div class="pc-hero-col pc-hero-col--left">
     ${rows.length ? `
     <section class="pc-float-card pc-card-personal">
       <dl class="pc-personal-list">
@@ -2005,10 +2006,13 @@ function pcDetailHeadHtml(data, item, parts) {
       <h3 class="pc-card-title">NOTES</h3>
       <p class="pc-intro">${richTextHtml(asString(d.intro))}</p>
     </section>` : ""}
+    ${pcHistoryHtml(data, item)}
+    </div>
     <div class="pc-stage">
       ${illustHtml}
       ${pcQuotesHtml(quote)}
     </div>
+    <div class="pc-hero-col pc-hero-col--right">
     <section class="pc-float-card pc-card-name">
       ${asString(d.reading) ? `<p class="pc-reading">${richTextHtml(asString(d.reading))}</p>` : ""}
       <h2 class="pc-name">${richTextHtml(item.title)}</h2>
@@ -2029,7 +2033,7 @@ function pcDetailHeadHtml(data, item, parts) {
     <section class="pc-float-card pc-card-tags">
       <div class="pc-tags">${colorBadges(tags, d.attributeTagColors)}</div>
     </section>` : ""}
-    ${pcHistoryHtml(data, item)}
+    </div>
   </div>`;
 }
 
