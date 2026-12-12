@@ -2346,3 +2346,16 @@ a.tag-pc-card:hover, a.tag-pc-card:focus-visible {
   .tag-scroll { max-height: 480px; }
   .tag-preview-name { font-size: 24px; }
 }
+
+/* ワンクッション（ネタバレ・NSFW）とパスワード付き表示 */
+.cushion-gate { border: 1px solid rgb(229 138 138 / .45); background: rgb(229 138 138 / .06); border-radius: 10px; padding: 18px; margin: 12px 0; text-align: center; }
+.cushion-title { margin: 0 0 6px; font-weight: 700; color: #e58a8a; }
+.cushion-note { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+.cushion-body { text-align: left; }
+.cushion-img { filter: blur(18px) brightness(.65); transform: scale(1.08); }
+.cushion-card-badge { position: absolute; left: 8px; bottom: 34px; z-index: 3; background: rgb(20 20 24 / .88); color: #e58a8a; border: 1px solid rgb(229 138 138 / .55); border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; pointer-events: none; }
+.cushion-card-badge--lock { color: var(--accent); border-color: var(--accent); bottom: auto; top: 8px; }
+.lock-box, .lock-form { border: 1px solid var(--line-strong, var(--line)); background: var(--bg-panel); border-radius: 10px; padding: 18px; margin: 12px 0; text-align: center; }
+.lock-form label { display: block; margin: 12px auto; max-width: 360px; text-align: left; }
+.lock-form input { display: block; width: 100%; margin-top: 6px; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: #17171b; color: var(--ink); box-sizing: border-box; }
+.lock-body-target { text-align: left; }
