@@ -1,15 +1,7 @@
 // Post Record — 表示スクリプト。site/data/*.json を fetch して表示する
-// （ダミーデータなし）。データはタブ／詳細を開いたときに必要な分だけ
-// 読み込む（TAB_KEYS / DETAIL_KEYS）。display が無い古い JSON 用に
-// properties からのフォールバック（DISPLAY_FALLBACK）を残してある。
-// 鍵付きページは本文を JSON に含めない（復号は TODO、
-// docs/password-design.md 参照）。
 
-// works / imagesongs / parodies / supplements は data/*.json として
-// games は TOP の遊びの記録カレンダー用、misc-quotes は TOP の雑一言紹介用。
 const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "games", "misc-quotes", "talk"];
 
-// display が無い JSON 用のフォールバック。fetch-notion.mjs の DISPLAY と同じ対応。
 const DISPLAY_FALLBACK = {
   pc: { title: "キャラ名", reading: "名前", intro: "一言紹介", system: "システム", status: "状態", species: "種族", gender: "性別", lastPlayed: "直近稼働", sort: "整列", birthday: "誕生日", birthdayLabel: "誕生日表示用", birthdayFree: "誕生日自由記入枠", lastUpdated: "最終更新日時", age: "年齢", height: "身長", weight: "体重", hair: "髪色", eye: "瞳色", attribute: "属性", alignment: "ｱﾗｲﾒﾝﾄ", attributeTags: "属性タグ", representative: "代表シナリオ", face: "見目ある？" },
   records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", role: "立場", format: "形式", sort: "並び変えるよ！", gm: "ɢᴍ", pl: "ᴘʟ", pcNames: "ᴘᴄ", pcText: "PCテキスト用" },
@@ -33,11 +25,6 @@ function asString(v) {
   return v ?? "";
 }
 
-// PC の Color プロパティ（数式が返す TEX 文字列）から色を抜き出す。
-// 形は `\color{#FFF}\colorbox{#F5C511}{\textbf{F5C511}}` で、
-// 色は \textbf{...} の中身（6桁の16進数）。"--"（色未設定）や欠け・
-// 不正な値は "" を返す。返す値は "#F5C511" の形。
-// display.color が既に "#F5C511" の形の場合はそのまま使う。
 function parsePcColor(v) {
   if (!v) return "";
   const m = String(v).match(/\\textbf\{([^}]*)\}/);
@@ -45,11 +32,6 @@ function parsePcColor(v) {
   return /^[0-9a-fA-F]{6}$/.test(raw) ? `#${raw.toUpperCase()}` : "";
 }
 
-// Notion のラベル色名（select / multi_select の color）→ サイトの色クラス。
-// 色名は Notion の10色（default / gray / brown / orange / yellow /
-// green / blue / purple / pink / red）。色そのものは styles.css の
-// .notion-color--* で決める（app.js はクラス名だけ付ける）。
-// 古い JSON（色が無いもの）や未知の色名は "" を返し、既定の見た目にする。
 const NOTION_COLOR_NAMES = new Set(["default", "gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red"]);
 function notionColorClass(color) {
   return typeof color === "string" && NOTION_COLOR_NAMES.has(color) ? `notion-color--${color}` : "";
@@ -61,15 +43,11 @@ function colorBadges(values, colors) {
   return list.map((s, i) => `<span class="badge ${notionColorClass(cols[i])}">${richTextHtml(s)}</span>`).join("");
 }
 
-// 1件の PC の色。display.color（同期スクリプトが解析済み）を優先し、
-// 古い JSON では properties.Color（TEX 文字列のまま）から解析する。
-// 色が無い PC は ""（カードは既定のアクセント色で光る）。
 function pcColor(item) {
   const d = item.display ?? {};
   return parsePcColor(asString(d.color)) || parsePcColor(asString(item.properties?.["Color"]));
 }
 
-// 1件を正規化して display を必ず持たせる。古い JSON は properties から作る。
 function normalize(key, item) {
   const props = item.properties ?? {};
   let display = item.display ?? null;
@@ -81,22 +59,12 @@ function normalize(key, item) {
     if (key === "memos" && !display.date) display.date = props["投稿日"] ?? "";
     if (key === "tags") display.count = Array.isArray(props["PCリスト"]) ? props["PCリスト"].length : 0;
   }
-  // 雑一言は名前（title）が空欄なので、PC名を見出しにする。
-  // display.pcName は同期スクリプトが解決済み。古い JSON では空のまま。
-  // 鍵付きアイテムは display.title が無いので、トップレベルの title を使う。
   const title = key === "misc-quotes"
     ? (asString(display.pcName) || "（PC不明）")
     : (asString(display.title) || asString(item.title) || "(無題)");
   return { ...item, display, title };
 }
 
-// ---- データストア（タブごとの遅延読み込み）----
-// data の形は従来通り：data.pc などキーごとの配列、data.failed（読めなかった
-// キーの集合）、data.summary。まだ読んでいないキーは空配列なので、
-// 既存の描画コードはそのまま動く。
-// ensureData(keys) は各キーを最大1回だけ fetch する（読み込み中なら
-// 同じ Promise を共有する）。失敗しても reject せず、data.failed に
-// 記録して解決する。描画側は data.failed を見てエラーを出す。
 const TAB_KEYS = {
   top: ["pc", "records", "games", "misc-quotes"],
   update: ["pc", "memos"],
@@ -105,15 +73,11 @@ const TAB_KEYS = {
   memo: ["memos", "talk"],
   you: ["people", "others-children"],
 };
-// 詳細ページに必要なデータ。PC はシナリオ履歴に records、記録は
-// GM / PL / PC の名前解決に pc と people が要る。
 const DETAIL_KEYS = {
   pc: ["pc", "records"],
   records: ["records", "pc", "people"],
   memos: ["memos"],
 };
-// summary.json が要るタブ。TOP は未読み込み DB の件数表示、
-// MEMO・ILLUST は壁打ちが post-record-sync と共有されているかの表示に使う。
 const SUMMARY_TABS = new Set(["top", "memo"]);
 
 const data = { failed: new Set(), summary: undefined };
@@ -121,8 +85,6 @@ for (const key of KEYS) data[key] = [];
 const loadedKeys = new Set(); // 読み込みが終わったキー（失敗したものも含む）
 const inflightKeys = new Map(); // 読み込み中のキー -> Promise
 let summaryPromise = null;
-// キーの読み込みが終わったときに呼ばれるフック（main が登録する）。
-// システム／状態の選択肢づくりと TOP の件数更新に使う。
 let onKeyLoaded = null;
 
 function loadKey(key) {
@@ -147,12 +109,10 @@ function loadKey(key) {
   return p;
 }
 
-// 失敗したキーがあっても解決する（失敗は data.failed に残る）。
 function ensureData(keys) {
   return Promise.all([...new Set(keys)].map(loadKey)).then(() => data);
 }
 
-// summary.json（同期の結果）。無くても表示は続ける。
 function ensureSummary() {
   if (!summaryPromise) {
     summaryPromise = (async () => {
@@ -166,8 +126,6 @@ function ensureSummary() {
   return summaryPromise;
 }
 
-// TOP の件数表示。読み込み済みなら実際の件数、まだなら summary.json の
-// summary も無い場合は件数が分からないので「—」にする。
 function countText(key) {
   if (data.failed.has(key)) return "—";
   if (loadedKeys.has(key)) return `${data[key].length} 件`;
@@ -2505,28 +2463,6 @@ function bindTabs() {
   window.addEventListener("hashchange", activateRoute);
   activateRoute();
   bindSideNav();
-}
-
-// 上のタブバーが画面外へスクロールしたら、右側にタブ切り替えを出す。
-// 詳細ページでも出す（押すとそのタブの一覧へ戻る）。戻ったら隠す。
-function bindSideNav() {
-  const side = document.getElementById("side-nav");
-  const topNav = document.querySelector(".nav");
-  if (!side || !topNav) return;
-  const setVisible = (visible) => {
-    side.classList.toggle("visible", visible);
-    side.setAttribute("aria-hidden", visible ? "false" : "true");
-    side.querySelectorAll("a").forEach((a) => { a.tabIndex = visible ? 0 : -1; });
-  };
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver((entries) => {
-      for (const e of entries) setVisible(!e.isIntersecting && e.boundingClientRect.top < 0);
-    }).observe(topNav);
-  } else {
-    const onScroll = () => setVisible(topNav.getBoundingClientRect().bottom < 0);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-  }
 }
 
 function bindLocks() {
