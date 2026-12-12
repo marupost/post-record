@@ -25,6 +25,7 @@
 // Notion の署名付き URL は期限切れするため、直リンクはしない。
 
 import { writeFile, mkdir, readFile, readdir, unlink } from "node:fs/promises";
+import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -332,12 +333,80 @@ function extFromUrl(url, contentType = "") {
   return "jpg";
 }
 
+// ---- カード画像の縮小（ImageMagick convert） ----
+// カード表示は幅270pxほどなのに、元の画像は数百KB〜MB級のことがある
+// （実測：PCカバー425KB、感想カバー1.8MB）。表示が小さい用途
+// （カバー・アイコン・SESSION のサムネイル）だけ、ダウンロード時に
+// ImageMagick の convert で縮小して JPEG にする。本文中の画像
+// （壁打ち・詳細ページ）はクリックで原寸表示するため縮小しない。
+// convert が無い環境・変換に失敗した場合・変換後の方が大きい場合は、
+// 元の画像をそのまま保存する（縮小の失敗で同期を止めない）。
+// convert が使えるかどうかは、最初の試行で1回だけログに出す。
+let convertState = null; // null: 未確認 / true: 使える / false: 使えない
+
+function resizeImageBuffer(buf, maxDim, quality) {
+  return new Promise((resolve) => {
+    let child;
+    try {
+      child = spawn("convert", [
+        "-",
+        "-resize", `${maxDim}x${maxDim}>`, // 大きいときだけ縮める（拡大しない）
+        "-background", "#1e1e22", // サイトの背景色。透過をここに平らにする
+        "-flatten",
+        "-quality", String(quality),
+        "jpg:-",
+      ]);
+    } catch {
+      resolve(null);
+      return;
+    }
+    const chunks = [];
+    let settled = false;
+    const done = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    // 変換で同期が止まらないよう、長引いたら諦めて元画像を使う。
+    const timer = setTimeout(() => {
+      try { child.kill("SIGKILL"); } catch { /* 既に終わっている等 */ }
+      done(null);
+    }, 30000);
+    child.stdout.on("data", (chunk) => chunks.push(chunk));
+    child.stderr.on("data", () => { /* エラー文は捨てる（元画像で続行する） */ });
+    child.on("error", (err) => {
+      if (err?.code === "ENOENT" && convertState !== false) {
+        convertState = false;
+        console.log("  → ImageMagick (convert) が見つからないため、画像は元の大きさのまま保存します");
+      }
+      done(null);
+    });
+    child.on("close", (code) => {
+      if (code !== 0) { done(null); return; }
+      if (convertState !== true) {
+        convertState = true;
+        console.log("  → ImageMagick (convert) でカード画像を縮小します");
+      }
+      const out = Buffer.concat(chunks);
+      done(out.length ? out : null);
+    });
+    child.stdin.on("error", () => { /* 変換側が先に終わった場合など */ });
+    child.stdin.end(buf);
+  });
+}
+
 // 画像1件をダウンロードして dir/<id>.<ext> に置き、サイトからの
 // 相対パス（images/<dir名>/<id>.<ext>）を返す。失敗したら null。
 // 同じ id のファイルが dir に既にあれば（この同期の中で別の用途で
 // ダウンロード済みの場合）、取り直さずにそれを使い回す。
 // 署名付き URL は期限切れするため、毎回の同期で取り直すのが原則。
-async function downloadImageTo(url, dir, id, relPrefix) {
+// opts.maxDim を渡すと、gif / svg 以外は長辺 maxDim px まで縮小して
+// JPEG（opts.quality、既定82）で保存する。縮小できなかった場合や
+// 縮小後の方が大きい場合は、元の画像を元の拡張子で保存する。
+// 縮小した場合は拡張子が .jpg になるが、使い回しの判定は
+// `<id>.` の前方一致なので拡張子が変わっても問題ない。
+async function downloadImageTo(url, dir, id, relPrefix, opts = {}) {
   if (!url) return null;
   await mkdir(dir, { recursive: true });
   try {
@@ -349,9 +418,20 @@ async function downloadImageTo(url, dir, id, relPrefix) {
     headers: { "User-Agent": "post-record-sync/1.0" },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const buf = Buffer.from(await res.arrayBuffer());
+  let buf = Buffer.from(await res.arrayBuffer());
   if (!buf.length) throw new Error("empty body");
-  const ext = extFromUrl(url, res.headers.get("content-type") ?? "");
+  let ext = extFromUrl(url, res.headers.get("content-type") ?? "");
+  const maxDim = Number(opts?.maxDim) || 0;
+  const isSvg = ext === "svg" || /\.svg(\?|#|$)/i.test(String(url));
+  if (maxDim > 0 && ext !== "gif" && !isSvg) {
+    try {
+      const resized = await resizeImageBuffer(buf, maxDim, Number(opts?.quality) || 82);
+      if (resized && resized.length < buf.length) {
+        buf = resized;
+        ext = "jpg";
+      }
+    } catch { /* 縮小の失敗では止めない。元の画像を保存する */ }
+  }
   const file = `${id}.${ext}`;
   await writeFile(join(dir, file), buf);
   return `${relPrefix}/${file}`;
@@ -396,7 +476,7 @@ async function downloadPcCovers(items, candidates) {
     item.display.coverSource = cand.cover ? "cover" : cand.icon ? "icon" : null;
     if (!url) continue;
     try {
-      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers");
+      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers", { maxDim: 800, quality: 82 });
       if (local) {
         item.display.coverLocal = local;
         downloaded += 1;
@@ -432,7 +512,7 @@ async function downloadBirthdayCovers(items, candidates, today = jstTodayPartsSy
       continue;
     }
     try {
-      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers");
+      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers", { maxDim: 800, quality: 82 });
       if (local) {
         item.display.coverLocal = local;
         downloaded += 1;
@@ -474,7 +554,7 @@ async function downloadRemainingPcCovers(items, candidates) {
       continue;
     }
     try {
-      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers");
+      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers", { maxDim: 800, quality: 82 });
       if (local) {
         item.display.coverLocal = local;
         downloaded += 1;
@@ -508,7 +588,7 @@ async function downloadMemoCovers(items, candidates) {
     const url = candidates.get(item.id) ?? null;
     if (!url) continue;
     try {
-      const local = await downloadImageTo(url, MEMOS_DIR, item.id, "images/memos");
+      const local = await downloadImageTo(url, MEMOS_DIR, item.id, "images/memos", { maxDim: 800, quality: 82 });
       if (local) {
         item.display.coverLocal = local;
         downloaded += 1;
@@ -573,7 +653,7 @@ async function downloadQuoteIcons(items, pcIconInfo) {
     if (plan.kind === "reuse") { d.iconLocal = plan.local; reused += 1; continue; }
     if (plan.kind === "none") { none += 1; continue; }
     try {
-      const local = await downloadImageTo(plan.url, QUOTE_ICONS_DIR, pcId, "images/quote-icons");
+      const local = await downloadImageTo(plan.url, QUOTE_ICONS_DIR, pcId, "images/quote-icons", { maxDim: 160, quality: 82 });
       if (local) { d.iconLocal = local; downloaded += 1; } else { none += 1; }
     } catch (err) {
       console.warn(`  ⚠ 雑一言のアイコン取得に失敗しました（アイコン無しで表示）: ${item.id} ${err.message}`);
@@ -982,7 +1062,7 @@ async function downloadAnniversaryImages(items, recordCovers, today = jstTodayPa
       const url = bodyUrl ?? recordCovers.get(item.id) ?? null;
       item.display.firstImageSource = bodyUrl ? "body" : recordCovers.get(item.id) ? "cover" : null;
       if (!url) continue;
-      const local = await downloadImageTo(url, ON_THIS_DAY_DIR, item.id, "images/on-this-day");
+      const local = await downloadImageTo(url, ON_THIS_DAY_DIR, item.id, "images/on-this-day", { maxDim: 800, quality: 82 });
       if (local) {
         item.display.firstImageLocal = local;
         downloaded += 1;
@@ -1182,11 +1262,13 @@ async function downloadSessionImages(items, recordCovers) {
       // 新規または画像が差し替わった → 古いファイルを消して取り直す。
       // downloadImageTo は既存ファイルがあると取り直さないため、
       // 差し替えの場合は先に消しておく。
+      // 新しく落とす分だけ長辺1000pxに縮小する（コミット済みの
+      // 既存ファイルはそのまま。カード表示には1000pxで十分なため）。
       if (diskFile) {
         await removeImageFiles(SESSIONS_DIR, item.id);
         onDisk.delete(item.id);
       }
-      const local = await downloadImageTo(url, SESSIONS_DIR, item.id, "images/sessions");
+      const local = await downloadImageTo(url, SESSIONS_DIR, item.id, "images/sessions", { maxDim: 1000, quality: 82 });
       if (local) {
         item.display.firstImageLocal = local;
         item.display.firstImageSource = source;
@@ -1698,6 +1780,63 @@ function getPassword(properties) {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
+// ---- 一覧 JSON の軽量化（書き出すときだけ絞る） ----
+// 一覧 JSON はサイトを開くたびに全部読み込むので、表示に使わないものは
+// 出さない（実測：全プロパティ入り＋整形ありで合計7.82MB）。
+// 同期の途中では全プロパティを使うため、絞るのは書き出す直前のコピー
+// だけにし、元の items は変えない。
+// - body が null、locked が false のときはキー自体を出さない
+//   （サイト側はどちらも「無ければ通常表示」として扱う）。
+// - properties は、サイトが読むものだけ残す（下の表）。空の値
+//   （"" / null / []）も出さない。false と 0 は意味があるので残す。
+// - display.firstImageSource / coverSource は同期中の内部用なので出さない。
+// - 表に無い DB（works / imagesongs / parodies / supplements）は
+//   サイトが読み込まないため、プロパティは全部残す（空の値だけ落とす）。
+// - 鍵付きページは今まで通り本文もプロパティも出さない（ここで増やさない）。
+// records の GMLIST / PLLIST は出さない（サイト側のフォールバック専用で、
+// 実測ではテキスト欄が常に入っているため不要だった）。自PCLIST は
+// PC詳細のシナリオ履歴で使うので残す。
+const PROPERTY_WHITELIST = {
+  pc: ["Color", "最終更新日時", "直近稼働", "整列", "年齢", "性別", "種族", "身長", "体重", "誕生日表示用", "ｱﾗｲﾒﾝﾄ", "代表シナリオ", "髪色", "瞳色", "名前", "一言紹介", "システム", "状態", "誕生日", "誕生日自由記入枠", "属性", "属性タグ", "見目ある？", "キャラ名"],
+  records: ["ɢᴍ", "ᴘʟ", "ᴘᴄ", "PCテキスト用", "自PCLIST", "立場", "開始日", "終了日", "シナリオタイトル", "システム", "状態", "形式", "日付", "並び変えるよ！"],
+  memos: ["タイトル", "ɢᴇɴʀᴇ", "ᴛʏᴘᴇ", "ネタバレ有無", "絵～？", "動画～？", "最終更新", "投稿日"],
+  tags: ["名前", "大分類", "小分類", "概要"],
+  people: ["名前", "集合", "関係", "同卓回数", "遊んだ回数"],
+  "others-children": ["名前", "読み方", "数式"],
+  games: ["名前", "📅", "🎮", "👥 メンバー"],
+  "misc-quotes": ["名前", "雑一言", "PC", "表示する？", "整列"],
+  talk: ["名前", "ɢᴇɴʀᴇ", "日付"],
+};
+
+function isEmptyPropertyValue(v) {
+  return v === "" || v === null || v === undefined || (Array.isArray(v) && v.length === 0);
+}
+
+// 書き出し用のコピーを作る（元の item は変えない）。
+function trimItemForWrite(dbKey, item) {
+  const out = { ...item };
+  if (out.body === null || out.body === undefined) delete out.body;
+  if (!out.locked) delete out.locked;
+  if (out.display && typeof out.display === "object") {
+    const display = { ...out.display };
+    delete display.firstImageSource;
+    delete display.coverSource;
+    out.display = display;
+  }
+  if (out.properties && typeof out.properties === "object") {
+    const whitelist = PROPERTY_WHITELIST[dbKey];
+    const allowed = whitelist ? new Set(whitelist) : null;
+    const properties = {};
+    for (const [name, value] of Object.entries(out.properties)) {
+      if (allowed && !allowed.has(name)) continue;
+      if (isEmptyPropertyValue(value)) continue;
+      properties[name] = value;
+    }
+    out.properties = properties;
+  }
+  return out;
+}
+
 // 1 つのデータベースを全件取得する（ページネーション対応）。
 // @notionhq/client 2.x には notion.dataSources が無いため、
 // notion.databases.query を使う。databaseId は親データベースの ID。
@@ -1978,7 +2117,10 @@ async function main() {
       console.log(`  → ⚠️ネガ寄り のため伏せた ${hiddenNegative} 件`);
     }
 
-    await writeFile(join(DATA_DIR, `${db.key}.json`), JSON.stringify(items, null, 2), "utf-8");
+    // 一覧 JSON は整形なし（コンパクト）で書き、表示に使わない
+    // プロパティ等は trimItemForWrite で落とす。元の items は
+    // この後も件数集計等で使うため変えない。
+    await writeFile(join(DATA_DIR, `${db.key}.json`), JSON.stringify(items.map((item) => trimItemForWrite(db.key, item))), "utf-8");
     summary.databases[db.key] = {
       name: db.name,
       count: items.length,
@@ -2004,7 +2146,7 @@ async function main() {
 
 // テストから読み込めるよう、純粋関数と本文取得を export する。
 // 直接実行されたときだけ main() を回す（import では同期しない）。
-export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers };
+export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
