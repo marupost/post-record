@@ -291,31 +291,80 @@ function childDbGridCardHtml(r, label) {
       ${badge}
       <span class="childdb-grid-name">${richTextHtml(r.t || "")}</span>
       ${hover}
-    </div>`;
+    </div>${label === "MEMO" ? memoGridMetaHtml(r) : ""}`;
   return r.href
     ? `<a class="childdb-grid-card" href="${esc(r.href)}">${inner}</a>`
     : `<div class="childdb-grid-card">${inner}</div>`;
 }
+// MEMO グリッド：最終更新表示と ᴛʏᴘᴇ（Notion 色チップ）を常時出す。
+// 古い JSON では最終更新の日付（d）で代用し、ᴛʏᴘᴇ は出ない。
+function memoGridMetaHtml(r) {
+  const upd = r.upd ? String(r.upd) : (r.d ? String(r.d).replace(/-/g, "/") : "");
+  const types = Array.isArray(r.typ) ? r.typ.filter(Boolean) : [];
+  if (!upd && !types.length) return "";
+  return `<div class="childdb-memo-meta">${upd ? `<time class="childdb-memo-upd" title="最終更新表示">${richTextHtml(upd)}</time>` : ""}${types.length ? `<span class="badge-row childdb-memo-types" title="ᴛʏᴘᴇ">${colorBadges(types, r.typc)}</span>` : ""}</div>`;
+}
 function childDbGridHtml(rows, label, limit = 9) {
   const list = rows ?? [];
+  const cls = label === "MEMO" ? "childdb-grid childdb-grid--memo" : "childdb-grid";
   const head = list.slice(0, limit).map((r) => childDbGridCardHtml(r, label)).join("");
   const rest = list.slice(limit);
-  return `<div class="childdb-grid">${head}</div>${rest.length
-    ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary><div class="childdb-grid">${rest.map((r) => childDbGridCardHtml(r, label)).join("")}</div></details>`
+  return `<div class="${cls}">${head}</div>${rest.length
+    ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary><div class="${cls}">${rest.map((r) => childDbGridCardHtml(r, label)).join("")}</div></details>`
     : ""}`;
+}
+// PC 詳細：文パネルの MEMO 行を抜き出し、絵パネルの下に MEMO パネル
+// として置くためのタブ並び替え。MEMO が無ければそのまま。
+function pcSplitTabsWithMemo(tabs) {
+  const list = (tabs ?? []).map((t) => ({ ...t, items: [...(t.items ?? [])] }));
+  const labelOf = (t) => String(t.label ?? "").trim().normalize("NFKC");
+  const bun = list.find((t) => labelOf(t) === "文");
+  if (!bun) return list;
+  const isMemo = (r) => r.k === "memo" || (String(r.href ?? "").startsWith("#memos/") && r.k !== "talk");
+  const memo = [];
+  bun.items = bun.items.flatMap((item) => {
+    if (item.type !== "childdb") return [item];
+    const rows = item.rows ?? [];
+    const m = rows.filter(isMemo);
+    if (!m.length) return [item];
+    memo.push(...m);
+    const rest = rows.filter((r) => !isMemo(r));
+    return rest.length ? [{ ...item, rows: rest }] : [];
+  });
+  if (!memo.length) return list;
+  const out = list.filter((t) => t !== bun || t.items.length);
+  const memoTab = { label: "MEMO", icon: null, items: [{ type: "childdb", label: "MEMO", rows: memo }] };
+  const eIdx = out.findIndex((t) => labelOf(t) === "絵");
+  if (eIdx >= 0) out.splice(eIdx + 1, 0, memoTab);
+  else {
+    const bIdx = out.indexOf(bun);
+    out.splice(bIdx >= 0 ? bIdx + 1 : out.length, 0, memoTab);
+  }
+  return out;
 }
 // TALK カードの見出し（TALK タブと PC 詳細「文」パネルで共通）。
 // 種別ラベル＋日付に、Notion プロパティ ᴘᴄ（名前、押すと PC 詳細へ）と
 // ᴍᴇᴍᴏʀʏ（数式の結果）を添える。値が無い項目は出さない。
-function talkHeadHtml({ genre, genreColor, date, pcNames, pcIds, memory }) {
+function talkHeadHtml({ genre, genreColor, date, pcNames, pcIds, pcIcons, pcColors, memory }) {
   const g = genre || "Talk";
   const labelClass = notionColorClass(genreColor) || (g === "Daily" ? "talk-label--daily" : "talk-label--talk");
-  const names = (pcNames ?? []).filter(Boolean);
-  const pc = names.length
-    ? `<span class="talk-pc">PC ${names.map((name, i) => {
-        const id = (pcIds ?? [])[i];
-        return id ? `<a class="talk-pc-link" href="#pc/${esc(id)}">${richTextHtml(name)}</a>` : richTextHtml(name);
-      }).join("・")}</span>`
+  // PC は名前ではなくアイコンで出す（押すと PC 詳細へ。名前は
+  // aria-label / title に残す）。アイコンが無い古い JSON では名前表示。
+  const entries = (pcIds ?? []).map((id, i) => ({
+    id, name: (pcNames ?? [])[i] ?? "", icon: (pcIcons ?? [])[i] ?? "", color: (pcColors ?? [])[i] ?? "",
+  })).filter((e) => e.id || e.name);
+  if (!entries.length) (pcNames ?? []).filter(Boolean).forEach((name) => entries.push({ id: "", name, icon: "", color: "" }));
+  const pc = entries.length
+    ? `<span class="talk-pc">${entries.map((e) => {
+        const label = e.name ? `${e.name}の詳細プロフィールを開く` : "PC詳細を開く";
+        const style = /^#[0-9a-fA-F]{6}$/.test(e.color) ? ` style="--pc-color:${e.color}"` : "";
+        const inner = e.icon
+          ? `<img class="talk-pc-icon" src="${esc(e.icon)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`
+          : richTextHtml(e.name);
+        return e.id
+          ? `<a class="talk-pc-link${e.icon ? " talk-pc-link--icon" : ""}" href="#pc/${esc(e.id)}" aria-label="${esc(label)}" title="${esc(e.name)}"${style}>${inner}</a>`
+          : `<span${style}>${inner}</span>`;
+      }).join("")}</span>`
     : "";
   const mem = memory !== "" && memory != null
     ? `<span class="talk-memory">ᴍᴇᴍᴏʀʏ ${richTextHtml(String(memory))}</span>` : "";
@@ -328,7 +377,7 @@ function talkHeadHtml({ genre, genreColor, date, pcNames, pcIds, memory }) {
 function childDbTalkCardHtml(r) {
   const head = talkHeadHtml({
     genre: r.sub, genreColor: r.gc, date: r.d,
-    pcNames: r.pcn, pcIds: r.pci, memory: r.mem,
+    pcNames: r.pcn, pcIds: r.pci, pcIcons: r.picon, pcColors: r.pccol, memory: r.mem,
   });
   const body = Array.isArray(r.flow) && r.flow.length
     ? talkFlowHtml(r.flow)
@@ -354,12 +403,12 @@ function childDbHtml(rows, label) {
     const talk = list.filter(isTalk);
     if (talk.length) {
       // TALK は TALK タブと同じカード表示。MEMO は従来の行一覧。
-      return (memo.length ? `<h5 class="childdb-group">𝗠𝗘𝗠𝗢</h5>${childDbListHtml(memo)}` : "")
+      return (memo.length ? `<h5 class="childdb-group">𝗠𝗘𝗠𝗢</h5>${childDbGridHtml(memo, "MEMO")}` : "")
         + `<h5 class="childdb-group">𝗧𝗔𝗟𝗞</h5>${childDbTalkListHtml(talk)}`;
     }
     return childDbListHtml(list);
   }
-  if (kind === "絵" || kind === "記録") return childDbGridHtml(list, kind);
+  if (kind === "絵" || kind === "記録" || kind === "MEMO") return childDbGridHtml(list, kind);
   return childDbListHtml(list);
 }
 
