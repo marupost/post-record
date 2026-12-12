@@ -2,10 +2,11 @@
 // app.js が大きくなったため分割（index.html で app.js より先に読む）。
 function childDbHtml(rows) {
   const row = (r) => {
+    const cls = /^(default|gray|brown|orange|yellow|green|blue|purple|pink|red)$/.test(r.c || "") ? ` notion-color--${r.c}` : "";
     const inner = `${r.img ? `<img class="childdb-thumb" src="${esc(r.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<span class="childdb-main"><span class="childdb-title">${richTextHtml(r.t || "")}</span>${r.sub ? `<span class="childdb-sub">${richTextHtml(r.sub)}</span>` : ""}</span>${r.d ? `<time class="childdb-date">${esc(String(r.d).replace(/-/g, "/"))}</time>` : ""}`;
     return r.href
-      ? `<a class="childdb-row" href="${esc(r.href)}">${inner}</a>`
-      : `<div class="childdb-row">${inner}</div>`;
+      ? `<a class="childdb-row${cls}" href="${esc(r.href)}">${inner}</a>`
+      : `<div class="childdb-row${cls}">${inner}</div>`;
   };
   const list = rows ?? [];
   const head = list.slice(0, 8).map(row).join("");
