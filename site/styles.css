@@ -1085,3 +1085,119 @@ body.lightbox-open { overflow: hidden; }
   .controls input { min-width: 0; flex: 1; }
   body { background-size: 32px 32px; }
 }
+
+/* ---- PC 詳細ページ（きゃらりうむ風） ---- */
+/* 左：読み・名前・色チップ・パーソナルデータ・シナリオ履歴。
+ * 右：大きな立ち絵（PC Color の斜め2トーン背景＋セリフ吹き出し）。
+ * モバイルは 名前 → 立ち絵 → データ → 履歴 の順に縦積み。 */
+.detail.pc-detail { max-width: 1160px; }
+.pc-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr);
+  grid-template-areas: "head illust" "data illust";
+  gap: 8px 32px;
+  align-items: start;
+}
+.pc-info-head { grid-area: head; min-width: 0; }
+.pc-info-data { grid-area: data; min-width: 0; }
+.pc-reading { margin: 0; color: var(--muted); font-size: 13px; letter-spacing: .12em; }
+.pc-name {
+  margin: 2px 0 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(34px, 5vw, 52px);
+  line-height: 1.25;
+  color: var(--ink);
+}
+.pc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pc-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 3px 10px 3px 5px;
+  border: 1px solid var(--label-border, var(--line-strong));
+  border-radius: 3px;
+  background: var(--label-bg, var(--card));
+  color: var(--label-fg, var(--muted));
+  font-family: var(--mono); font-size: 12px; line-height: 1.6;
+}
+.pc-chip-swatch {
+  width: 18px; height: 14px; flex: none;
+  border-radius: 2px;
+  background: var(--label-fg, var(--faint));
+}
+.pc-intro { margin: 14px 0 0; font-size: 15px; color: var(--ink); }
+.pc-illust {
+  grid-area: illust;
+  position: relative;
+  min-height: 560px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  /* 斜め2トーン：左下はパネル色、右上は PC Color を落とした色面 */
+  background: linear-gradient(112deg,
+    var(--bg-panel) 0 34%,
+    color-mix(in srgb, var(--pc-color, var(--accent)) 42%, #26262c) 34.3% 100%);
+}
+.pc-illust-img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+}
+.pc-quote {
+  position: absolute; left: 16px; right: 16px; bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--pc-color, var(--accent)) 55%, transparent);
+  border-radius: 10px;
+  background: rgb(24 24 28 / .88);
+  font-size: 14px; line-height: 1.8;
+}
+.pc-quote p { margin: 0; }
+.pc-quote p + p { margin-top: 6px; }
+.pc-section-title {
+  margin: 26px 0 12px;
+  padding-left: 10px;
+  border-left: 3px solid var(--pc-color, var(--accent));
+  font-family: var(--display); font-weight: 400;
+  font-size: 19px; line-height: 1.4; color: var(--ink);
+}
+.pc-personal-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px 20px;
+}
+.pc-personal-item dt {
+  color: var(--faint); font-family: var(--mono);
+  font-size: 11px; letter-spacing: .08em;
+}
+.pc-personal-item dd { margin: 2px 0 0; font-size: 15px; color: var(--ink); }
+.pc-personal-item dd .badge { margin-right: 4px; }
+.pc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.pc-history-count {
+  margin-left: 10px;
+  color: var(--faint); font-family: var(--mono);
+  font-size: 12px; letter-spacing: .14em;
+}
+.pc-history-list { margin: 0; padding: 0; list-style: none; }
+.pc-history-row {
+  display: flex; align-items: baseline; gap: 14px;
+  padding: 9px 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.pc-history-row:hover { background: var(--card); }
+.pc-history-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pc-history-no { flex: none; color: var(--faint); font-family: var(--mono); font-size: 12px; }
+.pc-history-title { flex: 1; min-width: 0; font-family: var(--display); font-weight: 400; font-size: 16px; }
+.pc-history-role { flex: none; color: var(--green); font-family: var(--mono); font-size: 12px; }
+.pc-history-date { flex: none; color: var(--muted); font-family: var(--mono); font-size: 12px; }
+.pc-history-more { margin-top: 14px; }
+
+@media (max-width: 900px) {
+  .pc-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "illust" "data";
+    gap: 18px;
+  }
+  .pc-illust { min-height: 420px; }
+}
