@@ -66,7 +66,7 @@ function heroPool(pcList) {
     && asString(p.display?.face).startsWith("顔ある"));
   const withHero = (pcList ?? []).filter((p) => !p.locked
     && asString(p.display?.heroImage)
-    && (asString(p.display?.face).startsWith("顔ある") || p.display?.heroSource === "top"));
+    && (asString(p.display?.face).startsWith("顔ある") || (p.display?.heroSource === "top" || p.display?.heroSource === "standing")));
   if (withHero.length) return withHero;
   return face.filter((p) => asString(p.display?.coverLocal));
 }
@@ -87,7 +87,7 @@ function heroCardHtml(p, i, total) {
   // 立ち絵は全体が見えるよう contain。TOP用は TOP カード用に用意
   // された絵なので枠いっぱいの cover、アイコン代替も顔が大きく
   // 見えるよう cover（上寄せ）。古い JSON のカバー代替も cover。
-  const isIllust = d.heroSource === "illustration";
+  const isIllust = d.heroSource === "illustration" || d.heroSource === "standing";
   const src = asString(d.heroImage) || asString(d.coverLocal);
   return `<article class="vcard hero-card" data-offset="${carouselOffset(i, 0, total)}" tabindex="${i === 0 ? 0 : -1}"${style} data-detail-db="pc" data-detail-id="${esc(p.id)}">
     <img class="vcard-img${isIllust ? " vcard-img--contain" : ""}" src="${esc(src)}" alt="" decoding="async" onerror="this.remove()">
