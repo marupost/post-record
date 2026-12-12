@@ -644,6 +644,18 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
 .talk-figure { margin: 8px 0 0; }
 .talk-figure .talk-img { margin-top: 0; }
 .talk-caption { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+/* TALK のトグル。開くまで中身を隠す。 */
+.talk-toggle { margin: 10px 0; }
+.talk-toggle > summary {
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--ink);
+}
+.talk-toggle > summary::marker { color: var(--accent); }
+.talk-toggle-body { margin: 8px 0 0 18px; }
+.talk-toggle-body > :first-child { margin-top: 0; }
+.talk-toggle-body > :last-child { margin-bottom: 0; }
 .talk-tabs-wrap { margin: 10px 0; }
 /* TALK のタブブロックの切り替え。Notion のタブブロックがある
  * ページだけに出る（区切り線やコールアウトでは出ない）。 */
