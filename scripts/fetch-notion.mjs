@@ -165,12 +165,14 @@ const TALK_DIR = join(__dirname, "..", "site", "images", "talk");
 // PC にページカバーが無くアイコンがカード画像になっている場合だけ、
 // カード画像（site/images/pc-covers/）を使い回す。
 const QUOTE_ICONS_DIR = join(__dirname, "..", "site", "images", "quote-icons");
-// TOP ヒーローカード用。立ち絵は詳細本文画像（原寸）を長辺800pxに
-// 縮小したコピーをここに置く（git にはコミットされず毎回作り直す。
-// 元画像は site/images/sessions/detail/ に残っている）。
+// TOP ヒーローカード用。プロパティ「TOP用」に登録された画像を最優先で
+// PC_TOP_DIR に落とし、無ければ立ち絵（詳細本文画像・原寸）の長辺800px
+// 縮小コピーを HERO_DIR に置く（どちらも git にはコミットされず毎回
+// 作り直す。立ち絵の元画像は site/images/sessions/detail/ に残っている）。
 // 立ち絵が無い PC は アイコン プロパティの画像を PC_ICONS_DIR に落とす
 // （雑一言アイコンは160px版なので流用しない）。
 const HERO_DIR = join(__dirname, "..", "site", "images", "hero");
+const PC_TOP_DIR = join(__dirname, "..", "site", "images", "top");
 const PC_ICONS_DIR = join(__dirname, "..", "site", "images", "pc-icons");
 // SESSION 画像の台帳。data/ に置くので git にコミットされ、次の同期でも残る。
 // 中身は画像の URL そのものではなく URL のハッシュとローカルパスのみ
@@ -279,15 +281,25 @@ function coverUrlOf(page) {
 
 // file 型プロパティ（アイコン等）から、最初の実ファイルの URL を返す。
 // プレースホルダ名のファイルは飛ばす。無ければ null。
-function firstFileUrl(prop) {
+// extraSkipNames は追加で飛ばすファイル名（文字列の部分一致か正規表現）。
+function firstFileUrl(prop, extraSkipNames = []) {
   const files = prop?.files ?? [];
   for (const f of files) {
     const name = f?.name ?? "";
     if (COVER_PLACEHOLDER_NAMES.some((s) => name.includes(s))) continue;
+    if (extraSkipNames.some((s) => (s instanceof RegExp ? s.test(name) : name.includes(s)))) continue;
     const url = f?.type === "file" ? f?.file?.url : f?.type === "external" ? f?.external?.url : null;
     if (url) return url;
   }
   return null;
+}
+
+// プロパティ「TOP用」の画像 URL。未登録の PC には共通のプレースホルダ
+// （「00.png」。実測 2026-12-13: 343件中272件がこれ、個別登録は71件）が
+// 入っているため、それは「登録なし」として飛ばす。個別登録のファイル名は
+// 「300.png」「301.png」のような番号付きだった。
+function topFileUrl(prop) {
+  return firstFileUrl(prop, [/^00\.(png|jpe?g|webp|gif)$/i, /no[\s_-]?image/i]);
 }
 
 // 画像 URL から拡張子を決める。分からなければ jpg。
@@ -1556,13 +1568,15 @@ async function embedPcChildRows(itemsByDb, detailDir = DETAIL_DIR) {
   return { files: done, rows: rowTotal };
 }
 
-// ---- TOP ヒーローカードの画像（立ち絵 → アイコン） ----
-// カバー画像は大きな数字・タイトル絵でキャラが見えにくいため、
-// TOP の縦長カードには立ち絵を使う。立ち絵の切り分けは app.js の
-// pcBodyParts と同じルール（数字タブの1枚目／セリフ数式の後・
-// DATA タブより前の最初の画像／数式が無い場合は DATA 直前の画像）。
+// ---- TOP ヒーローカードの画像（TOP用 → 立ち絵 → アイコン） ----
+// プロパティ「TOP用」に登録された画像を最優先で使う（TOP 用に用意
+// されたカード絵）。未登録（プレースホルダ「00.png」のみ）の PC は
+// 立ち絵を使う。カバー画像は大きな数字・タイトル絵でキャラが見え
+// にくいため使わない。立ち絵の切り分けは app.js の pcBodyParts と
+// 同じルール（数字タブの1枚目／セリフ数式の後・DATA タブより前の
+// 最初の画像／数式が無い場合は DATA 直前の画像）。
 // 本文がまだ届いていない・立ち絵が無い PC は アイコン プロパティの
-// 画像で代替し、どちらも無ければ heroImage は付けない
+// 画像で代替し、どれも無ければ heroImage は付けない
 // （サイト側の抽選対象から外れる。カバーでは代替しない）。
 function pcStandingIllustration(flow) {
   const items = Array.isArray(flow) ? flow : [];
@@ -1608,17 +1622,35 @@ async function heroIllustrationLocal(pcId, src) {
   }
 }
 
-// 顔がある PC に display.heroImage / heroSource を付ける。
-// candidates は id → { cover, icon }（アイコン URL の控え）。
-// 本文バックフィルが進むほど立ち絵で出る PC が増える。
+// display.heroImage / heroSource を付ける。
+// candidates は id → { cover, icon, top }（アイコン・TOP用 URL の控え）。
+// TOP用が登録されている PC は「見目ある？」が顔ないでも対象にする
+// （TOP 用に画像を用意した子は出したいはずのため）。立ち絵・アイコン
+// 代替は従来通り顔ある PC だけ。本文バックフィルが進むほど立ち絵で
+// 出る PC が増える。
 async function applyHeroImages(pcItems, candidates, detailDir = DETAIL_DIR) {
-  let illustration = 0, icon = 0, none = 0;
+  let top = 0, illustration = 0, icon = 0, none = 0;
   for (const item of pcItems ?? []) {
     if (item.locked) continue;
     item.display = item.display ?? {};
     delete item.display.heroImage;
     delete item.display.heroSource;
-    if (!String(item.display.face ?? "").startsWith("顔ある")) continue;
+    const cand = candidates?.get(item.id) ?? {};
+    const hasFace = String(item.display.face ?? "").startsWith("顔ある");
+    if (cand.top) {
+      try {
+        const local = await downloadImageTo(cand.top, PC_TOP_DIR, item.id, "images/top", { maxDim: 800, quality: 82 });
+        if (local) {
+          item.display.heroImage = local;
+          item.display.heroSource = "top";
+          top += 1;
+          continue;
+        }
+      } catch (err) {
+        console.warn(`  ⚠ TOP ヒーロー用の TOP用 画像取得に失敗しました: ${item.id} ${err.message}`);
+      }
+    }
+    if (!hasFace) continue;
     let src = "";
     try {
       const detail = JSON.parse(await readFile(join(detailDir, "pc", `${item.id}.json`), "utf-8"));
@@ -1630,7 +1662,7 @@ async function applyHeroImages(pcItems, candidates, detailDir = DETAIL_DIR) {
       illustration += 1;
       continue;
     }
-    const url = candidates?.get(item.id)?.icon ?? null;
+    const url = cand.icon ?? null;
     if (url) {
       try {
         const local = await downloadImageTo(url, PC_ICONS_DIR, item.id, "images/pc-icons", { maxDim: 800, quality: 82 });
@@ -1646,8 +1678,8 @@ async function applyHeroImages(pcItems, candidates, detailDir = DETAIL_DIR) {
     }
     none += 1;
   }
-  console.log(`  → TOP ヒーロー画像：立ち絵 ${illustration} 件、アイコン代替 ${icon} 件、画像なし ${none} 件`);
-  return { illustration, icon, none };
+  console.log(`  → TOP ヒーロー画像：TOP用 ${top} 件、立ち絵 ${illustration} 件、アイコン代替 ${icon} 件、画像なし ${none} 件`);
+  return { top, illustration, icon, none };
 }
 
 // Notion のプロパティ値を、サイトで扱いやすい形にざっくり抜き出す。
@@ -2072,7 +2104,7 @@ async function main() {
   // PC の id → キャラ名。雑一言の PC リレーションを名前で表示するために使う。
   // PC は DATABASES の先頭なので、雑一言を処理する時点では埋まっている。
   const pcById = new Map();
-  // PC の id → カバー画像の候補 URL（{ cover, icon }）。UPDATE の直近10件の
+  // PC の id → カバー画像の候補 URL（{ cover, icon, top }）。UPDATE の直近10件の
   // カバー画像をダウンロードするために、取得時に控えておく。
   const pcCoverCandidates = new Map();
   // PC の id → 雑一言のアイコン表示に使う情報（{ iconUrl, coverLocal, coverSource }）。
@@ -2121,6 +2153,7 @@ async function main() {
           pcCoverCandidates.set(page.id, {
             cover: coverUrlOf(page),
             icon: firstFileUrl(props["アイコン"]),
+            top: topFileUrl(props["TOP用"]),
           });
         }
         // 記録のページカバーも控える（ON THIS DAY のフォールバック用）。
@@ -2366,7 +2399,7 @@ async function main() {
   // PC 詳細パネルの中身（文/絵/曲/タグ/記録/同卓者/動画/パロ）を、
   // 取得済みの各 DB の行から組み立てて詳細 JSON に埋め直す。
   summary.pcPanels = await embedPcChildRows(itemsByDb);
-  // TOP ヒーローカードの画像（立ち絵 → アイコン）を pc.json に足す。
+  // TOP ヒーローカードの画像（TOP用 → 立ち絵 → アイコン）を pc.json に足す。
   // 本文取得の後でないと立ち絵が分からないため、ここで書き直す。
   if (itemsByDb.pc) {
     summary.hero = await applyHeroImages(itemsByDb.pc, pcCoverCandidates);
@@ -2379,7 +2412,7 @@ async function main() {
 
 // テストから読み込めるよう、純粋関数と本文取得を export する。
 // 直接実行されたときだけ main() を回す（import では同期しない）。
-export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages };
+export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, firstFileUrl, topFileUrl };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
