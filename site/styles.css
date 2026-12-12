@@ -2460,11 +2460,9 @@ a.tag-pc-card:hover, a.tag-pc-card:focus-visible {
 }
 
 /* ワンクッション（ネタバレ・NSFW）とパスワード付き表示 */
-.cushion-gate { border: 1px solid var(--line); background: #202025; border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
-.cushion-gate--open { border: none; background: none; padding: 0; margin: 0; }
-.cushion-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.cushion-title { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
-.cushion-note { margin-left: 10px; color: var(--faint); font-size: 12px; font-weight: 400; }
+.cushion-gate { margin: 10px 0; }
+.cushion-gate--open { margin: 0; }
+.cushion-row { display: flex; align-items: center; }
 .cushion-reveal { margin-top: 0; padding: 4px 12px; font-size: 12px; font-weight: 600; border-color: var(--line-strong); color: var(--muted); }
 .cushion-reveal:hover, .cushion-reveal:focus-visible { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); box-shadow: none; outline: none; }
 .cushion-body { text-align: left; }
