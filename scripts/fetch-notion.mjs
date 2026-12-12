@@ -1469,6 +1469,18 @@ const DISPLAY = {
     birthday: "誕生日",
     birthdayLabel: "誕生日表示用",
     birthdayFree: "誕生日自由記入枠",
+    // PC 詳細ページ（きゃらりうむ風レイアウト）のパーソナルデータ用。
+    // 髪色・瞳色・属性の色名は main() で hairColors 等として後付けする。
+    age: "年齢",
+    height: "身長",
+    weight: "体重",
+    hair: "髪色",
+    eye: "瞳色",
+    attribute: "属性",
+    alignment: "ｱﾗｲﾒﾝﾄ",
+    attributeTags: "属性タグ",
+    representative: "代表シナリオ",
+    face: "見目ある？",
   },
   records: {
     title: "シナリオタイトル",
@@ -1857,6 +1869,13 @@ async function main() {
             if (db.key === "memos") {
               d.genreColors = optionColorNames(props["ɢᴇɴʀᴇ"]);
               d.typeColors = optionColorNames(props["ᴛʏᴘᴇ"]);
+            }
+            // PC 詳細の色チップ（hair / eye）と属性バッジ用に、
+            // 髪色・瞳色・属性の各選択肢の色名も残す。
+            if (db.key === "pc") {
+              d.hairColors = optionColorNames(props["髪色"]);
+              d.eyeColors = optionColorNames(props["瞳色"]);
+              d.attributeColors = optionColorNames(props["属性"]);
             }
             return d;
           })(),
