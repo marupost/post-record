@@ -1397,7 +1397,7 @@ function parseDetailHash(hash) {
 
 // ---- PC 詳細ページ（きゃらりうむ風レイアウト） ----
 // 左に読み・名前・色チップ・パーソナルデータ・シナリオ履歴、
-// 右に大きな立ち絵（斜め2トーン背景＋セリフの吹き出し）、
+// 右に大きめに拡大した立ち絵（背景カラーなし）とセリフの吹き出し（1台詞ずつ）、
 // 下に本文の流れ。セリフ・立ち絵・冒頭 DATA タブの切り分けは
 // 取得済みの本文 flow から表示側で行うので、本文の再取得は要らない。
 // テンプレートに当てはまらない本文は、そのまま全部出す（失わない）。
@@ -1409,19 +1409,48 @@ function pcField(item, field, propName) {
   return item.properties?.[propName] ?? d[field] ?? "";
 }
 
-// セリフの数式ブロック（\colorbox{色}{「…」} 形式）からセリフ行を取り出す。
+// セリフの数式ブロック（\colorbox{色}{「…」} 形式）からセリフを取り出す。
+// 返すのは吹き出しごとの配列（各吹き出しは行の配列）。
+// 区切りは「」ではなく段落の空き：行と行の間に空行（\\　\\ や \\{}\\ など、
+// 改行 \\ が2つ入る形）があるところで次のセリフになる。
+// 空行なしで続く「…」「…」は一つの台詞として同じ吹き出しに入る。
 // 空の「」は除く。「…」の直後の地の文（「しょぼ。」等）もその行に含める。
 function parsePcQuote(text) {
-  const lines = [];
-  const re = /「([^」]*)」([^\s\\{}][^\\{}]*)?/g;
+  const src = String(text ?? "");
+  const segRe = /\\colorbox\{[^}]*\}\{([\s\S]*?)\}\}/g;
+  const segs = [];
   let m;
-  while ((m = re.exec(String(text ?? ""))) !== null) {
-    const body = m[1].trim();
-    if (!body) continue;
-    const tail = String(m[2] ?? "").replace(/[　\s]+$/u, "").trim();
-    lines.push(`「${body}」${tail}`);
+  while ((m = segRe.exec(src)) !== null) {
+    segs.push({ content: m[1], start: m.index, end: segRe.lastIndex });
   }
-  return lines;
+  if (!segs.length) {
+    // colorbox 形式でない数式は従来通り「…」を拾い、まとめて1吹き出しにする。
+    const lines = [];
+    const re = /「([^」]*)」([^\s\\{}][^\\{}]*)?/g;
+    while ((m = re.exec(src)) !== null) {
+      const body = m[1].trim();
+      if (!body) continue;
+      const tail = String(m[2] ?? "").replace(/[　\s]+$/u, "").trim();
+      lines.push(`「${body}」${tail}`);
+    }
+    return lines.length ? [lines] : [];
+  }
+  const bubbles = [];
+  let cur = [];
+  segs.forEach((seg, i) => {
+    if (i > 0) {
+      const gap = src.slice(segs[i - 1].end, seg.start);
+      const breaks = (gap.match(/\\\\/g) ?? []).length;
+      if (breaks >= 2 && cur.length) {
+        bubbles.push(cur);
+        cur = [];
+      }
+    }
+    const line = seg.content.replace(/^[　\s]+|[　\s]+$/gu, "");
+    if (line && line !== "「」") cur.push(line);
+  });
+  if (cur.length) bubbles.push(cur);
+  return bubbles;
 }
 
 // 本文 flow の冒頭テンプレート部分を切り分ける。
@@ -1592,7 +1621,7 @@ function pcDetailHeadHtml(data, item, parts) {
     </div>
     <div class="pc-illust">
       ${illustration ? `<img class="pc-illust-img zoomable" src="${esc(illustration)}" title="クリックで拡大" alt="" onerror="this.remove()">` : ""}
-      ${quote.length ? `<div class="pc-quote">${quote.map((q) => `<p>${esc(q)}</p>`).join("")}</div>` : ""}
+      ${quote.length ? `<div class="pc-quotes">${quote.map((bubble) => `<div class="pc-quote">${bubble.map((q) => `<p>${esc(q)}</p>`).join("")}</div>`).join("")}</div>` : ""}
     </div>
     <div class="pc-info-data">
       ${rows.length || attribute.length ? `
