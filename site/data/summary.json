@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T23:46:11.317Z",
+  "generatedAt": "2026-12-12T00:22:22.989Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -45,9 +45,10 @@
     },
     "memos": {
       "name": "感想・絵・動画",
-      "count": 163,
+      "count": 162,
       "locked": 0,
-      "hiddenWithoutPassword": 128
+      "hiddenWithoutPassword": 126,
+      "hiddenNegative": 3
     },
     "supplements": {
       "name": "補足所",

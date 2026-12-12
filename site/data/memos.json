@@ -16,7 +16,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-12-12",
-      "coverLocal": "images/memos/43397533-5d7b-8011-a3d6-da393251072a.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/43397533-5d7b-8011-a3d6-da393251072a.png",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "鳥居 快義",
@@ -77,7 +85,17 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-12-08",
-      "coverLocal": "images/memos/42c97533-5d7b-8059-a470-db1e155e0de7.png"
+      "genreColors": [
+        "purple",
+        "blue"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue",
+        "default"
+      ],
+      "coverLocal": "images/memos/42c97533-5d7b-8059-a470-db1e155e0de7.png",
+      "imageCount": 4
     },
     "properties": {
       "よその子テキスト用": "",
@@ -141,7 +159,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-12-07",
-      "coverLocal": "images/memos/42f97533-5d7b-805f-9ebc-dc2da1c0aa09.png"
+      "genreColors": [
+        "purple",
+        "blue"
+      ],
+      "typeColors": [
+        "yellow",
+        "default"
+      ],
+      "coverLocal": "images/memos/42f97533-5d7b-805f-9ebc-dc2da1c0aa09.png",
+      "imageCount": 2
     },
     "properties": {
       "よその子テキスト用": "",
@@ -185,56 +212,6 @@
     "body": null
   },
   {
-    "id": "42d97533-5d7b-8059-967d-ee6cb835a87e",
-    "locked": false,
-    "lastEdited": "2026-12-05T21:35:00.000Z",
-    "display": {
-      "title": "つまり魅力不足ってこと！",
-      "genre": [
-        "TRPG"
-      ],
-      "type": [
-        "雑話",
-        "⚠️ネガ寄り"
-      ],
-      "spoiler": false,
-      "isImage": false,
-      "isVideo": false,
-      "date": "2026-12-06"
-    },
-    "properties": {
-      "よその子テキスト用": "",
-      "最終更新": "2026-12-06",
-      "更新！": "",
-      "ɢᴇɴʀᴇ": [
-        "TRPG"
-      ],
-      "投稿日": "2026-12-05",
-      "コピペ用": "『 - 』",
-      "ᴘᴄ": [],
-      "伏せタイトル": "▶ つまり魅力不足ってこと！",
-      "再掲": false,
-      "関係者": [],
-      "ᴛʏᴘᴇ": [
-        "雑話",
-        "⚠️ネガ寄り"
-      ],
-      "関連卓RU": [],
-      "関連卓": [],
-      "作品リスト": [],
-      "ꜱᴘᴏɪʟᴇʀꜱ": "『 - 』",
-      "最終更新表示": "最終更新：2026/12/06",
-      "絵～？": false,
-      "関係よそPC ": [],
-      "動画～？": false,
-      "関係者一同": [],
-      "ɢᴜᴇꜱᴛ": "",
-      "ネタバレ有無": false,
-      "タイトル": "つまり魅力不足ってこと！"
-    },
-    "body": null
-  },
-  {
     "id": "42b97533-5d7b-804a-8251-efa7e9fccf2c",
     "locked": false,
     "lastEdited": "2026-12-11T01:27:00.000Z",
@@ -249,7 +226,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-12-04"
+      "date": "2026-12-04",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "青柳筑波",
@@ -309,7 +292,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-30",
-      "coverLocal": "images/memos/42797533-5d7b-80ac-a346-fb7267d120ff.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/42797533-5d7b-80ac-a346-fb7267d120ff.png",
+      "imageCount": 2
     },
     "properties": {
       "よその子テキスト用": "",
@@ -373,7 +364,18 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-30",
-      "coverLocal": "images/memos/2df97533-5d7b-80a1-baf3-fefe74bb0d8a.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "blue",
+        "default",
+        "default"
+      ],
+      "coverLocal": "images/memos/2df97533-5d7b-80a1-baf3-fefe74bb0d8a.png",
+      "imageCount": 25
     },
     "properties": {
       "よその子テキスト用": "春のチイサイモノ｜高森楽｜人工電子妖精（Mechanical・fairy・Wisp） MW｜雨宮燕｜針丸｜的場自見｜善束晃輔｜覚えてない…",
@@ -488,7 +490,10 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-29",
-      "coverLocal": "images/memos/42797533-5d7b-8047-9556-fb660a5e238e.png"
+      "genreColors": [],
+      "typeColors": [],
+      "coverLocal": "images/memos/42797533-5d7b-8047-9556-fb660a5e238e.png",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -529,7 +534,10 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-29",
-      "coverLocal": "images/memos/42797533-5d7b-8011-83b0-db4d4021b71e.png"
+      "genreColors": [],
+      "typeColors": [],
+      "coverLocal": "images/memos/42797533-5d7b-8011-83b0-db4d4021b71e.png",
+      "imageCount": 2
     },
     "properties": {
       "よその子テキスト用": "",
@@ -570,7 +578,10 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-29",
-      "coverLocal": "images/memos/42797533-5d7b-8050-ac94-ddb0f1de590e.png"
+      "genreColors": [],
+      "typeColors": [],
+      "coverLocal": "images/memos/42797533-5d7b-8050-ac94-ddb0f1de590e.png",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -611,7 +622,10 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-29",
-      "coverLocal": "images/memos/42797533-5d7b-80ce-94e4-e88f73c0bad9.png"
+      "genreColors": [],
+      "typeColors": [],
+      "coverLocal": "images/memos/42797533-5d7b-80ce-94e4-e88f73c0bad9.png",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -657,7 +671,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-29",
-      "coverLocal": "images/memos/42797533-5d7b-802b-8197-ecda1ca73723.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/42797533-5d7b-802b-8197-ecda1ca73723.png",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -712,7 +734,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-29",
-      "coverLocal": "images/memos/42797533-5d7b-8003-8ca7-d2955563bf1e.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/42797533-5d7b-8003-8ca7-d2955563bf1e.png",
+      "imageCount": 2
     },
     "properties": {
       "よその子テキスト用": "",
@@ -768,7 +798,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-25",
-      "coverLocal": "images/memos/42297533-5d7b-8039-b9d2-d75ab094fb9b.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/42297533-5d7b-8039-b9d2-d75ab094fb9b.png",
+      "imageCount": 2
     },
     "properties": {
       "よその子テキスト用": "飛内央｜十十十十十｜爲國美篶｜泡沫海月",
@@ -841,7 +880,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-23",
-      "coverLocal": "images/memos/42097533-5d7b-80fe-9836-d086327af6a1.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/42097533-5d7b-80fe-9836-d086327af6a1.png",
+      "imageCount": 9
     },
     "properties": {
       "よその子テキスト用": "",
@@ -925,7 +972,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-22",
-      "coverLocal": "images/memos/42097533-5d7b-80fc-8d6b-d7e0bb8f7081.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/42097533-5d7b-80fc-8d6b-d7e0bb8f7081.png",
+      "imageCount": 3
     },
     "properties": {
       "よその子テキスト用": "珠輝 悠真｜魏 玄蓮｜カガチ",
@@ -994,7 +1050,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-22",
-      "coverLocal": "images/memos/42097533-5d7b-803c-89fd-edf24c69b7e4.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/42097533-5d7b-803c-89fd-edf24c69b7e4.png",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "珠輝 悠真｜魏 玄蓮｜カガチ",
@@ -1065,7 +1130,18 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-22",
-      "coverLocal": "images/memos/42097533-5d7b-8042-996d-da8b5e63b4c2.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "yellow",
+        "blue",
+        "default"
+      ],
+      "coverLocal": "images/memos/42097533-5d7b-8042-996d-da8b5e63b4c2.png",
+      "imageCount": 2
     },
     "properties": {
       "よその子テキスト用": "ルチャ｜モノローグ｜ヴァーサ｜珠輝 悠真｜魏 玄蓮｜カガチ｜あくねぬい｜鳥居 快義｜戌井恭吾｜墓下彌人｜宵街焔｜棔菖｜蛙蛙吉次｜稲在くずり｜槍：アリエノール・ダキテーヌ｜藻刈こごみ｜狂：ヘーラー｜騎：偉大なるパンジャンドラム｜ニャマ・ニャマ・ニャマ｜讐：ハインリヒ・クラーマー\t｜黒曜坂 鋭｜術：Zdzisław Beksiński = Phobos｜カイン・スペンサー｜剣：岳飛｜アジェ｜ハビエル",
@@ -1204,7 +1280,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-19",
-      "coverLocal": "images/memos/41d97533-5d7b-800f-88a6-c56a16118e45.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/41d97533-5d7b-800f-88a6-c56a16118e45.png",
+      "imageCount": 12
     },
     "properties": {
       "よその子テキスト用": "",
@@ -1310,7 +1394,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-11-18"
+      "date": "2026-11-18",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "土御門鉈狗｜宵街焔｜羽地真白｜一星葛｜戌井恭吾｜鳥居 快義",
@@ -1389,7 +1480,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-14",
-      "coverLocal": "images/memos/41797533-5d7b-808c-84f1-c5d6c341213e.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/41797533-5d7b-808c-84f1-c5d6c341213e.png",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -1450,7 +1549,15 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-11-10"
+      "date": "2026-11-10",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -1510,7 +1617,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-11-09"
+      "date": "2026-11-09",
+      "genreColors": [
+        "green"
+      ],
+      "typeColors": [
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -1560,7 +1673,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-11-02",
-      "coverLocal": "images/memos/41f97533-5d7b-8024-a11c-d05e0b290df9.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/41f97533-5d7b-8024-a11c-d05e0b290df9.png",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -1614,7 +1735,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-10-21"
+      "date": "2026-10-21",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -1672,7 +1800,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-10-16T05:32:00.000+09:00",
-      "coverLocal": "images/memos/23997533-5d7b-804e-8e9d-e038223025af.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/23997533-5d7b-804e-8e9d-e038223025af.jpg",
+      "imageCount": 15
     },
     "properties": {
       "よその子テキスト用": "あくねぬい",
@@ -1747,7 +1884,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-10-16",
-      "coverLocal": "images/memos/3fa97533-5d7b-80e4-9c71-fe3053a02496.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/3fa97533-5d7b-80e4-9c71-fe3053a02496.jpg",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -1801,7 +1946,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-10-13"
+      "date": "2026-10-13",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -1889,6 +2041,14 @@
       "isImage": false,
       "isVideo": true,
       "date": "2026-10-07",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "brown",
+        "brown",
+        "brown"
+      ],
       "coverLocal": "images/memos/3f297533-5d7b-8023-9c93-d94b8231ae13.png"
     },
     "properties": {
@@ -1949,6 +2109,13 @@
       "isImage": false,
       "isVideo": true,
       "date": "2026-10-07",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "brown",
+        "yellow"
+      ],
       "coverLocal": "images/memos/3f297533-5d7b-80cf-a254-e694c8307f50.png"
     },
     "properties": {
@@ -2004,6 +2171,13 @@
       "isImage": false,
       "isVideo": true,
       "date": "2026-10-07",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "brown",
+        "yellow"
+      ],
       "coverLocal": "images/memos/3f297533-5d7b-8006-b3d3-d99facfeb0b0.png"
     },
     "properties": {
@@ -2069,7 +2243,17 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-09-28T04:29:00.000+09:00",
-      "coverLocal": "images/memos/3e897533-5d7b-8017-86b0-c56d34ebe319.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "blue",
+        "default"
+      ],
+      "coverLocal": "images/memos/3e897533-5d7b-8017-86b0-c56d34ebe319.png",
+      "imageCount": 4
     },
     "properties": {
       "よその子テキスト用": "アジェ｜ハビエル",
@@ -2136,7 +2320,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-09-24T10:07:00.000+09:00",
-      "coverLocal": "images/memos/3e597533-5d7b-8080-8f65-e28269b09d0b.png"
+      "genreColors": [
+        "blue"
+      ],
+      "typeColors": [
+        "blue",
+        "default"
+      ],
+      "coverLocal": "images/memos/3e597533-5d7b-8080-8f65-e28269b09d0b.png",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -2187,7 +2379,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-09-24T10:03:00.000+09:00",
-      "coverLocal": "images/memos/3e597533-5d7b-80a9-b4d6-c5e4839f4f03.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/3e597533-5d7b-80a9-b4d6-c5e4839f4f03.png",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -2246,7 +2446,15 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-09-20"
+      "date": "2026-09-20",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple",
+        "default"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -2309,7 +2517,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-09-20"
+      "date": "2026-09-20",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -2365,7 +2580,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-09-20"
+      "date": "2026-09-20",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -2419,7 +2641,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-06-09"
+      "date": "2026-06-09",
+      "genreColors": [
+        "default"
+      ],
+      "typeColors": [
+        "green",
+        "default"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -2473,7 +2702,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-03-30"
+      "date": "2026-03-30",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -2530,7 +2766,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-03-24T05:38:00.000+09:00",
-      "coverLocal": "images/memos/32c97533-5d7b-80b8-96ea-d7c076a7bc2b.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/32c97533-5d7b-80b8-96ea-d7c076a7bc2b.jpg",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -2585,7 +2829,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-03-23T06:49:00.000+09:00",
-      "coverLocal": "images/memos/32b97533-5d7b-80cd-9c99-e4749375f255.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/32b97533-5d7b-80cd-9c99-e4749375f255.jpg",
+      "imageCount": 3
     },
     "properties": {
       "よその子テキスト用": "",
@@ -2644,7 +2896,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-03-23T04:53:00.000+09:00",
-      "coverLocal": "images/memos/32b97533-5d7b-80c6-b26d-f3d5583a0109.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/32b97533-5d7b-80c6-b26d-f3d5583a0109.jpg",
+      "imageCount": 2
     },
     "properties": {
       "よその子テキスト用": "",
@@ -2706,7 +2966,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-03-23T04:20:00.000+09:00",
-      "coverLocal": "images/memos/32b97533-5d7b-80bd-a406-d5d0b49f4eb4.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/32b97533-5d7b-80bd-a406-d5d0b49f4eb4.jpg",
+      "imageCount": 5
     },
     "properties": {
       "よその子テキスト用": "",
@@ -2763,7 +3032,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-03-22T05:36:00.000+09:00",
-      "coverLocal": "images/memos/32197533-5d7b-80a2-a6ba-dfbf81c2c868.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "default"
+      ],
+      "coverLocal": "images/memos/32197533-5d7b-80a2-a6ba-dfbf81c2c868.jpg",
+      "imageCount": 3
     },
     "properties": {
       "よその子テキスト用": "ルチャ｜モノローグ｜ヴァーサ｜珠輝 悠真｜魏 玄蓮｜カガチ｜あくねぬい",
@@ -2851,7 +3129,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-03-19T04:10:00.000+09:00",
-      "coverLocal": "images/memos/32797533-5d7b-806a-ac7e-ee4ad4035f40.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow"
+      ],
+      "coverLocal": "images/memos/32797533-5d7b-806a-ac7e-ee4ad4035f40.jpg",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "ルチャ｜モノローグ｜ヴァーサ",
@@ -2923,7 +3209,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-03-13T06:22:00.000+09:00",
-      "coverLocal": "images/memos/32197533-5d7b-802c-a682-e3976d4be64a.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/32197533-5d7b-802c-a682-e3976d4be64a.jpg",
+      "imageCount": 2
     },
     "properties": {
       "よその子テキスト用": "珠輝 悠真｜魏 玄蓮｜カガチ",
@@ -2992,7 +3287,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-03-06"
+      "date": "2026-03-06",
+      "genreColors": [
+        "default"
+      ],
+      "typeColors": [
+        "green",
+        "default"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -3042,7 +3344,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-03-06"
+      "date": "2026-03-06",
+      "genreColors": [
+        "blue"
+      ],
+      "typeColors": [
+        "green",
+        "default"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -3094,7 +3403,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-03-02T03:57:00.000+09:00",
-      "coverLocal": "images/memos/31697533-5d7b-8034-a935-fa5796273c08.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/31697533-5d7b-8034-a935-fa5796273c08.png",
+      "imageCount": 4
     },
     "properties": {
       "よその子テキスト用": "",
@@ -3151,7 +3469,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-03-02T00:02:00.000+09:00",
-      "coverLocal": "images/memos/31697533-5d7b-808b-ada2-c3737cb3cd0a.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue",
+        "default"
+      ],
+      "coverLocal": "images/memos/31697533-5d7b-808b-ada2-c3737cb3cd0a.jpg",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -3207,7 +3534,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-02-24T03:54:00.000+09:00",
-      "coverLocal": "images/memos/31097533-5d7b-808e-96bb-e845024fd7e4.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/31097533-5d7b-808e-96bb-e845024fd7e4.jpg",
+      "imageCount": 4
     },
     "properties": {
       "よその子テキスト用": "",
@@ -3264,7 +3599,17 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-02-24T03:44:00.000+09:00",
-      "coverLocal": "images/memos/31097533-5d7b-8052-ac29-c69faceac5e7.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "blue",
+        "default"
+      ],
+      "coverLocal": "images/memos/31097533-5d7b-8052-ac29-c69faceac5e7.png",
+      "imageCount": 2
     },
     "properties": {
       "よその子テキスト用": "稲在くずり｜槍：アリエノール・ダキテーヌ｜藻刈こごみ｜狂：ヘーラー｜騎：偉大なるパンジャンドラム｜ニャマ・ニャマ・ニャマ｜讐：ハインリヒ・クラーマー\t｜黒曜坂 鋭｜術：Zdzisław Beksiński = Phobos｜カイン・スペンサー｜剣：岳飛",
@@ -3352,7 +3697,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-02-24T03:36:00.000+09:00",
-      "coverLocal": "images/memos/31097533-5d7b-8092-a70b-cbab572f9f15.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/31097533-5d7b-8092-a70b-cbab572f9f15.jpg",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -3410,7 +3763,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-02-24"
+      "date": "2026-02-24",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "default"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -3562,7 +3922,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-02-16"
+      "date": "2026-02-16",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "騎：偉大なるパンジャンドラム",
@@ -3626,7 +3993,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-02-13"
+      "date": "2026-02-13",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -3679,7 +4053,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-02-08"
+      "date": "2026-02-08",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -3737,7 +4117,17 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-01-28T05:04:00.000+09:00",
-      "coverLocal": "images/memos/2f597533-5d7b-80c3-9bfb-c9b2a2694d6b.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "yellow",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/2f597533-5d7b-80c3-9bfb-c9b2a2694d6b.jpg",
+      "imageCount": 4
     },
     "properties": {
       "よその子テキスト用": "狂：黒鋼芯一",
@@ -3806,7 +4196,17 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-01-22T04:21:00.000+09:00",
-      "coverLocal": "images/memos/2ef97533-5d7b-8075-8103-dce6b1ba7b1f.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "yellow",
+        "blue",
+        "default"
+      ],
+      "coverLocal": "images/memos/2ef97533-5d7b-8075-8103-dce6b1ba7b1f.jpg",
+      "imageCount": 4
     },
     "properties": {
       "よその子テキスト用": "",
@@ -3870,7 +4270,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-01-22T03:33:00.000+09:00",
-      "coverLocal": "images/memos/2ef97533-5d7b-8020-84b9-d1c3cc69fb72.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue",
+        "blue"
+      ],
+      "coverLocal": "images/memos/2ef97533-5d7b-8020-84b9-d1c3cc69fb72.jpg",
+      "imageCount": 3
     },
     "properties": {
       "よその子テキスト用": "",
@@ -3932,7 +4341,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-01-22T02:31:00.000+09:00",
-      "coverLocal": "images/memos/2d597533-5d7b-8015-a8b9-c93c772faed0.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/2d597533-5d7b-8015-a8b9-c93c772faed0.jpg",
+      "imageCount": 5
     },
     "properties": {
       "よその子テキスト用": "",
@@ -3997,7 +4414,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-01-19T06:22:00.000+09:00",
-      "coverLocal": "images/memos/2ec97533-5d7b-8089-96ee-cbd2c14cdaa5.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/2ec97533-5d7b-8089-96ee-cbd2c14cdaa5.jpg",
+      "imageCount": 2
     },
     "properties": {
       "よその子テキスト用": "",
@@ -4052,7 +4477,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-01-19"
+      "date": "2026-01-19",
+      "genreColors": [
+        "default"
+      ],
+      "typeColors": [
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -4106,7 +4537,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-01-18T06:25:00.000+09:00",
-      "coverLocal": "images/memos/2eb97533-5d7b-80aa-a309-e1397329ea4f.jpg"
+      "genreColors": [
+        "blue"
+      ],
+      "typeColors": [
+        "blue",
+        "default"
+      ],
+      "coverLocal": "images/memos/2eb97533-5d7b-80aa-a309-e1397329ea4f.jpg",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -4161,7 +4600,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-01-15T04:16:00.000+09:00",
-      "coverLocal": "images/memos/2e897533-5d7b-80a6-a066-d6501e488c79.jpg"
+      "genreColors": [
+        "blue"
+      ],
+      "typeColors": [
+        "blue",
+        "default"
+      ],
+      "coverLocal": "images/memos/2e897533-5d7b-80a6-a066-d6501e488c79.jpg",
+      "imageCount": 2
     },
     "properties": {
       "よその子テキスト用": "",
@@ -4214,7 +4661,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-01-15"
+      "date": "2026-01-15",
+      "genreColors": [
+        "green"
+      ],
+      "typeColors": [
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -4262,7 +4715,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-01-15"
+      "date": "2026-01-15",
+      "genreColors": [
+        "blue"
+      ],
+      "typeColors": [
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -4316,7 +4775,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-01-14T06:44:00.000+09:00",
-      "coverLocal": "images/memos/2e797533-5d7b-8063-bceb-d049b31a7aae.png"
+      "genreColors": [
+        "blue"
+      ],
+      "typeColors": [
+        "blue",
+        "default"
+      ],
+      "coverLocal": "images/memos/2e797533-5d7b-8063-bceb-d049b31a7aae.png",
+      "imageCount": 2
     },
     "properties": {
       "よその子テキスト用": "",
@@ -4371,7 +4838,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-01-13T05:54:00.000+09:00",
-      "coverLocal": "images/memos/2e697533-5d7b-800e-a023-f3eb3493ecfa.png"
+      "genreColors": [
+        "blue"
+      ],
+      "typeColors": [
+        "blue",
+        "default"
+      ],
+      "coverLocal": "images/memos/2e697533-5d7b-800e-a023-f3eb3493ecfa.png",
+      "imageCount": 4
     },
     "properties": {
       "よその子テキスト用": "",
@@ -4429,7 +4904,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-01-12",
-      "coverLocal": "images/memos/41d97533-5d7b-8070-9228-c41446a43c4e.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/41d97533-5d7b-8070-9228-c41446a43c4e.jpg",
+      "imageCount": 28
     },
     "properties": {
       "よその子テキスト用": "戌井恭吾",
@@ -4488,7 +4972,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-01-07"
+      "date": "2026-01-07",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -4564,7 +5055,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-01-07"
+      "date": "2026-01-07",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "篠崎灰斗｜五十嵐純",
@@ -4626,7 +5124,15 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-01-07"
+      "date": "2026-01-07",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "青葉梟虎治｜蛯名睡蓮",
@@ -4696,7 +5202,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-01-07"
+      "date": "2026-01-07",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -4753,7 +5266,15 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-01-07"
+      "date": "2026-01-07",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -4814,7 +5335,16 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-01-07"
+      "date": "2026-01-07",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple",
+        "green",
+        "default"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -4887,7 +5417,15 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-01-07"
+      "date": "2026-01-07",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple",
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "鳥居 快義",
@@ -4947,7 +5485,15 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-01-07"
+      "date": "2026-01-07",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple",
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "戌井恭吾｜鳥居 快義",
@@ -5011,7 +5557,15 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-01-07"
+      "date": "2026-01-07",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple",
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "鳥居 快義",
@@ -5070,7 +5624,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-01-07"
+      "date": "2026-01-07",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -5122,7 +5683,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2026-01-06T03:04:00.000+09:00",
-      "coverLocal": "images/memos/2df97533-5d7b-808f-a793-fd7b1e875b56.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/2df97533-5d7b-808f-a793-fd7b1e875b56.png",
+      "imageCount": 4
     },
     "properties": {
       "よその子テキスト用": "",
@@ -5183,7 +5753,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-01-05"
+      "date": "2026-01-05",
+      "genreColors": [
+        "green"
+      ],
+      "typeColors": [
+        "default",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -5234,7 +5811,15 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2026-01-05"
+      "date": "2026-01-05",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -5309,7 +5894,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-12-31"
+      "date": "2025-12-31",
+      "genreColors": [
+        "purple",
+        "blue"
+      ],
+      "typeColors": [
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -5358,7 +5950,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-12-30"
+      "date": "2025-12-30",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -5421,7 +6019,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-12-29"
+      "date": "2025-12-29",
+      "genreColors": [
+        "default"
+      ],
+      "typeColors": [
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -5473,7 +6077,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-12-27"
+      "date": "2025-12-27",
+      "genreColors": [
+        "green"
+      ],
+      "typeColors": [
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -5524,7 +6134,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-12-18"
+      "date": "2025-12-18",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "富双六",
@@ -5581,7 +6198,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-12-18"
+      "date": "2025-12-18",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "棔菖",
@@ -5645,7 +6268,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2025-12-12T01:18:00.000+09:00",
-      "coverLocal": "images/memos/2c997533-5d7b-8011-9718-e103415f4f9d.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/2c997533-5d7b-8011-9718-e103415f4f9d.jpg",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -5704,6 +6335,15 @@
       "isImage": false,
       "isVideo": true,
       "date": "2025-12-07",
+      "genreColors": [
+        "blue"
+      ],
+      "typeColors": [
+        "brown",
+        "brown",
+        "brown",
+        "default"
+      ],
       "coverLocal": "images/memos/3ea97533-5d7b-80df-a5b2-d80a1e3b304b.png"
     },
     "properties": {
@@ -5760,7 +6400,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2025-12-05T17:43:00.000+09:00",
-      "coverLocal": "images/memos/2c097533-5d7b-8060-bd11-c0bdbe674809.jpg"
+      "genreColors": [
+        "red"
+      ],
+      "typeColors": [
+        "green",
+        "blue",
+        "default"
+      ],
+      "coverLocal": "images/memos/2c097533-5d7b-8060-bd11-c0bdbe674809.jpg",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -5814,7 +6463,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-10-12"
+      "date": "2025-10-12",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -5874,7 +6529,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2025-09-06",
-      "coverLocal": "images/memos/25597533-5d7b-80ce-89e9-e06614068c65.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/25597533-5d7b-80ce-89e9-e06614068c65.jpg",
+      "imageCount": 6
     },
     "properties": {
       "よその子テキスト用": "",
@@ -5936,7 +6599,18 @@
       "isImage": true,
       "isVideo": false,
       "date": "2025-08-24T21:24:00.000+09:00",
-      "coverLocal": "images/memos/24c97533-5d7b-800a-b196-e25e574edcfd.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "yellow",
+        "blue",
+        "default"
+      ],
+      "coverLocal": "images/memos/24c97533-5d7b-800a-b196-e25e574edcfd.png",
+      "imageCount": 16
     },
     "properties": {
       "よその子テキスト用": "メグリ｜夢葬宮｜細蟹一夜｜神楽ティエン｜神楽クー｜鳥居 快義｜墓下彌人",
@@ -6038,7 +6712,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2025-08-24T06:21:00.000+09:00",
-      "coverLocal": "images/memos/25897533-5d7b-80e5-92ce-c53a89887ab4.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow"
+      ],
+      "coverLocal": "images/memos/25897533-5d7b-80e5-92ce-c53a89887ab4.jpg",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "矢野森 陣",
@@ -6102,7 +6784,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2025-08-20T21:05:00.000+09:00",
-      "coverLocal": "images/memos/24c97533-5d7b-8011-8425-f4d17cb8456a.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue",
+        "blue"
+      ],
+      "coverLocal": "images/memos/24c97533-5d7b-8011-8425-f4d17cb8456a.png",
+      "imageCount": 6
     },
     "properties": {
       "よその子テキスト用": "",
@@ -6164,7 +6855,15 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-08-18"
+      "date": "2025-08-18",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -6256,7 +6955,17 @@
       "isImage": true,
       "isVideo": false,
       "date": "2025-08-13T19:58:00.000+09:00",
-      "coverLocal": "images/memos/24e97533-5d7b-80cb-abb8-f7285cdf4389.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/24e97533-5d7b-80cb-abb8-f7285cdf4389.jpg",
+      "imageCount": 6
     },
     "properties": {
       "よその子テキスト用": "潮浜一之助｜塰巛螺鈿｜戌井恭吾｜泡沫海月｜山倉光｜桜小路幹久",
@@ -6334,7 +7043,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2025-08-10T05:38:00.000+09:00",
-      "coverLocal": "images/memos/24a97533-5d7b-8041-8b6c-cf311f652f0f.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/24a97533-5d7b-8041-8b6c-cf311f652f0f.jpg",
+      "imageCount": 4
     },
     "properties": {
       "よその子テキスト用": "",
@@ -6399,7 +7116,15 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-08-10"
+      "date": "2025-08-10",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -6474,7 +7199,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-08-09"
+      "date": "2025-08-09",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -6532,7 +7264,14 @@
       "isImage": true,
       "isVideo": false,
       "date": "2025-08-08T15:51:00.000+09:00",
-      "coverLocal": "images/memos/24997533-5d7b-80e6-909f-c7dcdb084d54.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "blue"
+      ],
+      "coverLocal": "images/memos/24997533-5d7b-80e6-909f-c7dcdb084d54.png",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -6581,7 +7320,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-08-01"
+      "date": "2025-08-01",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "green",
+        "default"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -6647,7 +7393,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-07-28"
+      "date": "2025-07-28",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "Hugo Gustafson｜Leif Johansson｜Rachel Segerstråle",
@@ -6714,7 +7467,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-07-27"
+      "date": "2025-07-27",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -6775,7 +7534,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2025-07-24T04:30:00.000+09:00",
-      "coverLocal": "images/memos/23997533-5d7b-8006-9bed-d26fcb4518ae.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "blue",
+        "yellow"
+      ],
+      "coverLocal": "images/memos/23997533-5d7b-8006-9bed-d26fcb4518ae.jpg",
+      "imageCount": 4
     },
     "properties": {
       "よその子テキスト用": "",
@@ -6835,7 +7602,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-07-19"
+      "date": "2025-07-19",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -6894,7 +7668,15 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-06-26"
+      "date": "2025-06-26",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "green",
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -6966,6 +7748,13 @@
       "isImage": false,
       "isVideo": true,
       "date": "2025-06-05",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "brown",
+        "yellow"
+      ],
       "coverLocal": "images/memos/3f397533-5d7b-8089-9897-f6069283f83f.png"
     },
     "properties": {
@@ -7047,7 +7836,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2025-06-01"
+      "date": "2025-06-01",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -7111,6 +7906,15 @@
       "isImage": false,
       "isVideo": true,
       "date": "2024-12-16",
+      "genreColors": [
+        "blue"
+      ],
+      "typeColors": [
+        "brown",
+        "brown",
+        "brown",
+        "default"
+      ],
       "coverLocal": "images/memos/3ea97533-5d7b-80d1-9205-d8eb1972f5aa.png"
     },
     "properties": {
@@ -7168,7 +7972,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2024-11-28"
+      "date": "2024-11-28",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -7222,7 +8032,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2024-11-24"
+      "date": "2024-11-24",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -7276,7 +8092,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2024-11-17"
+      "date": "2024-11-17",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -7330,7 +8152,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2024-11-05"
+      "date": "2024-11-05",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -7384,7 +8212,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2024-11-03"
+      "date": "2024-11-03",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "棔菖",
@@ -7443,7 +8277,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2024-10-22T02:15:00.000+09:00",
-      "coverLocal": "images/memos/51fb18ba-c83e-4dab-94a6-7e2166e085ee.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/51fb18ba-c83e-4dab-94a6-7e2166e085ee.jpg",
+      "imageCount": 3
     },
     "properties": {
       "よその子テキスト用": "Simon Taurus",
@@ -7507,7 +8350,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2024-10-22T02:13:00.000+09:00",
-      "coverLocal": "images/memos/9d0c3118-9e45-4c75-bfba-b55b7ef6c612.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/9d0c3118-9e45-4c75-bfba-b55b7ef6c612.png",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "潮浜一之助",
@@ -7569,7 +8420,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2024-10-13"
+      "date": "2024-10-13",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -7626,7 +8484,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2024-10-12"
+      "date": "2024-10-12",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "潮浜一之助",
@@ -7689,7 +8553,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2024-10-12"
+      "date": "2024-10-12",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "潮浜一之助",
@@ -7753,7 +8624,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2024-10-01"
+      "date": "2024-10-01",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -7812,7 +8690,15 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2024-09-18"
+      "date": "2024-09-18",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -7865,7 +8751,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2024-09-01",
-      "coverLocal": "images/memos/41d97533-5d7b-80e1-9a28-ce1e61583f28.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/41d97533-5d7b-80e1-9a28-ce1e61583f28.jpg",
+      "imageCount": 21
     },
     "properties": {
       "よその子テキスト用": "",
@@ -7970,7 +8865,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2024-07-30"
+      "date": "2024-07-30",
+      "genreColors": [
+        "default"
+      ],
+      "typeColors": [
+        "default",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -8024,7 +8926,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2024-07-11",
-      "coverLocal": "images/memos/41d97533-5d7b-80b1-b915-e018eb72c9da.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/41d97533-5d7b-80b1-b915-e018eb72c9da.jpg",
+      "imageCount": 3
     },
     "properties": {
       "よその子テキスト用": "",
@@ -8098,6 +9009,13 @@
       "isImage": false,
       "isVideo": true,
       "date": "2024-05-30",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "brown",
+        "yellow"
+      ],
       "coverLocal": "images/memos/3f397533-5d7b-8086-be6c-e52a713588a2.png"
     },
     "properties": {
@@ -8161,6 +9079,15 @@
       "isImage": false,
       "isVideo": true,
       "date": "2024-05-30",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "brown",
+        "brown",
+        "yellow",
+        "brown"
+      ],
       "coverLocal": "images/memos/3f397533-5d7b-8033-90ad-fb38ee844ac5.png"
     },
     "properties": {
@@ -8225,6 +9152,13 @@
       "isImage": false,
       "isVideo": true,
       "date": "2024-05-30",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "brown",
+        "yellow"
+      ],
       "coverLocal": "images/memos/3f297533-5d7b-80f5-91ce-c132e0e43a85.png"
     },
     "properties": {
@@ -8282,6 +9216,15 @@
       "isImage": false,
       "isVideo": true,
       "date": "2023-09-17",
+      "genreColors": [
+        "blue"
+      ],
+      "typeColors": [
+        "brown",
+        "brown",
+        "brown",
+        "default"
+      ],
       "coverLocal": "images/memos/3ea97533-5d7b-80b6-8785-f6d332ab79f4.png"
     },
     "properties": {
@@ -8338,7 +9281,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2023-07-24"
+      "date": "2023-07-24",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "海棠 楪｜青柳筑波",
@@ -8399,7 +9349,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2023-06-08"
+      "date": "2023-06-08",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "五十嵐純｜狐毒愛北",
@@ -8464,7 +9421,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2022-09-27"
+      "date": "2022-09-27",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -8518,7 +9482,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2022-07-28"
+      "date": "2022-07-28",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple",
+        "green"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -8577,7 +9548,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2022-06-24"
+      "date": "2022-06-24",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -8642,7 +9619,14 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2022-02-21"
+      "date": "2022-02-21",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -8709,7 +9693,15 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2022-02-21"
+      "date": "2022-02-21",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "default",
+        "purple",
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -8762,7 +9754,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2022-02-17",
-      "coverLocal": "images/memos/41d97533-5d7b-8079-943e-e820315e767d.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue",
+        "blue"
+      ],
+      "coverLocal": "images/memos/41d97533-5d7b-8079-943e-e820315e767d.jpg",
+      "imageCount": 2
     },
     "properties": {
       "よその子テキスト用": "",
@@ -8820,7 +9821,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2022-02-01",
-      "coverLocal": "images/memos/41d97533-5d7b-8040-9230-f31f6ec1f33e.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/41d97533-5d7b-8040-9230-f31f6ec1f33e.jpg",
+      "imageCount": 0
     },
     "properties": {
       "よその子テキスト用": "",
@@ -8894,7 +9903,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2021-08-22",
-      "coverLocal": "images/memos/41d97533-5d7b-8028-9aa7-cac691793102.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/41d97533-5d7b-8028-9aa7-cac691793102.jpg",
+      "imageCount": 12
     },
     "properties": {
       "よその子テキスト用": "向日葵",
@@ -8954,7 +9972,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2021-08-22",
-      "coverLocal": "images/memos/41d97533-5d7b-807b-b0d7-e40fd6ea4a7d.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/41d97533-5d7b-807b-b0d7-e40fd6ea4a7d.jpg",
+      "imageCount": 0
     },
     "properties": {
       "よその子テキスト用": "",
@@ -9028,6 +10054,14 @@
       "isImage": false,
       "isVideo": true,
       "date": "2021-06-28",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "brown",
+        "purple",
+        "yellow"
+      ],
       "coverLocal": "images/memos/3ea97533-5d7b-80d6-a4f7-f98d9e0875d5.png"
     },
     "properties": {
@@ -9106,6 +10140,15 @@
       "isImage": false,
       "isVideo": true,
       "date": "2021-06-26",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "brown",
+        "purple",
+        "yellow",
+        "green"
+      ],
       "coverLocal": "images/memos/3ea97533-5d7b-8007-b685-c80fcfbc39bd.png"
     },
     "properties": {
@@ -9222,7 +10265,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2021-02-21",
-      "coverLocal": "images/memos/41d97533-5d7b-8022-95f0-e3295599b845.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/41d97533-5d7b-8022-95f0-e3295599b845.jpg",
+      "imageCount": 2
     },
     "properties": {
       "よその子テキスト用": "",
@@ -9280,7 +10331,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2021-02-14",
-      "coverLocal": "images/memos/41d97533-5d7b-80f1-a461-fc2934d7d840.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue",
+        "blue"
+      ],
+      "coverLocal": "images/memos/41d97533-5d7b-80f1-a461-fc2934d7d840.jpg",
+      "imageCount": 23
     },
     "properties": {
       "よその子テキスト用": "四十九院廿十｜海凪帷｜真十神朔",
@@ -9351,6 +10411,14 @@
       "isImage": false,
       "isVideo": true,
       "date": "2021-01-06",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "brown",
+        "purple",
+        "yellow"
+      ],
       "coverLocal": "images/memos/3ea97533-5d7b-80a0-afa4-da3d46594065.png"
     },
     "properties": {
@@ -9433,7 +10501,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2021-01-01",
-      "coverLocal": "images/memos/41d97533-5d7b-8008-ac67-f0555a333a36.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/41d97533-5d7b-8008-ac67-f0555a333a36.jpg",
+      "imageCount": 0
     },
     "properties": {
       "よその子テキスト用": "",
@@ -9501,7 +10577,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2020-12-27",
-      "coverLocal": "images/memos/41d97533-5d7b-8042-b3f2-db9dd36788c7.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/41d97533-5d7b-8042-b3f2-db9dd36788c7.jpg",
+      "imageCount": 8
     },
     "properties": {
       "よその子テキスト用": "人工電子妖精（Mechanical・fairy・Wisp） MW｜高森楽｜春のチイサイモノ",
@@ -9567,7 +10652,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2020-12-07",
-      "coverLocal": "images/memos/41d97533-5d7b-8019-b92f-fc69e0542678.jpg"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/41d97533-5d7b-8019-b92f-fc69e0542678.jpg",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -9628,7 +10721,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2020-11-28",
-      "coverLocal": "images/memos/42797533-5d7b-8081-a755-e6a82016402e.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/42797533-5d7b-8081-a755-e6a82016402e.png",
+      "imageCount": 8
     },
     "properties": {
       "よその子テキスト用": "",
@@ -9703,7 +10804,15 @@
       "isImage": true,
       "isVideo": false,
       "date": "2020-11-14",
-      "coverLocal": "images/memos/42797533-5d7b-807b-bf5e-c92b84d61934.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/42797533-5d7b-807b-bf5e-c92b84d61934.png",
+      "imageCount": 5
     },
     "properties": {
       "よその子テキスト用": "",
@@ -9760,6 +10869,15 @@
       "isImage": false,
       "isVideo": true,
       "date": "2020-10-30",
+      "genreColors": [
+        "blue"
+      ],
+      "typeColors": [
+        "brown",
+        "brown",
+        "brown",
+        "default"
+      ],
       "coverLocal": "images/memos/3ea97533-5d7b-8043-baf5-f7353907101f.png"
     },
     "properties": {
@@ -9822,6 +10940,13 @@
       "isImage": false,
       "isVideo": true,
       "date": "2020-10-22",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "brown",
+        "yellow"
+      ],
       "coverLocal": "images/memos/3ea97533-5d7b-80b0-a6ce-c162c12e877f.png"
     },
     "properties": {
@@ -9909,6 +11034,14 @@
       "isImage": false,
       "isVideo": true,
       "date": "2020-02-14",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "green",
+        "brown"
+      ],
       "coverLocal": "images/memos/3ea97533-5d7b-80a1-a690-fef5a94a83ae.png"
     },
     "properties": {
@@ -9992,7 +11125,16 @@
       "isImage": true,
       "isVideo": true,
       "date": "2019-12-20",
-      "coverLocal": "images/memos/3e997533-5d7b-8063-9cbe-ce169142cc40.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "brown",
+        "purple",
+        "yellow"
+      ],
+      "coverLocal": "images/memos/3e997533-5d7b-8063-9cbe-ce169142cc40.png",
+      "imageCount": 1
     },
     "properties": {
       "よその子テキスト用": "",
@@ -10092,7 +11234,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2019-10-18"
+      "date": "2019-10-18",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -10156,7 +11304,13 @@
       "spoiler": false,
       "isImage": false,
       "isVideo": false,
-      "date": "2019-10-15"
+      "date": "2019-10-15",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "purple"
+      ]
     },
     "properties": {
       "よその子テキスト用": "",
@@ -10219,6 +11373,16 @@
       "isImage": false,
       "isVideo": true,
       "date": "2019-05-18",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "brown",
+        "brown",
+        "yellow",
+        "yellow",
+        "brown"
+      ],
       "coverLocal": "images/memos/3ee97533-5d7b-8051-bbef-e922558836b9.png"
     },
     "properties": {
@@ -10305,7 +11469,17 @@
       "isImage": true,
       "isVideo": false,
       "date": "2019-04-09",
-      "coverLocal": "images/memos/42797533-5d7b-80ab-accb-f1424db343cc.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "yellow",
+        "yellow",
+        "blue"
+      ],
+      "coverLocal": "images/memos/42797533-5d7b-80ab-accb-f1424db343cc.png",
+      "imageCount": 12
     },
     "properties": {
       "よその子テキスト用": "シエル・ルーフ｜紫苑｜西園寺礼",
@@ -10376,6 +11550,15 @@
       "isImage": false,
       "isVideo": true,
       "date": "2018-12-24",
+      "genreColors": [
+        "blue"
+      ],
+      "typeColors": [
+        "brown",
+        "brown",
+        "brown",
+        "default"
+      ],
       "coverLocal": "images/memos/3e997533-5d7b-8009-80af-f24a89f87928.png"
     },
     "properties": {
@@ -10436,7 +11619,16 @@
       "isImage": true,
       "isVideo": false,
       "date": "2018-12-18",
-      "coverLocal": "images/memos/42797533-5d7b-80d6-a415-ccfae1902b91.png"
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "yellow",
+        "blue",
+        "blue"
+      ],
+      "coverLocal": "images/memos/42797533-5d7b-80d6-a415-ccfae1902b91.png",
+      "imageCount": 4
     },
     "properties": {
       "よその子テキスト用": "",
@@ -10501,6 +11693,16 @@
       "isImage": false,
       "isVideo": true,
       "date": "2018-12-11",
+      "genreColors": [
+        "purple"
+      ],
+      "typeColors": [
+        "brown",
+        "brown",
+        "yellow",
+        "yellow",
+        "brown"
+      ],
       "coverLocal": "images/memos/3e997533-5d7b-80d9-9747-ef89d2c0111b.png"
     },
     "properties": {
