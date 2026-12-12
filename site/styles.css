@@ -258,7 +258,7 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
   box-shadow: 0 0 0 1px var(--accent), 0 0 20px rgb(183 217 74 / .05);
   transform: translateY(-2px);
 }
-.card h3 { margin: 0 0 4px; font-size: 17px; color: #fff; }
+.card h3 { margin: 0 0 4px; font-size: 18px; font-family: var(--display); font-weight: 400; letter-spacing: .02em; color: #fff; }
 .card .reading { margin: 0; color: var(--muted); font-size: 13px; font-family: var(--mono); }
 .card .intro { margin: 10px 0 0; font-size: 14px; color: #d2d2cc; }
 .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
@@ -324,6 +324,7 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
 .update-list li:hover, .people-list li:hover { background: rgb(255 255 255 / .02); }
 .update-list li:first-child, .people-list li:first-child { border-top: 1px solid var(--line); }
 .update-list time { color: var(--accent-dim); font-size: 13px; font-family: var(--mono); white-space: nowrap; }
+.memo-list-title { font-family: var(--display); font-weight: 400; font-size: 16px; letter-spacing: .02em; color: #fff; }
 
 /* YOUタブ：遊んでくれた人のカード。集合（五十音の行）ごとのグループ。
  * カードには名前と「同卓回数」「遊んだ回数」だけを出す（小さめの文字）。
@@ -349,7 +350,7 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
   border-radius: 6px;
   padding: 10px 12px;
 }
-.you-name { margin: 0 0 6px; font-size: 14px; color: #fff; }
+.you-name { margin: 0 0 6px; font-size: 15px; font-family: var(--display); font-weight: 400; letter-spacing: .02em; color: #fff; }
 .you-total { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
 .you-total-num { font-size: 16px; font-weight: 700; color: #fff; font-family: var(--mono); }
 .you-bar {
@@ -389,7 +390,7 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
   transform: translateY(-2px);
 }
 .session-body { padding: 14px 16px 16px; }
-.session-title { margin: 0 0 4px; font-size: 17px; color: #fff; }
+.session-title { margin: 0 0 4px; font-size: 18px; font-family: var(--display); font-weight: 400; letter-spacing: .02em; color: #fff; }
 .session-date { margin: 0; font-family: var(--mono); font-size: 13px; color: var(--muted); }
 .session-meta {
   margin: 10px 0 0;
@@ -484,8 +485,10 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
 }
 .update-pc-name {
   position: absolute; left: 10px; bottom: 8px; z-index: 3;
-  font-weight: 700;
-  font-size: 16px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 17px;
+  letter-spacing: .02em;
   color: #fff;
   text-shadow: 0 1px 4px rgb(0 0 0 / .85);
 }
@@ -810,7 +813,7 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
   grid-template-columns: repeat(4, 1fr);
   gap: 10px;
 }
-.update-pc-grid--small .update-pc-name { font-size: 13px; left: 8px; bottom: 6px; }
+.update-pc-grid--small .update-pc-name { font-size: 14px; left: 8px; bottom: 6px; }
 .update-pc-grid--small .update-pc-date { font-size: 10px; top: 6px; right: 6px; padding: 1px 5px; }
 .update-pc-grid--small .update-pc-today { font-size: 10px; top: 6px; left: 6px; padding: 1px 5px; }
 .update-pc-grid--small .update-pc-hover { padding: 10px; gap: 6px; }
@@ -1024,6 +1027,53 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
   font-size: 13px;
   font-family: var(--mono);
 }
+
+/* Notion の空白ブロック。前後に中身があるときだけ同期側が残すので、
+ * ここでは1行分くらいの空白として出す。 */
+.flow-spacer { height: 1.5em; }
+
+/* 画像の拡大表示。本文・TALK・詳細カバーの画像はクリックで原寸大に。 */
+img.zoomable { cursor: zoom-in; }
+body.lightbox-open { overflow: hidden; }
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgb(10 10 12 / .92);
+}
+.lightbox[hidden] { display: none; }
+.lightbox-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+.lightbox-img {
+  /* 原寸大。画面より大きいときはスクロールして見る。 */
+  max-width: none;
+  margin: auto;
+  display: block;
+}
+.lightbox-close {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  z-index: 101;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgb(30 30 34 / .85);
+  color: #fff;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.lightbox-close:hover { border-color: var(--accent); color: var(--accent); }
 
 @media (max-width: 900px) {
   /* TOPタブ：BIRTHDAY と雑一言紹介を縦に積む。 */
