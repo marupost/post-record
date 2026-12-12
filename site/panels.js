@@ -148,7 +148,7 @@ function pcIllustStackHtml(srcs) {
   </article>`).join("");
   return `<div class="vcarousel pc-illust-stack${srcs.length === 1 ? " pc-illust-stack--single" : ""}" data-index="0" data-count="${srcs.length}" tabindex="0" aria-label="立ち絵">${cards}`
     + (srcs.length >= 2
-      ? vcardNavHtml("立ち絵").replaceAll("vcard-nav", "vcard-nav pc-illust-nav")
+      ? vcardNavHtml("立ち絵").replaceAll('class="vcard-nav ', 'class="vcard-nav pc-illust-nav ')
         + `<span class="vcard-count pc-illust-count">1 / ${srcs.length}</span>`
       : "")
     + `</div>`;
