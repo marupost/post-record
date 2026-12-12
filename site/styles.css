@@ -1412,10 +1412,12 @@ body.lightbox-open { overflow: hidden; }
   font-family: var(--display); font-weight: 400;
   font-size: 19px; line-height: 1.4; color: var(--ink);
 }
-/* シナリオ履歴は最新1件だけ、左下のカードに小さく出す
- * （古い分は本文の「記録」パネルで見られる）。 */
+/* 最近のシナリオは最新1件だけ、左下のカードに横一列で出す
+ * （古い分は本文の「記録」パネルで見られる）。
+ * 日付を右端の別列にすると長いタイトルが細い縦列になるため、
+ * 日付・立場／システムはタイトルの下にまとめる。 */
 .pc-history-latest {
-  display: flex; align-items: center; gap: 12px;
+  display: flex; align-items: flex-start; gap: 10px;
   cursor: pointer;
 }
 .pc-history-latest:hover .pc-history-title { color: var(--pc-color, var(--accent)); }
@@ -1427,10 +1429,14 @@ body.lightbox-open { overflow: hidden; }
   border-radius: 4px;
   background: color-mix(in srgb, var(--pc-color, var(--accent)) 30%, var(--card));
 }
-.pc-history-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.pc-history-title { font-family: var(--body); font-size: 15px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
-.pc-history-sub { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
-.pc-history-date { flex: none; margin-left: auto; color: var(--muted); font-family: var(--mono); font-size: 12.5px; }
+.pc-history-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pc-history-title {
+  font-family: var(--body); font-size: 15px; line-height: 1.5; color: var(--ink);
+  overflow-wrap: break-word; word-break: normal; line-break: strict;
+}
+.pc-history-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+.pc-history-sub { color: var(--muted); font-size: 12.5px; line-height: 1.5; overflow-wrap: break-word; }
+.pc-history-date { color: var(--muted); font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
 
 /* PC 詳細の本文タブ（CHARACTER の説明/文/絵/曲/タグ、OTHER の
  * 記録/関係/動画/パロ等）の左右分割表示。切り替えタブにせず、
