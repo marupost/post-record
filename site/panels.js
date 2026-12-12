@@ -55,15 +55,18 @@ function vcardNavHtml(label) {
     + `<button type="button" class="vcard-nav vcard-nav--next" data-carousel-step="1" aria-label="次の${label}">›</button>`;
 }
 
-// TOP ヒーローの抽選対象：顔がある PC のうち、立ち絵（無ければ
-// アイコン）の画像 heroImage があるものだけ。カバー画像は大きな
+// TOP ヒーローの抽選対象：プロパティ「TOP用」の画像が登録されている
+// PC（顔ないでも含める）と、顔がある PC のうち立ち絵（無ければ
+// アイコン）の画像 heroImage があるもの。カバー画像は大きな
 // 数字・タイトル絵でキャラが見えにくいため使わない。
 // heroImage が誰にも無い古い JSON のときだけ、移行措置として
 // カバー画像で代替する（同期が1回回れば heroImage が入る）。
 function heroPool(pcList) {
   const face = (pcList ?? []).filter((p) => !p.locked
     && asString(p.display?.face).startsWith("顔ある"));
-  const withHero = face.filter((p) => asString(p.display?.heroImage));
+  const withHero = (pcList ?? []).filter((p) => !p.locked
+    && asString(p.display?.heroImage)
+    && (asString(p.display?.face).startsWith("顔ある") || p.display?.heroSource === "top"));
   if (withHero.length) return withHero;
   return face.filter((p) => asString(p.display?.coverLocal));
 }
@@ -81,7 +84,8 @@ function heroCardHtml(p, i, total) {
   const color = pcColor(p);
   const style = color ? ` style="--pc-color:${esc(color)}"` : "";
   const reading = asString(d.reading);
-  // 立ち絵は全体が見えるよう contain、アイコン代替は顔が大きく
+  // 立ち絵は全体が見えるよう contain。TOP用は TOP カード用に用意
+  // された絵なので枠いっぱいの cover、アイコン代替も顔が大きく
   // 見えるよう cover（上寄せ）。古い JSON のカバー代替も cover。
   const isIllust = d.heroSource === "illustration";
   const src = asString(d.heroImage) || asString(d.coverLocal);
