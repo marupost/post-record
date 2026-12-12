@@ -1261,23 +1261,85 @@ body.lightbox-open { overflow: hidden; }
 .pc-illust:has(.pc-quotes) .pc-illust-img {
   height: calc(100% - 132px);
 }
-/* 複数立ち絵（数字タブ 1,2,3…）は縦長ストリップを横に並べる。
- * 高さは左カラムに追随する .pc-illust いっぱい。顔が切れにくいよう
- * 上寄せで cover し、下端は単独立ち絵と同じく背景へなじませる。 */
-.pc-illust-strips {
+/* 複数立ち絵（数字タブ 1,2,3…）は、1枚を全体表示し、残りは
+ * 後ろにずらして重ねる。＜ ＞ で全体表示する絵を切り替える。
+ * 全体表示の絵は単独立ち絵と同じく切れずに大きく出す。 */
+.pc-illust-stack {
   position: absolute; inset: 0;
-  display: flex; gap: 6px;
+  outline: none;
 }
-.pc-illust-strip {
-  flex: 1 1 0; min-width: 0;
+.pc-illust:has(.pc-quotes) .pc-illust-stack {
+  bottom: 132px;
+}
+.pc-illust-layer {
+  position: absolute; inset: 0;
   width: 100%; height: 100%;
-  object-fit: cover;
-  object-position: 50% 12%;
-  -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent 99%);
-  mask-image: linear-gradient(to bottom, #000 86%, transparent 99%);
+  object-fit: contain;
+  object-position: center;
+  pointer-events: none;
+  transition: transform .35s ease, opacity .35s ease, filter .35s ease;
+}
+.pc-illust-layer[data-offset="0"] {
+  z-index: 5;
+  transform: translateX(-5%);
+  pointer-events: auto;
+}
+.pc-illust-layer[data-offset="1"] {
+  z-index: 4;
+  transform: translateX(13%) scale(.94);
+  opacity: .55;
+  filter: brightness(.72);
+}
+.pc-illust-layer[data-offset="2"] {
+  z-index: 3;
+  transform: translateX(21%) scale(.89);
+  opacity: .34;
+  filter: brightness(.6);
+}
+.pc-illust-layer[data-offset="3"] {
+  z-index: 2;
+  transform: translateX(27%) scale(.85);
+  opacity: .2;
+  filter: brightness(.52);
+}
+.pc-illust-layer[data-offset="4"] {
+  z-index: 1;
+  transform: translateX(32%) scale(.82);
+  opacity: .12;
+  filter: brightness(.48);
+}
+.pc-illust-nav {
+  position: absolute; top: 50%; z-index: 6;
+  width: 38px; height: 56px;
+  transform: translateY(-50%);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: rgb(30 30 34 / .72);
+  color: var(--ink);
+  font-size: 28px; line-height: 1;
+  cursor: pointer;
+}
+.pc-illust-nav:hover, .pc-illust-nav:focus-visible {
+  border-color: var(--pc-color, var(--accent));
+  color: var(--pc-color, var(--accent));
+  outline: none;
+}
+.pc-illust-nav--prev { left: 4px; }
+.pc-illust-nav--next { right: 4px; }
+.pc-illust-count {
+  position: absolute; right: 10px; bottom: 8px; z-index: 6;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(30 30 34 / .72);
+  color: var(--muted);
+  font-family: var(--mono); font-size: 12px;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-illust-layer { transition: none; }
 }
 .pc-quotes {
-  position: absolute; left: 14px; right: 10px; bottom: 16px;
+  position: absolute; left: 14px; right: 10px; bottom: 16px; z-index: 7;
   display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
   isolation: isolate;
   /* 台詞の文字だけを出すので、クリックは下の立ち絵（原寸大表示）へ通す */
@@ -1336,6 +1398,7 @@ body.lightbox-open { overflow: hidden; }
   border-bottom: 1px solid var(--line);
   font-size: 14px;
 }
+.pc-history-row[hidden] { display: none; }
 .pc-history-row:hover { background: var(--card); }
 .pc-history-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pc-history-no { flex: none; color: var(--faint); font-family: var(--mono); font-size: 12px; }
@@ -1400,6 +1463,12 @@ body.lightbox-open { overflow: hidden; }
     gap: 18px;
   }
   .pc-illust { height: auto; min-height: 540px; max-height: none; }
+  .pc-illust-layer[data-offset="0"] { transform: translateX(-3%); }
+  .pc-illust-layer[data-offset="1"] { transform: translateX(9%) scale(.95); }
+  .pc-illust-layer[data-offset="2"] { transform: translateX(14%) scale(.91); }
+  .pc-illust-layer[data-offset="3"] { transform: translateX(18%) scale(.88); }
+  .pc-illust-layer[data-offset="4"] { transform: translateX(21%) scale(.86); }
+  .pc-illust-nav { width: 32px; height: 48px; font-size: 24px; }
   .pc-quote { font-size: 16px; }
   .pc-quote:nth-child(even) { margin-left: 18px; }
   /* 分割パネルはスマホでは1列に積む。 */
