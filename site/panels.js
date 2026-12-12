@@ -55,12 +55,17 @@ function vcardNavHtml(label) {
     + `<button type="button" class="vcard-nav vcard-nav--next" data-carousel-step="1" aria-label="次の${label}">›</button>`;
 }
 
-// TOP ヒーローの抽選対象：カバー画像があり、顔がある PC だけ。
-// （顔ない・描くかも・鍵付きは出さない。）
+// TOP ヒーローの抽選対象：顔がある PC のうち、立ち絵（無ければ
+// アイコン）の画像 heroImage があるものだけ。カバー画像は大きな
+// 数字・タイトル絵でキャラが見えにくいため使わない。
+// heroImage が誰にも無い古い JSON のときだけ、移行措置として
+// カバー画像で代替する（同期が1回回れば heroImage が入る）。
 function heroPool(pcList) {
-  return (pcList ?? []).filter((p) => !p.locked
-    && asString(p.display?.coverLocal)
+  const face = (pcList ?? []).filter((p) => !p.locked
     && asString(p.display?.face).startsWith("顔ある"));
+  const withHero = face.filter((p) => asString(p.display?.heroImage));
+  if (withHero.length) return withHero;
+  return face.filter((p) => asString(p.display?.coverLocal));
 }
 // 重複なしで count 人をランダムに選ぶ（ページ更新のたびに変わる）。
 function pickRandomPcs(pcList, count, rng = Math.random) {
@@ -76,8 +81,12 @@ function heroCardHtml(p, i, total) {
   const color = pcColor(p);
   const style = color ? ` style="--pc-color:${esc(color)}"` : "";
   const reading = asString(d.reading);
+  // 立ち絵は全体が見えるよう contain、アイコン代替は顔が大きく
+  // 見えるよう cover（上寄せ）。古い JSON のカバー代替も cover。
+  const isIllust = d.heroSource === "illustration";
+  const src = asString(d.heroImage) || asString(d.coverLocal);
   return `<article class="vcard hero-card" data-offset="${carouselOffset(i, 0, total)}" tabindex="${i === 0 ? 0 : -1}"${style} data-detail-db="pc" data-detail-id="${esc(p.id)}">
-    <img class="vcard-img" src="${esc(asString(d.coverLocal))}" alt="" decoding="async" onerror="this.remove()">
+    <img class="vcard-img${isIllust ? " vcard-img--contain" : ""}" src="${esc(src)}" alt="" decoding="async" onerror="this.remove()">
     <div class="vcard-plate">
       ${reading ? `<span class="vcard-reading">${richTextHtml(reading)}</span>` : ""}
       <span class="vcard-name">${richTextHtml(p.title)}</span>
