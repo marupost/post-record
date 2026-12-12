@@ -280,6 +280,32 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   color: #e58a8a;
 }
 
+/* Notion のラベル色（ɢᴇɴʀᴇ / ᴛʏᴘᴇ）をサイトの色に合わせたもの。
+ * Notion の色名10色を、その色相のまま明度・彩度を落として、ダーク背景
+ * （#1e1e22 / #28282e）で読みやすい色にする。イエローは主アクセント
+ * #b7d94a、グリーンは副アクセント #4cc38a と同じ色。
+ * .badge（感想の ɢᴇɴʀᴇ / ᴛʏᴘᴇ）と .memo-label（TALK の種別ラベル）の
+ * 両方で同じ変数を使うので、同じ Notion の色はどこでも同じ見た目になる。
+ * 色が無い古い JSON では .badge / .talk-label--* の既定の見た目のまま。
+ * TALK のラベルは従来はベタ塗り（Daily は緑ベタ、Talk はグレーべタ）だったが、
+ * この色ではバッジと同じ薄い面＋色文字の見た目になる（やさしめの統一）。 */
+.notion-color--default { --label-fg: #c9c9c4; --label-bg: rgb(201 201 196 / .10); --label-border: rgb(201 201 196 / .35); }
+.notion-color--gray { --label-fg: #9a9a94; --label-bg: rgb(154 154 148 / .10); --label-border: rgb(154 154 148 / .35); }
+.notion-color--brown { --label-fg: #c08a6e; --label-bg: rgb(192 138 110 / .10); --label-border: rgb(192 138 110 / .40); }
+.notion-color--orange { --label-fg: #d9a05f; --label-bg: rgb(217 160 95 / .10); --label-border: rgb(217 160 95 / .40); }
+.notion-color--yellow { --label-fg: var(--accent); --label-bg: var(--accent-soft); --label-border: rgb(183 217 74 / .45); }
+.notion-color--green { --label-fg: var(--green); --label-bg: var(--green-soft); --label-border: rgb(76 195 138 / .45); }
+.notion-color--blue { --label-fg: #7fb3d9; --label-bg: rgb(127 179 217 / .10); --label-border: rgb(127 179 217 / .40); }
+.notion-color--purple { --label-fg: #b493d9; --label-bg: rgb(180 147 217 / .10); --label-border: rgb(180 147 217 / .40); }
+.notion-color--pink { --label-fg: #d99ab0; --label-bg: rgb(217 154 176 / .10); --label-border: rgb(217 154 176 / .40); }
+.notion-color--red { --label-fg: #e58a8a; --label-bg: rgb(229 138 138 / .10); --label-border: rgb(229 138 138 / .45); }
+.badge[class*="notion-color--"], .memo-label[class*="notion-color--"] {
+  color: var(--label-fg);
+  background: var(--label-bg);
+  border-color: var(--label-border);
+}
+.memo-label[class*="notion-color--"] { border: 1px solid var(--label-border); }
+
 /* 一覧 */
 .update-list, .people-list { list-style: none; margin: 0; padding: 0; }
 .update-list li, .people-list li {
