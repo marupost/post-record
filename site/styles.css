@@ -2144,6 +2144,19 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
   background: radial-gradient(ellipse 70% 60% at 50% 62%, color-mix(in srgb, var(--pc-color, var(--accent)) 26%, transparent), transparent 70%), var(--card);
 }
 .pc-preview-illust img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; }
+.pc-preview-illust--link { cursor: pointer; text-decoration: none; }
+.pc-preview-illust--link img { transition: transform .18s ease, filter .18s ease; }
+.pc-preview-illust--link:hover img, .pc-preview-illust--link:focus-visible img { transform: scale(1.03); filter: brightness(1.08); }
+.pc-preview-illust--link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pc-preview-illust-hint {
+  position: absolute; right: 10px; bottom: 10px; padding: 4px 10px; border-radius: 999px;
+  background: color-mix(in srgb, #1e1e22 78%, transparent); color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  font-size: 12px; font-weight: 700; letter-spacing: .04em;
+  opacity: 0; transform: translateY(4px); transition: opacity .15s ease, transform .15s ease; pointer-events: none;
+}
+.pc-preview-illust--link:hover .pc-preview-illust-hint,
+.pc-preview-illust--link:focus-visible .pc-preview-illust-hint { opacity: 1; transform: none; }
 .pc-preview-noimg { align-self: center; margin: auto; font-family: var(--mono); letter-spacing: .3em; color: var(--faint); font-size: 12px; }
 .pc-preview-reading { margin: 14px 0 0; text-align: center; font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .pc-preview-name { margin: 2px 0 0; text-align: center; font-family: var(--display); font-weight: 400; font-size: 30px; letter-spacing: .03em; }
