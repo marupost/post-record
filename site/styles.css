@@ -2197,6 +2197,23 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
   font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .1em;
   color: var(--muted); margin: 10px 0 6px;
 }
+/* 小分類グループはトグルで折りたためる（既定は閉じた状態）。
+ * summary が見出し行で、▸ が開くと回って ▾ 向きになる。 */
+.tag-sub-group { margin: 0; }
+.tag-sub-group > summary.tag-sub-label {
+  display: flex; align-items: center; gap: 6px;
+  cursor: pointer; list-style: none; user-select: none;
+  padding: 4px 6px; margin: 6px 0 2px; border-radius: 6px;
+}
+.tag-sub-group > summary.tag-sub-label::-webkit-details-marker { display: none; }
+.tag-sub-group > summary.tag-sub-label:hover,
+.tag-sub-group > summary.tag-sub-label:focus-visible {
+  color: var(--ink); background: rgb(183 217 74 / .08); outline: none;
+}
+.tag-sub-caret { display: inline-block; font-size: 10px; transition: transform .15s; }
+.tag-sub-group[open] > summary .tag-sub-caret { transform: rotate(90deg); }
+.tag-sub-group[open] > summary.tag-sub-label { margin-bottom: 6px; }
+.tag-sub-group .tag-gallery { margin-bottom: 4px; }
 .tag-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
 .tag-card {
   position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
@@ -2244,8 +2261,10 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
 }
 .tag-pc-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; }
 a.tag-pc-card:hover, a.tag-pc-card:focus-visible {
-  border-color: var(--accent); outline: none;
-  box-shadow: 0 0 0 1px var(--accent), 0 0 10px var(--accent-glow);
+  /* ホバー時の光は、その PC の Color（--pc-color）。色未設定は既定色。 */
+  border-color: var(--pc-color, var(--accent)); outline: none;
+  box-shadow: 0 0 0 1px var(--pc-color, var(--accent)), 0 0 10px var(--accent-glow);
+  box-shadow: 0 0 0 1px var(--pc-color, var(--accent)), 0 0 10px color-mix(in srgb, var(--pc-color, var(--accent)) 28%, transparent);
   transform: translateY(-2px);
 }
 @media (max-width: 900px) {
