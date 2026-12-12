@@ -147,18 +147,17 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
   border-radius: var(--radius);
   box-shadow: 0 4px 18px rgb(0 0 0 / .35);
   opacity: 0;
-  visibility: hidden;
   pointer-events: none;
-  /* ポッと出ないよう、ゆっくりフェードイン・アウトする。
-   * 消えるときはフェードが終わってから visibility を切る。 */
-  transition: opacity .55s ease, transform .55s ease, visibility 0s linear .55s;
+  /* ポッと出たり消えたりしないよう、ゆっくりフェードイン・アウトする。
+   * visibility は使わない（切り替えるとフェードアウトが効かなくなる
+   * 環境があるため）。隠れている間は pointer-events: none と
+   * aria-hidden / tabindex -1（app.js）で操作・読み上げから外す。 */
+  transition: opacity .55s ease, transform .55s ease;
 }
 .side-nav.visible {
   opacity: 1;
-  visibility: visible;
   pointer-events: auto;
   transform: translate(0, -50%);
-  transition: opacity .55s ease, transform .55s ease, visibility 0s;
 }
 .side-nav a {
   padding: 5px 10px;
