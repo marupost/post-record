@@ -35,8 +35,8 @@ function carouselApply(root) {
   const count = root.querySelector(".vcard-count");
   if (count) count.textContent = `${index + 1} / ${cards.length}`;
 }
-// PC 詳細の立ち絵切り替えだけ、ゆらゆら揺れて一瞬ノイズが入る
-// アニメーションを付ける（TOP ヒーローは従来のスライドのまま）。
+// PC 詳細の立ち絵切り替えだけ、一瞬だけ弱めのノイズが入る
+// アニメーションを付ける（揺れなし。TOP ヒーローは従来のスライドのまま）。
 // 中心の絵の複製を2枚重ね、横ずれした帯だけを見せてグリッチに
 // する。複製はクリックを通すので拡大（ライトボックス）は邪魔しない。
 function illustSwitchFx(root, direction) {
@@ -55,7 +55,6 @@ function illustSwitchFx(root, direction) {
       () => root.classList.remove("illust-switching--fade"), 300);
     return;
   }
-  root.style.setProperty("--swing-dir", direction < 0 ? "-1" : "1");
   for (const side of ["a", "b"]) {
     const layer = img.cloneNode(false);
     layer.classList.remove("zoomable");
@@ -69,7 +68,7 @@ function illustSwitchFx(root, direction) {
   root._illustFxTimer = setTimeout(() => {
     root.classList.remove("illust-switching");
     root.querySelectorAll(".illust-glitch-layer").forEach((el) => el.remove());
-  }, 950);
+  }, 450);
 }
 function carouselStep(root, delta) {
   const cards = root.querySelectorAll(".vcard");
