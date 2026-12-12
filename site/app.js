@@ -1819,7 +1819,7 @@ function showTab(name) {
     const panel = document.getElementById(`tab-${t}`);
     if (panel) panel.classList.toggle("active", t === tab);
   }
-  document.querySelectorAll(".nav a").forEach((a) => {
+  document.querySelectorAll(".nav a, .side-nav a").forEach((a) => {
     a.classList.toggle("active", a.dataset.tab === tab);
   });
   return tab;
@@ -2149,7 +2149,7 @@ async function showDetail(data, db, id) {
     if (p) p.classList.remove("active");
   }
   panel.classList.add("active");
-  document.querySelectorAll(".nav a").forEach((a) => {
+  document.querySelectorAll(".nav a, .side-nav a").forEach((a) => {
     a.classList.toggle("active", a.dataset.tab === DETAIL_PARENT_TAB[db]);
   });
   window.scrollTo(0, 0);
@@ -2406,7 +2406,7 @@ function showDetailShell(db) {
   if (panel) panel.classList.add("active");
   const box = document.getElementById("detail");
   if (box) box.innerHTML = "";
-  document.querySelectorAll(".nav a").forEach((a) => {
+  document.querySelectorAll(".nav a, .side-nav a").forEach((a) => {
     a.classList.toggle("active", a.dataset.tab === DETAIL_PARENT_TAB[db]);
   });
   window.scrollTo(0, 0);
@@ -2432,7 +2432,7 @@ function activateRoute() {
 }
 
 function bindTabs() {
-  document.querySelectorAll(".nav a").forEach((a) => {
+  document.querySelectorAll(".nav a, .side-nav a").forEach((a) => {
     a.addEventListener("click", (e) => {
       e.preventDefault();
       const tab = a.dataset.tab || "top";
@@ -2446,6 +2446,29 @@ function bindTabs() {
   });
   window.addEventListener("hashchange", activateRoute);
   activateRoute();
+  bindSideNav();
+}
+
+// 上のタブバーが画面外へスクロールしたら、右側にタブ切り替えを出す。
+// 詳細ページでも出す（押すとそのタブの一覧へ戻る）。戻ったら隠す。
+function bindSideNav() {
+  const side = document.getElementById("side-nav");
+  const topNav = document.querySelector(".nav");
+  if (!side || !topNav) return;
+  const setVisible = (visible) => {
+    side.classList.toggle("visible", visible);
+    side.setAttribute("aria-hidden", visible ? "false" : "true");
+    side.querySelectorAll("a").forEach((a) => { a.tabIndex = visible ? 0 : -1; });
+  };
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => {
+      for (const e of entries) setVisible(!e.isIntersecting && e.boundingClientRect.top < 0);
+    }).observe(topNav);
+  } else {
+    const onScroll = () => setVisible(topNav.getBoundingClientRect().bottom < 0);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
 }
 
 function bindLocks() {
