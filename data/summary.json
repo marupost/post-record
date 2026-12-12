@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T15:42:24.554Z",
+  "generatedAt": "2026-12-12T15:54:41.563Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -86,15 +86,15 @@
     "total": 2016,
     "fetched": 150,
     "refetched": 0,
-    "kept": 899,
-    "pending": 967,
+    "kept": 1049,
+    "pending": 817,
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
-    "stored": 1049
+    "stored": 1199
   },
   "pcPanels": {
-    "files": 325,
-    "rows": 4081
+    "files": 330,
+    "rows": 4149
   }
 }
