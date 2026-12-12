@@ -546,3 +546,136 @@ function renderPcSelect(list, groups) {
     apply(next, true);
   });
 }
+
+// ---- TAGタブ：グループギャラリー選択＋プレビュー ----
+// 左は大分類（中に小分類）のグループ付きタグカード、右は選択中タグの
+// 概要・説明と紐づく PC 全員。紐づく PC は display.pcIds（PCリスト）が
+// 正で、無い古い JSON では PC の属性タグ名から逆引きする。
+let tagSelectId = "";
+let tagSelectItems = [];
+let tagSelectPcById = new Map();
+let tagSelectPcByTagName = new Map();
+function tagColorClass(t) {
+  const d = t.display ?? {};
+  const first = (v) => (Array.isArray(v) ? v[0] : v);
+  return notionColorClass(first(d.iconColor) || first(d.subColor));
+}
+function tagLinkedPcs(t) {
+  const ids = t.display?.pcIds;
+  if (Array.isArray(ids) && ids.length) {
+    return ids.map((id) => tagSelectPcById.get(id)).filter(Boolean);
+  }
+  return tagSelectPcByTagName.get(t.title) ?? [];
+}
+function tagPcCount(t) {
+  const linked = tagLinkedPcs(t);
+  return linked.length || Number(t.display?.count) || 0;
+}
+function tagCardHtml(t, selected) {
+  return `<button type="button" class="tag-card ${tagColorClass(t)}${selected ? " tag-card--selected" : ""}"
+      data-tag-card="${esc(t.id)}" aria-pressed="${selected ? "true" : "false"}"
+      title="${esc(latexPlainText(t.title))}">
+    <span class="tag-card-hash" aria-hidden="true">#</span>
+    <span class="tag-card-name">${richTextHtml(t.title)}</span>
+    <span class="tag-card-count">PC ${tagPcCount(t)}</span>
+  </button>`;
+}
+function tagPreviewHtml(t) {
+  if (!t) return `<p class="pc-preview-empty">タグがありません。</p>`;
+  const d = t.display ?? {};
+  const linked = tagLinkedPcs(t);
+  const chips = [
+    asString(d.group) ? `<span class="badge ${notionColorClass(Array.isArray(d.groupColor) ? d.groupColor[0] : d.groupColor)}">${richTextHtml(d.group)}</span>` : "",
+    asString(d.sub) ? `<span class="badge ${notionColorClass(Array.isArray(d.subColor) ? d.subColor[0] : d.subColor)}">${richTextHtml(d.sub)}</span>` : "",
+  ].join("");
+  const box = (label, value) => asString(value)
+    ? `<div class="tag-preview-box"><h4>${label}</h4><p>${richTextHtml(value)}</p></div>` : "";
+  const pcCard = (p) => {
+    const src = p.locked ? "" : pcIconSrc(p);
+    const inner = `${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="pc-icon-none">?</span>`}
+      <span class="pc-icon-name">${richTextHtml(p.title)}</span>`;
+    return p.locked
+      ? `<span class="tag-pc-card" title="${esc(latexPlainText(p.title))}">${inner}</span>`
+      : `<a class="tag-pc-card" href="#pc/${esc(p.id)}" title="${esc(latexPlainText(p.title))}">${inner}</a>`;
+  };
+  return `
+    <div class="pc-preview-head"><span class="pc-preview-selected">選択中 / SELECTED</span><span class="pc-preview-no">PC ${tagPcCount(t)}件</span></div>
+    <h3 class="tag-preview-name ${tagColorClass(t)}"><span class="tag-card-hash" aria-hidden="true">#</span>${richTextHtml(t.title)}</h3>
+    ${chips ? `<div class="badge-row tag-preview-chips">${chips}</div>` : ""}
+    ${box("概要", d.overview)}
+    ${box("説明", d.description)}
+    <h4 class="tag-preview-pcs-head">該当PC（${linked.length}）</h4>
+    ${linked.length
+      ? `<div class="tag-pc-grid">${linked.map(pcCard).join("")}</div>`
+      : `<p class="pc-preview-empty">該当するPCがありません。</p>`}`;
+}
+// groups: [[大分類, items], ...]（app.js の renderTags が並べた順）。
+// 大分類の中は小分類でさらに分ける（小分類が空のものは見出しなしで先頭）。
+function renderTagSelect(list, groups, pcs) {
+  tagSelectPcById = new Map((pcs ?? []).map((p) => [p.id, p]));
+  tagSelectPcByTagName = new Map();
+  for (const p of pcs ?? []) {
+    for (const name of asArray(p.display?.attributeTags)) {
+      if (!tagSelectPcByTagName.has(name)) tagSelectPcByTagName.set(name, []);
+      tagSelectPcByTagName.get(name).push(p);
+    }
+  }
+  tagSelectItems = groups.flatMap(([, items]) => items);
+  const picked = tagSelectItems.find((t) => t.id === tagSelectId) ?? tagSelectItems[0] ?? null;
+  tagSelectId = picked?.id ?? "";
+  const subGroups = (items) => {
+    const subs = new Map();
+    for (const t of items) {
+      const s = asString(t.display?.sub);
+      if (!subs.has(s)) subs.set(s, []);
+      subs.get(s).push(t);
+    }
+    return [...subs.entries()].sort(([a], [b]) =>
+      (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b, "ja")));
+  };
+  list.innerHTML = tagSelectItems.length ? `
+  <div class="tag-select">
+    <div class="tag-select-left">
+      <div class="pc-select-head"><span>タグ選択 — ${tagSelectItems.length}件</span></div>
+      <div class="tag-scroll">
+        ${groups.map(([g, items]) => `
+          <div class="pc-icon-group-label">${richTextHtml(g)}（${items.length}件）</div>
+          ${subGroups(items).map(([s, subItems]) => `
+            ${s ? `<div class="tag-sub-label">${richTextHtml(s)}（${subItems.length}件）</div>` : ""}
+            <div class="tag-gallery">${subItems.map((t) => tagCardHtml(t, picked && t.id === picked.id)).join("")}</div>`).join("")}`).join("")}
+      </div>
+    </div>
+    <aside class="tag-preview" aria-live="polite">${tagPreviewHtml(picked)}</aside>
+  </div>` : `<p>タグがありません。</p>`;
+  if (list.dataset.tagSelectBound) return;
+  list.dataset.tagSelectBound = "1";
+  const apply = (item, focus) => {
+    if (!item) return;
+    tagSelectId = item.id;
+    list.querySelectorAll(".tag-card").forEach((b) => {
+      const on = b.dataset.tagCard === item.id;
+      b.classList.toggle("tag-card--selected", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      if (on && focus) { b.focus(); b.scrollIntoView({ block: "nearest" }); }
+    });
+    const preview = list.querySelector(".tag-preview");
+    if (preview) preview.innerHTML = tagPreviewHtml(item);
+  };
+  list.addEventListener("click", (e) => {
+    const btn = e.target.closest?.("[data-tag-card]");
+    if (btn) apply(tagSelectItems.find((t) => t.id === btn.dataset.tagCard), false);
+  });
+  list.addEventListener("keydown", (e) => {
+    const btn = e.target.closest?.("[data-tag-card]");
+    if (!btn) return;
+    const idx = tagSelectItems.findIndex((t) => t.id === btn.dataset.tagCard);
+    if (idx < 0) return;
+    const cards = [...list.querySelectorAll(".tag-card")];
+    const firstTop = cards[0]?.offsetTop ?? 0;
+    const cols = Math.max(1, cards.filter((b) => b.offsetTop === firstTop).length);
+    const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    apply(tagSelectItems[Math.min(tagSelectItems.length - 1, Math.max(0, idx + delta))], true);
+  });
+}
