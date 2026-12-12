@@ -55,6 +55,51 @@ body {
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 ::selection { background: var(--accent); color: #1e1e22; }
 
+/* スクロールバー：デフォルトの明るいバーが浮かないよう、サイト全体で
+ * 細めのダークトラック＋黄緑〜グリーンのグラデーションつまみに統一する。
+ * 対象はページ全体と、内部スクロールする領域（PCアイコン一覧、
+ * ライトボックス、コード・表・数式）。つまみは掴みやすい太さを残す。 */
+html, .pc-icon-scroll, .lightbox-scroll,
+.flow-code, .flow-table-wrap, .flow-equation {
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-dim) var(--bg-panel);
+}
+html::-webkit-scrollbar, .pc-icon-scroll::-webkit-scrollbar,
+.lightbox-scroll::-webkit-scrollbar, .flow-code::-webkit-scrollbar,
+.flow-table-wrap::-webkit-scrollbar, .flow-equation::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html::-webkit-scrollbar-track, .pc-icon-scroll::-webkit-scrollbar-track,
+.lightbox-scroll::-webkit-scrollbar-track, .flow-code::-webkit-scrollbar-track,
+.flow-table-wrap::-webkit-scrollbar-track, .flow-equation::-webkit-scrollbar-track {
+  background: var(--bg-panel);
+  border-left: 1px solid var(--line);
+}
+html::-webkit-scrollbar-thumb, .pc-icon-scroll::-webkit-scrollbar-thumb,
+.lightbox-scroll::-webkit-scrollbar-thumb, .flow-code::-webkit-scrollbar-thumb,
+.flow-table-wrap::-webkit-scrollbar-thumb, .flow-equation::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--accent-dim), var(--green-dim));
+  border: 2px solid var(--bg-panel);
+  border-radius: 999px;
+}
+html::-webkit-scrollbar-thumb:hover, .pc-icon-scroll::-webkit-scrollbar-thumb:hover,
+.lightbox-scroll::-webkit-scrollbar-thumb:hover, .flow-code::-webkit-scrollbar-thumb:hover,
+.flow-table-wrap::-webkit-scrollbar-thumb:hover, .flow-equation::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--accent), var(--green));
+  box-shadow: 0 0 6px var(--accent-glow);
+}
+html::-webkit-scrollbar-thumb:active, .pc-icon-scroll::-webkit-scrollbar-thumb:active,
+.lightbox-scroll::-webkit-scrollbar-thumb:active, .flow-code::-webkit-scrollbar-thumb:active,
+.flow-table-wrap::-webkit-scrollbar-thumb:active, .flow-equation::-webkit-scrollbar-thumb:active {
+  background: var(--accent);
+}
+html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
+.lightbox-scroll::-webkit-scrollbar-corner, .flow-code::-webkit-scrollbar-corner,
+.flow-table-wrap::-webkit-scrollbar-corner, .flow-equation::-webkit-scrollbar-corner {
+  background: var(--bg-panel);
+}
+
 /* ヘッダー */
 .site-header {
   background: var(--bg-panel);
@@ -1858,7 +1903,7 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
   border-radius: var(--radius); padding: 14px;
 }
 .pc-select-head { font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--ink); margin-bottom: 12px; }
-.pc-icon-scroll { max-height: 720px; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+.pc-icon-scroll { max-height: 720px; overflow-y: auto; padding-right: 10px; scrollbar-width: thin; }
 .pc-icon-group-label {
   font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: .1em;
   color: var(--accent); margin: 14px 0 8px;
