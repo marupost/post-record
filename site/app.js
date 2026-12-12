@@ -470,7 +470,7 @@ function pcCardHtml(p, showUpdated, showNumber) {
             ? `<p class="update-pc-intro">このページはパスワードで保護されています。</p>`
             : intro
               ? `<p class="update-pc-intro">${esc(intro)}</p>`
-              : `<p class="update-pc-intro update-pc-intro--empty">一言紹介はまだありません。</p>`}
+              : ""}
           ${meta ? `<p class="update-pc-meta">${esc(meta)}</p>` : ""}
         </div>
       </div>
@@ -660,7 +660,7 @@ function memoTextCardHtml(m) {
         ${d.spoiler ? `<span class="badge spoiler">ネタバレ有り</span>` : ""}
         ${m.locked ? lockBadge() : ""}
       </div>
-      <p class="intro">${m.locked ? "このページはパスワードで保護されています。" : d.spoiler ? "ネタバレ有りの投稿です。本文はワンクッションで開きます。" : ""}</p>
+      <p class="intro">${m.locked ? "このページはパスワードで保護されています。" : ""}</p>
       ${m.locked ? `<button class="lock-btn" data-title="${esc(m.title)}">🔒 パスワードを入力して開く</button>` : ""}
     </article>`;
 }
@@ -726,7 +726,7 @@ function talkItemHtml(t) {
     return `
     <article class="talk-item">
       ${head}
-      ${text ? `<p class="talk-text">${esc(text)}</p>` : `<p class="talk-text talk-text--empty">（本文はありません）</p>`}
+      ${text ? `<p class="talk-text">${esc(text)}</p>` : ""}
     </article>`;
   }
   if (sections.length === 1) {
@@ -734,7 +734,7 @@ function talkItemHtml(t) {
     return `
     <article class="talk-item">
       ${head}
-      ${s.text || (s.images ?? []).length ? sectionHtml(s) : `<p class="talk-text talk-text--empty">（本文はありません）</p>`}
+      ${sectionHtml(s)}
     </article>`;
   }
   return `
@@ -954,7 +954,7 @@ function renderUpdatePc(data) {
         <span class="update-pc-name">${esc(item.title)}</span>
         <div class="update-pc-hover">
           ${systems.length ? `<div class="badge-row">${systems.map((s) => `<span class="badge">${esc(s)}</span>`).join("")}</div>` : ""}
-          ${intro ? `<p class="update-pc-intro">${esc(intro)}</p>` : `<p class="update-pc-intro update-pc-intro--empty">一言紹介はまだありません。</p>`}
+          ${intro ? `<p class="update-pc-intro">${esc(intro)}</p>` : ""}
         </div>
       </div>
     </article>`;
@@ -1000,14 +1000,12 @@ function renderTopSummary(data) {
 // システムと一言紹介が出る。画像が無い PC はプレースホルダのカード。
 function renderBirthdays(data, today = jstTodayParts()) {
   const grid = document.getElementById("birthday-list");
-  const hint = document.getElementById("birthday-hint");
   if (!grid) return;
   if (data.failed.has("pc")) {
     grid.innerHTML = `<p class="hint">データを読み込めませんでした。</p>`;
     return;
   }
   const items = birthdayItems(data.pc, today);
-  if (hint) hint.textContent = `${today.m}月の誕生日（${items.length}人）。画像のカードで表示します。当日は黄色い枠で目立たせます。`;
   grid.innerHTML = items.map((item) => topImageCard({
     cover: item.cover,
     name: item.title,
@@ -1017,7 +1015,7 @@ function renderBirthdays(data, today = jstTodayParts()) {
     extraClass: item.isToday ? "update-pc-card--today" : "",
     hoverHtml: `
       ${item.systems.length ? `<div class="badge-row">${item.systems.map((s) => `<span class="badge">${esc(s)}</span>`).join("")}</div>` : ""}
-      ${item.intro ? `<p class="update-pc-intro">${esc(item.intro)}</p>` : `<p class="update-pc-intro update-pc-intro--empty">一言紹介はまだありません。</p>`}`,
+      ${item.intro ? `<p class="update-pc-intro">${esc(item.intro)}</p>` : ""}`,
   })).join("") || `<p class="hint">今月の誕生日はありません。</p>`;
   bindCardTap(grid);
 }
@@ -1028,14 +1026,12 @@ function renderBirthdays(data, today = jstTodayParts()) {
 // オーバーレイには日付とシステム／状態／立場／形式が出る。
 function renderAnniversaries(data, today = jstTodayParts()) {
   const grid = document.getElementById("anniversary-list");
-  const hint = document.getElementById("anniversary-hint");
   if (!grid) return;
   if (data.failed.has("records")) {
     grid.innerHTML = `<p class="hint">データを読み込めませんでした。</p>`;
     return;
   }
   const items = anniversaryItems(data.records, today);
-  if (hint) hint.textContent = `${today.m}月${today.d}日が記念日の卓を表示します。本文の最初の画像でカードにします。`;
   grid.innerHTML = items.map((item) => {
     const badges = [item.system, item.status, item.role, item.format].filter(Boolean);
     return topImageCard({
