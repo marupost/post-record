@@ -1279,3 +1279,26 @@ body.lightbox-open { overflow: hidden; }
   .pc-split { grid-template-columns: minmax(0, 1fr); }
   .pc-split-panel--wide { grid-column: auto; }
 }
+
+/* PC 詳細パネルの行一覧（文/絵/曲/タグ/記録/同卓者/動画/パロ）。 */
+.childdb { display: flex; flex-direction: column; }
+.childdb-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 2px; border-bottom: 1px solid var(--line);
+  color: var(--ink); text-decoration: none; font-size: 13.5px; line-height: 1.45;
+}
+.childdb-row:last-child { border-bottom: none; }
+a.childdb-row:hover .childdb-title { color: var(--accent); }
+.childdb-thumb {
+  width: 44px; height: 44px; flex: none; object-fit: cover;
+  border-radius: 6px; border: 1px solid var(--line);
+}
+.childdb-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.childdb-title { overflow-wrap: anywhere; }
+.childdb-sub { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.childdb-date { flex: none; color: var(--muted); font-size: 12px; font-family: var(--mono); }
+.childdb-more > summary {
+  cursor: pointer; color: var(--muted); font-size: 12.5px;
+  padding: 7px 2px 3px; list-style: none;
+}
+.childdb-more > summary:hover { color: var(--accent); }
