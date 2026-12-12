@@ -1191,18 +1191,20 @@ body.lightbox-open { overflow: hidden; }
   max-height: 780px;
   overflow: hidden;
   /* 立ち絵の後ろに PC の背景カラーは置かない（暗い背景のまま）。
-   * 枠に収めず、大きめに拡大して背景のように見せる。 */
+   * 右カラムいっぱいに、全体が切れずに見える大きさで表示する。 */
 }
 .pc-illust-img {
   position: absolute; inset: 0;
   width: 100%; height: 100%;
+  /* 可能な限り大きく、けれど全体が切れずに見えるサイズで表示する。
+   * 拡大（scale）や下端フェードは頭・足を切ってしまうため使わない。 */
   object-fit: contain;
-  object-position: bottom center;
-  transform: scale(1.12);
-  transform-origin: bottom center;
-  /* 下端を背景へなじませる */
-  -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent 99%);
-  mask-image: linear-gradient(to bottom, #000 82%, transparent 99%);
+  object-position: center;
+}
+/* 台詞がある場合は、その分の高さを空けて立ち絵の足元が
+ * 台詞の文字に隠れないようにする。 */
+.pc-illust:has(.pc-quotes) .pc-illust-img {
+  height: calc(100% - 132px);
 }
 /* 複数立ち絵（数字タブ 1,2,3…）は縦長ストリップを横に並べる。
  * 高さは左カラムに追随する .pc-illust いっぱい。顔が切れにくいよう
@@ -1342,7 +1344,7 @@ body.lightbox-open { overflow: hidden; }
     grid-template-areas: "head" "illust" "data";
     gap: 18px;
   }
-  .pc-illust { height: auto; min-height: 460px; max-height: none; }
+  .pc-illust { height: auto; min-height: 540px; max-height: none; }
   .pc-quote { font-size: 16px; }
   .pc-quote:nth-child(even) { margin-left: 18px; }
   /* 分割パネルはスマホでは1列に積む。 */
