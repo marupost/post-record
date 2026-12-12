@@ -369,3 +369,136 @@ function bindSideNav() {
     onScroll();
   }
 }
+
+// ---- PCタブ：アイコン選択＋プレビュー（キャラセレクト風）----
+// 左に小さい四角アイコンのグリッド、右に選択中 PC のプレビュー。
+// アイコンを押すと選択（プレビュー更新）、ダブルクリック／Enter、
+// プレビューのボタンで PC 詳細へ。選択は再描画をまたいで保持し、
+// 絞り込みで消えたら先頭に戻す。
+let pcSelectId = "";
+let pcSelectItems = [];
+// グリッドの顔アイコン：プロパティ「アイコン」優先、無ければ
+// TOP用／立ち絵（heroImage）、それも無ければカバーを上寄せで切る。
+function pcIconSrc(p) {
+  const d = p.display ?? {};
+  return asString(d.iconImage) || asString(d.heroImage) || asString(d.coverLocal);
+}
+// プレビューの大きい絵：立ち絵用 → TOP用／立ち絵（heroImage）→ カバー。
+// heroSource が icon 代替のときはカバーを優先する。
+function pcPreviewSrc(p) {
+  const d = p.display ?? {};
+  const standing = Array.isArray(d.standingImages) ? asString(d.standingImages[0]) : "";
+  if (standing) return standing;
+  if (d.heroImage && d.heroSource !== "icon") return asString(d.heroImage);
+  return asString(d.coverLocal) || asString(d.heroImage) || asString(d.iconImage);
+}
+function pcSelectPick(items) {
+  const found = (items ?? []).find((p) => p.id === pcSelectId);
+  const picked = found ?? (items ?? [])[0] ?? null;
+  pcSelectId = picked?.id ?? "";
+  return picked;
+}
+function pcPreviewHtml(p) {
+  if (!p) return `<p class="pc-preview-empty">該当する PC がありません。</p>`;
+  const d = p.display ?? {};
+  const color = pcColor(p);
+  const style = color ? ` style="--pc-color:${esc(color)}"` : "";
+  const src = p.locked ? "" : pcPreviewSrc(p);
+  const reading = asString(d.reading);
+  const badges = colorBadges(d.system, d.systemColors) + colorBadges(d.status, d.statusColors);
+  const tags = asArray(d.attributeTags).slice(0, 8);
+  const meta = [
+    ["種族", asArray(d.species).join("・")], ["性別", asString(d.gender)],
+    ["年齢", asString(d.age)], ["身長", asString(d.height)],
+    ["誕生日", asString(d.birthdayLabel)], ["直近稼働", asString(d.lastPlayed)],
+  ].filter(([, v]) => v && v !== "未記入");
+  const num = pcSortValue(p);
+  return `
+    <div class="pc-preview-head"><span class="pc-preview-selected">選択中 / SELECTED</span>${Number.isNaN(num) ? "" : `<span class="pc-preview-no">No. ${num}</span>`}</div>
+    <div class="pc-preview-illust"${style}>
+      ${src ? `<img src="${esc(src)}" alt="" decoding="async" onerror="this.remove()">` : `<span class="pc-preview-noimg">NO IMAGE</span>`}
+    </div>
+    ${reading ? `<p class="pc-preview-reading">${richTextHtml(reading)}</p>` : ""}
+    <h3 class="pc-preview-name">${richTextHtml(p.title)}</h3>
+    ${badges ? `<div class="badge-row pc-preview-badges">${badges}</div>` : ""}
+    ${meta.length ? `<dl class="pc-preview-meta">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${richTextHtml(v)}</dd></div>`).join("")}</dl>` : ""}
+    ${tags.length ? `<div class="badge-row pc-preview-tags">${colorBadges(tags, (d.attributeTagColors ?? []).slice(0, 8))}</div>` : ""}
+    ${p.locked
+      ? `<p class="pc-preview-intro">このページはパスワードで保護されています。</p>
+         <div class="pc-card-lock">${lockBadge()}<button type="button" class="lock-btn" data-title="${esc(latexPlainText(p.title))}">🔒 パスワードを入力して開く</button></div>`
+      : `${asString(d.intro) ? `<p class="pc-preview-intro">${richTextHtml(d.intro)}</p>` : ""}
+         <a class="pc-preview-btn" href="#pc/${esc(p.id)}">詳細プロフィール</a>`}`;
+}
+function pcIconHtml(p, selected) {
+  const src = p.locked ? "" : pcIconSrc(p);
+  const color = pcColor(p);
+  const style = color ? ` style="--pc-color:${esc(color)}"` : "";
+  return `<button type="button" class="pc-icon${selected ? " pc-icon--selected" : ""}" data-pc-icon="${esc(p.id)}"${style}
+      aria-pressed="${selected ? "true" : "false"}" title="${esc(latexPlainText(p.title))}">
+    ${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="pc-icon-none">?</span>`}
+    <span class="pc-icon-name">${richTextHtml(p.title)}</span>
+  </button>`;
+}
+// groups: [{ label|null, items }]。番号タブは 50 区切りラベル付き、
+// 他は label null の1グループ。選択中プレビューは右に固定表示。
+function renderPcSelect(list, groups) {
+  const flat = groups.flatMap((g) => g.items);
+  pcSelectItems = flat;
+  const picked = pcSelectPick(flat);
+  list.innerHTML = `
+  <div class="pc-select">
+    <div class="pc-select-left">
+      <div class="pc-select-head"><span>キャラクター選択 — ${flat.length}名</span></div>
+      <div class="pc-icon-scroll">
+        ${groups.map((g) => `
+          ${g.label ? `<div class="pc-icon-group-label">${esc(g.label)}（${g.items.length}件）</div>` : ""}
+          <div class="pc-icon-grid">${g.items.map((p) => pcIconHtml(p, picked && p.id === picked.id)).join("")}</div>`).join("")
+          || `<p class="pc-preview-empty">該当する PC がありません。</p>`}
+      </div>
+    </div>
+    <aside class="pc-preview" aria-live="polite">${pcPreviewHtml(picked)}</aside>
+  </div>`;
+  if (list.dataset.pcSelectBound) return;
+  list.dataset.pcSelectBound = "1";
+  const apply = (item, focus) => {
+    if (!item) return;
+    pcSelectId = item.id;
+    list.querySelectorAll(".pc-icon").forEach((b) => {
+      const on = b.dataset.pcIcon === item.id;
+      b.classList.toggle("pc-icon--selected", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      if (on && focus) { b.focus(); b.scrollIntoView({ block: "nearest" }); }
+    });
+    const preview = list.querySelector(".pc-preview");
+    if (preview) preview.innerHTML = pcPreviewHtml(item);
+  };
+  list.addEventListener("click", (e) => {
+    const btn = e.target.closest?.("[data-pc-icon]");
+    if (btn) apply(pcSelectItems.find((p) => p.id === btn.dataset.pcIcon), false);
+  });
+  list.addEventListener("dblclick", (e) => {
+    const btn = e.target.closest?.("[data-pc-icon]");
+    const item = btn && pcSelectItems.find((p) => p.id === btn.dataset.pcIcon);
+    if (item && !item.locked) location.hash = `pc/${item.id}`;
+  });
+  list.addEventListener("keydown", (e) => {
+    const btn = e.target.closest?.("[data-pc-icon]");
+    if (!btn) return;
+    const idx = pcSelectItems.findIndex((p) => p.id === btn.dataset.pcIcon);
+    if (idx < 0) return;
+    if (e.key === "Enter") {
+      const item = pcSelectItems[idx];
+      if (!item.locked) { e.preventDefault(); location.hash = `pc/${item.id}`; }
+      return;
+    }
+    // 上下は見た目の列数ぶん移動する（先頭行のアイコン数で数える）。
+    const icons = [...list.querySelectorAll(".pc-icon")];
+    const firstTop = icons[0]?.offsetTop ?? 0;
+    const cols = Math.max(1, icons.filter((b) => b.offsetTop === firstTop).length);
+    const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    const next = pcSelectItems[Math.min(pcSelectItems.length - 1, Math.max(0, idx + delta))];
+    apply(next, true);
+  });
+}
