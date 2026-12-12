@@ -2010,8 +2010,9 @@ function pcColorChipsHtml(item) {
   return chips.length ? `<div class="pc-chips">${chips.join("")}</div>` : "";
 }
 
-// シナリオ履歴：記録の自PCLIST にこの PC が入っているものを
-// 古い順（01, 02, …）に並べる。日付は開始日（無ければ終了日）。
+// シナリオ履歴：記録の自PCLIST にこの PC が入っているもの。
+// 日付は開始日（無ければ終了日）。表示は最新1件だけ
+// （古い分は本文の「記録」パネルで見られる）。
 function pcScenarioHistory(records, pcId) {
   return (records ?? [])
     .filter((r) => asArray(r.properties?.["自PCLIST"]).includes(pcId))
@@ -2019,6 +2020,8 @@ function pcScenarioHistory(records, pcId) {
       id: r.id,
       title: r.title,
       role: asString(r.display?.role) || asString(r.properties?.["立場"]),
+      system: asString(r.display?.system) || asString(r.properties?.["システム"]),
+      img: asString(r.display?.firstImageLocal),
       date: asString(r.display?.date) || asString(r.properties?.["開始日"])
         || asString(r.display?.endDate) || asString(r.properties?.["終了日"]),
     }))
@@ -2029,23 +2032,26 @@ function pcScenarioHistory(records, pcId) {
 function pcHistoryHtml(data, item) {
   const history = pcScenarioHistory(data.records, item.id);
   if (!history.length) return "";
-  const rows = history.map((h, i) => `
-      <li class="pc-history-row${i >= 5 ? " pc-history-extra" : ""}"${i >= 5 ? " hidden" : ""}
-        tabindex="0" data-detail-db="records" data-detail-id="${esc(h.id)}">
-        <span class="pc-history-no">${String(i + 1).padStart(2, "0")}</span>
-        <span class="pc-history-title">${richTextHtml(h.title)}</span>
-        ${h.role ? `<span class="pc-history-role">${richTextHtml(h.role)}</span>` : ""}
-        <time class="pc-history-date">${esc(h.date)}</time>
-      </li>`).join("");
+  const h = history[history.length - 1];
+  const sub = [h.role, h.system].filter(Boolean);
+  const date = String(h.date || "").replace(/-/g, "/");
   return `
-    <section class="pc-history">
-      <h3 class="pc-section-title">シナリオ履歴 <span class="pc-history-count">${history.length} SESSIONS</span></h3>
-      <ol class="pc-history-list">${rows}</ol>
-      ${history.length > 5 ? `<button type="button" class="lock-btn pc-history-more">もっと見る（残り ${history.length - 5} 件）</button>` : ""}
+    <section class="pc-float-card pc-card-history">
+      <h3 class="pc-card-title">シナリオ履歴</h3>
+      <div class="pc-history-latest" tabindex="0" data-detail-db="records" data-detail-id="${esc(h.id)}">
+        ${h.img ? `<img class="pc-history-thumb" src="${esc(h.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`
+          : `<span class="pc-history-thumb pc-history-thumb--none" aria-hidden="true"></span>`}
+        <span class="pc-history-main">
+          <span class="pc-history-title">${richTextHtml(h.title)}</span>
+          ${sub.length ? `<span class="pc-history-sub">${sub.map((s) => richTextHtml(s)).join(" / ")}</span>` : ""}
+        </span>
+        ${date ? `<time class="pc-history-date">${esc(date)}</time>` : ""}
+      </div>
     </section>`;
 }
 
-// PC 詳細の見出し部分。parts は pcBodyParts の結果（本文未取得時は null）。
+// PC 詳細の見出し部分（ソシャゲ風）。真ん中に立ち絵を大きく置き、
+// 周りに情報カードを散らす。parts は pcBodyParts の結果（本文未取得時は null）。
 function pcDetailHeadHtml(data, item, parts) {
   const d = item.display ?? {};
   const color = pcColor(item);
@@ -2055,38 +2061,65 @@ function pcDetailHeadHtml(data, item, parts) {
   const illustration = (face === "顔ない" ? "" : asString(parts?.illustration)) || cover;
   const illustrations = face === "顔ない" ? [] : (parts?.illustrations ?? []).filter(Boolean);
   const illustSrcs = illustrations.length ? illustrations : (illustration ? [illustration] : []);
-  const illustHtml = illustSrcs.length ? pcIllustStackHtml(illustSrcs) : "";
+  const illustHtml = illustSrcs.length ? pcIllustStackHtml(illustSrcs)
+    : `<div class="pc-stage-empty" aria-hidden="true"></div>`;
   const quote = parts?.quote ?? [];
   const badges = colorBadges(d.system, d.systemColors) + colorBadges(d.status, d.statusColors);
-  const rows = pcPersonalRows(item);
+  const allRows = pcPersonalRows(item);
+  const rows = allRows.filter(([label]) => label !== "代表シナリオ");
+  const representative = (allRows.find(([label]) => label === "代表シナリオ") ?? [])[1] ?? "";
+  const systems = asArray(d.system).map(asString).filter(Boolean);
+  const statuses = asArray(d.status).map(asString).filter(Boolean);
+  const plate = systems[0] || statuses[0] || "PC";
   const attribute = asArray(pcField(item, "attribute", "属性"));
   const tags = asArray(pcField(item, "attributeTags", "属性タグ"))
     .flatMap((v) => asArray(v)).filter(Boolean);
+  const chips = pcColorChipsHtml(item);
   return `
   <div class="pc-hero"${style}>
-    <div class="pc-info-head">
-      ${asString(d.reading) ? `<p class="pc-reading">${richTextHtml(asString(d.reading))}</p>` : ""}
-      <h2 class="pc-name">${richTextHtml(item.title)}</h2>
-      ${pcColorChipsHtml(item)}
-      ${badges ? `<div class="badge-row">${badges}</div>` : ""}
-      ${asString(d.intro) ? `<p class="pc-intro">${richTextHtml(asString(d.intro))}</p>` : ""}
-    </div>
-    <div class="pc-illust">
+    <div class="pc-plate">${richTextHtml(plate)}</div>
+    ${rows.length ? `
+    <section class="pc-float-card pc-card-personal">
+      <dl class="pc-personal-list">
+        ${rows.map(([label, v]) => `<div class="pc-personal-item"><dt>${esc(label)}</dt><dd>${richTextHtml(v)}</dd></div>`).join("")}
+      </dl>
+    </section>` : ""}
+    ${asString(d.intro) ? `
+    <section class="pc-float-card pc-card-notes">
+      <h3 class="pc-card-title">NOTES</h3>
+      <p class="pc-intro">${richTextHtml(asString(d.intro))}</p>
+    </section>` : ""}
+    <div class="pc-stage">
       ${illustHtml}
       ${quote.length ? `<div class="pc-quotes">${quote.map((bubble) => `<div class="pc-quote">${bubble.map((q) => `<p>${esc(q)}</p>`).join("")}</div>`).join("")}</div>` : ""}
     </div>
-    <div class="pc-info-data">
-      ${rows.length || attribute.length ? `
-      <section class="pc-personal">
-        <h3 class="pc-section-title">パーソナルデータ</h3>
-        <dl class="pc-personal-grid">
-          ${rows.map(([label, v]) => `<div class="pc-personal-item"><dt>${esc(label)}</dt><dd>${richTextHtml(v)}</dd></div>`).join("")}
-          ${attribute.length ? `<div class="pc-personal-item"><dt>属性</dt><dd>${colorBadges(attribute, d.attributeColors)}</dd></div>` : ""}
-        </dl>
-        ${tags.length ? `<div class="pc-tags">${colorBadges(tags, d.attributeTagColors)}</div>` : ""}
-      </section>` : ""}
-      ${pcHistoryHtml(data, item)}
-    </div>
+    <section class="pc-float-card pc-card-name">
+      <div class="pc-name-row">
+        ${cover ? `<img class="pc-name-icon" src="${esc(cover)}" alt="" decoding="async" onerror="this.remove()">`
+          : `<span class="pc-name-icon pc-name-icon--none" aria-hidden="true"></span>`}
+        <div class="pc-name-main">
+          ${asString(d.reading) ? `<p class="pc-reading">${richTextHtml(asString(d.reading))}</p>` : ""}
+          <h2 class="pc-name">${richTextHtml(item.title)}</h2>
+        </div>
+      </div>
+      ${badges ? `<div class="badge-row">${badges}</div>` : ""}
+    </section>
+    ${chips || attribute.length ? `
+    <section class="pc-float-card pc-card-colors">
+      ${chips}
+      ${attribute.length ? `<div class="pc-attribute">${colorBadges(attribute, d.attributeColors)}</div>` : ""}
+    </section>` : ""}
+    ${representative || systems.length ? `
+    <section class="pc-float-card pc-card-scenario">
+      <h3 class="pc-card-title">SCENARIO</h3>
+      ${systems.length ? `<p class="pc-scenario-system">${systems.map((s) => richTextHtml(s)).join("・")}</p>` : ""}
+      ${representative ? `<p class="pc-scenario-title">${richTextHtml(representative)}</p>` : ""}
+    </section>` : ""}
+    ${tags.length ? `
+    <section class="pc-float-card pc-card-tags">
+      <div class="pc-tags">${colorBadges(tags, d.attributeTagColors)}</div>
+    </section>` : ""}
+    ${pcHistoryHtml(data, item)}
   </div>`;
 }
 
