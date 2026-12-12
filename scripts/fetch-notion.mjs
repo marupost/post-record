@@ -595,6 +595,7 @@ async function downloadQuoteIcons(items, pcIconInfo) {
 //   { type: "text", style, text }        段落・見出し・箇条書き・引用など
 //   { type: "callout", icon, text, items } コールアウト（items は中の流れ）
 //   { type: "divider" }                  区切り線
+//   { type: "spacer" }                   空白ブロック（前後に中身があるときだけ）
 //   { type: "image", src, caption }      画像（ダウンロード済みローカルパス）
 //   { type: "toggle", text, items }      トグル（中身は開くまで隠す）
 //   { type: "tabs", tabs: [{ label, icon, items }] } タブブロック
@@ -603,6 +604,21 @@ async function downloadQuoteIcons(items, pcIconInfo) {
 // ブロック取得は1ページあたり最大 25 回まで。
 // 画像1件の失敗で全体を止めない。listChildren / download は
 // テストで差し替えられるよう引数にする。
+// 空白ブロック（spacer）の整理。見やすさのために入れた空白は、
+// 前後に中身があるときだけ残す。先頭・末尾の空白は落とし、
+// 連続した空白は1つにまとめる（同じ入れ物の中での判定）。
+function normalizeSpacers(items) {
+  const out = [];
+  for (const item of items ?? []) {
+    if (item.type === "spacer") {
+      if (!out.length || out[out.length - 1].type === "spacer") continue;
+    }
+    out.push(item);
+  }
+  while (out.length && out[out.length - 1].type === "spacer") out.pop();
+  return out;
+}
+
 async function fetchPageFlow(pageId, opts = {}) {
   const listChildren = opts.listChildren ?? ((blockId, cursor) => listNotionBlocks(blockId, cursor));
   const download = opts.download ?? downloadImageTo;
@@ -663,6 +679,13 @@ async function fetchPageFlow(pageId, opts = {}) {
     const items = [];
     for (const block of await listAll(blockId)) {
       if (block.type === "divider") { items.push({ type: "divider" }); continue; }
+      // 空白ブロック（中身の無い段落）。前後に中身があるときだけ
+      // 空白として残す（整理は normalizeSpacers）。画像の前後など、
+      // 見やすさのために入れた空白をサイトでも反映するため。
+      if (block.type === "paragraph" && !block.has_children && !blockText(block).trim()) {
+        items.push({ type: "spacer" });
+        continue;
+      }
       if (block.type === "image") {
         const url = imageBlockUrl(block);
         if (url) {
@@ -798,7 +821,7 @@ async function fetchPageFlow(pageId, opts = {}) {
         try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
       }
     }
-    return items;
+    return normalizeSpacers(items);
   }
   return collect(pageId, 0);
 }
@@ -1927,7 +1950,7 @@ async function main() {
 
 // テストから読み込めるよう、純粋関数と本文取得を export する。
 // 直接実行されたときだけ main() を回す（import では同期しない）。
-export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC };
+export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, normalizeSpacers };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
