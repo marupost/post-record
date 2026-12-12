@@ -78,7 +78,6 @@ const notion = new Client({ auth: token });
 // クライアントのまま変えない。
 const notionBlocks = new Client({ auth: token, notionVersion: "2026-03-11" });
 
-// ---- Notion API の呼び出し共通の下ごしらえ ----
 // sleep: 再試行の待ち時間と、ページ間の間隔に使う。
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -133,7 +132,6 @@ async function listNotionBlocks(blockId, cursor) {
   );
 }
 
-// ---- UPDATE の PC カバー画像 ----
 // 置き場所は site/images/pc-covers/。sync.yml は site/ 全体を
 // Pages アーティファクトとしてアップロードするため、ここに置いた画像は
 // その回のデプロイに含まれる（git にはコミットされない）。
@@ -174,6 +172,9 @@ const QUOTE_ICONS_DIR = join(__dirname, "..", "site", "images", "quote-icons");
 const HERO_DIR = join(__dirname, "..", "site", "images", "hero");
 const PC_TOP_DIR = join(__dirname, "..", "site", "images", "top");
 const PC_ICONS_DIR = join(__dirname, "..", "site", "images", "pc-icons");
+// プロパティ「立ち絵用」の画像。PC詳細の中心表示＋原寸表示に使うため
+// 縮小・透過の平坦化はせず原寸のまま落とす（git には残さず毎回取得）。
+const PC_ILLUST_DIR = join(__dirname, "..", "site", "images", "illustrations");
 // SESSION 画像の台帳。data/ に置くので git にコミットされ、次の同期でも残る。
 // 中身は画像の URL そのものではなく URL のハッシュとローカルパスのみ
 // （署名付き URL を公開 JSON に残さないため）。
@@ -181,24 +182,14 @@ const PC_ICONS_DIR = join(__dirname, "..", "site", "images", "pc-icons");
 //   images: { "<pageId>": { local, source, sourceHash, lastEdited, updatedAt } },
 //   none:   { "<pageId>": { checkedAt } } }
 const SESSION_IMAGE_MANIFEST = join(DATA_DIR, "session-images.json");
-// 1回の同期で「新しく」ダウンロードする SESSION 画像の上限。
-// 1ページあたり本文のブロック取得（通常1〜3回、最大25回）＋350msの間＋
-// 画像ダウンロードで、実測では100件で同期が1〜2分ほど長くなる。
-// これ以上増やすと1回の同期が長くなりすぎ、Notion のレート制限にも
-// 当たりやすくなるため 100 件にしている。
+// 1回の同期で新しくダウンロードする SESSION 画像の上限（レート制限対策）。
 const SESSION_IMAGE_NEW_PER_SYNC = 100;
 // 画像が無いと確認したページを調べ直すまでの日数。
 // 毎回ブロック取得すると同期が重くなるため、30 日間は調べ直さない。
 const SESSION_IMAGE_NONE_RECHECK_DAYS = 30;
 // 「画像なし.png」のようなプレースホルダ画像はカバーとして使わない。
-// ---- 各ページ詳細（本文）の置き場所 ----
-// 詳細ページ（PC / 記録 / 感想）の本文は、ページごとの JSON として
-// site/data/detail/<db>/<pageId>.json に置き、サイト側が開いたときに
-// だけ読み込む（1511件の記録本文を一覧 JSON に入れると数MBになるため）。
-// sync.yml のコピー手順は `cp data/*.json site/data/`（直下だけ）なので、
-// data/detail/ に置くと公開側へコピーされない。site/data/detail/ に
-// 直接書けば、`git add data site/data site/images/sessions` で
-// コミットされ、次の同期でも残る。
+// 詳細本文はページごとの JSON（site/data/detail/<db>/<pageId>.json）。
+// 開いたときだけ読み込む。git add 対象なので次の同期でも残る。
 const DETAIL_DIR = join(__dirname, "..", "site", "data", "detail");
 // 本文中の画像の置き場所。増分取得（下記）では変更の無いページを
 // 取り直さないため、画像はリポジトリに残す必要がある。sync.yml が
@@ -215,11 +206,8 @@ const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 //   1: 空白ブロック（spacer）対応前（flowVersion が無い台帳もこれ扱い）
 //   2: 空白ブロック対応（前後に中身がある空白を spacer として残す）
 const FLOW_VERSION = 2;
-// 1回の同期で本文を取りに行くページ数の上限。対象は PC 343 + 記録 1511 +
-// 感想 162 = 約2000件で、全部を毎回取ると Notion のレート制限に当たる。
-// SESSION 画像と同じく少しずつためる方式：台帳に無い／編集された
-// ページだけを、最終編集の新しい順に上限まで取る。初回は約14回の
-// 同期（毎時なら約14時間）で行き渡り、定常状態では編集された分だけになる。
+// 1回の同期で本文を取りに行く上限。台帳に無い／編集された分だけ
+// 新しい順に少しずつためる（レート制限対策）。
 const BODY_NEW_PER_SYNC = 150;
 // 本文を取得する DB（詳細ページを開けるもの）。壁打ちは一覧で本文を
 // 出しているので対象外。鍵付き（Spoil / NSFW）・⚠️ネガ寄りは
@@ -302,6 +290,26 @@ function topFileUrl(prop) {
   return firstFileUrl(prop, [/^00\.(png|jpe?g|webp|gif)$/i, /no[\s_-]?image/i]);
 }
 
+// file 型プロパティの実ファイル URL を全部（登録順）。プレースホルダ除外。
+function fileUrls(prop, extraSkipNames = []) {
+  const urls = [];
+  for (const f of prop?.files ?? []) {
+    const name = f?.name ?? "";
+    if (COVER_PLACEHOLDER_NAMES.some((x) => name.includes(x))) continue;
+    if (extraSkipNames.some((x) => (x instanceof RegExp ? x.test(name) : name.includes(x)))) continue;
+    const url = f?.type === "file" ? f?.file?.url : f?.type === "external" ? f?.external?.url : null;
+    if (url) urls.push(url);
+  }
+  return urls;
+}
+
+// プロパティ「立ち絵用」の画像 URL 一覧。未作成・未登録・プレースホルダ
+// （00.png 等）のみなら空配列＝従来の本文推測にフォールバックする。
+// 複数ファイルは登録順のまま複数立ち絵として使う。
+function standingFileUrls(prop) {
+  return fileUrls(prop, [/^00\.(png|jpe?g|webp|gif)$/i, /no[\s_-]?image/i]);
+}
+
 // 画像 URL から拡張子を決める。分からなければ jpg。
 function extFromUrl(url, contentType = "") {
   const m = String(url).match(/\.(png|jpe?g|gif|webp|avif)(\?|#|$)/i);
@@ -314,7 +322,6 @@ function extFromUrl(url, contentType = "") {
   return "jpg";
 }
 
-// ---- カード画像の縮小（ImageMagick convert） ----
 // カード表示は幅270pxほどなのに、元の画像は数百KB〜MB級のことがある
 // （実測：PCカバー425KB、感想カバー1.8MB）。表示が小さい用途
 // （カバー・アイコン・SESSION のサムネイル）だけ、ダウンロード時に
@@ -1248,7 +1255,6 @@ async function downloadSessionImages(items, recordCovers) {
   );
 }
 
-// ---- 各ページ詳細（本文）の増分取得 ----
 // SESSION 画像と同じ「少しずつためる」方式。本文はページごとの
 // JSON（site/data/detail/<db>/<pageId>.json）にし、画像は
 // site/images/sessions/detail/ に置く（どちらも sync.yml の
@@ -1433,7 +1439,6 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
 }
 
 
-// ---- PC 詳細パネル（文/絵/曲/タグ/記録/同卓者/動画/パロ）の中身 ----
 // 実体は既存 DB のリンクドビューなので、取得済みの各 DB 行から PC ごとに
 // 組み立て、詳細 JSON の child_database を { type:"childdb", rows } に
 // 置き換える。毎同期埋め直すので本文の取り直しは不要。鍵付き・非表示は
@@ -1568,7 +1573,6 @@ async function embedPcChildRows(itemsByDb, detailDir = DETAIL_DIR) {
   return { files: done, rows: rowTotal };
 }
 
-// ---- TOP ヒーローカードの画像（TOP用 → 立ち絵 → アイコン） ----
 // プロパティ「TOP用」に登録された画像を最優先で使う（TOP 用に用意
 // されたカード絵）。未登録（プレースホルダ「00.png」のみ）の PC は
 // 立ち絵を使う。カバー画像は大きな数字・タイトル絵でキャラが見え
@@ -1622,6 +1626,36 @@ async function heroIllustrationLocal(pcId, src) {
   }
 }
 
+// display.standingImages を付ける。candidates は id → { standing: [URL] }。
+// 「立ち絵用」に実画像がある PC だけ原寸で落とし、失敗した分は除く。
+// 1枚も落とせなければ付けない（表示側は本文推測へフォールバック）。
+async function applyStandingIllustrations(pcItems, candidates) {
+  let pcs = 0, images = 0;
+  for (const item of pcItems ?? []) {
+    if (item.locked) continue;
+    item.display = item.display ?? {};
+    delete item.display.standingImages;
+    const urls = candidates?.get(item.id)?.standing ?? [];
+    if (!urls.length) continue;
+    const locals = [];
+    for (const [i, url] of urls.entries()) {
+      try {
+        const local = await downloadImageTo(url, PC_ILLUST_DIR, `${item.id}-${i + 1}`, "images/illustrations");
+        if (local) locals.push(local);
+      } catch (err) {
+        console.warn(`  ⚠ 立ち絵用 画像取得に失敗しました: ${item.id} ${err.message}`);
+      }
+    }
+    if (locals.length) {
+      item.display.standingImages = locals;
+      pcs += 1;
+      images += locals.length;
+    }
+  }
+  console.log(`  → 立ち絵用プロパティ：${pcs} 人・計 ${images} 枚`);
+  return { pcs, images };
+}
+
 // display.heroImage / heroSource を付ける。
 // candidates は id → { cover, icon, top }（アイコン・TOP用 URL の控え）。
 // TOP用が登録されている PC は「見目ある？」が顔ないでも対象にする
@@ -1629,7 +1663,7 @@ async function heroIllustrationLocal(pcId, src) {
 // 代替は従来通り顔ある PC だけ。本文バックフィルが進むほど立ち絵で
 // 出る PC が増える。
 async function applyHeroImages(pcItems, candidates, detailDir = DETAIL_DIR) {
-  let top = 0, illustration = 0, icon = 0, none = 0;
+  let top = 0, standingCount = 0, illustration = 0, icon = 0, none = 0;
   for (const item of pcItems ?? []) {
     if (item.locked) continue;
     item.display = item.display ?? {};
@@ -1649,6 +1683,15 @@ async function applyHeroImages(pcItems, candidates, detailDir = DETAIL_DIR) {
       } catch (err) {
         console.warn(`  ⚠ TOP ヒーロー用の TOP用 画像取得に失敗しました: ${item.id} ${err.message}`);
       }
+    }
+    // TOP用が無ければ「立ち絵用」1枚目を TOP カードにも使う（明示登録
+    // なので顔ないでも対象）。縮小コピーは heroIllustrationLocal が作る。
+    const standing = item.display.standingImages?.[0] ?? "";
+    if (standing) {
+      item.display.heroImage = await heroIllustrationLocal(item.id, standing);
+      item.display.heroSource = "standing";
+      standingCount += 1;
+      continue;
     }
     if (!hasFace) continue;
     let src = "";
@@ -1678,8 +1721,8 @@ async function applyHeroImages(pcItems, candidates, detailDir = DETAIL_DIR) {
     }
     none += 1;
   }
-  console.log(`  → TOP ヒーロー画像：TOP用 ${top} 件、立ち絵 ${illustration} 件、アイコン代替 ${icon} 件、画像なし ${none} 件`);
-  return { top, illustration, icon, none };
+  console.log(`  → TOP ヒーロー画像：TOP用 ${top} 件、立ち絵用 ${standingCount} 件、立ち絵 ${illustration} 件、アイコン代替 ${icon} 件、画像なし ${none} 件`);
+  return { top, standing: standingCount, illustration, icon, none };
 }
 
 // Notion のプロパティ値を、サイトで扱いやすい形にざっくり抜き出す。
@@ -2026,7 +2069,6 @@ function getPassword(properties) {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
-// ---- 一覧 JSON の軽量化（書き出すときだけ絞る） ----
 // 表示に使わないものは出さない（全プロパティ入りで合計7.82MBだった）。
 // 絞るのは書き出し直前のコピーだけ。body null / locked false はキー無し、
 // properties は下表のみ＋空値なし（false/0 は残す）、内部用 display 項目は
@@ -2154,6 +2196,7 @@ async function main() {
             cover: coverUrlOf(page),
             icon: firstFileUrl(props["アイコン"]),
             top: topFileUrl(props["TOP用"]),
+            standing: standingFileUrls(props["立ち絵用"]),
           });
         }
         // 記録のページカバーも控える（ON THIS DAY のフォールバック用）。
@@ -2402,6 +2445,7 @@ async function main() {
   // TOP ヒーローカードの画像（TOP用 → 立ち絵 → アイコン）を pc.json に足す。
   // 本文取得の後でないと立ち絵が分からないため、ここで書き直す。
   if (itemsByDb.pc) {
+    summary.standing = await applyStandingIllustrations(itemsByDb.pc, pcCoverCandidates);
     summary.hero = await applyHeroImages(itemsByDb.pc, pcCoverCandidates);
     await writeFile(join(DATA_DIR, "pc.json"), JSON.stringify(itemsByDb.pc.map((item) => trimItemForWrite("pc", item))), "utf-8");
   }
@@ -2412,7 +2456,7 @@ async function main() {
 
 // テストから読み込めるよう、純粋関数と本文取得を export する。
 // 直接実行されたときだけ main() を回す（import では同期しない）。
-export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, firstFileUrl, topFileUrl };
+export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyStandingIllustrations, firstFileUrl, topFileUrl, standingFileUrls };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
