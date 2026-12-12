@@ -25,7 +25,7 @@ const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "ga
 
 // display が無い JSON 用のフォールバック。fetch-notion.mjs の DISPLAY と同じ対応。
 const DISPLAY_FALLBACK = {
-  pc: { title: "キャラ名", reading: "名前", intro: "一言紹介", system: "システム", status: "状態", species: "種族", gender: "性別", lastPlayed: "直近稼働", sort: "整列", birthday: "誕生日", birthdayLabel: "誕生日表示用", birthdayFree: "誕生日自由記入枠", lastUpdated: "最終更新日時" },
+  pc: { title: "キャラ名", reading: "名前", intro: "一言紹介", system: "システム", status: "状態", species: "種族", gender: "性別", lastPlayed: "直近稼働", sort: "整列", birthday: "誕生日", birthdayLabel: "誕生日表示用", birthdayFree: "誕生日自由記入枠", lastUpdated: "最終更新日時", age: "年齢", height: "身長", weight: "体重", hair: "髪色", eye: "瞳色", attribute: "属性", alignment: "ｱﾗｲﾒﾝﾄ", attributeTags: "属性タグ", representative: "代表シナリオ", face: "見目ある？" },
   records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", role: "立場", format: "形式", sort: "並び変えるよ！", gm: "ɢᴍ", pl: "ᴘʟ", pcNames: "ᴘᴄ", pcText: "PCテキスト用" },
   memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新" },
   tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", count: "PCリスト" },
@@ -1395,6 +1395,220 @@ function parseDetailHash(hash) {
   return m ? { db: m[1], id: m[2] } : null;
 }
 
+// ---- PC 詳細ページ（きゃらりうむ風レイアウト） ----
+// 左に読み・名前・色チップ・パーソナルデータ・シナリオ履歴、
+// 右に大きな立ち絵（斜め2トーン背景＋セリフの吹き出し）、
+// 下に本文の流れ。セリフ・立ち絵・冒頭 DATA タブの切り分けは
+// 取得済みの本文 flow から表示側で行うので、本文の再取得は要らない。
+// テンプレートに当てはまらない本文は、そのまま全部出す（失わない）。
+
+// PC の表示用値。display を優先し、古い JSON では properties から読む。
+function pcField(item, field, propName) {
+  const d = item.display ?? {};
+  if (d[field] !== undefined && d[field] !== "" && !(Array.isArray(d[field]) && !d[field].length)) return d[field];
+  return item.properties?.[propName] ?? d[field] ?? "";
+}
+
+// セリフの数式ブロック（\colorbox{色}{「…」} 形式）からセリフ行を取り出す。
+// 空の「」は除く。「…」の直後の地の文（「しょぼ。」等）もその行に含める。
+function parsePcQuote(text) {
+  const lines = [];
+  const re = /「([^」]*)」([^\s\\{}][^\\{}]*)?/g;
+  let m;
+  while ((m = re.exec(String(text ?? ""))) !== null) {
+    const body = m[1].trim();
+    if (!body) continue;
+    const tail = String(m[2] ?? "").replace(/[　\s]+$/u, "").trim();
+    lines.push(`「${body}」${tail}`);
+  }
+  return lines;
+}
+
+// 本文 flow の冒頭テンプレート部分を切り分ける。
+// 返す: { quote: [セリフ行], illustration: 立ち絵の src か "",
+//         rest: 本文として出す flow, hidData: DATA タブを隠したか }
+// 隠すのは、吹き出しへ移したセリフ数式、右へ移した立ち絵、
+// パーソナルデータと重なる DATA タブ（情報/嗜好/他）とその見出しだけ。
+// 旧形式（DATA がコールアウト）のコールアウトは、好き/嫌い/備考など
+// パーソナルデータに出ない内容を含むため隠さない。
+// 当てはまらない本文は rest に全部残る。
+function pcBodyParts(flow) {
+  const items = Array.isArray(flow) ? flow : [];
+  const remove = new Set();
+  let quote = [];
+  let illustration = "";
+  let hidData = false;
+
+  // DATA タブ（情報＋嗜好/他）。直前の「- DATA -」見出しも一緒に隠す。
+  const dataIdx = items.findIndex((it) => it.type === "tabs"
+    && (it.tabs ?? []).some((t) => t.label === "情報")
+    && (it.tabs ?? []).some((t) => t.label === "嗜好" || t.label === "他"));
+  if (dataIdx >= 0) {
+    remove.add(dataIdx);
+    hidData = true;
+    const prev = items[dataIdx - 1];
+    if (prev?.type === "text" && /DATA/.test(String(prev.text ?? "").normalize("NFKC").replace(/[\s　]/gu, ""))) {
+      remove.add(dataIdx - 1);
+    }
+  }
+
+  // セリフ数式（冒頭近くにある colorbox / 「…」入りの数式）。
+  const eqIdx = items.findIndex((it, i) => i < 8 && it.type === "text" && it.style === "equation"
+    && (/\\colorbox/.test(it.text ?? "") || /「/.test(it.text ?? "")));
+  if (eqIdx >= 0) {
+    quote = parsePcQuote(items[eqIdx].text);
+    remove.add(eqIdx);
+  }
+
+  // 立ち絵：セリフ数式の後、DATA タブより前にある最初の画像。
+  // 数式が無い場合は DATA タブの直前にある画像だけを立ち絵とみなす。
+  const limit = dataIdx >= 0 ? dataIdx : items.length;
+  let imgIdx = -1;
+  if (eqIdx >= 0) {
+    imgIdx = items.findIndex((it, i) => i > eqIdx && i < limit && it.type === "image" && it.src);
+  } else if (dataIdx >= 0) {
+    for (let i = dataIdx - 1; i >= 0; i -= 1) {
+      if (items[i].type === "image" && items[i].src) { imgIdx = i; break; }
+      if (items[i].type !== "divider" && items[i].type !== "spacer"
+        && !(items[i].type === "text" && /DATA/.test(String(items[i].text ?? "").normalize("NFKC")))) break;
+    }
+  }
+  if (imgIdx >= 0) {
+    illustration = items[imgIdx].src;
+    remove.add(imgIdx);
+  }
+
+  // 切り分けた部分の前後に残る区切り線・空白の連続は1つにまとめる。
+  const rest = [];
+  for (const it of items.filter((_, i) => !remove.has(i))) {
+    const last = rest[rest.length - 1];
+    if ((it.type === "divider" || it.type === "spacer")
+      && last && (last.type === "divider" || last.type === "spacer")) continue;
+    rest.push(it);
+  }
+  while (rest.length && (rest[0].type === "divider" || rest[0].type === "spacer")) rest.shift();
+  while (rest.length && (rest[rest.length - 1].type === "divider" || rest[rest.length - 1].type === "spacer")) rest.pop();
+  return { quote, illustration, rest, hidData };
+}
+
+// パーソナルデータの行（値があるものだけ）。"-" や「未記入」は出さない。
+function pcPersonalRows(item) {
+  const clean = (v) => {
+    const s = asArray(v).join("・").trim();
+    return s === "-" || s === "未記入" ? "" : s;
+  };
+  const d = item.display ?? {};
+  return [
+    ["年齢", clean(pcField(item, "age", "年齢"))],
+    ["性別", clean(pcField(item, "gender", "性別"))],
+    ["種族", clean(pcField(item, "species", "種族"))],
+    ["身長", clean(pcField(item, "height", "身長"))],
+    ["体重", clean(pcField(item, "weight", "体重"))],
+    ["誕生日", clean(asString(d.birthdayLabel) || asString(d.birthdayFree)
+      || asString(item.properties?.["誕生日表示用"]))],
+    ["ｱﾗｲﾒﾝﾄ", clean(pcField(item, "alignment", "ｱﾗｲﾒﾝﾄ"))],
+    ["代表シナリオ", clean(pcField(item, "representative", "代表シナリオ"))],
+    ["直近稼働", clean(pcField(item, "lastPlayed", "直近稼働"))],
+  ].filter(([, v]) => v);
+}
+
+// 色チップ（image / hair / eye）。値が無いものは出さない。
+function pcColorChipsHtml(item) {
+  const chips = [];
+  const color = pcColor(item);
+  if (color) {
+    chips.push(`<span class="pc-chip"><i class="pc-chip-swatch" style="background:${esc(color)}"></i>image ${esc(color)}</span>`);
+  }
+  const add = (label, values, colors) => {
+    asArray(values).forEach((v, i) => {
+      const cls = notionColorClass(Array.isArray(colors) ? colors[i] : null);
+      chips.push(`<span class="pc-chip ${cls}"><i class="pc-chip-swatch"></i>${esc(label)} ${esc(v)}</span>`);
+    });
+  };
+  add("hair", pcField(item, "hair", "髪色"), item.display?.hairColors);
+  add("eye", pcField(item, "eye", "瞳色"), item.display?.eyeColors);
+  return chips.length ? `<div class="pc-chips">${chips.join("")}</div>` : "";
+}
+
+// シナリオ履歴：記録の自PCLIST にこの PC が入っているものを
+// 古い順（01, 02, …）に並べる。日付は開始日（無ければ終了日）。
+function pcScenarioHistory(records, pcId) {
+  return (records ?? [])
+    .filter((r) => asArray(r.properties?.["自PCLIST"]).includes(pcId))
+    .map((r) => ({
+      id: r.id,
+      title: r.title,
+      role: asString(r.display?.role) || asString(r.properties?.["立場"]),
+      date: asString(r.display?.date) || asString(r.properties?.["開始日"])
+        || asString(r.display?.endDate) || asString(r.properties?.["終了日"]),
+    }))
+    .sort((a, b) => String(a.date || "9999").localeCompare(String(b.date || "9999"))
+      || String(a.title).localeCompare(String(b.title), "ja"));
+}
+
+function pcHistoryHtml(data, item) {
+  const history = pcScenarioHistory(data.records, item.id);
+  if (!history.length) return "";
+  const rows = history.map((h, i) => `
+      <li class="pc-history-row${i >= 10 ? " pc-history-extra" : ""}"${i >= 10 ? " hidden" : ""}
+        tabindex="0" data-detail-db="records" data-detail-id="${esc(h.id)}">
+        <span class="pc-history-no">${String(i + 1).padStart(2, "0")}</span>
+        <span class="pc-history-title">${esc(h.title)}</span>
+        ${h.role ? `<span class="pc-history-role">${esc(h.role)}</span>` : ""}
+        <time class="pc-history-date">${esc(h.date)}</time>
+      </li>`).join("");
+  return `
+    <section class="pc-history">
+      <h3 class="pc-section-title">シナリオ履歴 <span class="pc-history-count">${history.length} SESSIONS</span></h3>
+      <ol class="pc-history-list">${rows}</ol>
+      ${history.length > 10 ? `<button type="button" class="lock-btn pc-history-more">もっと見る（残り ${history.length - 10} 件）</button>` : ""}
+    </section>`;
+}
+
+// PC 詳細の見出し部分。parts は pcBodyParts の結果（本文未取得時は null）。
+// 立ち絵が無い・顔ない場合はカバー画像、それも無ければ色面だけにする。
+function pcDetailHeadHtml(data, item, parts) {
+  const d = item.display ?? {};
+  const color = pcColor(item);
+  const style = color ? ` style="--pc-color:${esc(color)}"` : "";
+  const face = asString(pcField(item, "face", "見目ある？"));
+  const cover = asString(d.coverLocal);
+  const illustration = (face === "顔ない" ? "" : asString(parts?.illustration)) || cover;
+  const quote = parts?.quote ?? [];
+  const badges = [...asArray(d.system), ...asArray(d.status)]
+    .map((s) => `<span class="badge">${esc(s)}</span>`).join("");
+  const rows = pcPersonalRows(item);
+  const attribute = asArray(pcField(item, "attribute", "属性"));
+  const tags = asArray(pcField(item, "attributeTags", "属性タグ"))
+    .flatMap((v) => asArray(v)).filter(Boolean);
+  return `
+  <div class="pc-hero"${style}>
+    <div class="pc-info-head">
+      ${asString(d.reading) ? `<p class="pc-reading">${esc(asString(d.reading))}</p>` : ""}
+      <h2 class="pc-name">${esc(item.title)}</h2>
+      ${pcColorChipsHtml(item)}
+      ${badges ? `<div class="badge-row">${badges}</div>` : ""}
+      ${asString(d.intro) ? `<p class="pc-intro">${esc(asString(d.intro))}</p>` : ""}
+    </div>
+    <div class="pc-illust">
+      ${illustration ? `<img class="pc-illust-img zoomable" src="${esc(illustration)}" title="クリックで拡大" alt="" onerror="this.remove()">` : ""}
+      ${quote.length ? `<div class="pc-quote">${quote.map((q) => `<p>${esc(q)}</p>`).join("")}</div>` : ""}
+    </div>
+    <div class="pc-info-data">
+      ${rows.length || attribute.length ? `
+      <section class="pc-personal">
+        <h3 class="pc-section-title">パーソナルデータ</h3>
+        <dl class="pc-personal-grid">
+          ${rows.map(([label, v]) => `<div class="pc-personal-item"><dt>${esc(label)}</dt><dd>${esc(v)}</dd></div>`).join("")}
+          ${attribute.length ? `<div class="pc-personal-item"><dt>属性</dt><dd>${colorBadges(attribute, d.attributeColors)}</dd></div>` : ""}
+        </dl>
+        ${tags.length ? `<div class="pc-tags">${tags.map((t) => `<span class="badge">${esc(t)}</span>`).join("")}</div>` : ""}
+      </section>` : ""}
+      ${pcHistoryHtml(data, item)}
+    </div>
+  </div>`;
+}
+
 // 詳細ページの見出し部分（カバー・タイトル・プロパティ）。
 // 値は一覧カードと同じ display / properties の原文そのまま。
 function detailHeadHtml(data, db, item) {
@@ -1464,11 +1678,19 @@ async function showDetail(data, db, id) {
   const back = `<p class="detail-back"><button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button></p>`;
   if (!item || item.locked) {
     document.title = SITE_TITLE;
+    box.classList.remove("pc-detail");
     box.innerHTML = `${back}<p class="hint">このページは表示できません。</p>`;
     return;
   }
   document.title = `${item.title} — ${SITE_TITLE}`;
-  box.innerHTML = `${back}${detailHeadHtml(data, db, item)}<div class="detail-body" id="detail-body"></div>`;
+  box.classList.toggle("pc-detail", db === "pc");
+  if (db === "pc") {
+    // PC はきゃらりうむ風レイアウト。本文が届いたら立ち絵・セリフを
+    // 差し込み、冒頭 DATA タブ等を本文から切り分けて出す。
+    box.innerHTML = `${back}<div id="pc-head">${pcDetailHeadHtml(data, item, null)}</div><div class="detail-body" id="detail-body"></div>`;
+  } else {
+    box.innerHTML = `${back}${detailHeadHtml(data, db, item)}<div class="detail-body" id="detail-body"></div>`;
+  }
   const bodyBox = document.getElementById("detail-body");
   try {
     const r = await fetch(`data/detail/${db}/${id}.json`);
@@ -1477,7 +1699,13 @@ async function showDetail(data, db, id) {
     const detail = await r.json();
     if (seq !== detailRequestSeq) return;
     const flow = Array.isArray(detail?.flow) ? detail.flow : [];
-    bodyBox.innerHTML = flow.length ? talkFlowHtml(flow) : "";
+    if (db === "pc") {
+      const parts = pcBodyParts(flow);
+      document.getElementById("pc-head").innerHTML = pcDetailHeadHtml(data, item, parts);
+      bodyBox.innerHTML = parts.rest.length ? talkFlowHtml(parts.rest) : "";
+    } else {
+      bodyBox.innerHTML = flow.length ? talkFlowHtml(flow) : "";
+    }
   } catch {
     if (seq !== detailRequestSeq) return;
     // まだ本文が取得されていない（増分取得の順番待ち）等。
@@ -1536,6 +1764,13 @@ function bindDetailLinks() {
     if (backBtn) {
       if (history.length > 1) history.back();
       else location.hash = backBtn.dataset.detailBack;
+      return;
+    }
+    const moreBtn = e.target.closest?.(".pc-history-more");
+    if (moreBtn) {
+      moreBtn.closest(".pc-history")?.querySelectorAll(".pc-history-extra")
+        .forEach((row) => { row.hidden = false; });
+      moreBtn.remove();
       return;
     }
     if (e.target.closest?.("a, button, summary, input, select, dialog")) return;
