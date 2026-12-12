@@ -1191,10 +1191,10 @@ function talkFlowHtml(items, opts = {}) {
             const label = String(t.label ?? "").trim();
             const wide = label.normalize("NFKC") === "説明" || flowTextLength(t.items) > 360;
             return `
-      <section class="pc-split-panel${wide ? " pc-split-panel--wide" : ""}">
-        <h4 class="pc-split-title">${esc(t.icon ? `${t.icon} ` : "")}${richTextHtml(label || `その${i + 1}`)}</h4>
+      <details class="pc-split-panel${wide ? " pc-split-panel--wide" : ""}" open>
+        <summary class="pc-split-title">${esc(t.icon ? `${t.icon} ` : "")}${richTextHtml(label || `その${i + 1}`)}</summary>
         <div class="pc-split-body">${talkFlowHtml(t.items, { ...opts, rel: opts.rel || ["関係", "よそ", "うち"].includes(label.normalize("NFKC")) })}</div>
-      </section>`;
+      </details>`;
           }).join("")}
     </div>`;
         }
@@ -1209,7 +1209,7 @@ function talkFlowHtml(items, opts = {}) {
     </div>`;
       }
       case "childdb":
-        return childDbHtml(item.rows);
+        return childDbHtml(item.rows, item.label);
       case "code":
         return `<pre class="flow-code"><code>${esc(item.text)}</code></pre>`;
       case "table":
@@ -2045,32 +2045,6 @@ function pcHistoryHtml(data, item) {
     </section>`;
 }
 
-// 複数立ち絵：タブ「1」を全体表示し、残りは後ろにずらして重ねる。
-// ＜ ＞ で全体表示する絵を手動で切り替える（端では反対側へ回る）。
-function pcIllustIndex(current, delta, count) {
-  return ((current + delta) % count + count) % count;
-}
-function pcIllustStackHtml(srcs) {
-  const layers = srcs.map((src, i) => `<img class="pc-illust-layer${i === 0 ? " zoomable" : ""}" data-offset="${i}" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onerror="this.remove()">`).join("");
-  return `<div class="pc-illust-stack" data-index="0" data-count="${srcs.length}" tabindex="0" aria-label="立ち絵">${layers}`
-    + `<button type="button" class="pc-illust-nav pc-illust-nav--prev" data-illust-step="-1" aria-label="前の立ち絵">‹</button>`
-    + `<button type="button" class="pc-illust-nav pc-illust-nav--next" data-illust-step="1" aria-label="次の立ち絵">›</button>`
-    + `<span class="pc-illust-count">1 / ${srcs.length}</span></div>`;
-}
-function pcIllustStackStep(stack, delta) {
-  const layers = [...stack.querySelectorAll(".pc-illust-layer")];
-  if (layers.length < 2) return;
-  const index = pcIllustIndex(Number(stack.dataset.index) || 0, delta, layers.length);
-  stack.dataset.index = String(index);
-  layers.forEach((img, i) => {
-    const offset = pcIllustIndex(i, -index, layers.length);
-    img.dataset.offset = String(offset);
-    img.classList.toggle("zoomable", offset === 0);
-  });
-  const count = stack.querySelector(".pc-illust-count");
-  if (count) count.textContent = `${index + 1} / ${layers.length}`;
-}
-
 // PC 詳細の見出し部分。parts は pcBodyParts の結果（本文未取得時は null）。
 function pcDetailHeadHtml(data, item, parts) {
   const d = item.display ?? {};
@@ -2080,9 +2054,8 @@ function pcDetailHeadHtml(data, item, parts) {
   const cover = asString(d.coverLocal);
   const illustration = (face === "顔ない" ? "" : asString(parts?.illustration)) || cover;
   const illustrations = face === "顔ない" ? [] : (parts?.illustrations ?? []).filter(Boolean);
-  const illustHtml = illustrations.length >= 2
-    ? pcIllustStackHtml(illustrations)
-    : (illustration ? `<img class="pc-illust-img zoomable" src="${esc(illustration)}" title="クリックで拡大" alt="" decoding="async" onerror="this.remove()">` : "");
+  const illustSrcs = illustrations.length ? illustrations : (illustration ? [illustration] : []);
+  const illustHtml = illustSrcs.length ? pcIllustStackHtml(illustSrcs) : "";
   const quote = parts?.quote ?? [];
   const badges = colorBadges(d.system, d.systemColors) + colorBadges(d.status, d.statusColors);
   const rows = pcPersonalRows(item);
@@ -2280,7 +2253,13 @@ function bindDetailLinks() {
     const illustNav = e.target.closest?.(".pc-illust-nav");
     if (illustNav) {
       const stack = illustNav.closest(".pc-illust-stack");
-      if (stack) pcIllustStackStep(stack, Number(illustNav.dataset.illustStep) || 0);
+      if (stack) pcIllustStackStep(stack, Number(illustNav.dataset.carouselStep) || 0);
+      return;
+    }
+    const illustCard = e.target.closest?.(".illust-card");
+    if (illustCard && !illustCard.classList.contains("vcard--center")) {
+      const stack = illustCard.closest(".pc-illust-stack");
+      if (stack) carouselGoTo(stack, illustCard);
       return;
     }
     const moreBtn = e.target.closest?.(".pc-history-more");
@@ -2383,6 +2362,7 @@ const pendingTabs = new Set();
 function renderTab(tab) {
   switch (tab) {
     case "top":
+      renderTopHero(data);
       renderTopSummary(data);
       renderBirthdays(data);
       renderAnniversaries(data);
