@@ -1,24 +1,9 @@
-// Post Record — 表示スクリプト
-//
-// GitHub Actions が作る site/data/*.json（Notion から取得した本物のデータ）を
-// fetch して表示する。ダミーデータは使わない。ファイルが読めなかった場合は
-// 空の一覧＋「データを読み込めませんでした」を出し、ダミーの人物や PC は出さない。
-// データはタブ／詳細ページを開いたときに、その画面に必要なものだけ読み込む
-// （TAB_KEYS / DETAIL_KEYS）。最初に開いた画面の分しか fetch しないので、
-// TOP を開いただけでは memos / talk / people などは読み込まれない。
-//
-// JSON の形（scripts/fetch-notion.mjs が生成）:
-//   { id, locked, lastEdited, display: { title, ...DBごとの表示用項目 },
-//     properties: { ...全プロパティ（plainText 化済み） }, body: null }
-// display が無い古い JSON でも動くよう、properties から display を作る
-// フォールバック（DISPLAY_FALLBACK）を残してある。
-//
-// 鍵付きページの設計メモ:
-// - 鍵付きページは data/*.json に本文を含めない。タイトル + locked: true だけ。
-// - 本文はビルド時に WebCrypto AES-GCM で暗号化し、別ファイル（*.enc.json）に置く想定。
-// - 復号はブラウザ側で行う。パスワードから PBKDF2 で鍵を導き、AES-GCM で復号する。
-// - パスワード自体はサーバーに送らない。間違えたら復号が失敗するだけ。
-// - 詳しくは docs/password-design.md を参照。復号の実装は TODO。
+// Post Record — 表示スクリプト。site/data/*.json を fetch して表示する
+// （ダミーデータなし）。データはタブ／詳細を開いたときに必要な分だけ
+// 読み込む（TAB_KEYS / DETAIL_KEYS）。display が無い古い JSON 用に
+// properties からのフォールバック（DISPLAY_FALLBACK）を残してある。
+// 鍵付きページは本文を JSON に含めない（復号は TODO、
+// docs/password-design.md 参照）。
 
 // サイトで表示するデータベース。index.html のセクションに対応するものだけ。
 // works / imagesongs / parodies / supplements は data/*.json として
@@ -1187,7 +1172,16 @@ function flowTextLength(items) {
 
 function talkFlowHtml(items, opts = {}) {
   let numbered = 0;
-  return (items ?? []).map((item) => {
+  // 連続画像はグリッド用にまとめる（区切り・空白・文章で切れる）。
+  const grouped = [];
+  for (const item of items ?? []) {
+    const last = grouped.at(-1);
+    if (item.type === "image" && last?.type === "images") last.items.push(item);
+    else grouped.push(item.type === "image" ? { type: "images", items: [item] } : item);
+  }
+  const figure = (item, cell = false) =>
+    `<figure class="talk-figure${cell ? " flow-image-cell" : ""}"><img class="talk-img zoomable" src="${esc(item.src)}" title="クリックで拡大" alt="" loading="lazy" decoding="async" onerror="this.closest('.talk-figure').remove()">${item.caption ? `<figcaption class="talk-caption">${richTextHtml(item.caption)}</figcaption>` : ""}</figure>`;
+  return grouped.map((item) => {
     if (item.type !== "text" || item.style !== "numbered_list_item") numbered = 0;
     switch (item.type) {
       case "divider":
@@ -1195,8 +1189,11 @@ function talkFlowHtml(items, opts = {}) {
       case "spacer":
         // Notion の空白ブロック（前後に中身があるときだけ同期側が残す）。
         return `<div class="flow-spacer" aria-hidden="true"></div>`;
+      case "images":
+        if (item.items.length === 1) return figure(item.items[0]);
+        return `<div class="flow-images" data-count="${item.items.length}">${item.items.map((im) => figure(im, true)).join("")}</div>`;
       case "image":
-        return `<figure class="talk-figure"><img class="talk-img zoomable" src="${esc(item.src)}" title="クリックで拡大" alt="" loading="lazy" decoding="async" onerror="this.closest('.talk-figure').remove()">${item.caption ? `<figcaption class="talk-caption">${richTextHtml(item.caption)}</figcaption>` : ""}</figure>`;
+        return figure(item);
       case "callout":
         return `<div class="talk-callout">${item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${richTextHtml(item.text)}</p>` : ""}${talkFlowHtml(item.items, opts)}</div></div>`;
       case "toggle":
