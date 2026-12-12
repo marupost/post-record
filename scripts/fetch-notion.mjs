@@ -548,45 +548,32 @@ async function downloadQuoteIcons(items, pcIconInfo) {
   console.log(`  → 雑一言のアイコンを ${downloaded} 件ダウンロード、${reused} 件はPCカバーを流用、${none} 件はアイコン無し`);
 }
 
-// ページの本文をプレーンテキストで抜き出す（壁打ち用）。
-// 段落・コールアウト・見出し・箇条書き・引用の rich_text をつなげる。
-// トグルやカラムの中身も深さ 2 までたどる。ブロック取得は1ページ
-// あたり最大 10 回まで。壁打ちの本文は短いので、子のページネーションは
-// 追わない（最初の100ブロックまで）。
-// 壁打ちページの本文を「セクション」に分けて取り出す。
-// Notion の壁打ちページはコールアウトの集まりで、1つのコールアウトの
-// 中が `---`（divider）でさらに分かれていることもある（実測 14 ページ：
-// 単一コールアウトが大半、複数コールアウトや divider 分割があるものも）。
-// それに加えて Notion のタブブロック（<tabs>）を使うページもある
-// （実測：128 件中ごく少数。例：2026-11-29「⚠️ Spoil ▶」「閲覧する」の
-// 2タブ。タブの中身はネタバレなど、開くまで隠しておきたい内容のことが
-// 多い）。タブブロックは 1タブ＝1セクションにし、タブ名をそのまま
-// セクションのラベルにする。サイト側の talk-tabs で切り替えて表示する
-// ため、2番目以降のタブの中身はクリックするまで見えない。
+// 壁打ちページの本文を、Notion の並びそのままの「流れ」として取り出す。
+// 区切り線（divider）で区切られた部分はタブに分けず、区切り線そのものを
+// 流れの中に残す（サイト側で <hr> として表示する）。コールアウトも
+// タブにせず、コールアウトの箱として流れの中に出す。
+// タブになるのは Notion のタブブロック（<tabs>）だけ（実測：128 件中
+// 4 件。例：2026-11-29「⚠️ Spoil ▶」「閲覧する」の2タブ。2番目の
+// タブの中身はネタバレなど、開くまで隠しておきたい内容のことが多い）。
+// タブブロックは API バージョン 2026-03-11 以降でしか型付きで返らず、
+// 古いバージョンでは type: "unsupported" になる（listNotionBlocks は
+// 新しいバージョンのクライアントを使う）。保険として、子が全部段落で
+// 中身を持つ形の unsupported もタブとして扱う。
 // 画像はコールアウトの中（単独の画像ブロック。キャプション付きのことも）
-// や、コールアウトの中のカラム（左右2カラムの片側に画像）に入っている。
-// タブの中の画像も同じように取り出す。
-// 返すのは [{ label, icon, fromTab, text, images: [ローカルパス...] }]。
-// label はタブの場合はタブ名そのまま、それ以外はそのセクションの最初の行
-// （最大14文字。画像だけのセクションは「画像」）。icon はタブのアイコンが
-// 絵文字のときだけその絵文字（Notion のネイティブアイコン等は付けない）。
-// text は後方互換のため display.text にも残す（全セクションを
-// \n\n で結合したもの）。
-// 深さは 3 までたどる（カラムの中の段落・画像は深さ 3 にあるため。
-// 従来の深さ 2 だとカラムの中身が取れず、2026-12-08 のように本文が
-// 空になってしまう）。ブロック取得は1ページあたり最大 25 回まで。
+// や、コールアウトの中のカラム（左右2カラムの片側に画像）、タブの中に
+// 入っていることがある。画像は流れの中の位置のまま取り出す。
+// 返すのは流れの配列で、各要素は次のどれか：
+//   { type: "text", style, text }        段落・見出し・箇条書き・引用など
+//   { type: "callout", icon, text, items } コールアウト（items は中の流れ）
+//   { type: "divider" }                  区切り線
+//   { type: "image", src, caption }      画像（ダウンロード済みローカルパス）
+//   { type: "tabs", tabs: [{ label, icon, items }] } タブブロック
+// icon は絵文字のときだけその絵文字（Notion のネイティブアイコン等は付けない）。
+// 深さは 4 までたどる（コールアウト→カラム→段落・画像は深さ 3 にある）。
+// ブロック取得は1ページあたり最大 25 回まで。
 // 画像1件の失敗で全体を止めない。listChildren / download は
 // テストで差し替えられるよう引数にする。
-function talkSectionLabel(text, images) {
-  const first = String(text || "").split("\n").map((s) => s.trim()).find(Boolean) || "";
-  if (first) return first.length > 14 ? first.slice(0, 14) + "…" : first;
-  if (images.length) return "画像";
-  return "";
-}
-
-async function fetchTalkSections(pageId, listChildren = (blockId, cursor) => listNotionBlocks(blockId, cursor), download = downloadImageTo) {
-  const sections = [];
-  let current = { label: "", icon: null, fromTab: false, text: "", images: [] };
+async function fetchTalkFlow(pageId, listChildren = (blockId, cursor) => listNotionBlocks(blockId, cursor), download = downloadImageTo) {
   let calls = 0;
   let imgIndex = 0;
   function blockText(block) {
@@ -597,103 +584,129 @@ async function fetchTalkSections(pageId, listChildren = (blockId, cursor) => lis
     const cap = block?.image?.caption ?? [];
     return (cap ?? []).map((t) => t.plain_text ?? "").join("");
   }
-  function pushText(t) {
-    t = String(t || "").trim();
-    if (!t) return;
-    current.text = current.text ? current.text + "\n\n" + t : t;
+  function emojiIcon(icon) {
+    return icon?.type === "emoji" && icon.emoji ? icon.emoji : null;
   }
-  function splitSection() {
-    // 空のセクションは作らない（連続した区切りなど）。
-    if (current.text.trim() || current.images.length) sections.push(current);
-    current = { label: "", icon: null, fromTab: false, text: "", images: [] };
-  }
-  // タブブロックのラベル段落のアイコン。絵文字のときだけその絵文字を返す。
-  // Notion のネイティブアイコン（例：warning_red）は REST では絵文字では
-  // ないため付けない（ラベル文字だけ表示する）。
-  function tabIconEmoji(tabBlock) {
-    const icon = tabBlock?.paragraph?.icon ?? tabBlock?.icon ?? null;
-    if (icon?.type === "emoji" && icon.emoji) return icon.emoji;
-    return null;
-  }
-  // タブブロック（type: "tab"）を 1タブ＝1セクションにして取り出す。
-  // 子はタブのラベル段落（rich_text がタブ名、icon がタブのアイコン）で、
-  // その子の先がタブの中身。ラベル段落そのものは本文に入れない。
-  // 古い API バージョンではタブは type: "unsupported" で返るため、
-  // 子が全部段落で中身を持つ形の unsupported も同じように扱う。
-  // タブの形でなければ false を返し、呼び出し側は従来通り中身をたどる。
-  async function visitTabs(block, depth) {
-    if (!block.has_children) return false;
-    let cursor;
+  async function listAll(blockId) {
     const children = [];
+    let cursor;
     do {
-      if (calls >= 25) return false;
+      if (calls >= 25) break;
       calls += 1;
-      const res = await listChildren(block.id, cursor);
+      const res = await listChildren(blockId, cursor);
       children.push(...(res.results ?? []));
       cursor = res.has_more ? res.next_cursor : null;
     } while (cursor);
+    return children;
+  }
+  // タブブロック（type: "tab"）を取り出す。子はタブのラベル段落
+  // （rich_text がタブ名、icon がタブのアイコン）で、その子の先が
+  // タブの中身。ラベル段落そのものは本文に入れない。
+  // タブの形でなければ null を返し、呼び出し側は中身をそのまま流す。
+  async function collectTabs(block, depth) {
+    if (!block.has_children) return null;
+    const children = await listAll(block.id);
     const tabs = children.filter((b) => b.type === "paragraph");
-    if (!tabs.length || tabs.length !== children.length) return false;
-    if (block.type === "unsupported" && !tabs.some((b) => b.has_children)) return false;
+    if (!tabs.length || tabs.length !== children.length) return null;
+    if (block.type === "unsupported" && !tabs.some((b) => b.has_children)) return null;
+    const out = [];
     for (const tab of tabs) {
-      if (current.text.trim() || current.images.length) splitSection();
-      current.label = blockText(tab).trim();
-      current.icon = tabIconEmoji(tab);
-      current.fromTab = true;
+      let items = [];
       if (tab.has_children) {
-        try { await walk(tab.id, Math.min(depth + 2, 3), false); } catch { /* 子の取得失敗は無視 */ }
+        try { items = await collect(tab.id, depth + 1); } catch { /* 子の取得失敗は無視 */ }
+      }
+      out.push({ label: blockText(tab).trim(), icon: emojiIcon(tab.paragraph?.icon ?? tab.icon), items });
+    }
+    return { type: "tabs", tabs: out };
+  }
+  async function collect(blockId, depth) {
+    if (depth > 4) return [];
+    const items = [];
+    for (const block of await listAll(blockId)) {
+      if (block.type === "divider") { items.push({ type: "divider" }); continue; }
+      if (block.type === "image") {
+        const url = imageBlockUrl(block);
+        if (url) {
+          try {
+            const local = await download(url, TALK_DIR, `${pageId}-${imgIndex}`, "images/talk");
+            if (local) {
+              items.push({ type: "image", src: local, caption: captionText(block).trim() });
+              imgIndex += 1;
+              continue;
+            }
+          } catch { /* 画像1件の失敗で全体を止めない */ }
+        }
+        const caption = captionText(block).trim();
+        if (caption) items.push({ type: "text", style: "paragraph", text: caption });
+        continue;
+      }
+      if (block.type === "tab" || block.type === "unsupported") {
+        const tabs = await collectTabs(block, depth);
+        if (tabs) { items.push(tabs); continue; }
+        // タブの形でない unsupported は、中身をそのまま流れに流す。
+        if (block.has_children && depth < 4) {
+          try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
+        }
+        continue;
+      }
+      if (block.type === "callout") {
+        let inner = [];
+        if (block.has_children && depth < 4) {
+          try { inner = await collect(block.id, depth + 1); } catch { /* 子の取得失敗は無視 */ }
+        }
+        const text = blockText(block).trim();
+        if (text || inner.length) {
+          items.push({ type: "callout", icon: emojiIcon(block.callout?.icon), text, items: inner });
+        }
+        continue;
+      }
+      // カラムは左右の並びを縦の流れにほぐす（中身の順番はそのまま）。
+      if (block.type === "column_list" || block.type === "column") {
+        if (block.has_children && depth < 4) {
+          try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
+        }
+        continue;
+      }
+      const text = blockText(block).trim();
+      if (text) items.push({ type: "text", style: block.type, text });
+      if (block.has_children && depth < 4) {
+        try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
       }
     }
-    return true;
+    return items;
   }
-  async function visit(block, depth, topLevel) {
-    if (block.type === "divider") { splitSection(); return; }
-    if (block.type === "image") {
-      const url = imageBlockUrl(block);
-      if (url) {
-        try {
-          const local = await download(url, TALK_DIR, `${pageId}-${imgIndex}`, "images/talk");
-          if (local) { current.images.push(local); imgIndex += 1; }
-        } catch { /* 画像1件の失敗で全体を止めない */ }
+  return collect(pageId, 0);
+}
+
+// 流れからプレーンテキストを取り出す（display.text の後方互換用）。
+// タブの中身も含める（従来の display.text と同じく全部つなげる）。
+function talkFlowText(items) {
+  const parts = [];
+  for (const item of items ?? []) {
+    if (item.type === "text" && item.text) parts.push(item.text);
+    else if (item.type === "callout") {
+      if (item.text) parts.push(item.text);
+      const inner = talkFlowText(item.items);
+      if (inner) parts.push(inner);
+    } else if (item.type === "image" && item.caption) parts.push(item.caption);
+    else if (item.type === "tabs") {
+      for (const tab of item.tabs ?? []) {
+        const inner = talkFlowText(tab.items);
+        if (inner) parts.push(inner);
       }
-      pushText(captionText(block));
-      return;
-    }
-    if (block.type === "tab" || block.type === "unsupported") {
-      if (await visitTabs(block, depth)) return;
-      // タブの形でない unsupported は、従来通り中身をたどる。
-      if (block.has_children && depth < 3) {
-        try { await walk(block.id, depth + 1, false); } catch { /* 子の取得失敗は無視 */ }
-      }
-      return;
-    }
-    // トップレベルのコールアウトが切り替わったら新しいセクションにする。
-    if (topLevel && block.type === "callout" && (current.text.trim() || current.images.length)) splitSection();
-    const text = blockText(block);
-    if (text) pushText(text);
-    if (block.has_children && depth < 3) {
-      try { await walk(block.id, depth + 1, false); } catch { /* 子の取得失敗は無視 */ }
     }
   }
-  async function walk(blockId, depth, topLevel) {
-    if (depth > 3) return;
-    let cursor;
-    do {
-      if (calls >= 25) return;
-      calls += 1;
-      const res = await listChildren(blockId, cursor);
-      for (const block of res.results ?? []) await visit(block, depth, topLevel);
-      cursor = res.has_more ? res.next_cursor : null;
-    } while (cursor);
+  return parts.join("\n\n");
+}
+
+// 流れの中にタブブロック / 画像があるか（同期ログ用）。
+function talkFlowHas(items, type) {
+  for (const item of items ?? []) {
+    if (item.type === type) return true;
+    if (item.type === "callout" && talkFlowHas(item.items, type)) return true;
+    if (item.type === "tabs" && (item.tabs ?? []).some((t) => talkFlowHas(t.items, type))) return true;
   }
-  await walk(pageId, 0, true);
-  splitSection();
-  for (const s of sections) {
-    s.text = s.text.replace(/\n{3,}/g, "\n\n").trim();
-    // タブのラベルはタブ名そのまま。それ以外は最初の行から作る。
-    if (!s.label) s.label = talkSectionLabel(s.text, s.images);
-  }
-  return sections.filter((s) => s.text || s.images.length);
+  return false;
 }
 
 // 画像ブロック1件から URL を抜く。file 型は署名付き URL、external 型はそのまま。
@@ -1559,29 +1572,31 @@ async function main() {
       // ILLUST のページの本文の画像枚数を数える（カード右上の "#N" 用）。
       await countMemoImages(items);
     }
-    // 壁打ち：各ページの本文をセクション分けして display.sections に入れる。
-    // 後方互換のため display.text にも全セクションを結合して残す。
+    // 壁打ち：各ページの本文を Notion の並びそのままの流れとして
+    // display.flow に入れる。区切り線はタブにせず流れの中に残し、
+    // タブになるのは Notion のタブブロックだけ。
+    // 後方互換のため display.text にも全文を結合して残す。
     // 1ページずつブロックを取りに行くので、少し間を置く。
     // 135件で数十秒ほど延びる。1件の失敗で全体を止めない。
     if (db.key === "talk" && talkShared) {
-      let done = 0, withImages = 0, multiSection = 0, withTabs = 0;
+      let done = 0, withImages = 0, withDividers = 0, withTabs = 0;
       const visible = items.filter((i) => !i.locked);
       for (const item of visible) {
         try {
           item.display = item.display ?? {};
-          const sections = await fetchTalkSections(item.id);
-          item.display.sections = sections;
-          item.display.text = sections.map((s) => s.text).filter(Boolean).join("\n\n");
-          if (sections.some((s) => s.images.length)) withImages += 1;
-          if (sections.length > 1) multiSection += 1;
-          if (sections.some((s) => s.fromTab)) withTabs += 1;
+          const flow = await fetchTalkFlow(item.id);
+          item.display.flow = flow;
+          item.display.text = talkFlowText(flow);
+          if (talkFlowHas(flow, "image")) withImages += 1;
+          if (talkFlowHas(flow, "divider")) withDividers += 1;
+          if (talkFlowHas(flow, "tabs")) withTabs += 1;
           done += 1;
         } catch (err) {
           console.warn(`  ⚠ 壁打ちの本文取得に失敗しました: ${item.id} ${err.message}`);
         }
         await new Promise((r) => setTimeout(r, 350));
       }
-      console.log(`  → 壁打ちの本文を ${done} / ${visible.length} 件取得しました（複数セクション ${multiSection} 件、タブ付き ${withTabs} 件、画像付き ${withImages} 件）`);
+      console.log(`  → 壁打ちの本文を ${done} / ${visible.length} 件取得しました（区切り線あり ${withDividers} 件、タブ付き ${withTabs} 件、画像付き ${withImages} 件）`);
     }
     if (db.key === "memos" && hiddenNegative > 0) {
       console.log(`  → ⚠️ネガ寄り のため伏せた ${hiddenNegative} 件`);
