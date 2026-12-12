@@ -41,6 +41,12 @@ const notionBlocks = new Client({ auth: token, notionVersion: "2026-03-11" });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Notion 429/5xx リトライ設定（retry_after 尊重・上限60秒、無ければ指数バックオフ2→4→8→16→32秒、最大5回）
+const NOTION_MAX_RETRIES = 5;
+const NOTION_RETRY_AFTER_CAP_MS = 60000;
+const NOTION_BACKOFF_BASE_MS = 2000;
+const NOTION_BACKOFF_CAP_MS = 32000;
+
 function retryAfterSeconds(err) {
   const body = err?.body;
   const v = body?.retry_after ?? err?.retry_after
