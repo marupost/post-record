@@ -81,16 +81,17 @@ body {
 .header-inner { display: flex; justify-content: space-between; align-items: end; gap: 16px; padding: 36px 20px 20px; position: relative; }
 .eyebrow {
   margin: 0;
-  letter-spacing: .28em;
-  font-weight: 700;
-  font-family: var(--mono);
-  font-size: 13px;
+  letter-spacing: .06em;
+  font-weight: 400;
+  font-family: var(--display);
+  font-size: clamp(28px, 5vw, 40px);
+  line-height: 1.2;
   text-transform: uppercase;
   color: var(--accent);
   text-shadow: 0 0 6px var(--accent-glow);
 }
 .eyebrow::before { content: "// "; color: var(--green); }
-h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; letter-spacing: .02em; color: #fff; font-family: var(--display); font-weight: 400; }
+h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; color: #fff; font-family: var(--mono); font-weight: 700; }
 .sub { margin: 6px 0 0; color: var(--muted); }
 .sub::before { content: "> "; color: var(--accent); font-family: var(--mono); }
 .pc-note {
