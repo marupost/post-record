@@ -133,7 +133,7 @@ function pcIllustStackHtml(srcs) {
     <img class="vcard-img vcard-img--contain${i === 0 ? " zoomable" : ""}" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.vcard').remove()">
     ${srcs.length >= 2 ? `<div class="vcard-plate"><span class="vcard-name">${i + 1}</span></div>` : ""}
   </article>`).join("");
-  return `<div class="vcarousel pc-illust-stack" data-index="0" data-count="${srcs.length}" tabindex="0" aria-label="立ち絵">${cards}`
+  return `<div class="vcarousel pc-illust-stack${srcs.length === 1 ? " pc-illust-stack--single" : ""}" data-index="0" data-count="${srcs.length}" tabindex="0" aria-label="立ち絵">${cards}`
     + (srcs.length >= 2
       ? vcardNavHtml("立ち絵").replaceAll("vcard-nav", "vcard-nav pc-illust-nav")
         + `<span class="vcard-count pc-illust-count">1 / ${srcs.length}</span>`
