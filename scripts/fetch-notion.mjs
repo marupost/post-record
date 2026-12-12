@@ -91,6 +91,12 @@ if (!token) {
 // NOTION_TOKEN 未設定のエラーを先に出すため。
 const { Client } = await import("@notionhq/client");
 const notion = new Client({ auth: token });
+// ブロック取得だけ Notion-Version 2026-03-11 を使う。
+// タブブロック（type: "tab"）は 2026-03-11 以降の API でしか型付きで
+// 返らず、既定の 2022-06-28 では "unsupported" になるため。
+// 壁打ちのタブを読み分けるのに必要。データベースの取得は従来の
+// クライアントのまま変えない。
+const notionBlocks = new Client({ auth: token, notionVersion: "2026-03-11" });
 
 // ---- Notion API の呼び出し共通の下ごしらえ ----
 // sleep: 再試行の待ち時間と、ページ間の間隔に使う。
@@ -156,7 +162,7 @@ async function withNotionRetry(fn, label) {
 // 既定はこの関数（＝再試行付き）になる。
 async function listNotionBlocks(blockId, cursor) {
   return withNotionRetry(
-    () => notion.blocks.children.list({
+    () => notionBlocks.blocks.children.list({
       block_id: blockId, page_size: 100,
       ...(cursor ? { start_cursor: cursor } : {}),
     }),
@@ -551,13 +557,20 @@ async function downloadQuoteIcons(items, pcIconInfo) {
 // Notion の壁打ちページはコールアウトの集まりで、1つのコールアウトの
 // 中が `---`（divider）でさらに分かれていることもある（実測 14 ページ：
 // 単一コールアウトが大半、複数コールアウトや divider 分割があるものも）。
-// Notion にタブ専用のブロックは無いので、この「コールアウトごと・
-// 区切りごと」のまとまりが、ユーザーが言う「タブで別れた内容」にあたる。
+// それに加えて Notion のタブブロック（<tabs>）を使うページもある
+// （実測：128 件中ごく少数。例：2026-11-29「⚠️ Spoil ▶」「閲覧する」の
+// 2タブ。タブの中身はネタバレなど、開くまで隠しておきたい内容のことが
+// 多い）。タブブロックは 1タブ＝1セクションにし、タブ名をそのまま
+// セクションのラベルにする。サイト側の talk-tabs で切り替えて表示する
+// ため、2番目以降のタブの中身はクリックするまで見えない。
 // 画像はコールアウトの中（単独の画像ブロック。キャプション付きのことも）
 // や、コールアウトの中のカラム（左右2カラムの片側に画像）に入っている。
-// 返すのは [{ label, text, images: [ローカルパス...] }]。
-// label はそのセクションの最初の行（最大14文字。画像だけのセクションは
-// 「画像」）。text は後方互換のため display.text にも残す（全セクションを
+// タブの中の画像も同じように取り出す。
+// 返すのは [{ label, icon, fromTab, text, images: [ローカルパス...] }]。
+// label はタブの場合はタブ名そのまま、それ以外はそのセクションの最初の行
+// （最大14文字。画像だけのセクションは「画像」）。icon はタブのアイコンが
+// 絵文字のときだけその絵文字（Notion のネイティブアイコン等は付けない）。
+// text は後方互換のため display.text にも残す（全セクションを
 // \n\n で結合したもの）。
 // 深さは 3 までたどる（カラムの中の段落・画像は深さ 3 にあるため。
 // 従来の深さ 2 だとカラムの中身が取れず、2026-12-08 のように本文が
@@ -573,7 +586,7 @@ function talkSectionLabel(text, images) {
 
 async function fetchTalkSections(pageId, listChildren = (blockId, cursor) => listNotionBlocks(blockId, cursor), download = downloadImageTo) {
   const sections = [];
-  let current = { label: "", text: "", images: [] };
+  let current = { label: "", icon: null, fromTab: false, text: "", images: [] };
   let calls = 0;
   let imgIndex = 0;
   function blockText(block) {
@@ -592,7 +605,46 @@ async function fetchTalkSections(pageId, listChildren = (blockId, cursor) => lis
   function splitSection() {
     // 空のセクションは作らない（連続した区切りなど）。
     if (current.text.trim() || current.images.length) sections.push(current);
-    current = { label: "", text: "", images: [] };
+    current = { label: "", icon: null, fromTab: false, text: "", images: [] };
+  }
+  // タブブロックのラベル段落のアイコン。絵文字のときだけその絵文字を返す。
+  // Notion のネイティブアイコン（例：warning_red）は REST では絵文字では
+  // ないため付けない（ラベル文字だけ表示する）。
+  function tabIconEmoji(tabBlock) {
+    const icon = tabBlock?.paragraph?.icon ?? tabBlock?.icon ?? null;
+    if (icon?.type === "emoji" && icon.emoji) return icon.emoji;
+    return null;
+  }
+  // タブブロック（type: "tab"）を 1タブ＝1セクションにして取り出す。
+  // 子はタブのラベル段落（rich_text がタブ名、icon がタブのアイコン）で、
+  // その子の先がタブの中身。ラベル段落そのものは本文に入れない。
+  // 古い API バージョンではタブは type: "unsupported" で返るため、
+  // 子が全部段落で中身を持つ形の unsupported も同じように扱う。
+  // タブの形でなければ false を返し、呼び出し側は従来通り中身をたどる。
+  async function visitTabs(block, depth) {
+    if (!block.has_children) return false;
+    let cursor;
+    const children = [];
+    do {
+      if (calls >= 25) return false;
+      calls += 1;
+      const res = await listChildren(block.id, cursor);
+      children.push(...(res.results ?? []));
+      cursor = res.has_more ? res.next_cursor : null;
+    } while (cursor);
+    const tabs = children.filter((b) => b.type === "paragraph");
+    if (!tabs.length || tabs.length !== children.length) return false;
+    if (block.type === "unsupported" && !tabs.some((b) => b.has_children)) return false;
+    for (const tab of tabs) {
+      if (current.text.trim() || current.images.length) splitSection();
+      current.label = blockText(tab).trim();
+      current.icon = tabIconEmoji(tab);
+      current.fromTab = true;
+      if (tab.has_children) {
+        try { await walk(tab.id, Math.min(depth + 2, 3), false); } catch { /* 子の取得失敗は無視 */ }
+      }
+    }
+    return true;
   }
   async function visit(block, depth, topLevel) {
     if (block.type === "divider") { splitSection(); return; }
@@ -605,6 +657,14 @@ async function fetchTalkSections(pageId, listChildren = (blockId, cursor) => lis
         } catch { /* 画像1件の失敗で全体を止めない */ }
       }
       pushText(captionText(block));
+      return;
+    }
+    if (block.type === "tab" || block.type === "unsupported") {
+      if (await visitTabs(block, depth)) return;
+      // タブの形でない unsupported は、従来通り中身をたどる。
+      if (block.has_children && depth < 3) {
+        try { await walk(block.id, depth + 1, false); } catch { /* 子の取得失敗は無視 */ }
+      }
       return;
     }
     // トップレベルのコールアウトが切り替わったら新しいセクションにする。
@@ -630,7 +690,8 @@ async function fetchTalkSections(pageId, listChildren = (blockId, cursor) => lis
   splitSection();
   for (const s of sections) {
     s.text = s.text.replace(/\n{3,}/g, "\n\n").trim();
-    s.label = talkSectionLabel(s.text, s.images);
+    // タブのラベルはタブ名そのまま。それ以外は最初の行から作る。
+    if (!s.label) s.label = talkSectionLabel(s.text, s.images);
   }
   return sections.filter((s) => s.text || s.images.length);
 }
@@ -1502,7 +1563,7 @@ async function main() {
     // 1ページずつブロックを取りに行くので、少し間を置く。
     // 135件で数十秒ほど延びる。1件の失敗で全体を止めない。
     if (db.key === "talk" && talkShared) {
-      let done = 0, withImages = 0, multiSection = 0;
+      let done = 0, withImages = 0, multiSection = 0, withTabs = 0;
       const visible = items.filter((i) => !i.locked);
       for (const item of visible) {
         try {
@@ -1512,13 +1573,14 @@ async function main() {
           item.display.text = sections.map((s) => s.text).filter(Boolean).join("\n\n");
           if (sections.some((s) => s.images.length)) withImages += 1;
           if (sections.length > 1) multiSection += 1;
+          if (sections.some((s) => s.fromTab)) withTabs += 1;
           done += 1;
         } catch (err) {
           console.warn(`  ⚠ 壁打ちの本文取得に失敗しました: ${item.id} ${err.message}`);
         }
         await new Promise((r) => setTimeout(r, 350));
       }
-      console.log(`  → 壁打ちの本文を ${done} / ${visible.length} 件取得しました（複数セクション ${multiSection} 件、画像付き ${withImages} 件）`);
+      console.log(`  → 壁打ちの本文を ${done} / ${visible.length} 件取得しました（複数セクション ${multiSection} 件、タブ付き ${withTabs} 件、画像付き ${withImages} 件）`);
     }
     if (db.key === "memos" && hiddenNegative > 0) {
       console.log(`  → ⚠️ネガ寄り のため伏せた ${hiddenNegative} 件`);
