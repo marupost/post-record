@@ -715,6 +715,9 @@ function talkFlowHtml(items) {
         return `<figure class="talk-figure"><img class="talk-img" src="${esc(item.src)}" alt="" loading="lazy" onerror="this.closest('.talk-figure').remove()">${item.caption ? `<figcaption class="talk-caption">${esc(item.caption)}</figcaption>` : ""}</figure>`;
       case "callout":
         return `<div class="talk-callout">${item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${esc(item.text)}</p>` : ""}${talkFlowHtml(item.items)}</div></div>`;
+      case "toggle":
+        // トグルは開くまで中身を隠す（ネタバレをしまったトグルなど）。
+        return `<details class="talk-toggle"><summary>${esc(item.text || "▶")}</summary><div class="talk-toggle-body">${talkFlowHtml(item.items)}</div></details>`;
       case "tabs": {
         const tabs = item.tabs ?? [];
         if (!tabs.length) return "";
@@ -744,6 +747,13 @@ function talkFlowHtml(items) {
 // 古い JSON（display.flow が無く display.sections だけのもの）を
 // 流れの形に直す。タブ由来（fromTab）の連続したセクションだけを
 // タブにし、それ以外は区切り線で区切って縦に並べる。
+// ただし旧取得では、タブの中の区切り線以降（トグル含む）が
+// fromTab: false のセクションとしてタブの後ろに漏れていた
+// （例：2026-11-05「閲覧する」タブ内の「ネタバレ｜例のシナリオ」）。
+// 古い JSON からは本当にタブの後ろの本文と区別できないため、
+// ネタバレ漏れを防ぐ方を優先し、タブの後ろのセクションは
+// 最後のタブの中に戻す。セクションの見出し行が本文の先頭と
+// 一致する場合はトグルとして閉じたまま入れる。
 function talkLegacyFlow(sections) {
   const flow = [];
   let tabGroup = null;
@@ -757,8 +767,25 @@ function talkLegacyFlow(sections) {
     ];
     if (s.fromTab) {
       (tabGroup ??= []).push({ label: s.label || "", icon: s.icon ?? null, items });
+    } else if (tabGroup?.length) {
+      const last = tabGroup[tabGroup.length - 1];
+      last.items.push({ type: "divider" });
+      const text = s.text ?? "";
+      const firstLine = text.split("\n")[0].trim();
+      if (s.label && firstLine === s.label.trim()) {
+        const rest = text.slice(text.indexOf("\n") + 1).trim();
+        last.items.push({
+          type: "toggle",
+          text: s.label,
+          items: [
+            ...(rest ? [{ type: "text", style: "paragraph", text: rest }] : []),
+            ...(s.images ?? []).map((src) => ({ type: "image", src, caption: "" })),
+          ],
+        });
+      } else {
+        last.items.push(...items);
+      }
     } else {
-      flushTabs();
       if (flow.length) flow.push({ type: "divider" });
       flow.push(...items);
     }
