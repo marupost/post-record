@@ -69,7 +69,7 @@ function illustSwitchFx(root, direction) {
   root._illustFxTimer = setTimeout(() => {
     root.classList.remove("illust-switching");
     root.querySelectorAll(".illust-glitch-layer").forEach((el) => el.remove());
-  }, 800);
+  }, 950);
 }
 function carouselStep(root, delta) {
   const cards = root.querySelectorAll(".vcard");
