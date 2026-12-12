@@ -6,7 +6,7 @@ const DISPLAY_FALLBACK = {
   pc: { title: "キャラ名", reading: "名前", intro: "一言紹介", system: "システム", status: "状態", species: "種族", gender: "性別", lastPlayed: "直近稼働", sort: "整列", birthday: "誕生日", birthdayLabel: "誕生日表示用", birthdayFree: "誕生日自由記入枠", lastUpdated: "最終更新日時", age: "年齢", height: "身長", weight: "体重", hair: "髪色", eye: "瞳色", attribute: "属性", alignment: "ｱﾗｲﾒﾝﾄ", attributeTags: "属性タグ", representative: "代表シナリオ", face: "見目ある？" },
   records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", role: "立場", format: "形式", sort: "並び変えるよ！", gm: "ɢᴍ", pl: "ᴘʟ", pcNames: "ᴘᴄ", pcText: "PCテキスト用" },
   memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新" },
-  tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", count: "PCリスト" },
+  tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", description: "説明", count: "PCリスト" },
   people: { title: "名前", group: "集合", relation: "関係", count: "同卓回数", played: "遊んだ回数" },
   "others-children": { title: "名前", note: "読み方", date: "数式" },
   games: { title: "名前", date: "📅", game: "🎮", members: "👥 メンバー" },
@@ -57,7 +57,10 @@ function normalize(key, item) {
     for (const [field, propName] of Object.entries(spec)) display[field] = props[propName] ?? "";
     if (key === "records" && !display.date) display.date = props["日付"] ?? "";
     if (key === "memos" && !display.date) display.date = props["投稿日"] ?? "";
-    if (key === "tags") display.count = Array.isArray(props["PCリスト"]) ? props["PCリスト"].length : 0;
+    if (key === "tags") {
+      display.count = Array.isArray(props["PCリスト"]) ? props["PCリスト"].length : 0;
+      if (display.count) display.pcIds = props["PCリスト"];
+    }
   }
   const title = key === "misc-quotes"
     ? (asString(display.pcName) || "（PC不明）")
@@ -69,7 +72,8 @@ const TAB_KEYS = {
   top: ["pc", "records", "games", "misc-quotes"],
   update: ["pc", "memos"],
   session: ["records", "pc", "people"], // people は GM / PL の名前解決用
-  pc: ["pc", "tags"],
+  pc: ["pc"],
+  tag: ["tags", "pc"], // pc は紐づく PC の顔アイコン・名前解決用
   memo: ["memos", "talk"],
   you: ["people", "others-children"],
 };
@@ -1295,12 +1299,8 @@ function renderTags(data) {
     const ia = order.indexOf(a), ib = order.indexOf(b);
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b, "ja");
   });
-  list.innerHTML = sortedGroups.map(([g, items]) => `
-    <h3>${richTextHtml(g)}（${items.length}）</h3>
-    <div class="tag-cloud">${items.map((t) => {
-      const tip = [t.display.overview, t.display.count ? `PC ${t.display.count}件` : ""].filter(Boolean).join(" — ");
-      return `<span class="badge ${notionColorClass(t.display.iconColor || t.display.subColor)}" title="${esc(latexPlainText(tip))}">${richTextHtml(t.title)}</span>`;
-    }).join("")}</div>`).join("") || `<p>タグがありません。</p>`;
+  // アイコン選択＋プレビュー（panels.js）。紐づく PC は data.pc から引く。
+  renderTagSelect(list, sortedGroups, data.pc ?? []);
 }
 
 // ---- YOUタブ：遊んでくれた人 ----
@@ -1708,7 +1708,7 @@ function renderQuotes(data) {
 
 // タブ切替：TOP / UPDATE / SESSION / PC / MEMO・ILLUST / YOU の6タブ。
 // 1つだけ表示し、他は隠す。URLハッシュ（#pc 等）にも対応する。
-const TABS = ["top", "update", "session", "pc", "memo", "you"];
+const TABS = ["top", "update", "session", "pc", "tag", "memo", "you"];
 
 function showTab(name) {
   const tab = TABS.includes(name) ? name : "top";
@@ -2342,6 +2342,8 @@ function renderTab(tab) {
       renderPc(data,
         document.getElementById("pc-search")?.value ?? "",
         document.getElementById("pc-system")?.value ?? "");
+      break;
+    case "tag":
       renderTags(data);
       break;
     case "memo":
