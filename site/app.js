@@ -80,7 +80,7 @@ const TAB_KEYS = {
 const DETAIL_KEYS = {
   pc: ["pc", "records"],
   records: ["records", "pc", "people"],
-  memos: ["memos"],
+  memos: ["memos", "pc"], // pc は紐づく PC のアイコン・名前解決用
 };
 const SUMMARY_TABS = new Set(["top", "memo"]);
 
@@ -2039,6 +2039,70 @@ function pcDetailHeadHtml(data, item, parts) {
   </div>`;
 }
 
+
+// ---- MEMO / ILLUST / MOVIE 詳細（ギャラリー先行） ----
+// 大きな絵（カバー、無ければ本文1枚目）→ 大きなタイトル → 種別・
+// ɢᴇɴʀᴇ / ᴛʏᴘᴇ チップ＋日付 → 紐づく PC → 本文カード → 他の画像。
+// MEMO（文字中心）は絵が無ければタイトルから。MOVIE は本文の埋め込みを
+// そのまま出す。伏せタブ・トグル内の画像はサムネイルへ抜き出さない
+// （開くまで隠れたままにするため）。
+function memoLinkedPcs(data, item) {
+  const d = item.display ?? {};
+  const ids = Array.isArray(d.pcIds) ? d.pcIds
+    : Array.isArray(item.properties?.["ᴘᴄ"]) ? item.properties["ᴘᴄ"] : [];
+  const byId = new Map((data.pc ?? []).map((p) => [p.id, p]));
+  return ids.map((id) => byId.get(id)).filter((p) => p && !p.locked);
+}
+
+function memoDetailHeadHtml(data, item, heroSrc = "") {
+  const d = item.display ?? {};
+  const hero = heroSrc || asString(d.coverLocal);
+  const date = asString(d.updatedLabel) || asString(d.date) || jstDate(item.lastEdited);
+  const linked = memoLinkedPcs(data, item);
+  const pcCards = linked.map((p) => {
+    const pd = p.display ?? {};
+    const icon = asString(pd.iconImage) || asString(pd.heroImage) || asString(pd.coverLocal);
+    const color = pcColor(p);
+    const style = color ? ` style="--pc-color:${esc(color)}"` : "";
+    return `<a class="memo-linked-pc"${style} href="#pc/${esc(p.id)}">
+      ${icon ? `<img src="${esc(icon)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="memo-linked-pc-none">No Image</span>`}
+      <span class="memo-linked-pc-name">${richTextHtml(p.title)}</span></a>`;
+  }).join("");
+  return `
+    ${hero ? `<div class="memo-hero"><img class="zoomable" src="${esc(hero)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.memo-hero').remove()"></div>` : ""}
+    <h2 class="detail-title memo-detail-title">${richTextHtml(item.title)}</h2>
+    <div class="memo-detail-meta">
+      <div class="badge-row">${memoTypeLabels(item)}${colorBadges(d.genre, d.genreColors)}${colorBadges(d.type, d.typeColors)}</div>
+      ${date ? `<p class="memo-detail-date">${esc(date)}</p>` : ""}
+    </div>
+    ${linked.length ? `<div class="memo-linked"><h3 class="memo-linked-head">Linked PCs</h3><div class="memo-linked-row">${pcCards}</div></div>` : ""}`;
+}
+
+// 本文から表示用に抜き出す画像と、画像を除いた本文を分ける。
+// 対象は最上位とコールアウト内だけ。タブ・トグル内は触らない。
+function memoFlowGallery(flow) {
+  const images = [];
+  const strip = (items) => (items ?? []).flatMap((it) => {
+    if (it?.type === "image" && it.src) { images.push(it); return []; }
+    if (it?.type === "callout") return [{ ...it, items: strip(it.items) }];
+    return [it];
+  });
+  const rest = strip(flow);
+  // 画像だけ抜けて空になったコールアウト・前後の空白は落とす。
+  const cleaned = rest.filter((it) => !(it.type === "callout" && !it.text && !(it.items ?? []).length));
+  while (cleaned[0]?.type === "spacer" || cleaned[0]?.type === "divider") cleaned.shift();
+  while (cleaned.at(-1)?.type === "spacer" || cleaned.at(-1)?.type === "divider") cleaned.pop();
+  return { images, rest: cleaned };
+}
+
+function memoThumbsHtml(images) {
+  if (!images.length) return "";
+  return `<div class="memo-thumbs"><h3 class="memo-linked-head">他の画像（${images.length}）</h3>
+    <div class="memo-thumb-grid">${images.map((im) => `
+      <figure class="memo-thumb"><img class="zoomable" src="${esc(im.src)}" title="クリックで拡大" alt="" loading="lazy" decoding="async" onerror="this.closest('.memo-thumb').remove()">${im.caption ? `<figcaption>${richTextHtml(im.caption)}</figcaption>` : ""}</figure>`).join("")}
+    </div></div>`;
+}
+
 // 詳細ページの見出し部分（カバー・タイトル・プロパティ）。
 // 値は一覧カードと同じ display / properties の原文そのまま。
 function detailHeadHtml(data, db, item) {
@@ -2107,16 +2171,19 @@ async function showDetail(data, db, id) {
   const back = `<p class="detail-back"><button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button></p>`;
   if (!item || item.locked) {
     document.title = SITE_TITLE;
-    box.classList.remove("pc-detail");
+    box.classList.remove("pc-detail", "memo-detail");
     box.innerHTML = `${back}<p class="hint">このページは表示できません。</p>`;
     return;
   }
   document.title = `${latexPlainText(item.title)} — ${SITE_TITLE}`;
   box.classList.toggle("pc-detail", db === "pc");
+  box.classList.toggle("memo-detail", db === "memos");
   if (db === "pc") {
     // PC はきゃらりうむ風レイアウト。本文が届いたら立ち絵・セリフを
     // 差し込み、冒頭 DATA タブ等を本文から切り分けて出す。
     box.innerHTML = `${back}<div id="pc-head">${pcDetailHeadHtml(data, item, null)}</div><div class="detail-body" id="detail-body"></div>`;
+  } else if (db === "memos") {
+    box.innerHTML = `${back}<div id="memo-head">${memoDetailHeadHtml(data, item)}</div><div class="detail-body" id="detail-body"></div>`;
   } else {
     box.innerHTML = `${back}${detailHeadHtml(data, db, item)}<div class="detail-body" id="detail-body"></div>`;
   }
@@ -2136,6 +2203,21 @@ async function showDetail(data, db, id) {
       else bodyBox.style.removeProperty("--pc-color");
       // CHARACTER/OTHER 等は分割パネル、伏せタブはタブのまま。
       bodyBox.innerHTML = parts.rest.length ? talkFlowHtml(parts.rest, { pcSplit: true }) : "";
+    } else if (db === "memos") {
+      const { images, rest } = memoFlowGallery(flow);
+      const d = item.display ?? {};
+      const cover = asString(d.coverLocal);
+      // カバーが無い ILLUST は本文1枚目を大きく出す。カバーがあるときは
+      // 本文1枚目がカバーと同じ絵のことが多いのでサムネイルから外す。
+      let thumbs = images;
+      if (!cover && d.isImage && images.length) {
+        document.getElementById("memo-head").innerHTML = memoDetailHeadHtml(data, item, images[0].src);
+        thumbs = images.slice(1);
+      } else if (cover && d.isImage && images.length) {
+        thumbs = images.slice(1);
+      }
+      const bodyHtml = rest.length ? talkFlowHtml(rest) : "";
+      bodyBox.innerHTML = `${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}${memoThumbsHtml(thumbs)}`;
     } else {
       bodyBox.innerHTML = flow.length ? talkFlowHtml(flow) : "";
     }
