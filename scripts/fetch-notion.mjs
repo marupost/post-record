@@ -1943,6 +1943,12 @@ function displayFields(dbKey, props) {
   // 日付のフォールバック: records は開始日が空なら日付（数式）を使う。
   if (dbKey === "records" && !out.date) out.date = props["日付"] ?? "";
   if (dbKey === "memos" && !out.date) out.date = props["投稿日"] ?? "";
+  // 感想の紐づく PC は ᴘᴄ リレーション（ID 配列）。詳細ページの
+  // Linked PCs 表示用。鍵付きは display 自体を作らないので漏れない。
+  if (dbKey === "memos") {
+    const pcIds = Array.isArray(props["ᴘᴄ"]) ? props["ᴘᴄ"] : [];
+    if (pcIds.length) out.pcIds = pcIds;
+  }
   // tag の件数と紐づく PC は PCリスト（リレーションIDの配列）から。
   if (dbKey === "tags") {
     const pcIds = Array.isArray(props["PCリスト"]) ? props["PCリスト"] : [];
@@ -2023,7 +2029,7 @@ function getPassword(properties) {
 const PROPERTY_WHITELIST = {
   pc: ["Color", "最終更新日時", "直近稼働", "整列", "年齢", "性別", "種族", "身長", "体重", "誕生日表示用", "ｱﾗｲﾒﾝﾄ", "代表シナリオ", "髪色", "瞳色", "名前", "一言紹介", "システム", "状態", "誕生日", "誕生日自由記入枠", "属性", "属性タグ", "見目ある？", "キャラ名"],
   records: ["ɢᴍ", "ᴘʟ", "ᴘᴄ", "PCテキスト用", "自PCLIST", "立場", "開始日", "終了日", "シナリオタイトル", "システム", "状態", "形式", "日付", "並び変えるよ！"],
-  memos: ["タイトル", "ɢᴇɴʀᴇ", "ᴛʏᴘᴇ", "ネタバレ有無", "絵～？", "動画～？", "最終更新", "最終更新表示", "投稿日"],
+  memos: ["タイトル", "ɢᴇɴʀᴇ", "ᴛʏᴘᴇ", "ネタバレ有無", "絵～？", "動画～？", "最終更新", "最終更新表示", "投稿日", "ᴘᴄ"],
   tags: ["名前", "大分類", "小分類", "概要", "説明"],
   people: ["名前", "集合", "関係", "同卓回数", "遊んだ回数"],
   "others-children": ["名前", "読み方", "数式"],
