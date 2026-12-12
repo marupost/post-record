@@ -2091,7 +2091,7 @@ function pcDetailHeadHtml(data, item, parts) {
     </section>` : ""}
     <div class="pc-stage">
       ${illustHtml}
-      ${quote.length ? `<div class="pc-quotes">${quote.map((bubble) => `<div class="pc-quote">${bubble.map((q) => `<p>${esc(q)}</p>`).join("")}</div>`).join("")}</div>` : ""}
+      ${pcQuotesHtml(quote)}
     </div>
     <section class="pc-float-card pc-card-name">
       <div class="pc-name-row">
