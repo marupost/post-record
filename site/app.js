@@ -29,7 +29,7 @@ const DISPLAY_FALLBACK = {
   records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", role: "立場", format: "形式", sort: "並び変えるよ！", gm: "ɢᴍ", pl: "ᴘʟ", pcNames: "ᴘᴄ", pcText: "PCテキスト用" },
   memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新" },
   tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", count: "PCリスト" },
-  people: { title: "名前", group: "集合", relation: "関係", count: "同卓回数" },
+  people: { title: "名前", group: "集合", relation: "関係", count: "同卓回数", played: "遊んだ回数" },
   "others-children": { title: "名前", note: "読み方", date: "数式" },
   games: { title: "名前", date: "📅", game: "🎮", members: "👥 メンバー" },
   "misc-quotes": { title: "名前", text: "雑一言", pc: "PC", show: "表示する？", sort: "整列", pcName: "" },
@@ -841,6 +841,60 @@ function renderTags(data) {
     }).join("")}</div>`).join("") || `<p>タグがありません。</p>`;
 }
 
+// ---- YOUタブ：遊んでくれた人 ----
+// 一緒に遊んだ人をプロパティ「集合」（五十音の行）ごとにグループ化し、
+// 各グループの中は名前の五十音順（localeCompare "ja"、サイトの他一覧と
+// 同じ並べ方）。集合が空／行名でないものは最後の「その他」グループに入れる。
+// カードに出すのは名前と「同卓回数」「遊んだ回数」だけ。関係などの
+// 他のプロパティは出さない。
+// 合計（同卓回数＋遊んだ回数）を数字で出し、その下に割合のバーを出す。
+// バーは同卓回数が紫、遊んだ回数が水色。両方 0 のときはバーは空のまま。
+// 個々の回数も小さく併記する（バーの内訳を読むため）。
+const GOJUON_ROWS = ["ア行", "カ行", "サ行", "タ行", "ナ行", "ハ行", "マ行", "ヤ行", "ラ行", "ワ行"];
+
+// 1人の同卓回数・遊んだ回数。display が無い古い JSON では properties から読む。
+// 欠け・数値でないものは 0 として扱う。
+function peopleCounts(p) {
+  const d = p.display ?? {};
+  const props = p.properties ?? {};
+  const together = Number(d.count ?? props["同卓回数"]) || 0;
+  const played = Number(d.played ?? props["遊んだ回数"]) || 0;
+  return { together, played, total: together + played };
+}
+
+// 人の一覧を集合ごとに分ける。返す順序は五十音の行の順、
+// 「その他」（集合が空／行名でないもの）は最後。
+function groupPeople(items) {
+  const groups = new Map();
+  for (const p of items) {
+    const g = asString(p.display?.group) || asString(p.properties?.["集合"]) || "";
+    const key = GOJUON_ROWS.includes(g) ? g : "その他";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(p);
+  }
+  const ordered = GOJUON_ROWS.filter((g) => groups.has(g))
+    .map((label) => ({ label, items: groups.get(label) }));
+  if (groups.has("その他")) ordered.push({ label: "その他", items: groups.get("その他") });
+  // 各グループの中は名前の五十音順。
+  for (const g of ordered) g.items.sort((a, b) => a.title.localeCompare(b.title, "ja"));
+  return ordered;
+}
+
+function youCardHtml(p) {
+  const { together, played, total } = peopleCounts(p);
+  const pctTogether = total > 0 ? (together / total) * 100 : 0;
+  const pctPlayed = total > 0 ? (played / total) * 100 : 0;
+  return `
+    <article class="you-card">
+      <h3 class="you-name">${esc(p.title)}</h3>
+      <p class="you-total">合計 <span class="you-total-num">${total}</span> 回</p>
+      <div class="you-bar" role="img" aria-label="同卓 ${together} 回、遊んだ ${played} 回">
+        <span class="you-bar-seg you-bar-seg--together" style="width:${pctTogether.toFixed(1)}%"></span><span class="you-bar-seg you-bar-seg--played" style="width:${pctPlayed.toFixed(1)}%"></span>
+      </div>
+      <p class="you-parts"><span class="you-part you-part--together">同卓 ${together}</span><span class="you-part you-part--played">遊んだ ${played}</span></p>
+    </article>`;
+}
+
 function renderPeople(data) {
   const list = document.getElementById("people-list");
   if (data.failed.has("people") && data.failed.has("others-children")) {
@@ -849,11 +903,11 @@ function renderPeople(data) {
   }
   const peopleHtml = data.failed.has("people")
     ? loadErrorHtml()
-    : data.people.map((p) => {
-      const d = p.display;
-      const count = Number(d.count) || 0;
-      return `<li><span>${esc(p.title)}</span>${d.group ? `<span class="badge">${esc(d.group)}</span>` : ""}${d.relation ? `<span class="badge">${esc(d.relation)}</span>` : ""}${count ? `<span>同卓 ${count} 回</span>` : ""}</li>`;
-    }).join("") || `<li>一緒に遊んだ人がいません。</li>`;
+    : groupPeople(data.people).map((g) => `
+    <section class="you-group">
+      <h3 class="you-group-head">${esc(g.label)}（${g.items.length}）</h3>
+      <div class="you-card-grid">${g.items.map(youCardHtml).join("")}</div>
+    </section>`).join("") || `<p>一緒に遊んだ人がいません。</p>`;
   const visible = data["others-children"].slice(0, shown.others);
   const othersHtml = data.failed.has("others-children")
     ? loadErrorHtml()
