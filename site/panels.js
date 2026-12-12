@@ -153,6 +153,33 @@ function pcIllustStackStep(stack, delta) {
   carouselStep(stack, delta);
 }
 
+// PC 詳細の台詞：立ち絵の両脇に縦書きで置く。右側が先（縦書きの
+// 読み順）、左側が後。1つなら右だけ、2つなら左右1つずつ、
+// 3〜4つは右に半分（切り上げ）・左に残りを分ける。
+// 同じ台詞が連続して重なっている場合は1つだけ出す。
+function pcQuoteGroups(quote) {
+  const bubbles = [];
+  for (const bubble of quote ?? []) {
+    const lines = (bubble ?? []).map((line) => String(line ?? ""))
+      .filter((line) => line.trim());
+    if (!lines.length) continue;
+    const prev = bubbles[bubbles.length - 1];
+    if (prev && prev.join("\n") === lines.join("\n")) continue;
+    bubbles.push(lines);
+  }
+  const rightCount = Math.ceil(bubbles.length / 2);
+  return { right: bubbles.slice(0, rightCount), left: bubbles.slice(rightCount) };
+}
+function pcQuotesHtml(quote) {
+  const groups = pcQuoteGroups(quote);
+  const groupHtml = (side, bubbles) => (bubbles.length
+    ? `<div class="pc-quotes pc-quotes--${side}${bubbles.some((b) => b.join("").length > 36) ? " pc-quotes--long" : ""}">`
+      + bubbles.map((bubble) => `<div class="pc-quote">${bubble.map((q) => `<p>${esc(q)}</p>`).join("")}</div>`).join("")
+      + "</div>"
+    : "");
+  return groupHtml("right", groups.right) + groupHtml("left", groups.left);
+}
+
 // PC 詳細「関係」欄の1件（アイコン＋名前/呼び方/説明）。
 // Notion では左に小さいアイコン、右に色付き縦線＋名前、
 // 「呼び方」、PL ラベル、説明文が並ぶ形。flow ではカラムが
