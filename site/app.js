@@ -2049,7 +2049,7 @@ function pcHistoryHtml(data, item) {
   const history = pcScenarioHistory(data.records, item.id);
   if (!history.length) return "";
   const rows = history.map((h, i) => `
-      <li class="pc-history-row${i >= 10 ? " pc-history-extra" : ""}"${i >= 10 ? " hidden" : ""}
+      <li class="pc-history-row${i >= 5 ? " pc-history-extra" : ""}"${i >= 5 ? " hidden" : ""}
         tabindex="0" data-detail-db="records" data-detail-id="${esc(h.id)}">
         <span class="pc-history-no">${String(i + 1).padStart(2, "0")}</span>
         <span class="pc-history-title">${richTextHtml(h.title)}</span>
@@ -2060,7 +2060,7 @@ function pcHistoryHtml(data, item) {
     <section class="pc-history">
       <h3 class="pc-section-title">シナリオ履歴 <span class="pc-history-count">${history.length} SESSIONS</span></h3>
       <ol class="pc-history-list">${rows}</ol>
-      ${history.length > 10 ? `<button type="button" class="lock-btn pc-history-more">もっと見る（残り ${history.length - 10} 件）</button>` : ""}
+      ${history.length > 5 ? `<button type="button" class="lock-btn pc-history-more">もっと見る（残り ${history.length - 5} 件）</button>` : ""}
     </section>`;
 }
 
