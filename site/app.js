@@ -2094,14 +2094,8 @@ function pcDetailHeadHtml(data, item, parts) {
       ${pcQuotesHtml(quote)}
     </div>
     <section class="pc-float-card pc-card-name">
-      <div class="pc-name-row">
-        ${cover ? `<img class="pc-name-icon" src="${esc(cover)}" alt="" decoding="async" onerror="this.remove()">`
-          : `<span class="pc-name-icon pc-name-icon--none" aria-hidden="true"></span>`}
-        <div class="pc-name-main">
-          ${asString(d.reading) ? `<p class="pc-reading">${richTextHtml(asString(d.reading))}</p>` : ""}
-          <h2 class="pc-name">${richTextHtml(item.title)}</h2>
-        </div>
-      </div>
+      ${asString(d.reading) ? `<p class="pc-reading">${richTextHtml(asString(d.reading))}</p>` : ""}
+      <h2 class="pc-name">${richTextHtml(item.title)}</h2>
       ${badges ? `<div class="badge-row">${badges}</div>` : ""}
     </section>
     ${chips || attribute.length ? `
