@@ -7,7 +7,8 @@
  * グローとグリッド／スキャンラインは控えめに。
  * 角はほぼ直角、線は細く、見出し・日付・件数は等幅フォントで。
  * 本文は読みやすさ優先で日本語サンセリフのまま。
- * 外部フォント・画像は使わない（システムフォントのみ）。
+ * 見出しだけ外部フォント（Google Fonts の WDXL Lubrifont JP N）を使う。
+ * 本文・カード・ラベル・ボタンなどはシステムフォントのまま。
  */
 :root {
   --ink: #e9e9e5;            /* 本文：やわらかいオフホワイト */
@@ -30,6 +31,10 @@
   --radius: 6px;             /* ほぼ直角、少しだけ丸める */
   --shadow: 0 0 0 1px var(--line);
   --mono: "SF Mono", "Cascadia Code", Consolas, "Roboto Mono", "Noto Sans Mono CJK JP", monospace;
+  /* 大きな見出し専用の表示フォント。WDXL Lubrifont JP N は 400 の1ウェイト
+   * だけなので font-weight は 400 にする（合成ボールドを避ける）。
+   * 読めないときは丸ゴシック寄りのシステムフォントにフォールバックする。 */
+  --display: "WDXL Lubrifont JP N", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -85,7 +90,7 @@ body {
   text-shadow: 0 0 6px var(--accent-glow);
 }
 .eyebrow::before { content: "// "; color: var(--green); }
-h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; letter-spacing: .02em; color: #fff; }
+h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; letter-spacing: .02em; color: #fff; font-family: var(--display); font-weight: 400; }
 .sub { margin: 6px 0 0; color: var(--muted); }
 .sub::before { content: "> "; color: var(--accent); font-family: var(--mono); }
 .pc-note {
@@ -146,7 +151,8 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   letter-spacing: .1em;
   text-transform: uppercase;
   color: #fff;
-  font-family: var(--mono);
+  font-family: var(--display);
+  font-weight: 400;
   display: flex;
   align-items: baseline;
   gap: 10px;
