@@ -1796,6 +1796,14 @@ body.lightbox-open { overflow: hidden; }
   padding: 14px 16px;
 }
 .pc-split-panel--wide { grid-column: 1 / -1; }
+/* ILLUST の真下に MEMO を縦でつなぐ（同じ列の中で隙間なく積む） */
+.pc-split-stack { display: flex; flex-direction: column; min-width: 0; }
+.pc-split-stack > .pc-split-panel:first-child { border-bottom: none; border-radius: var(--radius) var(--radius) 0 0; }
+.pc-split-stack > .pc-split-panel:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+.pc-split-stack .childdb-grid--memo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 640px) {
+  .pc-split-stack .childdb-grid--memo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .pc-split-title {
   margin: 0 0 10px;
   padding-left: 9px;
@@ -2244,8 +2252,12 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
   font-family: var(--mono); font-size: 11px; line-height: 1.5;
   color: var(--muted);
 }
-/* MEMO グリッド（絵パネルの下の MEMO パネル。横幅いっぱいで4列） */
+/* MEMO グリッド（ILLUST の真下に縦でつなぐ。単独時は4列） */
 .childdb-grid--memo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.childdb-memo-body { display: flex; flex-direction: column; gap: 6px; padding: 10px 11px 11px; min-height: 72px; }
+.childdb-memo-title { font-family: var(--display); font-weight: 400; font-size: 14.5px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+.childdb-memo-body .cushion-card-badge { position: static; align-self: flex-start; }
+.childdb-memo-body .childdb-memo-meta { padding: 0; margin-top: auto; }
 .childdb-memo-meta {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
   padding: 7px 9px 9px;
