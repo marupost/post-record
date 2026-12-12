@@ -265,6 +265,45 @@ function childDbGridHtml(rows, label, limit = 9) {
     ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary><div class="childdb-grid">${rest.map((r) => childDbGridCardHtml(r, label)).join("")}</div></details>`
     : ""}`;
 }
+// TALK カードの見出し（TALK タブと PC 詳細「文」パネルで共通）。
+// 種別ラベル＋日付に、Notion プロパティ ᴘᴄ（名前、押すと PC 詳細へ）と
+// ᴍᴇᴍᴏʀʏ（数式の結果）を添える。値が無い項目は出さない。
+function talkHeadHtml({ genre, genreColor, date, pcNames, pcIds, memory }) {
+  const g = genre || "Talk";
+  const labelClass = notionColorClass(genreColor) || (g === "Daily" ? "talk-label--daily" : "talk-label--talk");
+  const names = (pcNames ?? []).filter(Boolean);
+  const pc = names.length
+    ? `<span class="talk-pc">PC ${names.map((name, i) => {
+        const id = (pcIds ?? [])[i];
+        return id ? `<a class="talk-pc-link" href="#pc/${esc(id)}">${richTextHtml(name)}</a>` : richTextHtml(name);
+      }).join("・")}</span>`
+    : "";
+  const mem = memory !== "" && memory != null
+    ? `<span class="talk-memory">ᴍᴇᴍᴏʀʏ ${richTextHtml(String(memory))}</span>` : "";
+  const d = date ? `<time>${esc(String(date).replace(/-/g, "/"))}</time>` : "";
+  return `<p class="talk-head"><span class="memo-label ${labelClass}">${esc(g)}</span>${d}${pc}${mem}</p>`;
+}
+// PC 詳細「文」パネルの TALK 1件分。TALK タブと同じカード表示で、
+// 本文は flow そのまま（区切り線・コールアウト・画像・伏せタブも同じ）。
+// 古い JSON（flow 無し）では冒頭文だけのカードになる。
+function childDbTalkCardHtml(r) {
+  const head = talkHeadHtml({
+    genre: r.sub, genreColor: r.gc, date: r.d,
+    pcNames: r.pcn, pcIds: r.pci, memory: r.mem,
+  });
+  const body = Array.isArray(r.flow) && r.flow.length
+    ? talkFlowHtml(r.flow)
+    : (r.t ? `<p class="talk-text">${richTextHtml(r.t)}</p>` : "");
+  return `<article class="talk-item talk-item--panel">${head}${body}</article>`;
+}
+function childDbTalkListHtml(rows, limit = 8) {
+  const list = rows ?? [];
+  const head = list.slice(0, limit).map(childDbTalkCardHtml).join("");
+  const rest = list.slice(limit);
+  return `<div class="childdb-talk-list">${head}${rest.length
+    ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary><div class="childdb-talk-list">${rest.map(childDbTalkCardHtml).join("")}</div></details>`
+    : ""}</div>`;
+}
 function childDbHtml(rows, label) {
   const list = rows ?? [];
   const kind = childDbLabel(list, label);
@@ -274,9 +313,10 @@ function childDbHtml(rows, label) {
       || (!r.href && (r.sub === "Talk" || r.sub === "Daily" || r.k == null));
     const memo = list.filter((r) => !isTalk(r));
     const talk = list.filter(isTalk);
-    if (memo.length && talk.length) {
-      return `<h5 class="childdb-group">𝗠𝗘𝗠𝗢</h5>${childDbListHtml(memo)}`
-        + `<h5 class="childdb-group">𝗧𝗔𝗟𝗞</h5>${childDbListHtml(talk)}`;
+    if (talk.length) {
+      // TALK は TALK タブと同じカード表示。MEMO は従来の行一覧。
+      return (memo.length ? `<h5 class="childdb-group">𝗠𝗘𝗠𝗢</h5>${childDbListHtml(memo)}` : "")
+        + `<h5 class="childdb-group">𝗧𝗔𝗟𝗞</h5>${childDbTalkListHtml(talk)}`;
     }
     return childDbListHtml(list);
   }
