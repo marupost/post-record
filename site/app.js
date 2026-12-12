@@ -2044,6 +2044,32 @@ function pcHistoryHtml(data, item) {
     </section>`;
 }
 
+// 複数立ち絵：タブ「1」を全体表示し、残りは後ろにずらして重ねる。
+// ＜ ＞ で全体表示する絵を手動で切り替える（端では反対側へ回る）。
+function pcIllustIndex(current, delta, count) {
+  return ((current + delta) % count + count) % count;
+}
+function pcIllustStackHtml(srcs) {
+  const layers = srcs.map((src, i) => `<img class="pc-illust-layer${i === 0 ? " zoomable" : ""}" data-offset="${i}" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onerror="this.remove()">`).join("");
+  return `<div class="pc-illust-stack" data-index="0" data-count="${srcs.length}" tabindex="0" aria-label="立ち絵">${layers}`
+    + `<button type="button" class="pc-illust-nav pc-illust-nav--prev" data-illust-step="-1" aria-label="前の立ち絵">‹</button>`
+    + `<button type="button" class="pc-illust-nav pc-illust-nav--next" data-illust-step="1" aria-label="次の立ち絵">›</button>`
+    + `<span class="pc-illust-count">1 / ${srcs.length}</span></div>`;
+}
+function pcIllustStackStep(stack, delta) {
+  const layers = [...stack.querySelectorAll(".pc-illust-layer")];
+  if (layers.length < 2) return;
+  const index = pcIllustIndex(Number(stack.dataset.index) || 0, delta, layers.length);
+  stack.dataset.index = String(index);
+  layers.forEach((img, i) => {
+    const offset = pcIllustIndex(i, -index, layers.length);
+    img.dataset.offset = String(offset);
+    img.classList.toggle("zoomable", offset === 0);
+  });
+  const count = stack.querySelector(".pc-illust-count");
+  if (count) count.textContent = `${index + 1} / ${layers.length}`;
+}
+
 // PC 詳細の見出し部分。parts は pcBodyParts の結果（本文未取得時は null）。
 function pcDetailHeadHtml(data, item, parts) {
   const d = item.display ?? {};
@@ -2054,7 +2080,7 @@ function pcDetailHeadHtml(data, item, parts) {
   const illustration = (face === "顔ない" ? "" : asString(parts?.illustration)) || cover;
   const illustrations = face === "顔ない" ? [] : (parts?.illustrations ?? []).filter(Boolean);
   const illustHtml = illustrations.length >= 2
-    ? `<div class="pc-illust-strips">${illustrations.map((src) => `<img class="pc-illust-strip zoomable" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onerror="this.remove()">`).join("")}</div>`
+    ? pcIllustStackHtml(illustrations)
     : (illustration ? `<img class="pc-illust-img zoomable" src="${esc(illustration)}" title="クリックで拡大" alt="" decoding="async" onerror="this.remove()">` : "");
   const quote = parts?.quote ?? [];
   const badges = colorBadges(d.system, d.systemColors) + colorBadges(d.status, d.statusColors);
@@ -2250,6 +2276,12 @@ function bindDetailLinks() {
       else location.hash = backBtn.dataset.detailBack;
       return;
     }
+    const illustNav = e.target.closest?.(".pc-illust-nav");
+    if (illustNav) {
+      const stack = illustNav.closest(".pc-illust-stack");
+      if (stack) pcIllustStackStep(stack, Number(illustNav.dataset.illustStep) || 0);
+      return;
+    }
     const moreBtn = e.target.closest?.(".pc-history-more");
     if (moreBtn) {
       moreBtn.closest(".pc-history")?.querySelectorAll(".pc-history-extra")
@@ -2263,6 +2295,12 @@ function bindDetailLinks() {
     location.hash = `${card.dataset.detailDb}/${card.dataset.detailId}`;
   });
   document.addEventListener("keydown", (e) => {
+    const stack = e.target.closest?.(".pc-illust-stack");
+    if (stack && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      pcIllustStackStep(stack, e.key === "ArrowRight" ? 1 : -1);
+      return;
+    }
     if (e.key !== "Enter") return;
     const card = e.target.closest?.("[data-detail-id]");
     if (!card || e.target.closest?.("a, button, summary, input, select")) return;
