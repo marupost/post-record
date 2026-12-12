@@ -131,6 +131,60 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
   box-shadow: 0 0 8px var(--accent-glow);
 }
 
+/* 右側のタブ切り替え（上のタブが見えなくなったときだけ出る） */
+.side-nav {
+  position: fixed;
+  top: 50%;
+  right: max(10px, calc((100vw - 1200px) / 2 - 132px));
+  transform: translate(12px, -50%);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 6px;
+  background: rgb(35 35 40 / .92);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 18px rgb(0 0 0 / .35);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .2s, transform .2s, visibility .2s;
+}
+.side-nav.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(0, -50%);
+}
+.side-nav a {
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--ink);
+  text-decoration: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  white-space: nowrap;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.side-nav a:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.side-nav a.active {
+  background: var(--accent);
+  color: #1e1e22;
+  border-color: var(--accent);
+}
+.side-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 900px) {
+  .side-nav { right: 6px; padding: 6px 4px; }
+  .side-nav a { padding: 4px 7px; font-size: 11px; letter-spacing: .04em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-nav { transition: none; }
+}
+
 /* 注意書き・セクション */
 .notice {
   margin: 28px 0 8px;
