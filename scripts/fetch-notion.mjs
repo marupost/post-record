@@ -1068,6 +1068,17 @@ const DISPLAY = {
   },
 };
 
+// セレクト／マルチセレクトのプロパティから、各選択肢の Notion の色名を
+// 名前の並びと同じ順序で抜く。select は色名1つ、multi_select は色名の配列。
+// REST API はページのプロパティに option の color（色名）を返す。
+// プロパティが無い・色が無い場合は null（サイト側は既定の色にする）。
+function optionColorNames(prop) {
+  if (!prop) return null;
+  if (prop.type === "select") return prop.select?.color ?? null;
+  if (prop.type === "multi_select") return (prop.multi_select ?? []).map((o) => o?.color ?? null);
+  return null;
+}
+
 // PC の Color プロパティ（数式が返す TEX 文字列）から色を抜き出す。
 // 形は `\color{#FFF}\colorbox{#F5C511}{\textbf{F5C511}}` で、
 // 色は \textbf{...} の中身（6桁の16進数）。ユーザーの言葉通り、
@@ -1332,6 +1343,18 @@ async function main() {
               }
               const pcIds = Array.isArray(d.pc) ? d.pc : [];
               d.pcName = pcIds.map((id) => pcById.get(id)).find(Boolean) ?? "";
+            }
+            // Notion のラベル色：ɢᴇɴʀᴇ / ᴛʏᴘᴇ の各選択肢の色名を display に残す。
+            // 同期のたびに Notion から読むので、Notion 側で色を変えれば
+            // 次の同期でサイトにも反映される。色そのもの（16進数）は
+            // サイト側（app.js / styles.css）の対応表で決める。
+            // 古い JSON には無いので、サイト側は色が無ければ既定の見た目にする。
+            if (db.key === "talk") {
+              d.genreColor = props["ɢᴇɴʀᴇ"]?.select?.color ?? null;
+            }
+            if (db.key === "memos") {
+              d.genreColors = optionColorNames(props["ɢᴇɴʀᴇ"]);
+              d.typeColors = optionColorNames(props["ᴛʏᴘᴇ"]);
             }
             return d;
           })(),
