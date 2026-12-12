@@ -1017,7 +1017,27 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
 }
 .flow-link { color: var(--green); word-break: break-all; }
 .flow-link:hover { color: var(--accent); }
-.flow-equation { font-family: var(--mono); font-size: 13px; overflow-x: auto; }
+/* LaTeX 装飾（app.js の richTextHtml が生成）。
+ * 色箱はラベルチップとして読みやすく、長いセリフでも行をまたいで包む。 */
+.flow-equation { overflow-x: auto; }
+.latex-colorbox, .latex-fbox {
+  padding: .08em .38em;
+  border-radius: 3px;
+  line-height: 1.55;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.latex-frac {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  text-align: center;
+  line-height: 1.25;
+  margin: 0 .15em;
+}
+.latex-frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 .25em; }
+.latex-frac > span:last-child { padding: 0 .25em; }
+.latex-sqrt { border-top: 1px solid currentColor; padding: 0 .15em; }
 .flow-child {
   margin: 10px 0;
   padding: 8px 12px;
