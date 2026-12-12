@@ -59,6 +59,23 @@ function parsePcColor(v) {
   return /^[0-9a-fA-F]{6}$/.test(raw) ? `#${raw.toUpperCase()}` : "";
 }
 
+// Notion のラベル色名（select / multi_select の color）→ サイトの色クラス。
+// 色名は Notion の10色（default / gray / brown / orange / yellow /
+// green / blue / purple / pink / red）。色そのものは styles.css の
+// .notion-color--* で決める（app.js はクラス名だけ付ける）。
+// 古い JSON（色が無いもの）や未知の色名は "" を返し、既定の見た目にする。
+const NOTION_COLOR_NAMES = new Set(["default", "gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red"]);
+function notionColorClass(color) {
+  return typeof color === "string" && NOTION_COLOR_NAMES.has(color) ? `notion-color--${color}` : "";
+}
+
+// 値と色の配列を並べてバッジにする。色が無い・数が合わないものは既定色の .badge。
+function colorBadges(values, colors) {
+  const list = asArray(values);
+  const cols = Array.isArray(colors) ? colors : [];
+  return list.map((s, i) => `<span class="badge ${notionColorClass(cols[i])}">${esc(s)}</span>`).join("");
+}
+
 // 1件の PC の色。display.color（同期スクリプトが解析済み）を優先し、
 // 古い JSON では properties.Color（TEX 文字列のまま）から解析する。
 // 色が無い PC は ""（カードは既定のアクセント色で光る）。
@@ -636,8 +653,8 @@ function memoTextCardHtml(m) {
       <h3>${esc(m.title)}</h3>
       <p class="reading">${esc(d.date || "")}</p>
       <div class="badge-row">
-        ${asArray(d.genre).map((s) => `<span class="badge">${esc(s)}</span>`).join("")}
-        ${asArray(d.type).map((s) => `<span class="badge">${esc(s)}</span>`).join("")}
+        ${colorBadges(d.genre, d.genreColors)}
+        ${colorBadges(d.type, d.typeColors)}
         ${d.isImage ? `<span class="badge">絵</span>` : ""}
         ${d.isVideo ? `<span class="badge">動画</span>` : ""}
         ${d.spoiler ? `<span class="badge spoiler">ネタバレ有り</span>` : ""}
@@ -674,7 +691,7 @@ function memoImageCardHtml(m, showCount = false) {
         <span class="update-pc-name">${esc(m.title)}</span>
         <div class="update-pc-hover">
           ${date ? `<p class="update-pc-reading">${esc(date)}</p>` : ""}
-          ${genres.length || types.length ? `<div class="badge-row">${[...genres, ...types].map((s) => `<span class="badge">${esc(s)}</span>`).join("")}</div>` : ""}
+          ${genres.length || types.length ? `<div class="badge-row">${colorBadges(genres, d.genreColors)}${colorBadges(types, d.typeColors)}</div>` : ""}
           ${m.locked ? `<p class="update-pc-intro">このページはパスワードで保護されています。</p>` : ""}
         </div>
       </div>
@@ -695,7 +712,9 @@ function talkItemHtml(t) {
   const d = t.display ?? {};
   const genre = asString(d.genre) || "Talk";
   const date = asString(d.date || "").replace(/-/g, "/");
-  const labelClass = genre === "Daily" ? "talk-label--daily" : "talk-label--talk";
+  // 種別ラベルの色は Notion の ɢᴇɴʀᴇ の色（display.genreColor）を使う。
+  // 古い JSON（色が無いもの）は従来の見た目（Daily は緑、Talk はグレー）にする。
+  const labelClass = notionColorClass(d.genreColor) || (genre === "Daily" ? "talk-label--daily" : "talk-label--talk");
   const head = `<p class="talk-head"><span class="memo-label ${labelClass}">${esc(genre)}</span>${date ? `<time>${esc(date)}</time>` : ""}</p>`;
   const sections = Array.isArray(d.sections) && d.sections.length ? d.sections : null;
   const sectionHtml = (s) => `
