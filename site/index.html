@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>𝗣𝗼𝘀𝘁 𝗥𝗲𝗰𝗼𝗿𝗱 — まる｜ポスト</title>
-  <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。Notion の Post Record から毎時自動更新。" />
+  <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -37,19 +37,16 @@
         <strong>Do not use art from this site for AI training.</strong></p>
         <p class="ja">当サイトのテキスト・画像・イラストの、無断転載・複製・直接的な AI 学習への使用を固く禁じます。</p>
         <p class="ja">直接的なネタバレは伏せるようにしてるけど、無いわけではないので各ページを開く際は<strong>自己責任</strong>で。</p>
-        <p class="sync-note" id="sync-note">Notion を更新すると、毎時自動でこのサイトも更新されます。</p>
       </section>
 
       <div class="top-row">
         <section id="birthday" class="section" aria-label="誕生日">
           <h2>BIRTHDAY <span class="section-ja">誕生日</span></h2>
-          <p class="hint" id="birthday-hint">今月の誕生日のPCを表示します。当日のPCは目立つように表示します。</p>
           <div class="update-pc-grid update-pc-grid--small" id="birthday-list"></div>
         </section>
 
         <section id="quotes" class="section" aria-label="雑一言紹介">
           <h2>雑一言 <span class="section-ja">雑一言紹介</span></h2>
-          <p class="hint">PCの一言をランダムに1つずつ紹介します。1分ごとに変わります。</p>
           <div class="quote-single" id="quote-single"></div>
           <button id="quote-next" class="lock-btn" type="button">次の一言を見る →</button>
         </section>
@@ -57,13 +54,11 @@
 
       <section id="anniversaries" class="section" aria-label="n年前の今日">
         <h2>ON THIS DAY <span class="section-ja">n年前の今日</span></h2>
-        <p class="hint" id="anniversary-hint">今日と同じ月日に終わった（または始まった）卓を表示します。</p>
         <div class="update-pc-grid" id="anniversary-list"></div>
       </section>
 
       <section id="play-calendar" class="section" aria-label="遊びの記録">
         <h2>PLAY LOG <span class="section-ja">遊びの記録</span></h2>
-        <p class="hint">ゲーム三昧の記録をカレンダーで表示します。</p>
         <div class="cal-nav">
           <button id="cal-prev" class="lock-btn" type="button">← 前の月</button>
           <span id="cal-title" class="cal-title"></span>
@@ -75,7 +70,6 @@
 
       <section id="top-summary" class="section" aria-label="まとめ件数">
         <h2>TOP <span class="section-ja">まとめ</span></h2>
-        <p class="hint">Notion の Post Record から毎時自動で更新されます。</p>
         <div class="count-grid" id="top-counts"></div>
       </section>
     </div>
@@ -83,7 +77,6 @@
     <div class="tab-panel" id="tab-update">
       <section id="update" class="section">
         <h2>UPDATE <span class="section-ja">直近更新</span></h2>
-        <p class="hint">Notion の最終更新日時をもとに並べます。PCはカバー画像のカードで、感想・絵・動画は種別ラベル付きで、直近10件ずつ表示します。</p>
         <h3 class="update-group">PC</h3>
         <div class="update-pc-grid" id="update-list-pc"></div>
         <h3 class="update-group update-group--green">感想・絵・動画</h3>
@@ -94,7 +87,6 @@
     <div class="tab-panel" id="tab-session">
       <section id="session" class="section">
         <h2>SESSION <span class="section-ja">卓履歴</span></h2>
-        <p class="hint">日付（終了日、なければ開始日）の新しい順に、画像のカードで表示します。最初は30件まで、もっと見るで30件ずつ増やせます。</p>
         <div class="controls">
           <label>
             <span class="sr-only">状態で絞り込み</span>
@@ -136,7 +128,6 @@
 
       <section id="tags" class="section">
         <h2>tag <span class="section-ja">タグ</span></h2>
-        <p class="hint">大分類 → 小分類の 2 階層で、PC の絞り込みに使います。</p>
         <div class="tag-cloud" id="tag-list"></div>
       </section>
     </div>
@@ -144,7 +135,6 @@
     <div class="tab-panel" id="tab-memo">
       <section id="memo" class="section">
         <h2>MEMO・ILLUST <span class="section-ja">感想・絵・動画</span></h2>
-        <p class="hint">ネタバレ有りのものは、タイトルだけ表示して本文はワンクッションで開きます。</p>
         <div class="sub-tabs" role="tablist" aria-label="MEMO・ILLUST の種類">
           <button type="button" class="sub-tab active" data-memo-tab="memo">MEMO</button>
           <button type="button" class="sub-tab" data-memo-tab="talk">TALK</button>
@@ -159,7 +149,6 @@
     <div class="tab-panel" id="tab-you">
       <section id="you" class="section">
         <h2>YOU <span class="section-ja">遊んでくれた人</span></h2>
-        <p class="hint">一緒に遊んだ人と、よその子の一覧。五十音順に並べます。</p>
         <ul class="people-list" id="people-list"></ul>
       </section>
     </div>
@@ -168,7 +157,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <p>𝗣𝗼𝘀𝘁 𝗥𝗲𝗰𝗼𝗿𝗱 — まる｜ポスト（佐藤まる） · since 2016/04/21 · このサイトは 2020/07/22 から</p>
-      <p>内容は Notion の Post Record から毎時自動で更新されます。無断転載・AI 学習への使用は禁止です。</p>
+      <p>無断転載・AI 学習への使用は禁止です。</p>
     </div>
   </footer>
 
