@@ -1,96 +1,110 @@
 {
-  "generatedAt": "2026-12-12T21:58:46.323Z",
+  "generatedAt": "2026-12-12T22:33:42.890Z",
   "databases": {
     "pc": {
       "name": "PC",
       "count": 343,
       "locked": 0,
+      "cushion": 0,
       "hiddenWithoutPassword": 0
     },
     "records": {
       "name": "記録",
       "count": 1511,
       "locked": 0,
+      "cushion": 0,
       "hiddenWithoutPassword": 0
     },
     "tags": {
       "name": "tag",
       "count": 310,
       "locked": 0,
+      "cushion": 0,
       "hiddenWithoutPassword": 0
     },
     "imagesongs": {
       "name": "イメソン",
       "count": 86,
       "locked": 0,
+      "cushion": 0,
       "hiddenWithoutPassword": 0
     },
     "parodies": {
       "name": "パロディ",
       "count": 20,
       "locked": 0,
+      "cushion": 0,
       "hiddenWithoutPassword": 0
     },
     "works": {
       "name": "遊んだもの一覧",
       "count": 137,
       "locked": 0,
+      "cushion": 0,
       "hiddenWithoutPassword": 0
     },
     "people": {
       "name": "一緒に遊んだ人",
       "count": 198,
       "locked": 0,
+      "cushion": 0,
       "hiddenWithoutPassword": 0
     },
     "memos": {
       "name": "感想・絵・動画",
-      "count": 162,
+      "count": 288,
       "locked": 0,
-      "hiddenWithoutPassword": 126,
+      "cushion": 126,
+      "hiddenWithoutPassword": 0,
       "hiddenNegative": 3
     },
     "supplements": {
       "name": "補足所",
       "count": 41,
       "locked": 0,
+      "cushion": 0,
       "hiddenWithoutPassword": 0
     },
     "others-children": {
       "name": "よその子",
       "count": 1076,
       "locked": 0,
+      "cushion": 0,
       "hiddenWithoutPassword": 0
     },
     "games": {
       "name": "ゲーム三昧",
       "count": 860,
       "locked": 0,
+      "cushion": 0,
       "hiddenWithoutPassword": 0
     },
     "misc-quotes": {
       "name": "雑一言",
       "count": 142,
       "locked": 0,
+      "cushion": 0,
       "hiddenWithoutPassword": 0
     },
     "talk": {
       "name": "壁打ち",
-      "count": 128,
+      "count": 135,
       "locked": 0,
-      "hiddenWithoutPassword": 7,
+      "cushion": 7,
+      "hiddenWithoutPassword": 0,
       "shared": true
     }
   },
   "bodies": {
-    "total": 2016,
-    "fetched": 58,
+    "total": 2142,
+    "fetched": 150,
     "refetched": 0,
-    "kept": 1112,
-    "pending": 754,
+    "kept": 1170,
+    "pending": 822,
     "refetchPending": 0,
-    "failed": 92,
+    "failed": 0,
     "pruned": 0,
+    "encrypted": 0,
     "stored": 1375
   },
   "standing": {
@@ -110,6 +124,6 @@
   },
   "pcPanels": {
     "files": 335,
-    "rows": 4231
+    "rows": 4376
   }
 }
