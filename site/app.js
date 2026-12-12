@@ -1091,9 +1091,9 @@ function talkFlowHtml(items, opts = {}) {
         if (opts.pcSplit && !isSpoilerTabBlock(tabs)) {
           // PC 詳細：見出し付きパネルを左右に並べ全部見せる。説明等の
           return `<div class="pc-split">
-      ${tabs.map((t, i) => {
+      ${pcSplitTabsWithMemo(tabs).map((t, i) => {
             const label = String(t.label ?? "").trim();
-            const wide = label.normalize("NFKC") === "説明" || flowTextLength(t.items) > 360;
+            const wide = label.normalize("NFKC") === "説明" || label === "MEMO" || flowTextLength(t.items) > 360;
             return `
       <details class="pc-split-panel${wide ? " pc-split-panel--wide" : ""}" open>
         <summary class="pc-split-title">${esc(t.icon ? `${t.icon} ` : "")}${richTextHtml(label || `その${i + 1}`)}</summary>
@@ -1200,7 +1200,7 @@ function talkItemHtml(t) {
   // 種別ラベルの色は Notion の ɢᴇɴʀᴇ の色（display.genreColor）を使う。
   const head = talkHeadHtml({
     genre: asString(d.genre), genreColor: d.genreColor, date: asString(d.date || ""),
-    pcNames: d.pcNames, pcIds: d.pc, memory: d.memory,
+    pcNames: d.pcNames, pcIds: d.pc, pcIcons: d.pcIcons, pcColors: d.pcColors, memory: d.memory,
   });
   let body = "";
   if (Array.isArray(d.flow) && d.flow.length) {
