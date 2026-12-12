@@ -2027,9 +2027,13 @@ function pcDetailHeadHtml(data, item, parts) {
   const style = color ? ` style="--pc-color:${esc(color)}"` : "";
   const face = asString(pcField(item, "face", "見目ある？"));
   const cover = asString(d.coverLocal);
+  // プロパティ「立ち絵用」に登録があれば最優先（複数は登録順に
+  // 両サイドカード＋‹ ›切り替え）。無ければ従来の本文推測。
+  const registered = asArray(d.standingImages).map(asString).filter(Boolean);
   const illustration = (face === "顔ない" ? "" : asString(parts?.illustration)) || cover;
   const illustrations = face === "顔ない" ? [] : (parts?.illustrations ?? []).filter(Boolean);
-  const illustSrcs = illustrations.length ? illustrations : (illustration ? [illustration] : []);
+  const illustSrcs = registered.length ? registered
+    : illustrations.length ? illustrations : (illustration ? [illustration] : []);
   const illustHtml = illustSrcs.length ? pcIllustStackHtml(illustSrcs)
     : `<div class="pc-stage-empty" aria-hidden="true"></div>`;
   const quote = parts?.quote ?? [];
