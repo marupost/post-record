@@ -1906,6 +1906,35 @@ function memoThumbsHtml(images) {
     </div></div>`;
 }
 
+// ヘッダー（カバー）と本文画像の重複判定。本文のどこか（タブ・トグル内含む）に
+// カバーと同一 src があれば重複。カバーと本文画像は保存先が違うため src では
+// 比べられない ILLUST では、従来通り本文1枚目＝カバーとみなす。
+function flowImageSrcs(items, out = []) {
+  for (const it of items ?? []) {
+    if (it?.type === "image" && it.src) out.push(it.src);
+    flowImageSrcs(it?.items, out);
+    for (const t of it?.tabs ?? []) flowImageSrcs(t.items, out);
+  }
+  return out;
+}
+function memoHeroPlan(d, cover, images, flow) {
+  const exactDup = Boolean(cover) && flowImageSrcs(flow).includes(cover);
+  const firstDup = Boolean(cover && d.isImage && images.length);
+  if (exactDup || firstDup) {
+    // ヘッダーは出さず、本文側の同じ絵を大きく1枚だけ出す。
+    const dupIdx = exactDup ? images.findIndex((im) => im.src === cover) : 0;
+    const bodyHero = dupIdx >= 0 ? images[dupIdx].src : cover;
+    const thumbs = dupIdx >= 0 ? images.filter((_, i) => i !== dupIdx) : images;
+    return { headHero: "", bodyHero, thumbs, duplicate: true };
+  }
+  if (!cover && d.isImage && images.length)
+    return { headHero: images[0].src, bodyHero: "", thumbs: images.slice(1), duplicate: false };
+  return { headHero: cover || "", bodyHero: "", thumbs: images, duplicate: false };
+}
+function memoHeroHtml(src) {
+  return src ? `<div class="memo-hero"><img class="zoomable" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.memo-hero').remove()"></div>` : "";
+}
+
 function detailHeadHtml(data, db, item) {
   const d = item.display ?? {};
   const props = item.properties ?? {};
@@ -1982,7 +2011,10 @@ async function showDetail(data, db, id) {
   if (db === "pc") {
     box.innerHTML = `${back}<div id="pc-head">${pcDetailHeadHtml(data, item, null)}</div><div class="detail-body" id="detail-body"></div>`;
   } else if (db === "memos") {
-    box.innerHTML = `${back}<div id="memo-head">${memoDetailHeadHtml(data, item, "", { hideHero: Boolean(item.cushion || item.locked) })}</div><div class="detail-body" id="detail-body"></div>`;
+    box.innerHTML = `${back}<div id="memo-head">${memoDetailHeadHtml(data, item, "", { hideHero: true })}</div><div class="detail-body" id="detail-body"></div>`;
+    // ヘッダー画像は本文取得後に重複判定してから出す（下の renderMemoBody）。
+    if (!item.cushion && !item.locked)
+      document.getElementById("memo-head").insertAdjacentHTML("afterbegin", `<div id="memo-hero-slot"></div>`);
   } else {
     box.innerHTML = `${back}${detailHeadHtml(data, db, item)}<div class="detail-body" id="detail-body"></div>`;
   }
@@ -2006,14 +2038,13 @@ async function showDetail(data, db, id) {
         const { images, rest } = memoFlowGallery(flowArg);
         const d = item.display ?? {};
         const cover = coverOverride || asString(d.coverLocal);
-        let thumbs = images;
-        let hero = "";
-        if (!cover && d.isImage && images.length) { hero = images[0].src; thumbs = images.slice(1); }
-        else if (cover && d.isImage && images.length) { hero = cover; thumbs = images.slice(1); }
-        else if (cover) hero = cover;
-        const heroHtml = hero ? `<div class="memo-hero"><img class="zoomable" src="${esc(hero)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.memo-hero').remove()"></div>` : "";
+        const plan = memoHeroPlan(d, cover, images, flowArg);
+        const slot = document.getElementById("memo-hero-slot");
+        if (slot) slot.innerHTML = memoHeroHtml(plan.headHero);
+        // ワンクッション／復号後は slot が無いので、ヘッダー分も本文側に出す。
+        const heroHtml = memoHeroHtml(slot ? plan.bodyHero : (plan.bodyHero || plan.headHero));
         const bodyHtml = rest.length ? talkFlowHtml(rest) : "";
-        return `${heroHtml}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}${memoThumbsHtml(thumbs)}`;
+        return `${heroHtml}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}${memoThumbsHtml(plan.thumbs)}`;
       };
       if (detail?.encrypted) {
         bodyBox.innerHTML = `<form class="lock-form" id="memo-lock-form">
@@ -2044,8 +2075,32 @@ async function showDetail(data, db, id) {
     }
   } catch {
     if (seq !== detailRequestSeq) return;
+    const slot = document.getElementById("memo-hero-slot");
+    if (slot && db === "memos") slot.innerHTML = memoHeroHtml(asString(item.display?.coverLocal));
     bodyBox.innerHTML = `<p class="hint">本文はまだ取得されていません。</p>`;
   }
+}
+
+// 同じページ（詳細／表示中タブ）内の拡大可能画像を、重複 src を除いて集める。
+function lightboxGallery(target) {
+  const scope = target.closest?.("#detail")
+    || target.closest?.(".tab-panel.active, section.active")
+    || document;
+  const seen = new Set();
+  const list = [];
+  for (const el of scope.querySelectorAll("img.zoomable")) {
+    const src = el.currentSrc || el.src;
+    if (!src || seen.has(src)) continue;
+    if (el.closest("[hidden]")) continue;
+    const closed = el.closest("details:not([open])");
+    if (closed && !el.closest("summary")) continue;
+    if (!el.getClientRects().length) continue;
+    seen.add(src);
+    list.push(src);
+  }
+  const cur = target.currentSrc || target.src;
+  if (cur && !list.includes(cur)) list.unshift(cur);
+  return { list, index: Math.max(0, list.indexOf(cur)) };
 }
 
 function bindLightbox() {
@@ -2057,32 +2112,64 @@ function bindLightbox() {
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-modal", "true");
   box.setAttribute("aria-label", "画像の拡大表示");
-  box.innerHTML = `<button type="button" class="lightbox-close" aria-label="閉じる">×</button><div class="lightbox-scroll"><img class="lightbox-img" alt="" decoding="async"></div>`;
+  box.innerHTML = `<button type="button" class="lightbox-close" aria-label="閉じる">×</button>`
+    + `<button type="button" class="lightbox-nav lightbox-prev" aria-label="前の画像">‹</button>`
+    + `<button type="button" class="lightbox-nav lightbox-next" aria-label="次の画像">›</button>`
+    + `<p class="lightbox-count" aria-live="polite"></p>`
+    + `<div class="lightbox-scroll"><img class="lightbox-img" alt="" title="クリックで閉じる" decoding="async"></div>`;
   document.body.appendChild(box);
   const img = box.querySelector(".lightbox-img");
+  const prevBtn = box.querySelector(".lightbox-prev");
+  const nextBtn = box.querySelector(".lightbox-next");
+  const count = box.querySelector(".lightbox-count");
+  let gallery = [];
+  let index = 0;
+  const show = () => {
+    img.src = gallery[index] ?? "";
+    const multi = gallery.length > 1;
+    prevBtn.hidden = nextBtn.hidden = count.hidden = !multi;
+    count.textContent = multi ? `${index + 1} / ${gallery.length}` : "";
+    box.querySelector(".lightbox-scroll").scrollTo(0, 0);
+  };
+  const step = (dir) => {
+    if (gallery.length < 2) return;
+    index = (index + dir + gallery.length) % gallery.length;
+    show();
+  };
   const close = () => {
     box.hidden = true;
     img.removeAttribute("src");
+    gallery = [];
     document.body.classList.remove("lightbox-open");
   };
-  const open = (src) => {
-    if (!src) return;
-    img.src = src;
+  const open = (target) => {
+    ({ list: gallery, index } = lightboxGallery(target));
+    if (!gallery.length) return;
+    show();
     box.hidden = false;
     document.body.classList.add("lightbox-open");
     box.querySelector(".lightbox-close").focus();
   };
+  prevBtn.addEventListener("click", (e) => { e.stopPropagation(); step(-1); });
+  nextBtn.addEventListener("click", (e) => { e.stopPropagation(); step(1); });
   document.addEventListener("click", (e) => {
-    const target = e.target.closest?.("img.zoomable");
-    if (target && !box.contains(target)) {
-      e.preventDefault();
-      open(target.currentSrc || target.src);
+    if (!box.hidden && box.contains(e.target)) {
+      // 画像をもう一度クリック／×／外側で閉じる（‹ › は上で処理済み）。
+      if (e.target === img || e.target === box
+        || e.target.closest?.(".lightbox-close, .lightbox-scroll")) close();
       return;
     }
-    if (!box.hidden && (e.target === box || e.target.closest?.(".lightbox-close"))) close();
+    const target = e.target.closest?.("img.zoomable");
+    if (target) {
+      e.preventDefault();
+      open(target);
+    }
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !box.hidden) close();
+    if (box.hidden) return;
+    if (e.key === "Escape") close();
+    else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
   });
 }
 
