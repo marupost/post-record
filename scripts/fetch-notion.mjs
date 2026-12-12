@@ -1349,6 +1349,9 @@ function buildPcChildRows(itemsByDb) {
     return Array.isArray(v) ? v : [];
   };
   const visible = (key) => (itemsByDb?.[key] ?? []).filter((i) => i && !i.locked);
+  // TALK カードの PC アイコン用（顔アイコン優先、無ければ立ち絵・カバー）。
+  const pcById = new Map(visible("pc").map((i) => [i.id, i.display ?? {}]));
+  const pcIcon = (id) => { const d = pcById.get(id) ?? {}; return d.iconImage || d.heroImage || d.coverLocal || ""; };
   for (const it of visible("talk")) {
     const d = it.display ?? {};
     const text = String(d.text ?? "").split("\n").map((x) => x.trim()).find(Boolean) ?? "";
@@ -1358,8 +1361,13 @@ function buildPcChildRows(itemsByDb) {
       // flow は本文そのまま（タブ伏せもそのまま効く）。pcn / pci は
       // ᴘᴄ の名前と ID、mem は ᴍᴇᴍᴏʀʏ 数式の結果、gc は種別ラベル色。
       ...(d.genreColor ? { gc: d.genreColor } : {}),
-      ...(Array.isArray(d.pcNames) && d.pcNames.length ? { pcn: d.pcNames } : {}),
-      ...(Array.isArray(d.pc) && d.pc.length ? { pci: d.pc } : {}),
+      ...(Array.isArray(d.pc) && d.pc.length ? {
+        pci: d.pc,
+        // 名前・アイコン・色は pci と同じ並び（表示はアイコン、名前は読み上げ用）。
+        pcn: d.pc.map((id) => pcById.get(id)?.title ?? ""),
+        picon: d.pc.map(pcIcon),
+        pccol: d.pc.map((id) => pcById.get(id)?.color ?? ""),
+      } : {}),
       ...(d.memory !== "" && d.memory != null ? { mem: String(d.memory) } : {}),
       ...(Array.isArray(d.flow) && d.flow.length ? { flow: d.flow } : {}),
     });
@@ -1369,6 +1377,9 @@ function buildPcChildRows(itemsByDb) {
     const label = d.isVideo ? "動画" : d.isImage ? "絵" : "文";
     for (const pcId of rel(it, "ᴘᴄ")) bucket(pcId)[label].push({
       t: d.title ?? "", d: childRowDate(d.date), href: `#memos/${it.id}`, k: "memo",
+      // MEMO グリッド用：最終更新表示（数式）と ᴛʏᴘᴇ（色付き）。
+      ...(d.updatedLabel !== "" && d.updatedLabel != null ? { upd: String(d.updatedLabel) } : {}),
+      ...(Array.isArray(d.type) && d.type.length ? { typ: d.type, typc: d.typeColors ?? [] } : {}),
       ...(d.coverLocal ? { img: d.coverLocal } : {}),
       ...(d.imageCount > 1 ? { sub: `#${d.imageCount}` } : {}),
     });
@@ -1750,6 +1761,8 @@ const DISPLAY = {
     isImage: "絵～？",
     isVideo: "動画～？",
     date: "最終更新",
+    // PC 詳細 MEMO グリッド用。数式（最終更新の表示用文字列）。
+    updatedLabel: "最終更新表示",
   },
   tags: {
     title: "名前",
@@ -2010,7 +2023,7 @@ function getPassword(properties) {
 const PROPERTY_WHITELIST = {
   pc: ["Color", "最終更新日時", "直近稼働", "整列", "年齢", "性別", "種族", "身長", "体重", "誕生日表示用", "ｱﾗｲﾒﾝﾄ", "代表シナリオ", "髪色", "瞳色", "名前", "一言紹介", "システム", "状態", "誕生日", "誕生日自由記入枠", "属性", "属性タグ", "見目ある？", "キャラ名"],
   records: ["ɢᴍ", "ᴘʟ", "ᴘᴄ", "PCテキスト用", "自PCLIST", "立場", "開始日", "終了日", "シナリオタイトル", "システム", "状態", "形式", "日付", "並び変えるよ！"],
-  memos: ["タイトル", "ɢᴇɴʀᴇ", "ᴛʏᴘᴇ", "ネタバレ有無", "絵～？", "動画～？", "最終更新", "投稿日"],
+  memos: ["タイトル", "ɢᴇɴʀᴇ", "ᴛʏᴘᴇ", "ネタバレ有無", "絵～？", "動画～？", "最終更新", "最終更新表示", "投稿日"],
   tags: ["名前", "大分類", "小分類", "概要", "説明"],
   people: ["名前", "集合", "関係", "同卓回数", "遊んだ回数"],
   "others-children": ["名前", "読み方", "数式"],
@@ -2375,9 +2388,6 @@ async function main() {
   // 1回の同期で最大 BODY_NEW_PER_SYNC 件）。鍵付き・非表示のページの
   // 詳細 JSON と画像はここで消される。
   summary.bodies = await fetchPageBodies(detailCandidates);
-  // PC 詳細パネルの中身（文/絵/曲/タグ/記録/同卓者/動画/パロ）を、
-  // 取得済みの各 DB の行から組み立てて詳細 JSON に埋め直す。
-  summary.pcPanels = await embedPcChildRows(itemsByDb);
   // TOP ヒーローカードの画像（TOP用 → 立ち絵 → アイコン）を pc.json に足す。
   // 本文取得の後でないと立ち絵が分からないため、ここで書き直す。
   if (itemsByDb.pc) {
@@ -2385,7 +2395,22 @@ async function main() {
     summary.hero = await applyHeroImages(itemsByDb.pc, pcCoverCandidates);
     summary.pcIcons = await applyPcFaceIcons(itemsByDb.pc, pcCoverCandidates);
     await writeFile(join(DATA_DIR, "pc.json"), JSON.stringify(itemsByDb.pc.map((item) => trimItemForWrite("pc", item))), "utf-8");
+    // TALK カードの PC アイコン（名前の代わりに出す）を talk.json に足す。
+    if (itemsByDb.talk) {
+      const pcDisp = new Map(itemsByDb.pc.map((i) => [i.id, i.display ?? {}]));
+      for (const item of itemsByDb.talk) {
+        const ids = Array.isArray(item.display?.pc) ? item.display.pc : [];
+        if (!ids.length) continue;
+        item.display.pcIcons = ids.map((id) => { const d = pcDisp.get(id) ?? {}; return d.iconImage || d.heroImage || d.coverLocal || ""; });
+        item.display.pcColors = ids.map((id) => pcDisp.get(id)?.color ?? "");
+      }
+      await writeFile(join(DATA_DIR, "talk.json"), JSON.stringify(itemsByDb.talk.map((item) => trimItemForWrite("talk", item))), "utf-8");
+    }
   }
+  // PC 詳細パネルの中身（文/絵/曲/タグ/記録/同卓者/動画/パロ）を、
+  // 取得済みの各 DB の行から組み立てて詳細 JSON に埋め直す。
+  // TALK 行の PC アイコンが要るため、アイコン付与の後に行う。
+  summary.pcPanels = await embedPcChildRows(itemsByDb);
 
   await writeFile(join(DATA_DIR, "summary.json"), JSON.stringify(summary, null, 2), "utf-8");
   console.log("完了。summary.json を更新しました。");
