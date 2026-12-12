@@ -219,6 +219,35 @@ const SESSION_IMAGE_NEW_PER_SYNC = 100;
 // 毎回ブロック取得すると同期が重くなるため、30 日間は調べ直さない。
 const SESSION_IMAGE_NONE_RECHECK_DAYS = 30;
 // 「画像なし.png」のようなプレースホルダ画像はカバーとして使わない。
+// ---- 各ページ詳細（本文）の置き場所 ----
+// 詳細ページ（PC / 記録 / 感想）の本文は、ページごとの JSON として
+// site/data/detail/<db>/<pageId>.json に置き、サイト側が開いたときに
+// だけ読み込む（1511件の記録本文を一覧 JSON に入れると数MBになるため）。
+// sync.yml のコピー手順は `cp data/*.json site/data/`（直下だけ）なので、
+// data/detail/ に置くと公開側へコピーされない。site/data/detail/ に
+// 直接書けば、`git add data site/data site/images/sessions` で
+// コミットされ、次の同期でも残る。
+const DETAIL_DIR = join(__dirname, "..", "site", "data", "detail");
+// 本文中の画像の置き場所。増分取得（下記）では変更の無いページを
+// 取り直さないため、画像はリポジトリに残す必要がある。sync.yml が
+// git add するのは site/images/sessions だけなので、その下に置く。
+// 名前を site/images/detail 等に変えたい場合は sync.yml の git add の
+// 編集（ユーザーの手動編集）が必要。
+const DETAIL_IMAGES_DIR = join(SESSIONS_DIR, "detail");
+// 本文取得の台帳。data/ に置くので git にコミットされる。
+// 形式: { version: 1, pages: { "<pageId>": { db, lastEdited, fetchedAt, images: [...] } } }
+const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
+// 1回の同期で本文を取りに行くページ数の上限。対象は PC 343 + 記録 1511 +
+// 感想 162 = 約2000件で、全部を毎回取ると Notion のレート制限に当たる。
+// SESSION 画像と同じく少しずつためる方式：台帳に無い／編集された
+// ページだけを、最終編集の新しい順に上限まで取る。初回は約14回の
+// 同期（毎時なら約14時間）で行き渡り、定常状態では編集された分だけになる。
+const BODY_NEW_PER_SYNC = 150;
+// 本文を取得する DB（詳細ページを開けるもの）。壁打ちは一覧で本文を
+// 出しているので対象外。鍵付き（Spoil / NSFW）・⚠️ネガ寄りは
+// 一覧に出ていない／locked なので、本文も画像も一切取らない。
+const DETAIL_DBS = ["pc", "records", "memos"];
+
 const COVER_PLACEHOLDER_NAMES = ["画像なし"];
 
 // 同期時の「今日」を JST（Asia/Tokyo）で計算する。app.js の jstTodayParts()
@@ -574,7 +603,16 @@ async function downloadQuoteIcons(items, pcIconInfo) {
 // ブロック取得は1ページあたり最大 25 回まで。
 // 画像1件の失敗で全体を止めない。listChildren / download は
 // テストで差し替えられるよう引数にする。
-async function fetchTalkFlow(pageId, listChildren = (blockId, cursor) => listNotionBlocks(blockId, cursor), download = downloadImageTo) {
+async function fetchPageFlow(pageId, opts = {}) {
+  const listChildren = opts.listChildren ?? ((blockId, cursor) => listNotionBlocks(blockId, cursor));
+  const download = opts.download ?? downloadImageTo;
+  const imageDir = opts.imageDir ?? TALK_DIR;
+  const imageRel = opts.imageRel ?? "images/talk";
+  // 画像ファイル名の付け方。既定は壁打ち従来の <pageId>-<連番>。
+  // 詳細ページ用は URL ハッシュ付き（差し替え検出と古い画像の掃除のため）。
+  const imageId = opts.imageId ?? ((url, index) => `${pageId}-${index}`);
+  const maxDepth = opts.maxDepth ?? 4;
+  const maxCalls = opts.maxCalls ?? 25;
   let calls = 0;
   let imgIndex = 0;
   function blockText(block) {
@@ -582,7 +620,7 @@ async function fetchTalkFlow(pageId, listChildren = (blockId, cursor) => listNot
     return (rich ?? []).map((t) => t.plain_text ?? "").join("");
   }
   function captionText(block) {
-    const cap = block?.image?.caption ?? [];
+    const cap = block?.[block.type]?.caption ?? [];
     return (cap ?? []).map((t) => t.plain_text ?? "").join("");
   }
   function emojiIcon(icon) {
@@ -592,7 +630,7 @@ async function fetchTalkFlow(pageId, listChildren = (blockId, cursor) => listNot
     const children = [];
     let cursor;
     do {
-      if (calls >= 25) break;
+      if (calls >= maxCalls) break;
       calls += 1;
       const res = await listChildren(blockId, cursor);
       children.push(...(res.results ?? []));
@@ -621,7 +659,7 @@ async function fetchTalkFlow(pageId, listChildren = (blockId, cursor) => listNot
     return { type: "tabs", tabs: out };
   }
   async function collect(blockId, depth) {
-    if (depth > 4) return [];
+    if (depth > maxDepth) return [];
     const items = [];
     for (const block of await listAll(blockId)) {
       if (block.type === "divider") { items.push({ type: "divider" }); continue; }
@@ -629,7 +667,7 @@ async function fetchTalkFlow(pageId, listChildren = (blockId, cursor) => listNot
         const url = imageBlockUrl(block);
         if (url) {
           try {
-            const local = await download(url, TALK_DIR, `${pageId}-${imgIndex}`, "images/talk");
+            const local = await download(url, imageDir, imageId(url, imgIndex), imageRel);
             if (local) {
               items.push({ type: "image", src: local, caption: captionText(block).trim() });
               imgIndex += 1;
@@ -645,14 +683,14 @@ async function fetchTalkFlow(pageId, listChildren = (blockId, cursor) => listNot
         const tabs = await collectTabs(block, depth);
         if (tabs) { items.push(tabs); continue; }
         // タブの形でない unsupported は、中身をそのまま流れに流す。
-        if (block.has_children && depth < 4) {
+        if (block.has_children && depth < maxDepth) {
           try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
         }
         continue;
       }
       if (block.type === "callout") {
         let inner = [];
-        if (block.has_children && depth < 4) {
+        if (block.has_children && depth < maxDepth) {
           try { inner = await collect(block.id, depth + 1); } catch { /* 子の取得失敗は無視 */ }
         }
         const text = blockText(block).trim();
@@ -668,7 +706,7 @@ async function fetchTalkFlow(pageId, listChildren = (blockId, cursor) => listNot
       // 「ネタバレ｜例のシナリオ」トグル）。
       if (block.type === "toggle" || block[block.type]?.is_toggleable) {
         let inner = [];
-        if (block.has_children && depth < 4) {
+        if (block.has_children && depth < maxDepth) {
           try { inner = await collect(block.id, depth + 1); } catch { /* 子の取得失敗は無視 */ }
         }
         const text = blockText(block).trim();
@@ -677,22 +715,98 @@ async function fetchTalkFlow(pageId, listChildren = (blockId, cursor) => listNot
         }
         continue;
       }
+      // 動画（MOVIE ページの YouTube 埋め込み等）。外部 URL のものだけ
+      // リンクとして残す（サイト側で YouTube は埋め込み表示）。
+      // Notion 内ファイルの動画は署名付き URL が期限切れするため出さない。
+      if (block.type === "video") {
+        const url = block.video?.type === "external" ? block.video.external?.url : null;
+        if (url) items.push({ type: "video", src: url, caption: captionText(block).trim() });
+        else if (captionText(block).trim()) items.push({ type: "text", style: "paragraph", text: captionText(block).trim() });
+        continue;
+      }
+      // 埋め込み・ブックマーク・リンクプレビュー・音声・ファイル・PDF。
+      // 外部 URL があるものだけリンクとして残す。
+      if (["embed", "bookmark", "link_preview", "audio", "file", "pdf"].includes(block.type)) {
+        const v = block[block.type] ?? {};
+        const url = v.url ?? (v.type === "external" ? v.external?.url : null);
+        if (url) items.push({ type: "link", src: url, text: captionText(block).trim() });
+        continue;
+      }
+      // コードブロックはそのまま等幅で出す。
+      if (block.type === "code") {
+        const text = blockText(block);
+        if (text.trim()) items.push({ type: "code", text, language: block.code?.language ?? "" });
+        continue;
+      }
+      // 数式ブロック（LaTeX）。変換は TODO のため原文のまま残す。
+      if (block.type === "equation") {
+        const text = String(block.equation?.expression ?? "").trim();
+        if (text) items.push({ type: "text", style: "equation", text });
+        continue;
+      }
+      // チェックボックス（to_do）。チェック状態も残す。
+      if (block.type === "to_do") {
+        const text = blockText(block).trim();
+        if (text) items.push({ type: "text", style: "to_do", text, checked: Boolean(block.to_do?.checked) });
+        if (block.has_children && depth < maxDepth) {
+          try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
+        }
+        continue;
+      }
+      // 表。子は table_row で、各セルは rich_text の配列。
+      if (block.type === "table") {
+        const rows = [];
+        if (block.has_children && depth < maxDepth) {
+          try {
+            for (const row of await listAll(block.id)) {
+              if (row.type !== "table_row") continue;
+              rows.push((row.table_row?.cells ?? []).map((cell) =>
+                (cell ?? []).map((t) => t.plain_text ?? "").join("").trim()));
+            }
+          } catch { /* 表の取得失敗は無視 */ }
+        }
+        if (rows.length) items.push({ type: "table", rows });
+        continue;
+      }
+      // 子ページ・子データベース（PC ページの「文」「絵」タブ内の
+      // インライン DB 等）。中身までは取りに行かず、タイトルだけ残す
+      // （取りに行くと呼び出しが爆発するため。表示は最小限）。
+      if (block.type === "child_page" || block.type === "child_database") {
+        const title = String(block[block.type]?.title ?? "").trim();
+        if (title) items.push({ type: "text", style: block.type, text: title });
+        continue;
+      }
+      // 同期ブロックは中身をそのまま流す。
+      if (block.type === "synced_block") {
+        if (block.has_children && depth < maxDepth) {
+          try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
+        }
+        continue;
+      }
+      // パンくず・目次など表示に要らないものは飛ばす。
+      if (block.type === "breadcrumb" || block.type === "table_of_contents") continue;
       // カラムは左右の並びを縦の流れにほぐす（中身の順番はそのまま）。
       if (block.type === "column_list" || block.type === "column") {
-        if (block.has_children && depth < 4) {
+        if (block.has_children && depth < maxDepth) {
           try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
         }
         continue;
       }
       const text = blockText(block).trim();
       if (text) items.push({ type: "text", style: block.type, text });
-      if (block.has_children && depth < 4) {
+      if (block.has_children && depth < maxDepth) {
         try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
       }
     }
     return items;
   }
   return collect(pageId, 0);
+}
+
+// 壁打ち用（従来の呼び出し方）。画像は site/images/talk/ へ
+// <pageId>-<連番> で落とし、深さ・呼び出し上限は従来通り。
+async function fetchTalkFlow(pageId, listChildren, download) {
+  return fetchPageFlow(pageId, { listChildren, download });
 }
 
 // 流れからプレーンテキストを取り出す（display.text の後方互換用）。
@@ -706,6 +820,10 @@ function talkFlowText(items) {
       const inner = talkFlowText(item.items);
       if (inner) parts.push(inner);
     } else if (item.type === "image" && item.caption) parts.push(item.caption);
+    else if (item.type === "code" && item.text) parts.push(item.text);
+    else if (item.type === "video" && item.caption) parts.push(item.caption);
+    else if (item.type === "link" && item.text) parts.push(item.text);
+    else if (item.type === "table") parts.push((item.rows ?? []).map((r) => r.join(" ")).join("\n"));
     else if (item.type === "tabs") {
       for (const tab of item.tabs ?? []) {
         const inner = talkFlowText(tab.items);
@@ -1077,6 +1195,161 @@ async function downloadSessionImages(items, recordCovers) {
   );
 }
 
+// ---- 各ページ詳細（本文）の増分取得 ----
+// SESSION 画像と同じ「少しずつためる」方式。本文はページごとの
+// JSON（site/data/detail/<db>/<pageId>.json）にし、画像は
+// site/images/sessions/detail/ に置く（どちらも sync.yml の
+// git add の範囲内なのでリポジトリに残る）。
+// 台帳 data/page-bodies.json に「どのページを、いつの lastEdited で
+// 取ったか」を記録し、変更の無いページはブロック取得すらしない。
+// 鍵付き・非表示になったページは、詳細 JSON も画像も消す
+// （伏せたはずの本文が公開側に残らないようにするため）。
+
+async function loadBodyManifest() {
+  try {
+    const parsed = JSON.parse(await readFile(BODY_MANIFEST, "utf-8"));
+    if (parsed && typeof parsed === "object") {
+      return { version: 1, pages: parsed.pages ?? {} };
+    }
+  } catch {
+    // 初回・壊れている場合は空から始める。
+  }
+  return { version: 1, pages: {} };
+}
+
+// どのページの本文を取りに行くかを決める（純粋関数）。
+// candidates: 表示中のページ [{ db, id, lastEdited, locked }]。
+// 鍵付きは候補に混ざっていても絶対に取らない。
+// 台帳に無い／lastEdited が台帳より新しいページが取得対象で、
+// 最終編集の新しい順に cap 件まで。残りは pending（次の同期へ）。
+function planBodyFetches(candidates, manifest, cap = BODY_NEW_PER_SYNC) {
+  const visible = (candidates ?? []).filter((c) => c && c.id && !c.locked);
+  const need = [];
+  let kept = 0;
+  for (const c of visible) {
+    const entry = manifest?.pages?.[c.id] ?? null;
+    if (entry && String(c.lastEdited || "") <= String(entry.lastEdited || "")) {
+      kept += 1;
+    } else {
+      need.push(c);
+    }
+  }
+  need.sort((a, b) => String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")));
+  return { fetch: need.slice(0, cap), kept, pending: Math.max(0, need.length - cap), total: visible.length };
+}
+
+// 流れの中の画像のローカルパスを全部集める（古い画像の掃除用）。
+function flowImageLocals(items, out = []) {
+  for (const item of items ?? []) {
+    if (item.type === "image" && item.src) out.push(item.src);
+    if (Array.isArray(item.items)) flowImageLocals(item.items, out);
+    if (item.type === "tabs") for (const t of item.tabs ?? []) flowImageLocals(t.items, out);
+  }
+  return out;
+}
+
+// 表示中ではなくなったページ（削除・鍵付き化・⚠️ネガ寄り化）の
+// 詳細 JSON と画像を消す。台帳だけでなくディスクも走査する
+// （台帳を失っても、伏せたページの本文が残らないようにするため）。
+async function pruneDetailFiles(visibleIds, manifest) {
+  let pruned = 0;
+  for (const id of Object.keys(manifest.pages)) {
+    if (!visibleIds.has(id)) {
+      delete manifest.pages[id];
+      pruned += 1;
+    }
+  }
+  const uuidRe = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.json$/i;
+  for (const db of DETAIL_DBS) {
+    const dir = join(DETAIL_DIR, db);
+    let files = [];
+    try { files = await readdir(dir); } catch { continue; }
+    for (const f of files) {
+      const m = f.match(uuidRe);
+      if (m && !visibleIds.has(m[1])) {
+        try { await unlink(join(dir, f)); pruned += 1; } catch { /* 既に無い等 */ }
+      }
+    }
+  }
+  let images = [];
+  try { images = await readdir(DETAIL_IMAGES_DIR); } catch { /* 無ければ何もしない */ }
+  const imgRe = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-/i;
+  for (const f of images) {
+    const m = f.match(imgRe);
+    if (m && !visibleIds.has(m[1])) {
+      try { await unlink(join(DETAIL_IMAGES_DIR, f)); pruned += 1; } catch { /* 既に無い等 */ }
+    }
+  }
+  return pruned;
+}
+
+// 本文の増分取得の本体。candidates は表示中の PC / 記録 / 感想。
+// 1ページの失敗で全体を止めない（失敗したページは台帳を更新せず、
+// 次の同期でまた試す。古い詳細 JSON があればそのまま残る）。
+// fetchFlow はテストで差し替えられるよう引数にする。
+async function fetchPageBodies(candidates, fetchFlow = null) {
+  const manifest = await loadBodyManifest();
+  const visible = (candidates ?? []).filter((c) => c && c.id && !c.locked);
+  const visibleIds = new Set(visible.map((c) => c.id));
+  const pruned = await pruneDetailFiles(visibleIds, manifest);
+  const plan = planBodyFetches(visible, manifest);
+  await mkdir(DATA_DIR, { recursive: true });
+  await mkdir(DETAIL_IMAGES_DIR, { recursive: true });
+  for (const db of DETAIL_DBS) await mkdir(join(DETAIL_DIR, db), { recursive: true });
+
+  let fetched = 0;
+  let failed = 0;
+  for (const c of plan.fetch) {
+    try {
+      const flow = fetchFlow
+        ? await fetchFlow(c)
+        : await fetchPageFlow(c.id, {
+          imageDir: DETAIL_IMAGES_DIR,
+          imageRel: "images/sessions/detail",
+          // 画像名は URL ハッシュ付き。同じ画像は使い回し、
+          // 差し替わった画像だけ新しく落とす。
+          imageId: (url) => `${c.id}-${hashUrl(url)}`,
+          // PC ページはカラム→タブ→トグルと深いので、壁打ちより深く見る。
+          maxDepth: 6,
+          maxCalls: 60,
+        });
+      const images = flowImageLocals(flow);
+      const detail = {
+        id: c.id, db: c.db, lastEdited: c.lastEdited ?? null,
+        fetchedAt: new Date().toISOString(), flow,
+      };
+      await writeFile(join(DETAIL_DIR, c.db, `${c.id}.json`), JSON.stringify(detail), "utf-8");
+      // 前回あって今回無い画像（差し替え・削除されたもの）を消す。
+      const oldImages = manifest.pages[c.id]?.images ?? [];
+      for (const local of oldImages) {
+        if (!images.includes(local)) {
+          try { await unlink(join(__dirname, "..", "site", local)); } catch { /* 既に無い等 */ }
+        }
+      }
+      manifest.pages[c.id] = {
+        db: c.db, lastEdited: c.lastEdited ?? null,
+        fetchedAt: detail.fetchedAt, images,
+      };
+      fetched += 1;
+    } catch (err) {
+      failed += 1;
+      console.warn(`  ⚠ 本文の取得に失敗しました（次の同期で再試行）: ${c.id} (${c.db}) ${err.message}`);
+    }
+    await sleep(250);
+  }
+
+  await writeFile(BODY_MANIFEST, JSON.stringify(manifest, null, 2), "utf-8");
+  const stats = {
+    total: plan.total, fetched, kept: plan.kept,
+    pending: plan.pending, failed, pruned,
+    stored: Object.keys(manifest.pages).length,
+  };
+  console.log(
+    `  → 詳細ページの本文：今回取得 ${fetched} 件、変更なしで使い回し ${plan.kept} 件、今回見送り ${plan.pending} 件、失敗 ${failed} 件、非表示化で削除 ${pruned} 件（保存済み ${stats.stored} / 全 ${plan.total} 件）`
+  );
+  return stats;
+}
+
 // Notion のプロパティ値を、サイトで扱いやすい形にざっくり抜き出す。
 // TODO: 各 DB のプロパティ型に合わせた整形（日付・マルチセレクト・リレーション・
 // LaTeX 装飾 `$…$` のバッジ化など）をここに追加する。
@@ -1398,6 +1671,9 @@ async function main() {
   // 感想の id → ページカバーの URL。ILLUST / MOVIE のカード用。
   const memoCoverCandidates = new Map();
   let miscFilteredOut = 0;
+  // 詳細ページの本文取得の候補（表示中の PC / 記録 / 感想）。
+  // 鍵付き・非表示のものは本文を取らない（fetchPageBodies でも弾く）。
+  const detailCandidates = [];
 
   for (const db of DATABASES) {
     console.log(`取得中: ${db.name} (${db.key}) …`);
@@ -1542,6 +1818,12 @@ async function main() {
 
     sortItems(db.key, items);
 
+    if (DETAIL_DBS.includes(db.key)) {
+      for (const item of items) {
+        detailCandidates.push({ db: db.key, id: item.id, lastEdited: item.lastEdited ?? null, locked: Boolean(item.locked) });
+      }
+    }
+
     // PC の id → キャラ名を覚えておく（雑一言の解決用）。
     if (db.key === "pc") {
       for (const item of items) pcById.set(item.id, item.display?.title ?? "");
@@ -1634,11 +1916,22 @@ async function main() {
     console.log(`  → ${items.length} 件（うち鍵付き ${summary.databases[db.key].locked} 件、パスワード無しで伏せた ${hiddenWithoutPassword} 件）を data/${db.key}.json に保存`);
   }
 
+  // 各ページ詳細の本文を増分取得する（台帳に無い／編集された分だけ、
+  // 1回の同期で最大 BODY_NEW_PER_SYNC 件）。鍵付き・非表示のページの
+  // 詳細 JSON と画像はここで消される。
+  summary.bodies = await fetchPageBodies(detailCandidates);
+
   await writeFile(join(DATA_DIR, "summary.json"), JSON.stringify(summary, null, 2), "utf-8");
   console.log("完了。summary.json を更新しました。");
 }
 
-main().catch((err) => {
-  console.error("同期に失敗しました:", err);
-  process.exit(1);
-});
+// テストから読み込めるよう、純粋関数と本文取得を export する。
+// 直接実行されたときだけ main() を回す（import では同期しない）。
+export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC };
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main().catch((err) => {
+    console.error("同期に失敗しました:", err);
+    process.exit(1);
+  });
+}
