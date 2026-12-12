@@ -1219,6 +1219,55 @@ body.lightbox-open { overflow: hidden; }
 .pc-history-date { flex: none; color: var(--muted); font-family: var(--mono); font-size: 12px; }
 .pc-history-more { margin-top: 14px; }
 
+/* PC 詳細の本文タブ（CHARACTER の説明/文/絵/曲/タグ、OTHER の
+ * 記録/関係/動画/パロ等）の左右分割表示。切り替えタブにせず、
+ * 見出し付きパネルを2列に並べて全部見えるようにする。
+ * 説明のような文章パネル（--wide）は横幅いっぱい。
+ * 入れ子の分割（関係の中のよそ/うち/同卓者等）はパネル内で縦積み。
+ * 伏せタブ（閲覧する等）は従来の .talk-tabs のまま。 */
+.pc-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 14px 0 22px;
+  align-items: start;
+}
+.pc-split-panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  padding: 14px 16px;
+}
+.pc-split-panel--wide { grid-column: 1 / -1; }
+.pc-split-title {
+  margin: 0 0 10px;
+  padding-left: 9px;
+  border-left: 3px solid var(--pc-color, var(--accent));
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.pc-split-body > :first-child { margin-top: 0; }
+.pc-split-body > :last-child { margin-bottom: 0; }
+.pc-split-body .talk-divider { margin: 10px 0; }
+/* 子DB（文/絵/曲/タグ等）はタイトルだけが来るので、パネル内では
+ * コンパクトな1行表示にする（中身の行は同期では取っていない）。 */
+.pc-split-body .flow-child {
+  margin: 6px 0;
+  padding: 6px 10px;
+  background: transparent;
+}
+.pc-split-panel .pc-split {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 10px 0 4px;
+}
+.pc-split-panel .pc-split-panel { background: var(--card); padding: 11px 13px; }
+.pc-split-panel .pc-split-title { font-size: 15px; }
+
 @media (max-width: 900px) {
   .pc-hero {
     grid-template-columns: minmax(0, 1fr);
@@ -1226,4 +1275,7 @@ body.lightbox-open { overflow: hidden; }
     gap: 18px;
   }
   .pc-illust { min-height: 460px; }
+  /* 分割パネルはスマホでは1列に積む。 */
+  .pc-split { grid-template-columns: minmax(0, 1fr); }
+  .pc-split-panel--wide { grid-column: auto; }
 }
