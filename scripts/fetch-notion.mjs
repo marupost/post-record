@@ -407,6 +407,40 @@ async function downloadMemoCovers(items, candidates) {
   console.log(`  → 感想のカバー画像を ${downloaded} / ${targets.length} 件ダウンロードしました`);
 }
 
+// ILLUST のページの本文にある画像の枚数を数える（カード右上の "#N" 用）。
+// 対象は ILLUST（絵～？ あり）の表示中のものだけ。MOVIE はバッジを出さない
+// ので数えない。鍵付きは数えない（本文に触らない）。
+// 結果は display.imageCount に入れる（0 枚・1 枚のときも入れる）。
+// 1件の失敗で全体を止めない（失敗したものは imageCount を付けず、
+// サイト側ではバッジを出さない）。同期が重くならないよう、
+// ブロックを取りに行ったページの後だけ少し間を置く。
+// ページカバーは数えない（countBodyImages の説明を参照）。
+async function countMemoImages(items) {
+  const targets = [...items].filter((item) => {
+    if (item.locked) return false;
+    return Boolean(item.display?.isImage);
+  });
+  let counted = 0, multi = 0, failed = 0;
+  const dist = new Map(); // 枚数 → 件数（同期ログ用）
+  for (const item of targets) {
+    item.display = item.display ?? {};
+    try {
+      const n = await countBodyImages(item.id);
+      item.display.imageCount = n;
+      counted += 1;
+      if (n > 1) multi += 1;
+      dist.set(n, (dist.get(n) ?? 0) + 1);
+    } catch (err) {
+      item.display.imageCount = null;
+      failed += 1;
+      console.warn(`  ⚠ 感想の画像枚数の取得に失敗しました（バッジ無しで表示）: ${item.id} ${err.message}`);
+    }
+    await new Promise((r) => setTimeout(r, 120));
+  }
+  const distStr = [...dist.entries()].sort((a, b) => a[0] - b[0]).map(([n, c]) => `${n}枚:${c}件`).join("、");
+  console.log(`  → ILLUST の画像枚数を ${counted} / ${targets.length} 件数えました（複数枚 ${multi} 件、失敗 ${failed} 件。内訳：${distStr || "なし"}）`);
+}
+
 // 雑一言紹介のアイコン画像をダウンロードする。アイコンは PC の アイコン
 // ファイル（雑一言の「アイコン」はそのロールアップ）。署名付き URL は
 // 期限切れするため、同期のたびに site/images/quote-icons/ へ落とす。
@@ -536,6 +570,35 @@ function imageBlockUrl(block) {
   if (img.type === "file") return img.file?.url ?? null;
   if (img.type === "external") return img.external?.url ?? null;
   return null;
+}
+
+// ページの本文にある画像ブロックの数を数える（ILLUST カードの "#N" 用）。
+// ページカバーは数えない：カバーはカードのサムネイルで、本文の最初の画像と
+// 同じ画像にしていることが多いため、カバーも数えると1枚だけの投稿が
+// "#2" になってしまう。本文の枚数が、そのページを開いたときに
+// 見られる画像の枚数そのものになる。
+// 画像はトグル・カラム・コールアウトの中にもあるため、findFirstImageUrl と
+// 同じく深さ 3 までたどる。ブロック取得は1ページあたり最大 25 回まで。
+// listChildren はテストで差し替えられるよう引数にする。
+async function countBodyImages(pageId, listChildren = (blockId, cursor) => notion.blocks.children.list({ block_id: blockId, page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) })) {
+  let calls = 0;
+  let count = 0;
+  async function walk(blockId, depth) {
+    if (calls >= 25 || depth > 3) return;
+    let cursor;
+    do {
+      if (calls >= 25) return;
+      calls += 1;
+      const res = await listChildren(blockId, cursor);
+      for (const block of res.results ?? []) {
+        if (block.type === "image") count += 1;
+        if (block.has_children && depth < 3) await walk(block.id, depth + 1);
+      }
+      cursor = res.has_more ? res.next_cursor : null;
+    } while (cursor);
+  }
+  await walk(pageId, 0);
+  return count;
 }
 
 // ページの本文を深さ優先でたどり、最初に見つかった画像ブロックの URL を返す。
@@ -1332,6 +1395,8 @@ async function main() {
     // 感想・絵・動画：ILLUST / MOVIE のページのカバー画像をダウンロードする。
     if (db.key === "memos") {
       await downloadMemoCovers(items, memoCoverCandidates);
+      // ILLUST のページの本文の画像枚数を数える（カード右上の "#N" 用）。
+      await countMemoImages(items);
     }
     // 壁打ち：各ページの本文をセクション分けして display.sections に入れる。
     // 後方互換のため display.text にも全セクションを結合して残す。
