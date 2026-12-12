@@ -1316,7 +1316,7 @@ body.lightbox-open { overflow: hidden; }
   grid-area: stage;
   position: relative;
   align-self: stretch;
-  min-height: 700px;
+  min-height: 760px;
   min-width: 0;
 }
 .pc-stage-empty {
@@ -1348,14 +1348,17 @@ body.lightbox-open { overflow: hidden; }
 .pc-illust-stack .vcard[data-offset="0"] .vcard-img {
   filter: drop-shadow(0 12px 26px rgb(0 0 0 / .5));
 }
-.illust-card { width: min(57%, 340px); }
-.pc-illust-stack--single .illust-card { width: min(61%, 364px); }
-.illust-card[data-offset="1"] { --x: 108%; }
-.illust-card[data-offset="-1"] { --x: -108%; }
-.illust-card[data-offset="2"] { --x: 150%; }
-.illust-card[data-offset="-2"] { --x: -150%; }
-.illust-card[data-offset="3"] { --x: 186%; }
-.illust-card[data-offset="-3"] { --x: -186%; }
+/* 中心の立ち絵はヒーローの高さいっぱいにドンと大きく出す。
+ * 横のカードは中心の後ろから少しのぞく程度に寄せる。 */
+.illust-card { width: min(72%, 430px); }
+.pc-illust-stack .vcard[data-offset="0"] { max-height: calc(100% - 8px); }
+.pc-illust-stack--single .illust-card { width: min(76%, 460px); }
+.illust-card[data-offset="1"] { --x: 78%; }
+.illust-card[data-offset="-1"] { --x: -78%; }
+.illust-card[data-offset="2"] { --x: 118%; }
+.illust-card[data-offset="-2"] { --x: -118%; }
+.illust-card[data-offset="3"] { --x: 150%; }
+.illust-card[data-offset="-3"] { --x: -150%; }
 .pc-illust-count {
   position: absolute; right: 10px; bottom: 8px; z-index: 8;
   padding: 2px 8px;
@@ -1372,33 +1375,34 @@ body.lightbox-open { overflow: hidden; }
   position: absolute; top: 50%; z-index: 7;
   transform: translateY(-50%);
   display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
-  max-width: calc(50% - min(28.5%, 170px) - 54px);
+  max-width: calc(50% - min(30%, 180px) - 20px);
   writing-mode: vertical-rl;
   text-orientation: mixed;
   pointer-events: none;
 }
-.pc-quotes--right { left: calc(50% + min(28.5%, 170px) + 8px); }
-.pc-quotes--left { right: calc(50% + min(28.5%, 170px) + 8px); }
+/* 台詞は中心の立ち絵の縁に少しだけ重ねて置く。 */
+.pc-quotes--right { left: calc(50% + min(36%, 215px) - 18px); }
+.pc-quotes--left { right: calc(50% + min(36%, 215px) - 18px); }
 .pc-stage:has(.pc-illust-stack--single) .pc-quotes {
-  max-width: calc(50% - min(30.5%, 182px) - 54px);
+  max-width: calc(50% - min(32%, 190px) - 20px);
 }
 .pc-stage:has(.pc-illust-stack--single) .pc-quotes--right {
-  left: calc(50% + min(30.5%, 182px) + 8px);
+  left: calc(50% + min(38%, 230px) - 18px);
 }
 .pc-stage:has(.pc-illust-stack--single) .pc-quotes--left {
-  right: calc(50% + min(30.5%, 182px) + 8px);
+  right: calc(50% + min(38%, 230px) - 18px);
 }
 .pc-quote {
-  max-height: 600px;
+  max-height: 680px;
   font-family: var(--display); font-weight: 400;
-  font-size: 16.5px; line-height: 1.85; letter-spacing: .03em;
+  font-size: 21px; line-height: 1.85; letter-spacing: .03em;
   color: color-mix(in srgb, var(--pc-color, var(--accent)) 62%, #fff);
   text-shadow:
     0 1px 2px rgb(0 0 0 / .9),
     0 0 12px rgb(0 0 0 / .75),
     0 0 28px rgb(30 30 34 / .9);
 }
-.pc-quotes--long .pc-quote { font-size: 15px; }
+.pc-quotes--long .pc-quote { font-size: 19px; }
 .pc-quote p { margin: 0; }
 .pc-quote p + p { margin-left: 4px; }
 .pc-section-title {
@@ -1490,8 +1494,8 @@ body.lightbox-open { overflow: hidden; }
 .pc-split-panel .pc-split-title { font-size: 15px; }
 
 @media (max-width: 1100px) {
-  .pc-quote { font-size: 15.5px; }
-  .pc-quotes--long .pc-quote { font-size: 14.5px; }
+  .pc-quote { font-size: 19px; }
+  .pc-quotes--long .pc-quote { font-size: 17.5px; }
 }
 @media (max-width: 900px) {
   .pc-hero {
@@ -1507,10 +1511,10 @@ body.lightbox-open { overflow: hidden; }
   }
   .pc-illust-stack {
     position: relative; inset: auto;
-    height: 500px; flex: none;
+    height: 560px; flex: none;
   }
-  .illust-card { width: min(56%, 240px); }
-  .pc-illust-stack--single .illust-card { width: min(66%, 270px); }
+  .illust-card { width: min(72%, 300px); }
+  .pc-illust-stack--single .illust-card { width: min(80%, 320px); }
   /* スマホでは縦書きの両脇配置は窮屈なので、立ち絵の下に横書きで出す。 */
   .pc-quotes, .pc-stage:has(.pc-illust-stack--single) .pc-quotes {
     position: static;
@@ -1521,8 +1525,8 @@ body.lightbox-open { overflow: hidden; }
     gap: 8px;
     margin-top: 8px;
   }
-  .pc-quote { max-height: none; text-align: center; font-size: 16px; }
-  .pc-quotes--long .pc-quote { font-size: 15px; }
+  .pc-quote { max-height: none; text-align: center; font-size: 18px; }
+  .pc-quotes--long .pc-quote { font-size: 16.5px; }
   .pc-quote p + p { margin-left: 0; margin-top: 2px; }
   /* 分割パネルはスマホでは1列に積む。 */
   .pc-split { grid-template-columns: minmax(0, 1fr); }
