@@ -1,4 +1,3 @@
-// Post Record — 表示スクリプト。site/data/*.json を fetch して表示する
 
 const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "games", "misc-quotes", "talk"];
 
@@ -143,10 +142,6 @@ function esc(s) {
 
 
 // ---- LaTeX 装飾の表示変換 ----
-// Notion の数式ブロック／インライン数式は、同期時に装飾コマンド入りの
-// ここでは原文の文字をそのまま保ち、色箱・太字・文字サイズなどの
-// 装飾だけを HTML/CSS に変換する。未知のコマンドは中身の文字だけを出し、
-// 壊れた入力（閉じていない波括弧、余った $ など）でも落ちない。
 const LATEX_COMMANDS = new Set([
   "color", "colorbox", "fcolorbox", "fbox", "boxed", "textbf", "textit", "textsf", "textrm",
   "texttt", "textsc", "textsl", "textmd", "textup", "text", "mbox", "emph", "underline",
@@ -218,8 +213,6 @@ function latexContrast(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-// 暗い背景で読めない文字色は、白方向へ寄せて読みやすくする。
-// 色箱の中の文字色は、箱の色とのコントラストで決め直す。
 function latexReadableColor(color, background = "#1e1e22") {
   if (!color) return "";
   if (latexContrast(color, background) >= 3) return color;
@@ -236,9 +229,6 @@ function latexStyleAttr(style) {
   return parts.length ? ` style="${esc(parts.join(";"))}"` : "";
 }
 
-// LaTeX 入り文字列を HTML にする。equation=true は数式ブロック用で、
-// 未知のコマンドだけでも装飾として処理する。通常文では既知のコマンドか
-// $...$ の中身にコマンドがあるときだけ変換し、それ以外は原文のまま出す。
 function richTextHtml(value, options = {}) {
   const src = String(value ?? "");
   if (!src) return "";
@@ -247,7 +237,6 @@ function richTextHtml(value, options = {}) {
   return latexParse(src, { plain: false }).render({});
 }
 
-// 属性値・ツールチップ・document.title 用に、装飾を外した素の文字にする。
 function latexPlainText(value) {
   const src = String(value ?? "");
   const hasCommand = [...src.matchAll(/\\([A-Za-z]+)/g)].some((m) => LATEX_COMMANDS.has(m[1]) || LATEX_SYMBOLS[m[1]]);
@@ -291,7 +280,6 @@ function latexParse(src, { plain }) {
 
   const skipSpaces = () => { while (src[pos] === " " || src[pos] === "\t") pos += 1; };
 
-  // 引数を1つ読む。波括弧が無ければ次の1文字（\frac12 など）。
   const readArg = () => {
     skipSpaces();
     const group = readGroup();
@@ -304,11 +292,6 @@ function latexParse(src, { plain }) {
 
   const parseFragment = (fragment, style) => latexParse(fragment, { plain }).render(style);
 
-  // 宣言（\sf \scriptsize \color{...} など）は、直後の箱・引数付き
-  // コマンドにだけ効かせ、その後は宣言前の状態へ戻す。インライン数式の
-  // 境界が同期時に消えていて、ラベルチップの後ろの通常文まで
-  // 小さく白くならないようにするための扱い。宣言の後に通常文が
-  // 続く場合は、その行の終わりまで効く。
   function render(initialStyle = {}) {
     let style = { ...initialStyle, decls: [...(initialStyle.decls ?? [])] };
     let checkpoint = null;
@@ -367,12 +350,10 @@ function latexParse(src, { plain }) {
         continue;
       }
 
-      // バックスラッシュ以降
       const next = src[pos + 1] ?? "";
       if (!/[A-Za-z]/.test(next)) {
         pos += 2;
         if (next === "\\") {
-          // \\ は改行。任意引数 [..] は読み飛ばす。
           if (src[pos] === "[") {
             const close = src.indexOf("]", pos);
             if (close >= 0) pos = close + 1;
@@ -383,7 +364,6 @@ function latexParse(src, { plain }) {
         } else if (next === " " || next === "," || next === ";" || next === ":") {
           out += plain ? " " : "&nbsp;";
         } else if (next === "!") {
-          // 負の空白は無視する。
         } else if (next) {
           out += renderText(next, style);
         }
@@ -401,7 +381,6 @@ function latexParse(src, { plain }) {
         continue;
       }
 
-      // 文字サイズ・書体の宣言。直後に波括弧があればその中身だけに効く。
       if (LATEX_SIZES[name] || ["sf", "rm", "tt", "bf", "it", "sl", "sc", "md", "up"].includes(name)) {
         markCheckpoint();
         const nextStyle = { ...style, decls: [...style.decls] };
@@ -509,8 +488,6 @@ function latexParse(src, { plain }) {
       }
       if (["displaystyle", "textstyle", "limits", "nolimits"].includes(name)) continue;
 
-      // 未知のコマンド：波括弧の引数があれば中身の文字だけを出す。
-      // 引数が無ければコマンド名自体は出さない。
       skipSpaces();
       let consumed = false;
       while (src[pos] === "{") {
@@ -527,7 +504,37 @@ function latexParse(src, { plain }) {
 }
 
 function lockBadge() {
-  return `<span class="badge lock">🔒 鍵付き</span>`;
+  return `<span class="badge lock">🔒 パスワード付き</span>`;
+}
+function cushionBadge(item) {
+  if (!item?.cushion) return "";
+  return `<span class="badge spoiler">⚠️ ${esc(item.warning || "ネタバレ")}・閲覧注意</span>`;
+}
+function cushionGateHtml(inner, warning = "") {
+  return `<div class="cushion-gate">
+    <p class="cushion-title">⚠️ ${esc(warning || "ネタバレ")}を含みます</p>
+    <p class="cushion-note">閲覧注意です。内容を確認してから開いてください。</p>
+    <button type="button" class="lock-btn cushion-reveal">内容を表示する</button>
+    <div class="cushion-body" hidden>${inner}</div>
+  </div>`;
+}
+function lockBoxHtml(db, id, title) {
+  return `<div class="lock-box">
+    <p>🔒 このページはパスワードで保護されています。</p>
+    <button type="button" class="lock-btn" data-lock-db="${esc(db)}" data-lock-id="${esc(id)}" data-title="${esc(title || "鍵付きページ")}">パスワードを入力して開く</button>
+    <div class="lock-body-target"></div>
+  </div>`;
+}
+async function decryptPayload(enc, password) {
+  const fromB64 = (v) => Uint8Array.from(atob(v), (c) => c.charCodeAt(0));
+  const baseKey = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: fromB64(enc.salt), iterations: enc.iterations, hash: "SHA-256" },
+    baseKey, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: fromB64(enc.iv) }, key, fromB64(enc.data));
+  return JSON.parse(new TextDecoder().decode(plain));
 }
 
 function loadErrorHtml() {
@@ -546,15 +553,9 @@ function moreButton(listEl, shown, total, onMore) {
   listEl.after(btn);
 }
 
-// SESSION は最初30件で、「もっと見る」で30件ずつ増やす。
 const shown = { pc: 100, records: 30, others: 200, talk: 30 };
 
 // ---- TOPタブの日付ロジック（ここが重要）----
-// 「今日」はページを開いた瞬間に JST（Asia/Tokyo）で計算する。
-// 日付をどこにもハードコードしない。2026-12-12 の例（12月生まれ 9人、
-// 当日 2人、n年前の今日 3件）はあくまで今日の期待値で、明日になれば
-// リストは自動で変わる。同期スクリプト側では日付の判定をしない。
-// now 引数はテスト用（ふだんは今この瞬間が入る）。
 function jstTodayParts(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit",
@@ -563,8 +564,6 @@ function jstTodayParts(now = new Date()) {
   return { y: get("year"), m: get("month"), d: get("day") };
 }
 
-// "YYYY-MM-DD"（または先頭10文字がその形の日時）から月日だけを抜く。
-// 年は誕生日では任意の値が入っているので、比較には月日だけを使う。
 function monthDay(dateStr) {
   if (!dateStr) return null;
   const m = String(dateStr).slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -572,9 +571,6 @@ function monthDay(dateStr) {
   return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
 }
 
-// ISO 時刻（UTC）を JST の YYYY-MM-DD にする。lastEdited は UTC のため
-// そのまま slice(0, 10) すると Notion の表示（JST）と1日ずれることがある。
-// 例：2026-11-22T23:52:00.000Z は JST では 2026-11-23。
 function jstDate(iso) {
   if (!iso) return "";
   const t = Date.parse(iso);
@@ -584,16 +580,11 @@ function jstDate(iso) {
   }).format(new Date(t));
 }
 
-// UPDATE の PC の「最終更新日」：Notion プロパティ「最終更新日時」の値
-// （display.lastUpdated、古い JSON では properties から読む）。
-// item.lastEdited（page.last_edited_time）ではない。
 function pcUpdateDate(item) {
   const d = item.display ?? {};
   return asString(d.lastUpdated) || asString(item.properties?.["最終更新日時"]) || "";
 }
 
-// UPDATE PC の並び順：プロパティ「最終更新日時」降順（空は後ろ、
-// 同日は lastEdited 降順→タイトル順）。fetch-notion.mjs と同じルール。
 function compareUpdatePc(a, b) {
   const pa = pcUpdateDate(a);
   const pb = pcUpdateDate(b);
@@ -604,11 +595,6 @@ function compareUpdatePc(a, b) {
   return String(a.display?.title ?? "").localeCompare(String(b.display?.title ?? ""), "ja");
 }
 
-// BIRTHDAY：誕生日の月が今月と一致する PC。月日昇順。
-// 誕生日が空（自由記入枠だけ）の PC は月が分からないので出せない。
-// 返す各件：{ title, label, isToday, cover, systems, intro }。
-// cover は同期時にダウンロード済みのローカルパス（無ければ "" で
-// プレースホルダ表示）。label は「MM/DD」か自由記入枠。
 function birthdayItems(pcList, today) {
   return (pcList ?? [])
     .map((p) => {
@@ -627,12 +613,6 @@ function birthdayItems(pcList, today) {
     .sort((a, b) => a.d - b.d || a.title.localeCompare(b.title, "ja"));
 }
 
-// 状態が「終幕」の記録。Notion の数式「シナリオ日付☑」と同じ判定を
-// 生の日付から JS で行う（Notion の now() はキャッシュで前日が残ることが
-// あるため、保存ビューの結果はそのまま使わない）。
-// 返す各件：{ title, yearsAgo, date, firstImage, system, status, role, format, sort }。
-// 同年のもの（0年前）は含めない。firstImage は同期時にダウンロード済みの
-// 本文の最初の画像のローカルパス（無ければ "" でプレースホルダ表示）。
 function anniversaryItems(records, today) {
   return (records ?? [])
     .map((r) => {
@@ -654,14 +634,6 @@ function anniversaryItems(records, today) {
     .sort((a, b) => b.yearsAgo - a.yearsAgo || String(b.sort).localeCompare(String(a.sort)));
 }
 
-// TOPタブの画像カード（BIRTHDAY / ON THIS DAY 用）。
-// UPDATE の PC カード（.update-pc-card）と同じ見た目にする：
-// 画像がカードいっぱい、名前は左下に常に表示、日付は右上のチップ、
-// オンマウス／フォーカス／タップでオーバーレイが出る。
-// opts: { cover, name, chip, todayBadge, hoverHtml, extraClass, color }
-// color は PC の Color プロパティの色（"#F5C511" の形）。ある場合だけ
-// カードに --pc-color として付け、ホバー時の光の色をその PC の色にする。
-// 無い場合（記録のカードなど）は何も付けず、既定のアクセント色で光る。
 function topImageCard(opts) {
   const style = opts.color ? ` style="--pc-color:${esc(opts.color)}"` : "";
   const detail = opts.detailDb && opts.detailId
@@ -679,7 +651,6 @@ function topImageCard(opts) {
     </article>`;
 }
 
-// ホバーの無い端末向け。1つのグリッドには1回だけ結び付ける。
 function bindCardTap(grid) {
   if (!grid || grid.dataset.tapBound) return;
   grid.dataset.tapBound = "1";
@@ -689,9 +660,6 @@ function bindCardTap(grid) {
   });
 }
 
-// 遊びの記録カレンダーの月グリッド（純粋関数）。
-// entriesByDate: { "YYYY-MM-DD": [表示する文字列, ...] }。
-// 曜日は UTC で計算する（JST の日付文字列とずれないようにするため）。
 function buildCalendar(year, month, entriesByDate) {
   const firstDow = new Date(Date.UTC(year, month - 1, 1)).getUTCDay(); // 0=日曜
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -710,11 +678,6 @@ function buildCalendar(year, month, entriesByDate) {
   return { year, month, weeks };
 }
 
-// 雑一言紹介：表示する？ が yes のものだけ、整列の昇順。
-// icon は同期スクリプトが落とした PC の アイコン画像（display.iconLocal）。
-// 古い JSON には iconLocal が無いので、その場合は PC のカバー画像で代用する。
-// どちらも無ければ "" で、アイコン無しで表示する。
-// 返す各件：{ pcName, text, sort, icon }。
 function quoteItems(quotes, pcList) {
   const pcCovers = new Map((pcList ?? []).map((p) => [p.id, asString(p.display?.coverLocal)]));
   return (quotes ?? [])
@@ -734,20 +697,13 @@ function quoteItems(quotes, pcList) {
 }
 
 // ---- PCタブのサブタブ ----
-// PCタブの中に「直近稼働」「更新」「番号」の3つの並び替えタブがある。
-// 状態はモジュール変数で持ち、renderPc が読む。
 let pcSubTab = "lastPlayed";
 
-// 直近稼働の値。display.lastPlayed、古い JSON では properties から読む。
-// 実データでは "YYYY-MM-DD" の文字列（334/343件に値あり、9件は空）。
 function pcLastPlayed(item) {
   const d = item.display ?? {};
   return asString(d.lastPlayed) || asString(item.properties?.["直近稼働"]) || "";
 }
 
-// 整列の値。実データでは 1〜323 の整数（343件全件に値あり）。
-// 空文字・空欄・数値でないものは NaN（無いものとして扱う）。
-// 注意：Number("") は 0 になるので、空文字は先に弾くこと。
 function pcSortValue(item) {
   const raw = item.display?.sort ?? item.properties?.["整列"];
   if (raw === "" || raw == null) return NaN;
@@ -755,8 +711,6 @@ function pcSortValue(item) {
   return Number.isFinite(v) ? v : NaN;
 }
 
-// 直近稼働の降順。値が無い PC は後ろに回す。同日の場合は整列の降順、
-// さらにタイトル順。
 function comparePcLastPlayed(a, b) {
   const pa = pcLastPlayed(a);
   const pb = pcLastPlayed(b);
@@ -771,7 +725,6 @@ function comparePcLastPlayed(a, b) {
   return String(a.display?.title ?? "").localeCompare(String(b.display?.title ?? ""), "ja");
 }
 
-// 整列の降順。値が無い PC は後ろに回す（実データでは全件に値がある）。
 function comparePcNumber(a, b) {
   const sa = pcSortValue(a);
   const sb = pcSortValue(b);
@@ -783,10 +736,6 @@ function comparePcNumber(a, b) {
   return String(a.display?.title ?? "").localeCompare(String(b.display?.title ?? ""), "ja");
 }
 
-// 番号タブのグループ分け：整列を50区切りで分ける。
-// base = floor(整列/50)*50。ラベルは "300–349" の形。
-// 整列が無い／数値でないものは最後の「その他」グループに入れる。
-// 返す順序は base の降順（大きい番号が先）。
 function pcNumberGroups(items) {
   const groups = new Map(); // base（数値）または "other" -> items
   for (const item of items) {
@@ -819,8 +768,6 @@ function renderPc(data, query, system) {
   document.getElementById("pc-count").textContent = `${filtered.length} 件 / 全 ${data.pc.length} 件`;
   const old = list.parentElement.querySelector(".more-btn");
   if (old) old.remove();
-  // アイコン選択＋プレビュー（panels.js）。番号タブは 50 区切りの
-  // ラベル付きグループ、それ以外は並び順そのままの1グループ。
   if (pcSubTab === "number") {
     const groups = pcNumberGroups([...filtered].sort(comparePcNumber));
     renderPcSelect(list, groups);
@@ -831,11 +778,6 @@ function renderPc(data, query, system) {
 }
 
 // ---- SESSIONタブ ----
-// 並び順は記録プロパティ「日付」と同じ決め方：終了日があれば終了日、
-// なければ開始日の新しい順。日付が無い記録は後ろに回す。
-// 並び変えるよ！ は同じ日付を "YYYY/MM/DD" にしたもの。
-// fetch-notion.mjs の sessionDateKey / sortItems と同じルールにすること
-// （画像を落とす対象と、表示する対象を一致させるため）。
 function sessionDateKey(display) {
   const end = String(display?.endDate || "").slice(0, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(end)) return end;
@@ -859,9 +801,6 @@ function compareSessions(a, b) {
   return String(a.display?.title || "").localeCompare(String(b.display?.title || ""), "ja");
 }
 
-// 日付の表示。終了日があれば「開始日 → 終了日」、無ければ開始日だけ。
-// スクリーンショット（Notion の SESSION ギャラリー）に合わせて
-// "2026/11/11 → 2026/12/09" の形にする。
 function formatSessionDate(display) {
   const start = String(display?.date || "").slice(0, 10);
   const end = String(display?.endDate || "").slice(0, 10);
@@ -870,8 +809,6 @@ function formatSessionDate(display) {
   return start ? f(start) : "";
 }
 
-// 記録の GM / PL / PC の名前を解決する。優先順位は
-// pcById / peopleById は id → 名前の Map。返す pc は "、" 区切りの文字列。
 function sessionPeople(item, pcById, peopleById) {
   const d = item.display ?? {};
   const props = item.properties ?? {};
@@ -905,7 +842,6 @@ function renderSessions(data, status) {
   list.innerHTML = visible.map((r) => {
     const d = r.display;
     if (r.locked) {
-      // 鍵付きの卓はタイトルと鍵ボタンだけ。GM / PL / PC や画像は出さない。
       return `
     <article class="session-card">
       <div class="update-pc-cover">
@@ -944,18 +880,12 @@ function renderSessions(data, status) {
 }
 
 // ---- MEMO・ILLUSTタブのサブタブ ----
-// MEMO / TALK / ILLUST / MOVIE の4つ。Notion の｜MEMO・ILLUST ページの
-// 並び（MEMO、TALK、ILLUST、MOVIE）と同じ順番。既定は MEMO。
-// MEMO = 絵～？・動画～？ どちらも無し、ILLUST = 絵～？ あり、
-// MOVIE = 動画～？ あり。両方にチェックがあるものは ILLUST と MOVIE の
-// 両方に出る。TALK は壁打ち DB の Talk / Daily（Spoil / NSFW は鍵付き扱い）。
 let memoSubTab = "memo";
 
-// 感想1件分のテキストカード（MEMO サブタブ用）。従来の表示と同じ。
 function memoTextCardHtml(m) {
   const d = m.display;
   return `
-    <article class="card"${m.locked ? "" : ` tabindex="0" data-detail-db="memos" data-detail-id="${esc(m.id)}"`}>
+    <article class="card" tabindex="0" data-detail-db="memos" data-detail-id="${esc(m.id)}">
       <h3>${richTextHtml(m.title)}</h3>
       <p class="reading">${esc(d.date || "")}</p>
       <div class="badge-row">
@@ -963,23 +893,13 @@ function memoTextCardHtml(m) {
         ${colorBadges(d.type, d.typeColors)}
         ${d.isImage ? `<span class="badge">絵</span>` : ""}
         ${d.isVideo ? `<span class="badge">動画</span>` : ""}
-        ${d.spoiler ? `<span class="badge spoiler">ネタバレ有り</span>` : ""}
+        ${cushionBadge(m)}
         ${m.locked ? lockBadge() : ""}
       </div>
-      <p class="intro">${m.locked ? "このページはパスワードで保護されています。" : ""}</p>
-      ${m.locked ? `<button class="lock-btn" data-title="${esc(latexPlainText(m.title))}">🔒 パスワードを入力して開く</button>` : ""}
+      <p class="intro">${m.locked ? "このページはパスワードで保護されています。" : m.cushion ? "⚠️ 閲覧注意です。開くとワンクッションが表示されます。" : ""}</p>
     </article>`;
 }
 
-// 感想1件分の画像カード（ILLUST / MOVIE サブタブ用）。
-// UPDATE の PC カード（.update-pc-card）と同じ見た目：カバー画像が
-// カードいっぱい、タイトルは左下に常に表示、種別ラベルは左上のチップ。
-// オンマウス／フォーカス／タップで日付・ジャンル・種別が出る。
-// カバーが無いものはプレースホルダのカード（画像は壊れない）。
-// 鍵付きのものはカバーを出さず、鍵ボタンだけ出す。
-// ILLUST サブタブだけ、本文の画像が2枚以上あるものに右上の "#N"
-// バッジを出す（showCount が真のときだけ。1枚のときは出さない。
-// 「枚」は付けず "#N" だけ。鍵付きのものには出さない）。
 function memoImageCardHtml(m, showCount = false) {
   const d = m.display ?? {};
   const cover = m.locked ? "" : asString(d.coverLocal);
@@ -988,10 +908,12 @@ function memoImageCardHtml(m, showCount = false) {
   const types = asArray(d.type);
   const imageCount = Number(d.imageCount) || 0;
   return `
-    <article class="update-pc-card" tabindex="0"${m.locked ? "" : ` data-detail-db="memos" data-detail-id="${esc(m.id)}"`}>
+    <article class="update-pc-card${m.cushion && !m.locked ? " cushion-card" : ""}" tabindex="0" data-detail-db="memos" data-detail-id="${esc(m.id)}">
       <div class="update-pc-cover">
-        <div class="update-pc-cover--none"><span>NO COVER</span></div>
-        ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+        <div class="update-pc-cover--none"><span>${m.locked ? "🔒" : "NO COVER"}</span></div>
+        ${cover ? `<img class="update-pc-cover-img${m.cushion ? " cushion-img" : ""}" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+        ${m.cushion ? `<span class="cushion-card-badge">⚠️ ${esc(m.warning || "ネタバレ")}・閲覧注意</span>` : ""}
+        ${m.locked ? `<span class="cushion-card-badge cushion-card-badge--lock">🔒 パスワード付き</span>` : ""}
         <span class="memo-cover-label">${memoTypeLabels(m)}</span>
         ${showCount && !m.locked && imageCount > 1 ? `<span class="memo-count-badge">#${imageCount}</span>` : ""}
         <span class="update-pc-name">${richTextHtml(m.title)}</span>
@@ -1001,19 +923,15 @@ function memoImageCardHtml(m, showCount = false) {
           ${m.locked ? `<p class="update-pc-intro">このページはパスワードで保護されています。</p>` : ""}
         </div>
       </div>
-      ${m.locked ? `<div class="pc-card-lock">${lockBadge()}<button class="lock-btn" data-title="${esc(latexPlainText(m.title))}">🔒 パスワードを入力して開く</button></div>` : ""}
     </article>`;
 }
 
-// 本文の流れ（display.flow）を HTML にする。Notion の並びそのまま。
-// YouTube の URL から埋め込み用 URL を作る。YouTube でなければ ""。
 function youtubeEmbedUrl(url) {
   const m = String(url ?? "").match(
     /(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
   return m ? `https://www.youtube-nocookie.com/embed/${m[1]}` : "";
 }
 
-// PC 詳細だけ、CHARACTER/OTHER 等のタブを左右分割パネルで全部見せる。
 function isSpoilerTabBlock(tabs) {
   return (tabs ?? []).some((t) => {
     const label = String(t.label ?? "").normalize("NFKC").toLowerCase();
@@ -1022,7 +940,6 @@ function isSpoilerTabBlock(tabs) {
   });
 }
 
-// パネルの文字量（文章パネルを横幅いっぱいにする目安）。
 function flowTextLength(items) {
   let n = 0;
   for (const it of items ?? []) {
@@ -1049,7 +966,6 @@ function talkFlowHtml(items, opts = {}) {
     }
     items = merged;
   }
-  // 連続画像はグリッド用にまとめる（区切り・空白・文章で切れる）。
   const grouped = [];
   for (const item of items ?? []) {
     const last = grouped.at(-1);
@@ -1064,7 +980,6 @@ function talkFlowHtml(items, opts = {}) {
       case "divider":
         return `<hr class="talk-divider">`;
       case "spacer":
-        // Notion の空白ブロック（前後に中身があるときだけ同期側が残す）。
         return `<div class="flow-spacer" aria-hidden="true"></div>`;
       case "images":
         if (item.items.length === 1) return figure(item.items[0]);
@@ -1083,13 +998,11 @@ function talkFlowHtml(items, opts = {}) {
         return `<div class="talk-callout">${item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${richTextHtml(item.text)}</p>` : ""}${talkFlowHtml(item.items, opts)}</div></div>`;
       }
       case "toggle":
-        // トグルは開くまで中身を隠す（ネタバレをしまったトグルなど）。
         return `<details class="talk-toggle"><summary>${richTextHtml(item.text || "▶")}</summary><div class="talk-toggle-body">${talkFlowHtml(item.items, opts)}</div></details>`;
       case "tabs": {
         const tabs = item.tabs ?? [];
         if (!tabs.length) return "";
         if (opts.pcSplit && !isSpoilerTabBlock(tabs)) {
-          // PC 詳細：見出し付きパネルを左右に並べ全部見せる。説明等の
           return `<div class="pc-split">
       ${pcSplitTabsWithMemo(tabs).map((t, i) => {
             const label = String(t.label ?? "").trim();
@@ -1144,10 +1057,6 @@ function talkFlowHtml(items, opts = {}) {
   }).join("");
 }
 
-// 古い JSON（sections のみ）を流れに直す。fromTab の連続だけタブにする。
-// 旧取得ではタブ内の区切り線以降が後ろに漏れていたため、ネタバレ漏れ
-// 防止を優先し、タブの後ろのセクションは最後のタブの中に戻す
-// （見出し一致時は閉じたトグルとして入れる）。
 function talkLegacyFlow(sections) {
   const flow = [];
   let tabGroup = null;
@@ -1188,22 +1097,16 @@ function talkLegacyFlow(sections) {
   return flow;
 }
 
-// 壁打ち1件分。スクリーンショットの Notion の表示と同じく、
-// 種別ラベル（Daily / Talk）＋日付、その下に本文を出す。
-// 日付は "2026-12-11" を "2026/12/11" の形にして出す。
-// 本文は Notion の並びそのままの流れで出す：区切り線は区切り線のまま、
-// コールアウトは箱のまま。タブになるのは Notion のタブブロックだけ。
-// 古い JSON（flow 無し）では sections を流れに直して出す。
 function talkItemHtml(t) {
   const d = t.display ?? {};
-  // 見出しは panels.js の talkHeadHtml（種別ラベル＋日付＋ᴘᴄ＋ᴍᴇᴍᴏʀʏ）。
-  // 種別ラベルの色は Notion の ɢᴇɴʀᴇ の色（display.genreColor）を使う。
   const head = talkHeadHtml({
     genre: asString(d.genre), genreColor: d.genreColor, date: asString(d.date || ""),
     pcNames: d.pcNames, pcIds: d.pc, pcIcons: d.pcIcons, pcColors: d.pcColors, memory: d.memory,
   });
   let body = "";
-  if (Array.isArray(d.flow) && d.flow.length) {
+  if (t.locked) {
+    body = lockBoxHtml("talk", t.id, latexPlainText(t.title) || `${asString(d.genre)} ${asString(d.date)}`);
+  } else if (Array.isArray(d.flow) && d.flow.length) {
     body = talkFlowHtml(d.flow);
   } else if (Array.isArray(d.sections) && d.sections.length) {
     body = talkFlowHtml(talkLegacyFlow(d.sections));
@@ -1211,9 +1114,11 @@ function talkItemHtml(t) {
     const text = asString(d.text);
     body = text ? `<p class="talk-text">${richTextHtml(text)}</p>` : "";
   }
+  if (t.cushion && !t.locked && body) body = cushionGateHtml(body, t.warning);
   return `
     <article class="talk-item">
       ${head}
+      ${t.cushion || t.locked ? `<div class="badge-row">${cushionBadge(t)}${t.locked ? lockBadge() : ""}</div>` : ""}
       ${body}
     </article>`;
 }
@@ -1221,7 +1126,6 @@ function talkItemHtml(t) {
 function renderMemos(data) {
   const list = document.getElementById("memo-list");
   const count = document.getElementById("memo-count");
-  // bindCardTap は1つのグリッドに1回だけ結ぶ（2回目以降は無視される）。
   bindCardTap(list);
   const memos = data.memos ?? [];
   const isIllust = (m) => Boolean(m.display?.isImage);
@@ -1234,8 +1138,6 @@ function renderMemos(data) {
       list.innerHTML = loadErrorHtml();
       return;
     }
-    // 壁打ち DB が post-record-sync と共有されていない場合、
-    // 同期スクリプトが summary.json に shared: false を残している。
     if (data.summary?.databases?.talk?.shared === false) {
       list.innerHTML = `<p class="hint">壁打ち（TALK）はまだ Notion から読み込めていません。Notion で壁打ちデータベースを ••• →「接続を追加」→ post-record-sync と共有してから、同期を実行すると表示されます。</p>`;
       return;
@@ -1251,8 +1153,6 @@ function renderMemos(data) {
   }
 
   if (memoSubTab === "illust" || memoSubTab === "movie") {
-    // ILLUST / MOVIE サブタブ：カバー画像のカードで表示する。
-    // 両方にチェックがあるものは両方のタブに出る。
     list.className = "update-pc-grid";
     if (data.failed.has("memos")) {
       if (count) count.textContent = "";
@@ -1261,14 +1161,12 @@ function renderMemos(data) {
     }
     const items = memos.filter((m) => (memoSubTab === "illust" ? isIllust(m) : isMovie(m)));
     if (count) count.textContent = `${items.length} 件`;
-    // ILLUST サブタブだけ画像枚数バッジ "#N" を出す（MOVIE には出さない）。
     list.innerHTML = items.map((m) => memoImageCardHtml(m, memoSubTab === "illust")).join("") || `<p>該当する投稿がありません。</p>`;
     const old = list.parentElement.querySelector(".more-btn");
     if (old) old.remove();
     return;
   }
 
-  // MEMO サブタブ（既定）：どちらもチェックが無いもののテキスト一覧。
   list.className = "cards";
   if (data.failed.has("memos")) {
     if (count) count.textContent = "";
@@ -1299,22 +1197,12 @@ function renderTags(data) {
     const ia = order.indexOf(a), ib = order.indexOf(b);
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b, "ja");
   });
-  // アイコン選択＋プレビュー（panels.js）。紐づく PC は data.pc から引く。
   renderTagSelect(list, sortedGroups, data.pc ?? []);
 }
 
 // ---- YOUタブ：遊んでくれた人 ----
-// 一緒に遊んだ人をプロパティ「集合」（五十音の行）ごとにグループ化し、
-// 各グループの中は名前の五十音順（localeCompare "ja"、サイトの他一覧と
-// カードに出すのは名前と「同卓回数」「遊んだ回数」だけ。関係などの
-// 他のプロパティは出さない。
-// 合計（同卓回数＋遊んだ回数）を数字で出し、その下に割合のバーを出す。
-// バーは同卓回数が紫、遊んだ回数が水色。両方 0 のときはバーは空のまま。
-// 個々の回数も小さく併記する（バーの内訳を読むため）。
 const GOJUON_ROWS = ["ア行", "カ行", "サ行", "タ行", "ナ行", "ハ行", "マ行", "ヤ行", "ラ行", "ワ行"];
 
-// 1人の同卓回数・遊んだ回数。display が無い古い JSON では properties から読む。
-// 欠け・数値でないものは 0 として扱う。
 function peopleCounts(p) {
   const d = p.display ?? {};
   const props = p.properties ?? {};
@@ -1323,8 +1211,6 @@ function peopleCounts(p) {
   return { together, played, total: together + played };
 }
 
-// 人の一覧を集合ごとに分ける。返す順序は五十音の行の順、
-// 「その他」（集合が空／行名でないもの）は最後。
 function groupPeople(items) {
   const groups = new Map();
   for (const p of items) {
@@ -1336,7 +1222,6 @@ function groupPeople(items) {
   const ordered = GOJUON_ROWS.filter((g) => groups.has(g))
     .map((label) => ({ label, items: groups.get(label) }));
   if (groups.has("その他")) ordered.push({ label: "その他", items: groups.get("その他") });
-  // 各グループの中は名前の五十音順。
   for (const g of ordered) g.items.sort((a, b) => a.title.localeCompare(b.title, "ja"));
   return ordered;
 }
@@ -1397,13 +1282,7 @@ function renderPeople(data) {
 }
 
 // ---- UPDATEタブ ----
-// PC はカバー画像のカードで表示する（下の renderUpdatePc）。
-// 記録は SESSION タブで見られるのでここには含めない。
-// 並び順は各DBの lastEdited（最終更新日時）の降順、直近10件。
 
-// 感想・絵・動画の種別ラベル。プロパティのチェックから決める。
-// display が無い鍵付きアイテムでも display.isImage / isVideo だけは
-// 同期スクリプトが残しているので、ラベルは正しく出る。
 function memoTypeLabels(item) {
   const d = item.display ?? {};
   const labels = [];
@@ -1424,16 +1303,10 @@ function renderUpdateMemos(data) {
     .filter((item) => item.lastEdited)
     .sort((a, b) => String(b.lastEdited).localeCompare(String(a.lastEdited)));
   list.innerHTML = sorted.slice(0, 10).map((item) => `
-    <li${item.locked ? "" : ` tabindex="0" data-detail-db="memos" data-detail-id="${esc(item.id)}"`}><time>${esc(String(item.lastEdited).slice(0, 10))}</time>${memoTypeLabels(item)}<span class="memo-list-title">${richTextHtml(item.title)}</span></li>`).join("")
+    <li tabindex="0" data-detail-db="memos" data-detail-id="${esc(item.id)}"><time>${esc(String(item.lastEdited).slice(0, 10))}</time>${memoTypeLabels(item)}${cushionBadge(item)}${item.locked ? lockBadge() : ""}<span class="memo-list-title">${richTextHtml(item.title)}</span></li>`).join("")
     || `<li>更新はありません。</li>`;
 }
 
-// UPDATEタブのPC：Notion のページカバー画像のカードで表示する。
-// 画像は同期時に site/images/pc-covers/ へダウンロード済み（display.coverLocal）。
-// 左上のチップで表示する。オンマウス（またはフォーカス／タップ）で
-// システムと一言紹介がオーバーレイで出る。タップでも開閉できる。
-// 並び順はプロパティ「最終更新日時」の降順（compareUpdatePc）。
-// TOP のカード（BIRTHDAY / ON THIS DAY）の日付チップは右上のまま。
 function renderUpdatePc(data) {
   const grid = document.getElementById("update-list-pc");
   if (!grid) return;
@@ -1449,11 +1322,7 @@ function renderUpdatePc(data) {
     const cover = asString(d.coverLocal);
     const systems = asArray(d.system);
     const intro = asString(d.intro);
-    // チップの日付はプロパティ「最終更新日時」。空の場合だけ
-    // lastEdited を JST の日付にして出す。
     const date = pcUpdateDate(item) || jstDate(item.lastEdited);
-    // ホバー時の光の色をその PC の Color にする。色が無い PC は
-    // 何も付けず、既定のアクセント色（イエロー）で光る。
     const color = pcColor(item);
     const style = color ? ` style="--pc-color:${esc(color)}"` : "";
     return `
@@ -1470,7 +1339,6 @@ function renderUpdatePc(data) {
       </div>
     </article>`;
   }).join("") || `<p class="hint">更新はありません。</p>`;
-  // タップ（ホバーの無い端末）でもオーバーレイを開閉できるようにする。
   bindCardTap(grid);
 }
 
@@ -1479,8 +1347,6 @@ function renderUpdates(data) {
   renderUpdateMemos(data);
 }
 
-// TOPタブの件数サマリー。読み込み済みの DB は実際の件数、
-// まだ読み込んでいない DB は summary.json の件数を出す（countText）。
 function renderTopSummary(data) {
   const el = document.getElementById("top-counts");
   if (!el) return;
@@ -1499,8 +1365,6 @@ function renderTopSummary(data) {
 
 // ---- TOPタブの4つのセクション ----
 
-// 当日のPCは黄色い枠＋「今日！」バッジで目立たせる。オーバーレイには
-// システムと一言紹介が出る。画像が無い PC はプレースホルダのカード。
 function renderBirthdays(data, today = jstTodayParts()) {
   const grid = document.getElementById("birthday-list");
   if (!grid) return;
@@ -1524,9 +1388,6 @@ function renderBirthdays(data, today = jstTodayParts()) {
   bindCardTap(grid);
 }
 
-// 画像は各ページの本文の最初の画像（同期時にダウンロード済み）。
-// 無ければページカバー、それも無ければプレースホルダのカード。
-// オーバーレイには日付とシステム／状態／立場／形式が出る。
 function renderAnniversaries(data, today = jstTodayParts()) {
   const grid = document.getElementById("anniversary-list");
   if (!grid) return;
@@ -1550,7 +1411,6 @@ function renderAnniversaries(data, today = jstTodayParts()) {
   bindCardTap(grid);
 }
 
-// 遊びの記録カレンダー：ゲーム三昧の 📅 を月カレンダーに並べる。
 const calState = { y: null, m: null };
 
 function renderGamesCalendar(data) {
@@ -1592,7 +1452,6 @@ function renderGamesCalendar(data) {
     </div>`;
 }
 
-// カレンダーのボタンは1回だけ結ぶ（TOP の再描画で二重登録しない）。
 let calendarBound = false;
 
 function bindCalendar(data) {
@@ -1618,11 +1477,6 @@ function bindCalendar(data) {
   });
 }
 
-// 雑一言紹介：ランダムに1つだけ表示し、60秒ごとに別の1つへ切り替わる。
-// タイマーは1本だけ（TOP の初回描画で1回だけ呼ばれる renderQuotes で作る）。
-// タブ切替で作り直さないので、TOP に戻ってきても回り続ける。
-// ページが非表示の間はタイマーを止め、表示されたら再開する。
-// 直前と同じ一言が連続しないように、直前の番号を除外して選ぶ。
 const quoteState = { items: [], idx: -1, timer: null, visibilityBound: false };
 
 function pickQuoteIndex(count, exclude) {
@@ -1652,9 +1506,6 @@ function showQuote(idx) {
   const q = quoteState.items[idx];
   if (!q) return;
   quoteState.idx = idx;
-  // 中身を作り直すので .quote-card のフェードインが毎回再生される。
-  // PC名を大きく見出しにし、その下に小さめの一言本文を出す。
-  // アイコンがあれば PC名の横に付ける（無ければ何も出さない）。
   box.innerHTML = `
     <blockquote class="quote-card">
       <div class="quote-head">
@@ -1702,12 +1553,9 @@ function renderQuotes(data) {
       else restartQuoteTimer();
     });
   }
-  // 初回はランダムに1つ選んで表示し、60秒タイマーを開始する。
   nextQuote();
 }
 
-// タブ切替：TOP / UPDATE / SESSION / PC / MEMO・ILLUST / YOU の6タブ。
-// 1つだけ表示し、他は隠す。URLハッシュ（#pc 等）にも対応する。
 const TABS = ["top", "update", "session", "pc", "tag", "memo", "you"];
 
 function showTab(name) {
@@ -1727,35 +1575,22 @@ function showTab(name) {
 }
 
 // ---- 各ページ詳細 ----
-// カードを押すと、そのページの本文を開く。URL ハッシュは
-// #pc/<id> / #records/<id> / #memos/<id> の形で、ブラウザの戻る・
-// 直接リンクのどちらでも動く。本文は同期時にページごとの JSON
-// （data/detail/<db>/<id>.json）として置かれ、開いたときにだけ読む。
-// まだ取得されていないページ（増分取得の順番待ち）は、プロパティだけ
-// 出して本文は最小限の表示にする。鍵付きページは詳細を開けない
-// （カードにも詳細リンクを付けていない）。
 const DETAIL_PARENT_TAB = { pc: "pc", records: "session", memos: "memo" };
 const SITE_TITLE = "𝗣𝗼𝘀𝘁 𝗥𝗲𝗰𝗼𝗿𝗱 — まる｜ポスト";
 let detailRequestSeq = 0;
 
-// ハッシュが詳細ページのものなら { db, id }、そうでなければ null。
 function parseDetailHash(hash) {
   const m = String(hash ?? "").replace(/^#/, "").match(/^(pc|records|memos)\/([0-9a-f-]{36})$/i);
   return m ? { db: m[1], id: m[2] } : null;
 }
 
-// 切り分けは表示側で行い再取得不要。当てはまらない本文は全部出す。
 
-// PC の表示用値。display を優先し、古い JSON では properties から読む。
 function pcField(item, field, propName) {
   const d = item.display ?? {};
   if (d[field] !== undefined && d[field] !== "" && !(Array.isArray(d[field]) && !d[field].length)) return d[field];
   return item.properties?.[propName] ?? d[field] ?? "";
 }
 
-// セリフ数式（\colorbox{色}{「…」}）から吹き出しごとの行配列を取り出す。
-// 区切りは段落の空き（改行 \\ が2つ）。空行なしの続きは同じ台詞。
-// 空の「」は除き、直後の地の文も含める。
 function parsePcQuote(text) {
   const src = String(text ?? "");
   const segRe = /\\colorbox\{[^}]*\}\{([\s\S]*?)\}\}/g;
@@ -1793,9 +1628,6 @@ function parsePcQuote(text) {
   return bubbles;
 }
 
-// 本文冒頭を切り分ける: { quote, illustration, rest, hidData }。
-// 隠すのはセリフ数式・立ち絵・重なる DATA タブとその見出しだけ。
-// 旧形式コールアウトは隠さない。当てはまらない本文は rest に全部残る。
 function pcBodyParts(flow) {
   const items = Array.isArray(flow) ? flow : [];
   const remove = new Set();
@@ -1804,7 +1636,6 @@ function pcBodyParts(flow) {
   let illustrations = [];
   let hidData = false;
 
-  // DATA タブ（情報＋嗜好/他）。直前の「- DATA -」見出しも一緒に隠す。
   const dataIdx = items.findIndex((it) => it.type === "tabs"
     && (it.tabs ?? []).some((t) => t.label === "情報")
     && (it.tabs ?? []).some((t) => t.label === "嗜好" || t.label === "他"));
@@ -1817,7 +1648,6 @@ function pcBodyParts(flow) {
     }
   }
 
-  // セリフ数式（冒頭近くにある colorbox / 「…」入りの数式）。
   const eqIdx = items.findIndex((it, i) => i < 8 && it.type === "text" && it.style === "equation"
     && (/\\colorbox/.test(it.text ?? "") || /「/.test(it.text ?? "")));
   if (eqIdx >= 0) {
@@ -1825,10 +1655,6 @@ function pcBodyParts(flow) {
     remove.add(eqIdx);
   }
 
-  // 立ち絵タブ：セリフ数式の後、DATA タブより前にあり、ラベルが
-  // 全部数字（1,2,3… / 00）で各タブに画像1枚だけのタブブロック。
-  // 複数なら重ね表示＋＜＞切り替え、1つ（00）なら通常の立ち絵。
-  // タブが無く画像1枚だけの場合も、下で立ち絵「1」として扱う。
   const limit = dataIdx >= 0 ? dataIdx : Math.min(items.length, 8);
   const numTabIdx = items.findIndex((it, i) => i > eqIdx && i < limit && it.type === "tabs"
     && (it.tabs ?? []).length >= 1
@@ -1841,8 +1667,6 @@ function pcBodyParts(flow) {
     remove.add(numTabIdx);
   }
 
-  // 立ち絵：セリフ数式の後、DATA タブより前にある最初の画像。
-  // 数式が無い場合は DATA タブの直前にある画像だけを立ち絵とみなす。
   let imgIdx = -1;
   if (illustrations.length) {
     imgIdx = -1;
@@ -1860,10 +1684,6 @@ function pcBodyParts(flow) {
     remove.add(imgIdx);
   }
 
-  // トップ画像（セリフ数式より前の横長バナー）は、立ち絵が
-  // ヒーローに大きく出るようになったため詳細本文では出さない。
-  // 数式が無い場合は、立ち絵タブ／DATA より前の画像だけを対象にし、
-  // 立ち絵が別に取れているときだけ外す（唯一の画像は消さない）。
   const headLimit = eqIdx >= 0 ? eqIdx
     : (numTabIdx >= 0 ? numTabIdx : dataIdx);
   if (headLimit > 0 && (eqIdx >= 0 || illustration || illustrations.length)) {
@@ -1872,7 +1692,6 @@ function pcBodyParts(flow) {
     }
   }
 
-  // 切り分けた部分の前後に残る区切り線・空白の連続は1つにまとめる。
   const rest = [];
   for (const it of items.filter((_, i) => !remove.has(i))) {
     const last = rest[rest.length - 1];
@@ -1905,7 +1724,6 @@ function pcPersonalRows(item) {
   ].filter(([, v]) => v);
 }
 
-// 色チップ（image / hair / eye）。値が無いものは出さない。
 function pcColorChipsHtml(item) {
   const chips = [];
   const color = pcColor(item);
@@ -1923,9 +1741,6 @@ function pcColorChipsHtml(item) {
   return chips.length ? `<div class="pc-chips">${chips.join("")}</div>` : "";
 }
 
-// 最近のシナリオ：記録の自PCLIST にこの PC が入っているもの。
-// 日付は開始日（無ければ終了日）。表示は最新1件だけ
-// （古い分は本文の「記録」パネルで見られる）。
 function pcScenarioHistory(records, pcId) {
   return (records ?? [])
     .filter((r) => asArray(r.properties?.["自PCLIST"]).includes(pcId))
@@ -1964,16 +1779,12 @@ function pcHistoryHtml(data, item) {
     </section>`;
 }
 
-// PC 詳細の見出し部分（ソシャゲ風）。真ん中に立ち絵を大きく置き、
-// 周りに情報カードを散らす。parts は pcBodyParts の結果（本文未取得時は null）。
 function pcDetailHeadHtml(data, item, parts) {
   const d = item.display ?? {};
   const color = pcColor(item);
   const style = color ? ` style="--pc-color:${esc(color)}"` : "";
   const face = asString(pcField(item, "face", "見目ある？"));
   const cover = asString(d.coverLocal);
-  // プロパティ「立ち絵用」に登録があれば最優先（複数は登録順に
-  // 両サイドカード＋‹ ›切り替え）。無ければ従来の本文推測。
   const registered = asArray(d.standingImages).map(asString).filter(Boolean);
   const illustration = (face === "顔ない" ? "" : asString(parts?.illustration)) || cover;
   const illustrations = face === "顔ない" ? [] : (parts?.illustrations ?? []).filter(Boolean);
@@ -2041,11 +1852,6 @@ function pcDetailHeadHtml(data, item, parts) {
 
 
 // ---- MEMO / ILLUST / MOVIE 詳細（ギャラリー先行） ----
-// 大きな絵（カバー、無ければ本文1枚目）→ 大きなタイトル → 種別・
-// ɢᴇɴʀᴇ / ᴛʏᴘᴇ チップ＋日付 → 紐づく PC → 本文カード → 他の画像。
-// MEMO（文字中心）は絵が無ければタイトルから。MOVIE は本文の埋め込みを
-// そのまま出す。伏せタブ・トグル内の画像はサムネイルへ抜き出さない
-// （開くまで隠れたままにするため）。
 function memoLinkedPcs(data, item) {
   const d = item.display ?? {};
   const ids = Array.isArray(d.pcIds) ? d.pcIds
@@ -2054,9 +1860,9 @@ function memoLinkedPcs(data, item) {
   return ids.map((id) => byId.get(id)).filter((p) => p && !p.locked);
 }
 
-function memoDetailHeadHtml(data, item, heroSrc = "") {
+function memoDetailHeadHtml(data, item, heroSrc = "", opts = {}) {
   const d = item.display ?? {};
-  const hero = heroSrc || asString(d.coverLocal);
+  const hero = opts.hideHero ? "" : (heroSrc || asString(d.coverLocal));
   const date = asString(d.updatedLabel) || asString(d.date) || jstDate(item.lastEdited);
   const linked = memoLinkedPcs(data, item);
   const pcCards = linked.map((p) => {
@@ -2072,14 +1878,12 @@ function memoDetailHeadHtml(data, item, heroSrc = "") {
     ${hero ? `<div class="memo-hero"><img class="zoomable" src="${esc(hero)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.memo-hero').remove()"></div>` : ""}
     <h2 class="detail-title memo-detail-title">${richTextHtml(item.title)}</h2>
     <div class="memo-detail-meta">
-      <div class="badge-row">${memoTypeLabels(item)}${colorBadges(d.genre, d.genreColors)}${colorBadges(d.type, d.typeColors)}</div>
+      <div class="badge-row">${memoTypeLabels(item)}${colorBadges(d.genre, d.genreColors)}${colorBadges(d.type, d.typeColors)}${cushionBadge(item)}${item.locked ? lockBadge() : ""}</div>
       ${date ? `<p class="memo-detail-date">${esc(date)}</p>` : ""}
     </div>
     ${linked.length ? `<div class="memo-linked"><h3 class="memo-linked-head">Linked PCs</h3><div class="memo-linked-row">${pcCards}</div></div>` : ""}`;
 }
 
-// 本文から表示用に抜き出す画像と、画像を除いた本文を分ける。
-// 対象は最上位とコールアウト内だけ。タブ・トグル内は触らない。
 function memoFlowGallery(flow) {
   const images = [];
   const strip = (items) => (items ?? []).flatMap((it) => {
@@ -2088,7 +1892,6 @@ function memoFlowGallery(flow) {
     return [it];
   });
   const rest = strip(flow);
-  // 画像だけ抜けて空になったコールアウト・前後の空白は落とす。
   const cleaned = rest.filter((it) => !(it.type === "callout" && !it.text && !(it.items ?? []).length));
   while (cleaned[0]?.type === "spacer" || cleaned[0]?.type === "divider") cleaned.shift();
   while (cleaned.at(-1)?.type === "spacer" || cleaned.at(-1)?.type === "divider") cleaned.pop();
@@ -2103,8 +1906,6 @@ function memoThumbsHtml(images) {
     </div></div>`;
 }
 
-// 詳細ページの見出し部分（カバー・タイトル・プロパティ）。
-// 値は一覧カードと同じ display / properties の原文そのまま。
 function detailHeadHtml(data, db, item) {
   const d = item.display ?? {};
   const props = item.properties ?? {};
@@ -2169,7 +1970,7 @@ async function showDetail(data, db, id) {
   const seq = ++detailRequestSeq;
   const item = (data[db] ?? []).find((i) => i.id === id);
   const back = `<p class="detail-back"><button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button></p>`;
-  if (!item || item.locked) {
+  if (!item || (item.locked && db !== "memos")) {
     document.title = SITE_TITLE;
     box.classList.remove("pc-detail", "memo-detail");
     box.innerHTML = `${back}<p class="hint">このページは表示できません。</p>`;
@@ -2179,11 +1980,9 @@ async function showDetail(data, db, id) {
   box.classList.toggle("pc-detail", db === "pc");
   box.classList.toggle("memo-detail", db === "memos");
   if (db === "pc") {
-    // PC はきゃらりうむ風レイアウト。本文が届いたら立ち絵・セリフを
-    // 差し込み、冒頭 DATA タブ等を本文から切り分けて出す。
     box.innerHTML = `${back}<div id="pc-head">${pcDetailHeadHtml(data, item, null)}</div><div class="detail-body" id="detail-body"></div>`;
   } else if (db === "memos") {
-    box.innerHTML = `${back}<div id="memo-head">${memoDetailHeadHtml(data, item)}</div><div class="detail-body" id="detail-body"></div>`;
+    box.innerHTML = `${back}<div id="memo-head">${memoDetailHeadHtml(data, item, "", { hideHero: Boolean(item.cushion || item.locked) })}</div><div class="detail-body" id="detail-body"></div>`;
   } else {
     box.innerHTML = `${back}${detailHeadHtml(data, db, item)}<div class="detail-body" id="detail-body"></div>`;
   }
@@ -2201,38 +2000,54 @@ async function showDetail(data, db, id) {
       const color = pcColor(item);
       if (color) bodyBox.style.setProperty("--pc-color", color);
       else bodyBox.style.removeProperty("--pc-color");
-      // CHARACTER/OTHER 等は分割パネル、伏せタブはタブのまま。
       bodyBox.innerHTML = parts.rest.length ? talkFlowHtml(parts.rest, { pcSplit: true }) : "";
     } else if (db === "memos") {
-      const { images, rest } = memoFlowGallery(flow);
-      const d = item.display ?? {};
-      const cover = asString(d.coverLocal);
-      // カバーが無い ILLUST は本文1枚目を大きく出す。カバーがあるときは
-      // 本文1枚目がカバーと同じ絵のことが多いのでサムネイルから外す。
-      let thumbs = images;
-      if (!cover && d.isImage && images.length) {
-        document.getElementById("memo-head").innerHTML = memoDetailHeadHtml(data, item, images[0].src);
-        thumbs = images.slice(1);
-      } else if (cover && d.isImage && images.length) {
-        thumbs = images.slice(1);
+      const renderMemoBody = (flowArg, coverOverride = "") => {
+        const { images, rest } = memoFlowGallery(flowArg);
+        const d = item.display ?? {};
+        const cover = coverOverride || asString(d.coverLocal);
+        let thumbs = images;
+        let hero = "";
+        if (!cover && d.isImage && images.length) { hero = images[0].src; thumbs = images.slice(1); }
+        else if (cover && d.isImage && images.length) { hero = cover; thumbs = images.slice(1); }
+        else if (cover) hero = cover;
+        const heroHtml = hero ? `<div class="memo-hero"><img class="zoomable" src="${esc(hero)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.memo-hero').remove()"></div>` : "";
+        const bodyHtml = rest.length ? talkFlowHtml(rest) : "";
+        return `${heroHtml}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}${memoThumbsHtml(thumbs)}`;
+      };
+      if (detail?.encrypted) {
+        bodyBox.innerHTML = `<form class="lock-form" id="memo-lock-form">
+          <p>🔒 このページはパスワードで保護されています。</p>
+          <label>パスワード <input type="password" autocomplete="off" required></label>
+          <button type="submit" class="lock-btn">開く</button>
+          <p class="lock-error" hidden>パスワードが違います。もう一度お試しください。</p>
+          <p class="lock-note">※ 復号はお使いのブラウザの中だけで行います。パスワードはサーバーに送られません。</p>
+        </form>`;
+        bodyBox.querySelector("#memo-lock-form").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const input = e.target.querySelector("input");
+          const err = e.target.querySelector(".lock-error");
+          try {
+            const payload = await decryptPayload(detail.encrypted, input.value);
+            if (seq !== detailRequestSeq) return;
+            bodyBox.innerHTML = renderMemoBody(payload.flow ?? [], payload.cover ?? "");
+          } catch { err.hidden = false; }
+        });
+      } else if (item.locked) {
+        bodyBox.innerHTML = `<p class="hint">このページはパスワードで保護されています。</p>`;
+      } else {
+        const inner = renderMemoBody(flow);
+        bodyBox.innerHTML = item.cushion ? cushionGateHtml(inner, item.warning) : inner;
       }
-      const bodyHtml = rest.length ? talkFlowHtml(rest) : "";
-      bodyBox.innerHTML = `${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}${memoThumbsHtml(thumbs)}`;
     } else {
       bodyBox.innerHTML = flow.length ? talkFlowHtml(flow) : "";
     }
   } catch {
     if (seq !== detailRequestSeq) return;
-    // まだ本文が取得されていない（増分取得の順番待ち）等。
     bodyBox.innerHTML = `<p class="hint">本文はまだ取得されていません。</p>`;
   }
 }
 
-// 画像の拡大表示（ライトボックス）。本文・TALK・詳細ページのカバーの
-// 画像をクリックすると、原寸大で画面いっぱいに表示する。画面より
-// 大きい画像はスクロールして見られる。閉じるのは × ボタン、
-// 画像の外側のクリック、Esc キー。カードのカバー画像は対象外
-// （カードのクリックは詳細ページを開くため）。
 function bindLightbox() {
   if (document.getElementById("lightbox")) return;
   const box = document.createElement("div");
@@ -2271,8 +2086,6 @@ function bindLightbox() {
   });
 }
 
-// カードのクリック／Enter で詳細を開く。鍵ボタン・タブボタン・
-// リンク・トグルの開閉など、カード内の操作は邪魔しない。
 function bindDetailLinks() {
   document.addEventListener("click", (e) => {
     const backBtn = e.target.closest?.("[data-detail-back]");
@@ -2319,8 +2132,6 @@ function bindDetailLinks() {
   });
 }
 
-// タブブロックの切り替え（TALK 一覧と詳細ページで共通）。
-// 同じタブブロックの中のボタンとパネルだけを切り替える。
 function bindTalkTabs(el) {
   if (!el || el.dataset.talkTabsBound) return;
   el.dataset.talkTabsBound = "1";
@@ -2340,8 +2151,6 @@ function bindTalkTabs(el) {
 }
 
 // ---- 選択肢づくり（データが届いたときに1回だけ）----
-// PC のシステム選択肢は pc.json、SESSION の状態選択肢は records.json から作る。
-// どちらも、そのキーの読み込みが終わったときに onKeyLoaded から呼ばれる。
 
 let pcSystemOptionsBuilt = false;
 function buildPcSystemOptions() {
@@ -2385,19 +2194,11 @@ function buildSessionStatusOptions() {
     select.appendChild(opt);
   }
   if (!sessionStatusTouched) {
-    // 既定は「終幕」のみ。ただし古い JSON（status がまだ空のもの）では
-    // 終幕が 0 件になってしまうので、その場合は「すべて」を既定にする。
-    // 新しい同期で作り直された JSON には status が入っている。
     select.value = data.records.some((r) => asString(r.display.status)) ? "終幕" : "";
   }
 }
 
 // ---- タブの遅延描画 ----
-// 各タブは初めて開かれたときに、そのタブのデータ（TAB_KEYS）を読み込んで
-// 描画しておくので、戻ってきたときには表示済みになっている。
-// 描画済みのタブは作り直さない（検索・絞り込み・サブタブの操作で
-// 一覧だけが再描画されるのは従来通り）。TOP の件数だけは、他の DB が
-// 読み込まれたあとに実際の件数へ切り替わるよう、開くたびに更新する。
 const renderedTabs = new Set();
 const pendingTabs = new Set();
 
@@ -2419,8 +2220,6 @@ function renderTab(tab) {
       renderSessions(data, document.getElementById("session-status")?.value ?? "");
       break;
     case "pc":
-      // 検索語・システム・サブタブは、読み込み中に操作されていても
-      // 描画時点の値を読むので、そのまま反映される。
       renderPc(data,
         document.getElementById("pc-search")?.value ?? "",
         document.getElementById("pc-system")?.value ?? "");
@@ -2458,7 +2257,6 @@ function requestTabRender(tab) {
   });
 }
 
-// 前の詳細の中身が残っていると別のページに見えるので空にしておく。
 function showDetailShell(db) {
   detailRequestSeq += 1;
   for (const t of TABS) {
@@ -2475,8 +2273,6 @@ function showDetailShell(db) {
   window.scrollTo(0, 0);
 }
 
-// ハッシュに合わせて表示を切り替える。タブならパネルをすぐ切り替えて
-// 開く。読み込み中に別の場所へ移ったら、古い詳細は開かない。
 let routeSeq = 0;
 function activateRoute() {
   const seq = ++routeSeq;
@@ -2494,9 +2290,6 @@ function activateRoute() {
   requestTabRender(tab);
 }
 
-// システム絞り込みのカスタムドロップダウン。
-// ネイティブ select のリストは装飾できないためボタン＋リストにし、
-// 値は隠した select に保持して change で従来通り再描画する。
 function bindPcSystemDropdown(select) {
   const wrap = document.getElementById("pc-system-wrap");
   const btn = document.getElementById("pc-system-btn");
@@ -2588,6 +2381,13 @@ function bindTabs() {
 }
 
 function bindLocks() {
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest?.(".cushion-reveal");
+    if (!btn) return;
+    const gate = btn.closest(".cushion-gate");
+    gate?.querySelector(".cushion-body")?.removeAttribute("hidden");
+    gate?.querySelectorAll(".cushion-title,.cushion-note,.cushion-reveal").forEach((el) => el.remove());
+  });
   const dialog = document.getElementById("lock-dialog");
   const titleEl = document.getElementById("lock-title");
   const errorEl = document.getElementById("lock-error");
@@ -2596,9 +2396,10 @@ function bindLocks() {
 
   document.addEventListener("click", (e) => {
     const btn = e.target.closest(".lock-btn");
-    // data-title を持つ鍵付きボタンだけが対象。カレンダー操作や
-    // 「次の一言を見る」ボタンも lock-btn 流用なので、ここで弾く。
-    if (!btn || btn.classList.contains("more-btn") || !btn.dataset.title) return;
+    if (!btn || btn.classList.contains("more-btn") || !btn.dataset.lockId) return;
+    dialog.dataset.lockDb = btn.dataset.lockDb || "";
+    dialog.dataset.lockId = btn.dataset.lockId || "";
+    dialog._lockTarget = btn.closest("article")?.querySelector(".lock-body-target") ?? null;
     titleEl.textContent = `🔒 ${btn.dataset.title || "鍵付きページ"}`;
     errorEl.hidden = true;
     bodyEl.hidden = true;
@@ -2607,32 +2408,37 @@ function bindLocks() {
     dialog.showModal();
   });
 
-  document.getElementById("lock-submit").addEventListener("click", (e) => {
+  document.getElementById("lock-submit").addEventListener("click", async (e) => {
     e.preventDefault();
-    // TODO: ここで PBKDF2 + AES-GCM の復号を実装する。
-    // パスワードはどこにも送らない。
-    if (!input.value) {
-      errorEl.hidden = false;
-      return;
-    }
-    errorEl.hidden = true;
-    bodyEl.hidden = false;
-    bodyEl.textContent = "復号は未実装です（TODO）。docs/password-design.md の方式で、暗号化ファイルと合わせて実装します。";
+    if (!input.value) { errorEl.hidden = false; return; }
+    const id = dialog.dataset.lockId;
+    const item = (data.talk ?? []).find((t) => t.id === id);
+    const enc = item?.encrypted ?? window.__encPayloads?.[id];
+    if (!enc) { errorEl.hidden = false; return; }
+    try {
+      const payload = await decryptPayload(enc, input.value);
+      errorEl.hidden = true;
+      const html = talkFlowHtml(payload.flow ?? []);
+      if (dialog._lockTarget) {
+        dialog._lockTarget.innerHTML = html;
+        dialog._lockTarget.closest(".lock-box")?.querySelector("button,p")?.remove();
+        dialog.close();
+      } else {
+        bodyEl.hidden = false;
+        bodyEl.innerHTML = html;
+      }
+      input.value = "";
+    } catch { errorEl.hidden = false; }
   });
 }
 
 function main() {
-  // キーの読み込みが終わったら、選択肢づくりと TOP の件数更新をする。
-  // （描画そのものは requestTabRender / activateRoute が行う）
   onKeyLoaded = (key) => {
     if (key === "pc") buildPcSystemOptions();
     if (key === "records") buildSessionStatusOptions();
     if (renderedTabs.has("top")) renderTopSummary(data);
   };
 
-  // 操作のハンドラは最初から結んでおく。タブがまだ描画されていない
-  // （データ読み込み中）間は描画をせず、状態だけ覚えておく。
-  // データが届いたときの初回描画が、その時点の値を読んで反映する。
   const search = document.getElementById("pc-search");
   const select = document.getElementById("pc-system");
   const rerenderPc = () => {
@@ -2642,8 +2448,6 @@ function main() {
   select.addEventListener("change", rerenderPc);
   bindPcSystemDropdown(select);
 
-  // 表示件数も最初（100件）からに戻す。検索・絞り込みはそのまま効く。
-  // data-pc-sort を持つボタンだけが対象（MEMO のサブタブは別で結ぶ）。
   document.querySelectorAll(".sub-tab[data-pc-sort]").forEach((btn) => {
     btn.addEventListener("click", () => {
       pcSubTab = btn.dataset.pcSort || "lastPlayed";
@@ -2653,8 +2457,6 @@ function main() {
     });
   });
 
-  // MEMO・ILLUSTタブのサブタブ（MEMO / TALK / ILLUST / MOVIE）。
-  // 切り替えると表示件数も最初（TALK は30件）からに戻す。
   document.querySelectorAll(".sub-tab[data-memo-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       memoSubTab = btn.dataset.memoTab || "memo";
@@ -2664,14 +2466,10 @@ function main() {
     });
   });
 
-  // TALK のタブブロックの切り替え。一覧と詳細ページの両方に結ぶ
-  // （innerHTML を作り直すため、委譲で受ける）。
   bindTalkTabs(document.getElementById("memo-list"));
   bindTalkTabs(document.getElementById("detail"));
 
   const status = document.getElementById("session-status");
-  // 状態を切り替えたら、絞り込んだ一覧の最初の30件から表示し直す。
-  // 読み込み前に切り替えた場合は、その選択を既定値で上書きしない。
   status.addEventListener("change", () => {
     sessionStatusTouched = true;
     shown.records = 30;
@@ -2681,7 +2479,6 @@ function main() {
   bindDetailLinks();
   bindLightbox();
   bindLocks();
-  // 初期表示：ハッシュのタブ／詳細ページに必要なデータだけ読み込む。
   bindTabs();
 }
 
