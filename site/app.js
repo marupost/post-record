@@ -1847,7 +1847,7 @@ function pcDetailHeadHtml(data, item, parts) {
     </section>` : ""}
     ${tags.length ? `
     <section class="pc-float-card pc-card-tags">
-      <div class="pc-tags">${colorBadges(tags, d.attributeTagColors)}</div>
+      <div class="pc-tags">${tags.map((t, i) => `<button type="button" class="badge pc-tag-btn ${notionColorClass((d.attributeTagColors ?? [])[i])}" data-tag-popup="${esc(t)}" title="タグの説明を見る">${richTextHtml(t)}</button>`).join("")}</div>
     </section>` : ""}
     </div>
   </div>`;
