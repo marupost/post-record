@@ -720,8 +720,11 @@ function talkFlowHtml(items) {
     switch (item.type) {
       case "divider":
         return `<hr class="talk-divider">`;
+      case "spacer":
+        // Notion の空白ブロック（前後に中身があるときだけ同期側が残す）。
+        return `<div class="flow-spacer" aria-hidden="true"></div>`;
       case "image":
-        return `<figure class="talk-figure"><img class="talk-img" src="${esc(item.src)}" alt="" loading="lazy" onerror="this.closest('.talk-figure').remove()">${item.caption ? `<figcaption class="talk-caption">${esc(item.caption)}</figcaption>` : ""}</figure>`;
+        return `<figure class="talk-figure"><img class="talk-img zoomable" src="${esc(item.src)}" title="クリックで拡大" alt="" loading="lazy" onerror="this.closest('.talk-figure').remove()">${item.caption ? `<figcaption class="talk-caption">${esc(item.caption)}</figcaption>` : ""}</figure>`;
       case "callout":
         return `<div class="talk-callout">${item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${esc(item.text)}</p>` : ""}${talkFlowHtml(item.items)}</div></div>`;
       case "toggle":
@@ -1065,7 +1068,7 @@ function renderUpdateMemos(data) {
     .filter((item) => item.lastEdited)
     .sort((a, b) => String(b.lastEdited).localeCompare(String(a.lastEdited)));
   list.innerHTML = sorted.slice(0, 10).map((item) => `
-    <li${item.locked ? "" : ` tabindex="0" data-detail-db="memos" data-detail-id="${esc(item.id)}"`}><time>${esc(String(item.lastEdited).slice(0, 10))}</time>${memoTypeLabels(item)}<span>${esc(item.title)}</span></li>`).join("")
+    <li${item.locked ? "" : ` tabindex="0" data-detail-db="memos" data-detail-id="${esc(item.id)}"`}><time>${esc(String(item.lastEdited).slice(0, 10))}</time>${memoTypeLabels(item)}<span class="memo-list-title">${esc(item.title)}</span></li>`).join("")
     || `<li>更新はありません。</li>`;
 }
 
@@ -1436,7 +1439,7 @@ function detailHeadHtml(data, db, item) {
   const rowsHtml = rows.filter(([, v]) => v).map(([label, v]) =>
     `<div class="detail-row"><span class="detail-row-label">${esc(label)}</span><span>${esc(v)}</span></div>`).join("");
   return `
-    ${cover ? `<div class="detail-cover"${style}><img src="${esc(cover)}" alt="" onerror="this.closest('.detail-cover').remove()"></div>` : ""}
+    ${cover ? `<div class="detail-cover"${style}><img class="zoomable" src="${esc(cover)}" title="クリックで拡大" alt="" onerror="this.closest('.detail-cover').remove()"></div>` : ""}
     <h2 class="detail-title">${esc(item.title)}</h2>
     ${sub ? `<p class="detail-sub">${esc(sub)}</p>` : ""}
     ${badges ? `<div class="badge-row">${badges}</div>` : ""}
@@ -1480,6 +1483,49 @@ async function showDetail(data, db, id) {
     // まだ本文が取得されていない（増分取得の順番待ち）等。
     bodyBox.innerHTML = `<p class="hint">本文はまだ取得されていません。</p>`;
   }
+}
+
+// 画像の拡大表示（ライトボックス）。本文・TALK・詳細ページのカバーの
+// 画像をクリックすると、原寸大で画面いっぱいに表示する。画面より
+// 大きい画像はスクロールして見られる。閉じるのは × ボタン、
+// 画像の外側のクリック、Esc キー。カードのカバー画像は対象外
+// （カードのクリックは詳細ページを開くため）。
+function bindLightbox() {
+  if (document.getElementById("lightbox")) return;
+  const box = document.createElement("div");
+  box.id = "lightbox";
+  box.className = "lightbox";
+  box.hidden = true;
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
+  box.setAttribute("aria-label", "画像の拡大表示");
+  box.innerHTML = `<button type="button" class="lightbox-close" aria-label="閉じる">×</button><div class="lightbox-scroll"><img class="lightbox-img" alt=""></div>`;
+  document.body.appendChild(box);
+  const img = box.querySelector(".lightbox-img");
+  const close = () => {
+    box.hidden = true;
+    img.removeAttribute("src");
+    document.body.classList.remove("lightbox-open");
+  };
+  const open = (src) => {
+    if (!src) return;
+    img.src = src;
+    box.hidden = false;
+    document.body.classList.add("lightbox-open");
+    box.querySelector(".lightbox-close").focus();
+  };
+  document.addEventListener("click", (e) => {
+    const target = e.target.closest?.("img.zoomable");
+    if (target && !box.contains(target)) {
+      e.preventDefault();
+      open(target.currentSrc || target.src);
+      return;
+    }
+    if (!box.hidden && (e.target === box || e.target.closest?.(".lightbox-close"))) close();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !box.hidden) close();
+  });
 }
 
 // カードのクリック／Enter で詳細を開く。鍵ボタン・タブボタン・
@@ -1669,6 +1715,7 @@ async function main() {
   renderQuotes(data);
   bindTabs(data);
   bindDetailLinks();
+  bindLightbox();
   bindLocks();
 }
 
