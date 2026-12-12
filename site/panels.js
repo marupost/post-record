@@ -35,19 +35,58 @@ function carouselApply(root) {
   const count = root.querySelector(".vcard-count");
   if (count) count.textContent = `${index + 1} / ${cards.length}`;
 }
+// PC 詳細の立ち絵切り替えだけ、ゆらゆら揺れて一瞬ノイズが入る
+// アニメーションを付ける（TOP ヒーローは従来のスライドのまま）。
+// 中心の絵の複製を2枚重ね、横ずれした帯だけを見せてグリッチに
+// する。複製はクリックを通すので拡大（ライトボックス）は邪魔しない。
+function illustSwitchFx(root, direction) {
+  if (!root.classList.contains("pc-illust-stack")) return;
+  const center = root.querySelector('.illust-card[data-offset="0"]');
+  const img = center?.querySelector(".vcard-img");
+  if (!center || !img) return;
+  root.querySelectorAll(".illust-glitch-layer").forEach((el) => el.remove());
+  root.classList.remove("illust-switching", "illust-switching--fade");
+  if (root._illustFxTimer) clearTimeout(root._illustFxTimer);
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) {
+    void root.offsetWidth;
+    root.classList.add("illust-switching--fade");
+    root._illustFxTimer = setTimeout(
+      () => root.classList.remove("illust-switching--fade"), 300);
+    return;
+  }
+  root.style.setProperty("--swing-dir", direction < 0 ? "-1" : "1");
+  for (const side of ["a", "b"]) {
+    const layer = img.cloneNode(false);
+    layer.classList.remove("zoomable");
+    layer.classList.add("illust-glitch-layer", `illust-glitch-layer--${side}`);
+    layer.removeAttribute("title");
+    layer.setAttribute("aria-hidden", "true");
+    center.appendChild(layer);
+  }
+  void root.offsetWidth;
+  root.classList.add("illust-switching");
+  root._illustFxTimer = setTimeout(() => {
+    root.classList.remove("illust-switching");
+    root.querySelectorAll(".illust-glitch-layer").forEach((el) => el.remove());
+  }, 800);
+}
 function carouselStep(root, delta) {
   const cards = root.querySelectorAll(".vcard");
   if (cards.length < 2) return;
   root.dataset.index = String(carouselIndex(Number(root.dataset.index) || 0, delta, cards.length));
   carouselApply(root);
+  illustSwitchFx(root, delta);
 }
 // 横のカードを押したらそのカードを中心へ持ってくる。
 function carouselGoTo(root, card) {
   const cards = [...root.querySelectorAll(".vcard")];
   const i = cards.indexOf(card);
-  if (i < 0 || i === (Number(root.dataset.index) || 0)) return false;
+  const current = Number(root.dataset.index) || 0;
+  if (i < 0 || i === current) return false;
   root.dataset.index = String(i);
   carouselApply(root);
+  illustSwitchFx(root, carouselOffset(i, current, cards.length));
   return true;
 }
 function vcardNavHtml(label) {
