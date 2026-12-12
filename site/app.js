@@ -76,7 +76,7 @@ function notionColorClass(color) {
 function colorBadges(values, colors) {
   const list = asArray(values);
   const cols = Array.isArray(colors) ? colors : [];
-  return list.map((s, i) => `<span class="badge ${notionColorClass(cols[i])}">${esc(s)}</span>`).join("");
+  return list.map((s, i) => `<span class="badge ${notionColorClass(cols[i])}">${richTextHtml(s)}</span>`).join("");
 }
 
 // 1件の PC の色。display.color（同期スクリプトが解析済み）を優先し、
@@ -198,6 +198,394 @@ function countText(key) {
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+
+// ---- LaTeX 装飾の表示変換 ----
+// Notion の数式ブロック／インライン数式は、同期時に装飾コマンド入りの
+// 文字列として届く（例: \sf\scriptsize\color{#fff}\colorbox{#3d3d3d}{　職　業　}　芸術家）。
+// ここでは原文の文字をそのまま保ち、色箱・太字・文字サイズなどの
+// 装飾だけを HTML/CSS に変換する。未知のコマンドは中身の文字だけを出し、
+// 壊れた入力（閉じていない波括弧、余った $ など）でも落ちない。
+// 既知のコマンドが無い通常文は一切触らない（顔文字の \ なども原文のまま）。
+const LATEX_COMMANDS = new Set([
+  "color", "colorbox", "fcolorbox", "fbox", "boxed", "textbf", "textit", "textsf", "textrm",
+  "texttt", "textsc", "textsl", "textmd", "textup", "text", "mbox", "emph", "underline",
+  "mathbf", "mathit", "mathsf", "mathrm", "mathtt", "mathcal", "mathbb", "boldsymbol",
+  "operatorname", "sf", "rm", "tt", "bf", "it", "sl", "sc", "md", "up", "tiny", "scriptsize",
+  "footnotesize", "small", "normalsize", "large", "Large", "LARGE", "huge", "Huge",
+  "quad", "qquad", "hspace", "vspace", "frac", "dfrac", "tfrac", "sqrt", "href", "url",
+  "begin", "end", "left", "right", "displaystyle", "textstyle", "limits", "nolimits",
+]);
+const LATEX_SIZES = {
+  tiny: ".65em", scriptsize: ".75em", footnotesize: ".85em", small: ".92em",
+  normalsize: "1em", large: "1.18em", Large: "1.35em", LARGE: "1.55em",
+  huge: "1.8em", Huge: "2em",
+};
+const LATEX_FONTS = {
+  sf: "font-family:var(--sans)", textsf: "font-family:var(--sans)", mathsf: "font-family:var(--sans)",
+  rm: "font-family:Georgia,'Hiragino Mincho ProN',serif",
+  textrm: "font-family:Georgia,'Hiragino Mincho ProN',serif",
+  mathrm: "font-family:Georgia,'Hiragino Mincho ProN',serif",
+  tt: "font-family:var(--mono)", texttt: "font-family:var(--mono)", mathtt: "font-family:var(--mono)",
+  bf: "font-weight:700", textbf: "font-weight:700", mathbf: "font-weight:700", boldsymbol: "font-weight:700",
+  it: "font-style:italic", textit: "font-style:italic", mathit: "font-style:italic", emph: "font-style:italic",
+  sl: "font-style:oblique", textsl: "font-style:oblique",
+  sc: "font-variant:small-caps", textsc: "font-variant:small-caps",
+  md: "font-weight:400", textmd: "font-weight:400",
+  up: "font-style:normal", textup: "font-style:normal",
+  underline: "text-decoration:underline",
+};
+const LATEX_NAMED_COLORS = {
+  black: "#000000", white: "#ffffff", red: "#e58a8a", green: "#4cc38a", blue: "#7fb3d9",
+  yellow: "#b7d94a", orange: "#d9a05f", purple: "#b493d9", pink: "#d99ab0", gray: "#9a9a94",
+  grey: "#9a9a94", brown: "#c08a6e", cyan: "#7fd4d9", magenta: "#d97fc0", lime: "#b7d94a",
+  olive: "#a8b06a", maroon: "#c06a6a", navy: "#7f9fd9", teal: "#5fb8ad", silver: "#c9c9c4",
+  gold: "#d9b45f",
+};
+const LATEX_SYMBOLS = {
+  alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", zeta: "ζ", eta: "η",
+  theta: "θ", iota: "ι", kappa: "κ", lambda: "λ", mu: "μ", nu: "ν", xi: "ξ", pi: "π",
+  rho: "ρ", sigma: "σ", tau: "τ", upsilon: "υ", phi: "φ", chi: "χ", psi: "ψ", omega: "ω",
+  Gamma: "Γ", Delta: "Δ", Theta: "Θ", Lambda: "Λ", Xi: "Ξ", Pi: "Π", Sigma: "Σ",
+  Phi: "Φ", Psi: "Ψ", Omega: "Ω", infty: "∞", times: "×", cdot: "·", cdots: "⋯",
+  ldots: "…", dots: "…", pm: "±", mp: "∓", leq: "≤", geq: "≥", neq: "≠", approx: "≈",
+  sim: "∼", to: "→", rightarrow: "→", leftarrow: "←", Rightarrow: "⇒", Leftarrow: "⇐",
+  leftrightarrow: "↔", sum: "∑", prod: "∏", int: "∫", partial: "∂", nabla: "∇",
+  in: "∈", notin: "∉", subset: "⊂", supset: "⊃", cup: "∪", cap: "∩", emptyset: "∅",
+  forall: "∀", exists: "∃", neg: "¬", land: "∧", lor: "∨", circ: "∘", bullet: "•",
+  star: "★", dagger: "†", ddagger: "‡", S: "§", P: "¶", copyright: "©",
+};
+
+function latexColor(value) {
+  const raw = String(value ?? "").trim();
+  const named = LATEX_NAMED_COLORS[raw.toLowerCase()];
+  if (named) return named;
+  const m = raw.match(/^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
+  if (!m) return "";
+  let hex = m[1].toLowerCase();
+  if (hex.length === 3) hex = [...hex].map((c) => c + c).join("");
+  return `#${hex}`;
+}
+
+function latexLuminance(hex) {
+  const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+
+function latexContrast(a, b) {
+  const [hi, lo] = [latexLuminance(a), latexLuminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+// 暗い背景で読めない文字色は、白方向へ寄せて読みやすくする。
+// 色箱の中の文字色は、箱の色とのコントラストで決め直す。
+function latexReadableColor(color, background = "#1e1e22") {
+  if (!color) return "";
+  if (latexContrast(color, background) >= 3) return color;
+  const dark = "#1e1e22";
+  const light = "#f2f2ec";
+  return latexContrast(dark, background) >= latexContrast(light, background) ? dark : light;
+}
+
+function latexStyleAttr(style) {
+  const parts = [];
+  if (style.color) parts.push(`color:${style.color}`);
+  if (style.fontSize) parts.push(`font-size:${style.fontSize}`);
+  if (style.decls) parts.push(...style.decls);
+  return parts.length ? ` style="${esc(parts.join(";"))}"` : "";
+}
+
+// LaTeX 入り文字列を HTML にする。equation=true は数式ブロック用で、
+// 未知のコマンドだけでも装飾として処理する。通常文では既知のコマンドか
+// $...$ の中身にコマンドがあるときだけ変換し、それ以外は原文のまま出す。
+function richTextHtml(value, options = {}) {
+  const src = String(value ?? "");
+  if (!src) return "";
+  const hasCommand = [...src.matchAll(/\\([A-Za-z]+)/g)].some((m) => LATEX_COMMANDS.has(m[1]) || LATEX_SYMBOLS[m[1]]);
+  if (!options.equation && !hasCommand) return esc(src);
+  return latexParse(src, { plain: false }).render({});
+}
+
+// 属性値・ツールチップ・document.title 用に、装飾を外した素の文字にする。
+function latexPlainText(value) {
+  const src = String(value ?? "");
+  const hasCommand = [...src.matchAll(/\\([A-Za-z]+)/g)].some((m) => LATEX_COMMANDS.has(m[1]) || LATEX_SYMBOLS[m[1]]);
+  if (!hasCommand && !src.includes("$")) return src;
+  return latexParse(src, { plain: true }).render({});
+}
+
+function latexParse(src, { plain }) {
+  let pos = 0;
+
+  const renderText = (text, style) => {
+    if (!text) return "";
+    if (plain) return text;
+    const html = esc(text);
+    const effective = style.onBox ? style : { ...style, color: latexReadableColor(style.color) };
+    return effective.color || effective.fontSize || effective.decls?.length
+      ? `<span${latexStyleAttr(effective)}>${html}</span>` : html;
+  };
+
+  // 波括弧グループの中身を取り出す。閉じていなければ末尾までを中身にする。
+  const readGroup = () => {
+    if (src[pos] !== "{") return null;
+    pos += 1;
+    const start = pos;
+    let depth = 1;
+    while (pos < src.length) {
+      const ch = src[pos];
+      if (ch === "\\") { pos += 2; continue; }
+      if (ch === "{") depth += 1;
+      if (ch === "}") {
+        depth -= 1;
+        if (depth === 0) {
+          const inner = src.slice(start, pos);
+          pos += 1;
+          return inner;
+        }
+      }
+      pos += 1;
+    }
+    return src.slice(start);
+  };
+
+  const skipSpaces = () => { while (src[pos] === " " || src[pos] === "\t") pos += 1; };
+
+  // 引数を1つ読む。波括弧が無ければ次の1文字（\frac12 など）。
+  const readArg = () => {
+    skipSpaces();
+    const group = readGroup();
+    if (group !== null) return group;
+    if (pos >= src.length) return "";
+    const ch = src[pos];
+    pos += 1;
+    return ch;
+  };
+
+  const parseFragment = (fragment, style) => latexParse(fragment, { plain }).render(style);
+
+  // 宣言（\sf \scriptsize \color{...} など）は、直後の箱・引数付き
+  // コマンドにだけ効かせ、その後は宣言前の状態へ戻す。インライン数式の
+  // 境界が同期時に消えていて、ラベルチップの後ろの通常文まで
+  // 小さく白くならないようにするための扱い。宣言の後に通常文が
+  // 続く場合は、その行の終わりまで効く。
+  function render(initialStyle = {}) {
+    let style = { ...initialStyle, decls: [...(initialStyle.decls ?? [])] };
+    let checkpoint = null;
+    let out = "";
+    const markCheckpoint = () => {
+      if (!checkpoint) checkpoint = { ...style, decls: [...style.decls] };
+    };
+    const restoreCheckpoint = () => {
+      if (checkpoint) style = checkpoint;
+      checkpoint = null;
+    };
+
+    while (pos < src.length) {
+      const ch = src[pos];
+
+      if (ch === "}") { pos += 1; continue; }
+      if (ch === "{") {
+        const inner = readGroup() ?? "";
+        out += parseFragment(inner, style);
+        restoreCheckpoint();
+        continue;
+      }
+      if (ch === "\n") {
+        out += plain ? "\n" : "\n";
+        pos += 1;
+        style = { ...initialStyle, decls: [...(initialStyle.decls ?? [])] };
+        checkpoint = null;
+        continue;
+      }
+      if (ch === "~") { out += plain ? " " : "&nbsp;"; pos += 1; continue; }
+      if (ch === "$") {
+        const rest = src.slice(pos);
+        const m = rest.match(/^\$\$([\s\S]*?)\$\$/) || rest.match(/^\$([^$\n]*)\$/);
+        if (m && /\\[A-Za-z]+|[\^_{}]/.test(m[1])) {
+          out += parseFragment(m[1], style);
+          pos += m[0].length;
+          restoreCheckpoint();
+        } else {
+          out += renderText("$", style);
+          pos += 1;
+        }
+        continue;
+      }
+      if (ch === "^" || ch === "_") {
+        pos += 1;
+        const arg = readArg();
+        const inner = parseFragment(arg, style);
+        out += plain ? inner : `<${ch === "^" ? "sup" : "sub"}>${inner}</${ch === "^" ? "sup" : "sub"}>`;
+        continue;
+      }
+      if (ch !== "\\") {
+        let end = pos;
+        while (end < src.length && !"\\{}$^_\n~".includes(src[end])) end += 1;
+        out += renderText(src.slice(pos, end), style);
+        pos = end;
+        continue;
+      }
+
+      // バックスラッシュ以降
+      const next = src[pos + 1] ?? "";
+      if (!/[A-Za-z]/.test(next)) {
+        pos += 2;
+        if (next === "\\") {
+          // \\ は改行。任意引数 [..] は読み飛ばす。
+          if (src[pos] === "[") {
+            const close = src.indexOf("]", pos);
+            if (close >= 0) pos = close + 1;
+          }
+          out += plain ? "\n" : "<br>";
+          style = { ...initialStyle, decls: [...(initialStyle.decls ?? [])] };
+          checkpoint = null;
+        } else if (next === " " || next === "," || next === ";" || next === ":") {
+          out += plain ? " " : "&nbsp;";
+        } else if (next === "!") {
+          // 負の空白は無視する。
+        } else if (next) {
+          out += renderText(next, style);
+        }
+        continue;
+      }
+
+      let end = pos + 1;
+      while (end < src.length && /[A-Za-z]/.test(src[end])) end += 1;
+      const name = src.slice(pos + 1, end);
+      pos = end;
+      if (src[pos] === "*") pos += 1;
+
+      if (LATEX_SYMBOLS[name]) {
+        out += renderText(LATEX_SYMBOLS[name], style);
+        continue;
+      }
+
+      // 文字サイズ・書体の宣言。直後に波括弧があればその中身だけに効く。
+      if (LATEX_SIZES[name] || ["sf", "rm", "tt", "bf", "it", "sl", "sc", "md", "up"].includes(name)) {
+        markCheckpoint();
+        const nextStyle = { ...style, decls: [...style.decls] };
+        if (LATEX_SIZES[name]) nextStyle.fontSize = LATEX_SIZES[name];
+        if (LATEX_FONTS[name]) nextStyle.decls.push(LATEX_FONTS[name]);
+        skipSpaces();
+        if (src[pos] === "{") {
+          out += parseFragment(readGroup() ?? "", nextStyle);
+          restoreCheckpoint();
+        } else {
+          style = nextStyle;
+        }
+        continue;
+      }
+
+      if (name === "color") {
+        markCheckpoint();
+        const color = latexColor(readArg());
+        const nextStyle = { ...style, decls: [...style.decls], color: color || style.color };
+        skipSpaces();
+        if (src[pos] === "{") {
+          out += parseFragment(readGroup() ?? "", nextStyle);
+          restoreCheckpoint();
+        } else {
+          style = nextStyle;
+        }
+        continue;
+      }
+
+      if (name === "colorbox" || name === "fbox" || name === "boxed" || name === "fcolorbox") {
+        let bg = "";
+        let frame = "";
+        if (name === "colorbox") bg = latexColor(readArg());
+        if (name === "fcolorbox") { frame = latexColor(readArg()); bg = latexColor(readArg()); }
+        const innerSrc = readArg();
+        const fg = bg ? latexReadableColor(style.color, bg) : latexReadableColor(style.color);
+        const innerStyle = { ...style, decls: [...style.decls], color: fg || style.color, onBox: Boolean(bg) || style.onBox };
+        const inner = parseFragment(innerSrc, innerStyle);
+        if (plain) {
+          out += inner;
+        } else {
+          const styles = [];
+          if (bg) styles.push(`background:${bg}`);
+          if (name !== "colorbox") styles.push(`border:1px solid ${frame || "currentColor"}`);
+          if (innerStyle.color) styles.push(`color:${innerStyle.color}`);
+          if (style.fontSize) styles.push(`font-size:${style.fontSize}`);
+          if (style.decls.length) styles.push(...style.decls);
+          const cls = name === "colorbox" ? "latex-colorbox" : "latex-fbox";
+          out += `<span class="${cls}"${styles.length ? ` style="${esc(styles.join(";"))}"` : ""}>${inner}</span>`;
+        }
+        restoreCheckpoint();
+        continue;
+      }
+
+      if (["textbf", "textit", "textsf", "textrm", "texttt", "textsc", "textsl", "textmd",
+        "textup", "text", "mbox", "emph", "underline", "mathbf", "mathit", "mathsf",
+        "mathrm", "mathtt", "mathcal", "mathbb", "boldsymbol", "operatorname"].includes(name)) {
+        const innerSrc = readArg();
+        const nextStyle = { ...style, decls: [...style.decls] };
+        if (LATEX_FONTS[name]) nextStyle.decls.push(LATEX_FONTS[name]);
+        if (name === "mathcal" || name === "mathbb") nextStyle.decls.push("font-family:Georgia,serif");
+        out += parseFragment(innerSrc, nextStyle);
+        restoreCheckpoint();
+        continue;
+      }
+
+      if (name === "frac" || name === "dfrac" || name === "tfrac") {
+        const a = parseFragment(readArg(), style);
+        const b = parseFragment(readArg(), style);
+        out += plain ? `${a}/${b}` : `<span class="latex-frac"><span>${a}</span><span>${b}</span></span>`;
+        restoreCheckpoint();
+        continue;
+      }
+      if (name === "sqrt") {
+        skipSpaces();
+        if (src[pos] === "[") {
+          const close = src.indexOf("]", pos);
+          if (close >= 0) pos = close + 1;
+        }
+        const inner = parseFragment(readArg(), style);
+        out += plain ? `√(${inner})` : `√<span class="latex-sqrt">${inner}</span>`;
+        restoreCheckpoint();
+        continue;
+      }
+      if (name === "href") {
+        readArg(); // URL は出さず、表示文字だけを残す。
+        out += parseFragment(readArg(), style);
+        restoreCheckpoint();
+        continue;
+      }
+      if (name === "url") {
+        out += renderText(readArg(), style);
+        restoreCheckpoint();
+        continue;
+      }
+      if (name === "quad") { out += plain ? "　" : "&emsp;"; continue; }
+      if (name === "qquad") { out += plain ? "　　" : "&emsp;&emsp;"; continue; }
+      if (name === "hspace" || name === "vspace") { readArg(); out += plain ? " " : "&nbsp;"; continue; }
+      if (name === "begin" || name === "end") { readArg(); continue; }
+      if (name === "left" || name === "right") {
+        const symbol = src[pos] ?? "";
+        if (symbol && symbol !== ".") { out += renderText(symbol, style); pos += 1; }
+        else if (symbol === ".") pos += 1;
+        continue;
+      }
+      if (["displaystyle", "textstyle", "limits", "nolimits"].includes(name)) continue;
+
+      // 未知のコマンド：波括弧の引数があれば中身の文字だけを出す。
+      // 引数が無ければコマンド名自体は出さない。
+      skipSpaces();
+      let consumed = false;
+      while (src[pos] === "{") {
+        out += parseFragment(readGroup() ?? "", style);
+        consumed = true;
+        skipSpaces();
+      }
+      if (consumed) restoreCheckpoint();
+    }
+    return out;
+  }
+
+  return { render };
 }
 
 function lockBadge() {
@@ -359,7 +747,7 @@ function topImageCard(opts) {
         ${opts.cover ? `<img class="update-pc-cover-img" src="${esc(opts.cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
         ${opts.todayBadge ? `<span class="update-pc-today">今日！</span>` : ""}
         <span class="update-pc-date">${esc(opts.chip || "")}</span>
-        <span class="update-pc-name">${esc(opts.name)}</span>
+        <span class="update-pc-name">${richTextHtml(opts.name)}</span>
         <div class="update-pc-hover">${opts.hoverHtml || ""}</div>
       </div>
     </article>`;
@@ -529,19 +917,19 @@ function pcCardHtml(p, showUpdated, showNumber) {
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
         ${dateChip ? `<span class="update-pc-date update-pc-date--left">${esc(dateChip)}</span>` : ""}
-        <span class="update-pc-name">${esc(p.title)}</span>
+        <span class="update-pc-name">${richTextHtml(p.title)}</span>
         <div class="update-pc-hover">
-          ${reading ? `<p class="update-pc-reading">${esc(reading)}</p>` : ""}
-          ${badges.length ? `<div class="badge-row">${badges.map((s) => `<span class="badge">${esc(s)}</span>`).join("")}</div>` : ""}
+          ${reading ? `<p class="update-pc-reading">${richTextHtml(reading)}</p>` : ""}
+          ${badges.length ? `<div class="badge-row">${badges.map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("")}</div>` : ""}
           ${p.locked
             ? `<p class="update-pc-intro">このページはパスワードで保護されています。</p>`
             : intro
-              ? `<p class="update-pc-intro">${esc(intro)}</p>`
+              ? `<p class="update-pc-intro">${richTextHtml(intro)}</p>`
               : ""}
-          ${meta ? `<p class="update-pc-meta">${esc(meta)}</p>` : ""}
+          ${meta ? `<p class="update-pc-meta">${richTextHtml(meta)}</p>` : ""}
         </div>
       </div>
-      ${p.locked ? `<div class="pc-card-lock">${lockBadge()}<button class="lock-btn" data-title="${esc(p.title)}">🔒 パスワードを入力して開く</button></div>` : ""}
+      ${p.locked ? `<div class="pc-card-lock">${lockBadge()}<button class="lock-btn" data-title="${esc(latexPlainText(p.title))}">🔒 パスワードを入力して開く</button></div>` : ""}
     </article>`;
 }
 
@@ -673,9 +1061,9 @@ function renderSessions(data, status) {
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
       </div>
       <div class="session-body">
-        <h3 class="session-title">${esc(r.title)}</h3>
+        <h3 class="session-title">${richTextHtml(r.title)}</h3>
         <div class="badge-row">${lockBadge()}</div>
-        <button class="lock-btn" data-title="${esc(r.title)}">🔒 パスワードを入力して開く</button>
+        <button class="lock-btn" data-title="${esc(latexPlainText(r.title))}">🔒 パスワードを入力して開く</button>
       </div>
     </article>`;
     }
@@ -686,7 +1074,7 @@ function renderSessions(data, status) {
       .join(` <span class="session-meta-sep">|</span> `);
     const { gm, pl, pc } = sessionPeople(r, pcById, peopleById);
     const rows = [["GM", gm], ["PL", pl], ["PC", pc]].map(([label, value]) => `
-        <div class="session-row"><span class="session-row-label">${label}</span><span>${esc(value || "—")}</span></div>`).join("");
+        <div class="session-row"><span class="session-row-label">${label}</span><span>${richTextHtml(value || "—")}</span></div>`).join("");
     return `
     <article class="session-card" tabindex="0" data-detail-db="records" data-detail-id="${esc(r.id)}">
       <div class="update-pc-cover">
@@ -694,7 +1082,7 @@ function renderSessions(data, status) {
         ${img ? `<img class="update-pc-cover-img" src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
       </div>
       <div class="session-body">
-        <h3 class="session-title">${esc(r.title)}</h3>
+        <h3 class="session-title">${richTextHtml(r.title)}</h3>
         ${dateLine ? `<p class="session-date">${esc(dateLine)}</p>` : ""}
         ${meta ? `<p class="session-meta">${meta}</p>` : ""}
         <div class="session-rows">${rows}</div>
@@ -717,7 +1105,7 @@ function memoTextCardHtml(m) {
   const d = m.display;
   return `
     <article class="card"${m.locked ? "" : ` tabindex="0" data-detail-db="memos" data-detail-id="${esc(m.id)}"`}>
-      <h3>${esc(m.title)}</h3>
+      <h3>${richTextHtml(m.title)}</h3>
       <p class="reading">${esc(d.date || "")}</p>
       <div class="badge-row">
         ${colorBadges(d.genre, d.genreColors)}
@@ -728,7 +1116,7 @@ function memoTextCardHtml(m) {
         ${m.locked ? lockBadge() : ""}
       </div>
       <p class="intro">${m.locked ? "このページはパスワードで保護されています。" : ""}</p>
-      ${m.locked ? `<button class="lock-btn" data-title="${esc(m.title)}">🔒 パスワードを入力して開く</button>` : ""}
+      ${m.locked ? `<button class="lock-btn" data-title="${esc(latexPlainText(m.title))}">🔒 パスワードを入力して開く</button>` : ""}
     </article>`;
 }
 
@@ -755,14 +1143,14 @@ function memoImageCardHtml(m, showCount = false) {
         ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
         <span class="memo-cover-label">${memoTypeLabels(m)}</span>
         ${showCount && !m.locked && imageCount > 1 ? `<span class="memo-count-badge">#${imageCount}</span>` : ""}
-        <span class="update-pc-name">${esc(m.title)}</span>
+        <span class="update-pc-name">${richTextHtml(m.title)}</span>
         <div class="update-pc-hover">
           ${date ? `<p class="update-pc-reading">${esc(date)}</p>` : ""}
           ${genres.length || types.length ? `<div class="badge-row">${colorBadges(genres, d.genreColors)}${colorBadges(types, d.typeColors)}</div>` : ""}
           ${m.locked ? `<p class="update-pc-intro">このページはパスワードで保護されています。</p>` : ""}
         </div>
       </div>
-      ${m.locked ? `<div class="pc-card-lock">${lockBadge()}<button class="lock-btn" data-title="${esc(m.title)}">🔒 パスワードを入力して開く</button></div>` : ""}
+      ${m.locked ? `<div class="pc-card-lock">${lockBadge()}<button class="lock-btn" data-title="${esc(latexPlainText(m.title))}">🔒 パスワードを入力して開く</button></div>` : ""}
     </article>`;
 }
 
@@ -789,18 +1177,18 @@ function talkFlowHtml(items) {
         // Notion の空白ブロック（前後に中身があるときだけ同期側が残す）。
         return `<div class="flow-spacer" aria-hidden="true"></div>`;
       case "image":
-        return `<figure class="talk-figure"><img class="talk-img zoomable" src="${esc(item.src)}" title="クリックで拡大" alt="" loading="lazy" decoding="async" onerror="this.closest('.talk-figure').remove()">${item.caption ? `<figcaption class="talk-caption">${esc(item.caption)}</figcaption>` : ""}</figure>`;
+        return `<figure class="talk-figure"><img class="talk-img zoomable" src="${esc(item.src)}" title="クリックで拡大" alt="" loading="lazy" decoding="async" onerror="this.closest('.talk-figure').remove()">${item.caption ? `<figcaption class="talk-caption">${richTextHtml(item.caption)}</figcaption>` : ""}</figure>`;
       case "callout":
-        return `<div class="talk-callout">${item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${esc(item.text)}</p>` : ""}${talkFlowHtml(item.items)}</div></div>`;
+        return `<div class="talk-callout">${item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${richTextHtml(item.text)}</p>` : ""}${talkFlowHtml(item.items)}</div></div>`;
       case "toggle":
         // トグルは開くまで中身を隠す（ネタバレをしまったトグルなど）。
-        return `<details class="talk-toggle"><summary>${esc(item.text || "▶")}</summary><div class="talk-toggle-body">${talkFlowHtml(item.items)}</div></details>`;
+        return `<details class="talk-toggle"><summary>${richTextHtml(item.text || "▶")}</summary><div class="talk-toggle-body">${talkFlowHtml(item.items)}</div></details>`;
       case "tabs": {
         const tabs = item.tabs ?? [];
         if (!tabs.length) return "";
         return `<div class="talk-tabs-wrap">
       <div class="talk-tabs" role="tablist" aria-label="内容の切り替え">
-        ${tabs.map((t, i) => `<button type="button" class="talk-tab-btn${i === 0 ? " active" : ""}" data-sec="${i}" role="tab" aria-selected="${i === 0}">${esc(t.icon ? `${t.icon} ` : "")}${esc(t.label || `その${i + 1}`)}</button>`).join("")}
+        ${tabs.map((t, i) => `<button type="button" class="talk-tab-btn${i === 0 ? " active" : ""}" data-sec="${i}" role="tab" aria-selected="${i === 0}">${esc(t.icon ? `${t.icon} ` : "")}${richTextHtml(t.label || `その${i + 1}`)}</button>`).join("")}
       </div>
       ${tabs.map((t, i) => `
       <div class="talk-sec${i === 0 ? " active" : ""}" data-sec="${i}" role="tabpanel">
@@ -812,25 +1200,25 @@ function talkFlowHtml(items) {
         return `<pre class="flow-code"><code>${esc(item.text)}</code></pre>`;
       case "table":
         return `<div class="flow-table-wrap"><table class="flow-table">${(item.rows ?? []).map((row) =>
-          `<tr>${(row ?? []).map((cell) => `<td>${esc(cell)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+          `<tr>${(row ?? []).map((cell) => `<td>${richTextHtml(cell)}</td>`).join("")}</tr>`).join("")}</table></div>`;
       case "video": {
         const embed = youtubeEmbedUrl(item.src);
         if (embed) {
-          return `<figure class="talk-figure"><div class="flow-video"><iframe src="${esc(embed)}" title="video" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${item.caption ? `<figcaption class="talk-caption">${esc(item.caption)}</figcaption>` : ""}</figure>`;
+          return `<figure class="talk-figure"><div class="flow-video"><iframe src="${esc(embed)}" title="video" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${item.caption ? `<figcaption class="talk-caption">${richTextHtml(item.caption)}</figcaption>` : ""}</figure>`;
         }
-        return `<p class="talk-text"><a class="flow-link" href="${esc(item.src)}" target="_blank" rel="noopener noreferrer">${esc(item.caption || item.src)}</a></p>`;
+        return `<p class="talk-text"><a class="flow-link" href="${esc(item.src)}" target="_blank" rel="noopener noreferrer">${richTextHtml(item.caption || item.src)}</a></p>`;
       }
       case "link":
-        return `<p class="talk-text"><a class="flow-link" href="${esc(item.src)}" target="_blank" rel="noopener noreferrer">${esc(item.text || item.src)}</a></p>`;
+        return `<p class="talk-text"><a class="flow-link" href="${esc(item.src)}" target="_blank" rel="noopener noreferrer">${richTextHtml(item.text || item.src)}</a></p>`;
       case "text": {
-        if (item.style === "to_do") return `<p class="talk-text talk-li"><span class="talk-li-mark">${item.checked ? "☑" : "☐"}</span>${esc(item.text)}</p>`;
-        if (item.style === "equation") return `<p class="talk-text flow-equation">${esc(item.text)}</p>`;
-        if (item.style === "child_page" || item.style === "child_database") return `<p class="flow-child">${esc(item.text)}</p>`;
-        if (/^heading_[123]$/.test(item.style ?? "")) return `<p class="talk-heading">${esc(item.text)}</p>`;
-        if (item.style === "bulleted_list_item") return `<p class="talk-text talk-li"><span class="talk-li-mark">•</span>${esc(item.text)}</p>`;
-        if (item.style === "numbered_list_item") { numbered += 1; return `<p class="talk-text talk-li"><span class="talk-li-mark">${numbered}.</span>${esc(item.text)}</p>`; }
-        if (item.style === "quote") return `<blockquote class="talk-quote">${esc(item.text)}</blockquote>`;
-        return `<p class="talk-text">${esc(item.text)}</p>`;
+        if (item.style === "to_do") return `<p class="talk-text talk-li"><span class="talk-li-mark">${item.checked ? "☑" : "☐"}</span>${richTextHtml(item.text)}</p>`;
+        if (item.style === "equation") return `<p class="talk-text flow-equation">${richTextHtml(item.text, { equation: true })}</p>`;
+        if (item.style === "child_page" || item.style === "child_database") return `<p class="flow-child">${richTextHtml(item.text)}</p>`;
+        if (/^heading_[123]$/.test(item.style ?? "")) return `<p class="talk-heading">${richTextHtml(item.text)}</p>`;
+        if (item.style === "bulleted_list_item") return `<p class="talk-text talk-li"><span class="talk-li-mark">•</span>${richTextHtml(item.text)}</p>`;
+        if (item.style === "numbered_list_item") { numbered += 1; return `<p class="talk-text talk-li"><span class="talk-li-mark">${numbered}.</span>${richTextHtml(item.text)}</p>`; }
+        if (item.style === "quote") return `<blockquote class="talk-quote">${richTextHtml(item.text)}</blockquote>`;
+        return `<p class="talk-text">${richTextHtml(item.text)}</p>`;
       }
       default:
         return "";
@@ -909,7 +1297,7 @@ function talkItemHtml(t) {
     body = talkFlowHtml(talkLegacyFlow(d.sections));
   } else {
     const text = asString(d.text);
-    body = text ? `<p class="talk-text">${esc(text)}</p>` : "";
+    body = text ? `<p class="talk-text">${richTextHtml(text)}</p>` : "";
   }
   return `
     <article class="talk-item">
@@ -1002,10 +1390,10 @@ function renderTags(data) {
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b, "ja");
   });
   list.innerHTML = sortedGroups.map(([g, items]) => `
-    <h3>${esc(g)}（${items.length}）</h3>
+    <h3>${richTextHtml(g)}（${items.length}）</h3>
     <div class="tag-cloud">${items.map((t) => {
       const tip = [t.display.overview, t.display.count ? `PC ${t.display.count}件` : ""].filter(Boolean).join(" — ");
-      return `<span class="badge" title="${esc(tip)}">${esc(t.title)}</span>`;
+      return `<span class="badge" title="${esc(latexPlainText(tip))}">${richTextHtml(t.title)}</span>`;
     }).join("")}</div>`).join("") || `<p>タグがありません。</p>`;
 }
 
@@ -1054,7 +1442,7 @@ function youCardHtml(p) {
   const pctPlayed = total > 0 ? (played / total) * 100 : 0;
   return `
     <article class="you-card">
-      <h3 class="you-name">${esc(p.title)}</h3>
+      <h3 class="you-name">${richTextHtml(p.title)}</h3>
       <p class="you-total">合計 <span class="you-total-num">${total}</span> 回</p>
       <div class="you-bar" role="img" aria-label="同卓 ${together} 回、遊んだ ${played} 回">
         <span class="you-bar-seg you-bar-seg--together" style="width:${pctTogether.toFixed(1)}%"></span><span class="you-bar-seg you-bar-seg--played" style="width:${pctPlayed.toFixed(1)}%"></span>
@@ -1073,7 +1461,7 @@ function renderPeople(data) {
     ? loadErrorHtml()
     : groupPeople(data.people).map((g) => `
     <section class="you-group">
-      <h3 class="you-group-head">${esc(g.label)}（${g.items.length}）</h3>
+      <h3 class="you-group-head">${richTextHtml(g.label)}（${g.items.length}）</h3>
       <div class="you-card-grid">${g.items.map(youCardHtml).join("")}</div>
     </section>`).join("") || `<p>一緒に遊んだ人がいません。</p>`;
   const visible = data["others-children"].slice(0, shown.others);
@@ -1082,7 +1470,7 @@ function renderPeople(data) {
     : `<p class="hint">よその子（全 ${data["others-children"].length} 件）</p>
     <ul class="people-list">${visible.map((o) => {
       const note = asString(o.display.note);
-      return `<li><span>${esc(o.title)}</span>${note ? `<span>${esc(note)}</span>` : ""}</li>`;
+      return `<li><span>${richTextHtml(o.title)}</span>${note ? `<span>${richTextHtml(note)}</span>` : ""}</li>`;
     }).join("") || `<li>よその子がいません。</li>`}</ul>`;
   list.innerHTML = peopleHtml;
   const old = list.parentElement.querySelector(".others-wrap");
@@ -1133,7 +1521,7 @@ function renderUpdateMemos(data) {
     .filter((item) => item.lastEdited)
     .sort((a, b) => String(b.lastEdited).localeCompare(String(a.lastEdited)));
   list.innerHTML = sorted.slice(0, 10).map((item) => `
-    <li${item.locked ? "" : ` tabindex="0" data-detail-db="memos" data-detail-id="${esc(item.id)}"`}><time>${esc(String(item.lastEdited).slice(0, 10))}</time>${memoTypeLabels(item)}<span class="memo-list-title">${esc(item.title)}</span></li>`).join("")
+    <li${item.locked ? "" : ` tabindex="0" data-detail-db="memos" data-detail-id="${esc(item.id)}"`}><time>${esc(String(item.lastEdited).slice(0, 10))}</time>${memoTypeLabels(item)}<span class="memo-list-title">${richTextHtml(item.title)}</span></li>`).join("")
     || `<li>更新はありません。</li>`;
 }
 
@@ -1173,10 +1561,10 @@ function renderUpdatePc(data) {
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
         <span class="update-pc-date update-pc-date--left">${esc(date)}</span>
-        <span class="update-pc-name">${esc(item.title)}</span>
+        <span class="update-pc-name">${richTextHtml(item.title)}</span>
         <div class="update-pc-hover">
-          ${systems.length ? `<div class="badge-row">${systems.map((s) => `<span class="badge">${esc(s)}</span>`).join("")}</div>` : ""}
-          ${intro ? `<p class="update-pc-intro">${esc(intro)}</p>` : ""}
+          ${systems.length ? `<div class="badge-row">${systems.map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("")}</div>` : ""}
+          ${intro ? `<p class="update-pc-intro">${richTextHtml(intro)}</p>` : ""}
         </div>
       </div>
     </article>`;
@@ -1231,7 +1619,7 @@ function renderBirthdays(data, today = jstTodayParts()) {
     color: item.color,
     extraClass: item.isToday ? "update-pc-card--today" : "",
     hoverHtml: `
-      ${item.systems.length ? `<div class="badge-row">${item.systems.map((s) => `<span class="badge">${esc(s)}</span>`).join("")}</div>` : ""}
+      ${item.systems.length ? `<div class="badge-row">${item.systems.map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("")}</div>` : ""}
       ${item.intro ? `<p class="update-pc-intro">${esc(item.intro)}</p>` : ""}`,
   })).join("") || `<p class="hint">今月の誕生日はありません。</p>`;
   bindCardTap(grid);
@@ -1300,7 +1688,7 @@ function renderGamesCalendar(data) {
         const extra = cell.entries.length - shownEntries.length;
         return `<div class="cal-day${isToday ? " cal-day--today" : ""}${cell.entries.length ? " cal-day--has" : ""}">
           <span class="cal-num">${cell.day}</span>
-          ${shownEntries.map((e) => `<span class="cal-entry">${esc(e)}</span>`).join("")}
+          ${shownEntries.map((e) => `<span class="cal-entry">${richTextHtml(e)}</span>`).join("")}
           ${extra > 0 ? `<span class="cal-entry cal-entry--more">他 ${extra} 件</span>` : ""}
         </div>`;
       }).join("")}
@@ -1374,9 +1762,9 @@ function showQuote(idx) {
     <blockquote class="quote-card">
       <div class="quote-head">
         ${q.icon ? `<img class="quote-icon" src="${esc(q.icon)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
-        <p class="quote-pc">${esc(q.pcName)}</p>
+        <p class="quote-pc">${richTextHtml(q.pcName)}</p>
       </div>
-      <p class="quote-text">${esc(q.text)}</p>
+      <p class="quote-text">${richTextHtml(q.text)}</p>
     </blockquote>`;
 }
 
@@ -1615,7 +2003,7 @@ function pcColorChipsHtml(item) {
   const add = (label, values, colors) => {
     asArray(values).forEach((v, i) => {
       const cls = notionColorClass(Array.isArray(colors) ? colors[i] : null);
-      chips.push(`<span class="pc-chip ${cls}"><i class="pc-chip-swatch"></i>${esc(label)} ${esc(v)}</span>`);
+      chips.push(`<span class="pc-chip ${cls}"><i class="pc-chip-swatch"></i>${esc(label)} ${richTextHtml(v)}</span>`);
     });
   };
   add("hair", pcField(item, "hair", "髪色"), item.display?.hairColors);
@@ -1646,8 +2034,8 @@ function pcHistoryHtml(data, item) {
       <li class="pc-history-row${i >= 10 ? " pc-history-extra" : ""}"${i >= 10 ? " hidden" : ""}
         tabindex="0" data-detail-db="records" data-detail-id="${esc(h.id)}">
         <span class="pc-history-no">${String(i + 1).padStart(2, "0")}</span>
-        <span class="pc-history-title">${esc(h.title)}</span>
-        ${h.role ? `<span class="pc-history-role">${esc(h.role)}</span>` : ""}
+        <span class="pc-history-title">${richTextHtml(h.title)}</span>
+        ${h.role ? `<span class="pc-history-role">${richTextHtml(h.role)}</span>` : ""}
         <time class="pc-history-date">${esc(h.date)}</time>
       </li>`).join("");
   return `
@@ -1669,7 +2057,7 @@ function pcDetailHeadHtml(data, item, parts) {
   const illustration = (face === "顔ない" ? "" : asString(parts?.illustration)) || cover;
   const quote = parts?.quote ?? [];
   const badges = [...asArray(d.system), ...asArray(d.status)]
-    .map((s) => `<span class="badge">${esc(s)}</span>`).join("");
+    .map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("");
   const rows = pcPersonalRows(item);
   const attribute = asArray(pcField(item, "attribute", "属性"));
   const tags = asArray(pcField(item, "attributeTags", "属性タグ"))
@@ -1677,11 +2065,11 @@ function pcDetailHeadHtml(data, item, parts) {
   return `
   <div class="pc-hero"${style}>
     <div class="pc-info-head">
-      ${asString(d.reading) ? `<p class="pc-reading">${esc(asString(d.reading))}</p>` : ""}
-      <h2 class="pc-name">${esc(item.title)}</h2>
+      ${asString(d.reading) ? `<p class="pc-reading">${richTextHtml(asString(d.reading))}</p>` : ""}
+      <h2 class="pc-name">${richTextHtml(item.title)}</h2>
       ${pcColorChipsHtml(item)}
       ${badges ? `<div class="badge-row">${badges}</div>` : ""}
-      ${asString(d.intro) ? `<p class="pc-intro">${esc(asString(d.intro))}</p>` : ""}
+      ${asString(d.intro) ? `<p class="pc-intro">${richTextHtml(asString(d.intro))}</p>` : ""}
     </div>
     <div class="pc-illust">
       ${illustration ? `<img class="pc-illust-img zoomable" src="${esc(illustration)}" title="クリックで拡大" alt="" decoding="async" onerror="this.remove()">` : ""}
@@ -1692,10 +2080,10 @@ function pcDetailHeadHtml(data, item, parts) {
       <section class="pc-personal">
         <h3 class="pc-section-title">パーソナルデータ</h3>
         <dl class="pc-personal-grid">
-          ${rows.map(([label, v]) => `<div class="pc-personal-item"><dt>${esc(label)}</dt><dd>${esc(v)}</dd></div>`).join("")}
+          ${rows.map(([label, v]) => `<div class="pc-personal-item"><dt>${esc(label)}</dt><dd>${richTextHtml(v)}</dd></div>`).join("")}
           ${attribute.length ? `<div class="pc-personal-item"><dt>属性</dt><dd>${colorBadges(attribute, d.attributeColors)}</dd></div>` : ""}
         </dl>
-        ${tags.length ? `<div class="pc-tags">${tags.map((t) => `<span class="badge">${esc(t)}</span>`).join("")}</div>` : ""}
+        ${tags.length ? `<div class="pc-tags">${tags.map((t) => `<span class="badge">${richTextHtml(t)}</span>`).join("")}</div>` : ""}
       </section>` : ""}
       ${pcHistoryHtml(data, item)}
     </div>
@@ -1714,7 +2102,7 @@ function detailHeadHtml(data, db, item) {
   if (db === "pc") {
     cover = asString(d.coverLocal);
     badges = [...asArray(d.system), ...asArray(d.status)]
-      .map((s) => `<span class="badge">${esc(s)}</span>`).join("");
+      .map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("");
     sub = asString(d.reading);
     rows = [
       ["一言紹介", asString(d.intro)],
@@ -1728,7 +2116,7 @@ function detailHeadHtml(data, db, item) {
   } else if (db === "records") {
     cover = asString(d.firstImageLocal);
     badges = [d.system, d.role, d.format, d.status].map(asString).filter(Boolean)
-      .map((s) => `<span class="badge">${esc(s)}</span>`).join("");
+      .map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("");
     sub = formatSessionDate(d);
     const pcById = new Map((data.pc ?? []).map((p) => [p.id, p.title]));
     const peopleById = new Map((data.people ?? []).map((p) => [p.id, p.title]));
@@ -1744,11 +2132,11 @@ function detailHeadHtml(data, db, item) {
   const color = db === "pc" ? pcColor(item) : "";
   const style = color ? ` style="--pc-color:${esc(color)}"` : "";
   const rowsHtml = rows.filter(([, v]) => v).map(([label, v]) =>
-    `<div class="detail-row"><span class="detail-row-label">${esc(label)}</span><span>${esc(v)}</span></div>`).join("");
+    `<div class="detail-row"><span class="detail-row-label">${esc(label)}</span><span>${richTextHtml(v)}</span></div>`).join("");
   return `
     ${cover ? `<div class="detail-cover"${style}><img class="zoomable" src="${esc(cover)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.detail-cover').remove()"></div>` : ""}
-    <h2 class="detail-title">${esc(item.title)}</h2>
-    ${sub ? `<p class="detail-sub">${esc(sub)}</p>` : ""}
+    <h2 class="detail-title">${richTextHtml(item.title)}</h2>
+    ${sub ? `<p class="detail-sub">${richTextHtml(sub)}</p>` : ""}
     ${badges ? `<div class="badge-row">${badges}</div>` : ""}
     ${rowsHtml ? `<div class="detail-rows">${rowsHtml}</div>` : ""}`;
 }
@@ -1775,7 +2163,7 @@ async function showDetail(data, db, id) {
     box.innerHTML = `${back}<p class="hint">このページは表示できません。</p>`;
     return;
   }
-  document.title = `${item.title} — ${SITE_TITLE}`;
+  document.title = `${latexPlainText(item.title)} — ${SITE_TITLE}`;
   box.classList.toggle("pc-detail", db === "pc");
   if (db === "pc") {
     // PC はきゃらりうむ風レイアウト。本文が届いたら立ち絵・セリフを
