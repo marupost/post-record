@@ -511,10 +511,10 @@ function cushionBadge(item) {
   return `<span class="badge spoiler">${esc(item.warning || "ネタバレ")}・閲覧注意</span>`;
 }
 function cushionGateHtml(inner, warning = "") {
+  // 元の本文に注意書きがあるので、追加の説明文は出さず表示ボタンだけ置く。
   return `<div class="cushion-gate">
     <div class="cushion-row">
-      <p class="cushion-title">${esc(warning || "ネタバレ")}・閲覧注意<span class="cushion-note">内容は伏せてあります。</span></p>
-      <button type="button" class="lock-btn cushion-reveal">表示する</button>
+      <button type="button" class="lock-btn cushion-reveal" aria-label="${esc(warning || "ネタバレ")}・閲覧注意の内容を表示する">表示する</button>
     </div>
     <div class="cushion-body" hidden>${inner}</div>
   </div>`;
@@ -897,7 +897,7 @@ function memoTextCardHtml(m) {
         ${cushionBadge(m)}
         ${m.locked ? lockBadge() : ""}
       </div>
-      <p class="intro">${m.locked ? "このページはパスワードで保護されています。" : m.cushion ? "閲覧注意のワンクッションがあります。" : ""}</p>
+      <p class="intro">${m.locked ? "このページはパスワードで保護されています。" : ""}</p>
     </article>`;
 }
 
