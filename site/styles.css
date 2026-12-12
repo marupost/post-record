@@ -142,8 +142,6 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 .notice p { margin: 6px 0; }
 .notice p:first-child { color: #fff; letter-spacing: .02em; }
 .notice .ja { color: var(--muted); font-size: 14px; }
-.sync-note { font-size: 13px; color: var(--muted); font-family: var(--mono); }
-.sync-note::before { content: "● "; color: var(--green); font-size: 10px; }
 .section { padding: 28px 0 8px; }
 .section h2 {
   margin: 0 0 8px;
@@ -481,7 +479,6 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
 .update-pc-card.show-info .update-pc-hover { opacity: 1; }
 .update-pc-hover .badge-row { margin-top: 0; }
 .update-pc-intro { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink); }
-.update-pc-intro--empty { color: var(--muted); }
 /* PCタブの画像カードのオーバーレイ内の読み・メタ情報。 */
 .update-pc-reading { margin: 0; font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .update-pc-meta { margin: 0; font-family: var(--mono); font-size: 11px; line-height: 1.6; color: var(--muted); }
@@ -574,7 +571,6 @@ h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.2; lette
   line-height: 1.8;
   color: #d2d2cc;
 }
-.talk-text--empty { color: var(--muted); }
 /* TALK のセクション切り替え（タブ）。内容が複数のセクションに
  * 分かれているページだけに出る。1セクションのページには出ない。 */
 .talk-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
