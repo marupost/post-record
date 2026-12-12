@@ -699,16 +699,80 @@ function memoImageCardHtml(m, showCount = false) {
     </article>`;
 }
 
+// 壁打ちの本文の流れ（display.flow）を HTML にする。
+// Notion の並びそのまま：段落・コールアウトの箱・区切り線（<hr>）・
+// 画像が流れの中に出る。区切り線で区切られた部分はタブにしない。
+// タブになるのは Notion のタブブロックだけ（最初のタブが開いた状態で、
+// 「閲覧する」などの2番目以降はクリックするまで見えない）。
+function talkFlowHtml(items) {
+  let numbered = 0;
+  return (items ?? []).map((item) => {
+    if (item.type !== "text" || item.style !== "numbered_list_item") numbered = 0;
+    switch (item.type) {
+      case "divider":
+        return `<hr class="talk-divider">`;
+      case "image":
+        return `<figure class="talk-figure"><img class="talk-img" src="${esc(item.src)}" alt="" loading="lazy" onerror="this.closest('.talk-figure').remove()">${item.caption ? `<figcaption class="talk-caption">${esc(item.caption)}</figcaption>` : ""}</figure>`;
+      case "callout":
+        return `<div class="talk-callout">${item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${esc(item.text)}</p>` : ""}${talkFlowHtml(item.items)}</div></div>`;
+      case "tabs": {
+        const tabs = item.tabs ?? [];
+        if (!tabs.length) return "";
+        return `<div class="talk-tabs-wrap">
+      <div class="talk-tabs" role="tablist" aria-label="内容の切り替え">
+        ${tabs.map((t, i) => `<button type="button" class="talk-tab-btn${i === 0 ? " active" : ""}" data-sec="${i}" role="tab" aria-selected="${i === 0}">${esc(t.icon ? `${t.icon} ` : "")}${esc(t.label || `その${i + 1}`)}</button>`).join("")}
+      </div>
+      ${tabs.map((t, i) => `
+      <div class="talk-sec${i === 0 ? " active" : ""}" data-sec="${i}" role="tabpanel">
+        ${talkFlowHtml(t.items)}
+      </div>`).join("")}
+    </div>`;
+      }
+      case "text": {
+        if (/^heading_[123]$/.test(item.style ?? "")) return `<p class="talk-heading">${esc(item.text)}</p>`;
+        if (item.style === "bulleted_list_item") return `<p class="talk-text talk-li"><span class="talk-li-mark">•</span>${esc(item.text)}</p>`;
+        if (item.style === "numbered_list_item") { numbered += 1; return `<p class="talk-text talk-li"><span class="talk-li-mark">${numbered}.</span>${esc(item.text)}</p>`; }
+        if (item.style === "quote") return `<blockquote class="talk-quote">${esc(item.text)}</blockquote>`;
+        return `<p class="talk-text">${esc(item.text)}</p>`;
+      }
+      default:
+        return "";
+    }
+  }).join("");
+}
+
+// 古い JSON（display.flow が無く display.sections だけのもの）を
+// 流れの形に直す。タブ由来（fromTab）の連続したセクションだけを
+// タブにし、それ以外は区切り線で区切って縦に並べる。
+function talkLegacyFlow(sections) {
+  const flow = [];
+  let tabGroup = null;
+  const flushTabs = () => {
+    if (tabGroup) { flow.push({ type: "tabs", tabs: tabGroup }); tabGroup = null; }
+  };
+  for (const s of sections ?? []) {
+    const items = [
+      ...(s.text ? [{ type: "text", style: "paragraph", text: s.text }] : []),
+      ...(s.images ?? []).map((src) => ({ type: "image", src, caption: "" })),
+    ];
+    if (s.fromTab) {
+      (tabGroup ??= []).push({ label: s.label || "", icon: s.icon ?? null, items });
+    } else {
+      flushTabs();
+      if (flow.length) flow.push({ type: "divider" });
+      flow.push(...items);
+    }
+  }
+  flushTabs();
+  return flow;
+}
+
 // 壁打ち1件分。スクリーンショットの Notion の表示と同じく、
 // 種別ラベル（Daily / Talk）＋日付、その下に本文を出す。
 // 日付は "2026-12-11" を "2026/12/11" の形にして出す。
-// ページの内容が複数のセクション（コールアウトごと・区切りごと・
-// Notion のタブブロックのタブごと）に分かれている場合は、そのセクションを
-// タブで切り替えて見られるようにする（タブ名は Notion のタブ名そのまま、
-// それ以外は各セクションの最初の行。画像だけのセクションは「画像」）。
-// セクションが1つだけの場合はタブを出さず、従来通りの表示。
-// 画像はそのセクションの中に出す。古い JSON（sections 無し）では
-// display.text だけの従来表示になる。
+// 本文は Notion の並びそのままの流れで出す：区切り線は区切り線のまま、
+// コールアウトは箱のまま。タブになるのは Notion のタブブロックだけ。
+// 古い JSON（flow 無し）では sections を流れに直して出す。
 function talkItemHtml(t) {
   const d = t.display ?? {};
   const genre = asString(d.genre) || "Talk";
@@ -717,36 +781,19 @@ function talkItemHtml(t) {
   // 古い JSON（色が無いもの）は従来の見た目（Daily は緑、Talk はグレー）にする。
   const labelClass = notionColorClass(d.genreColor) || (genre === "Daily" ? "talk-label--daily" : "talk-label--talk");
   const head = `<p class="talk-head"><span class="memo-label ${labelClass}">${esc(genre)}</span>${date ? `<time>${esc(date)}</time>` : ""}</p>`;
-  const sections = Array.isArray(d.sections) && d.sections.length ? d.sections : null;
-  const sectionHtml = (s) => `
-      ${(s.text ? `<p class="talk-text">${esc(s.text)}</p>` : "")}
-      ${(s.images ?? []).map((src) => `<img class="talk-img" src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`).join("")}`;
-  if (!sections) {
+  let body = "";
+  if (Array.isArray(d.flow) && d.flow.length) {
+    body = talkFlowHtml(d.flow);
+  } else if (Array.isArray(d.sections) && d.sections.length) {
+    body = talkFlowHtml(talkLegacyFlow(d.sections));
+  } else {
     const text = asString(d.text);
-    return `
-    <article class="talk-item">
-      ${head}
-      ${text ? `<p class="talk-text">${esc(text)}</p>` : ""}
-    </article>`;
-  }
-  if (sections.length === 1) {
-    const s = sections[0];
-    return `
-    <article class="talk-item">
-      ${head}
-      ${sectionHtml(s)}
-    </article>`;
+    body = text ? `<p class="talk-text">${esc(text)}</p>` : "";
   }
   return `
     <article class="talk-item">
       ${head}
-      <div class="talk-tabs" role="tablist" aria-label="内容の切り替え">
-        ${sections.map((s, i) => `<button type="button" class="talk-tab-btn${i === 0 ? " active" : ""}" data-sec="${i}" role="tab" aria-selected="${i === 0}">${esc(s.icon ? `${s.icon} ` : "")}${esc(s.label || `その${i + 1}`)}</button>`).join("")}
-      </div>
-      ${sections.map((s, i) => `
-      <div class="talk-sec${i === 0 ? " active" : ""}" data-sec="${i}" role="tabpanel">
-        ${sectionHtml(s)}
-      </div>`).join("")}
+      ${body}
     </article>`;
 }
 
@@ -1377,21 +1424,22 @@ async function main() {
     });
   });
 
-  // TALK のセクション切り替え（タブ）。#memo-list に1回だけ結ぶ
+  // TALK のタブブロックの切り替え。#memo-list に1回だけ結ぶ
   // （renderMemos のたびに innerHTML を作り直すため、委譲で受ける）。
-  // 同じ記事の中のタブとパネルだけを切り替える。
+  // 同じタブブロックの中のボタンとパネルだけを切り替える
+  // （1つの記事にタブブロックが複数あっても干渉しない）。
   document.getElementById("memo-list").addEventListener("click", (e) => {
     const btn = e.target.closest(".talk-tab-btn");
     if (!btn) return;
-    const article = btn.closest(".talk-item");
-    if (!article) return;
+    const wrap = btn.closest(".talk-tabs-wrap") ?? btn.closest(".talk-item");
+    if (!wrap) return;
     const idx = btn.dataset.sec;
-    article.querySelectorAll(".talk-tab-btn").forEach((b) => {
+    wrap.querySelectorAll(".talk-tab-btn").forEach((b) => {
       const on = b.dataset.sec === idx;
       b.classList.toggle("active", on);
       b.setAttribute("aria-selected", on ? "true" : "false");
     });
-    article.querySelectorAll(".talk-sec").forEach((s) => s.classList.toggle("active", s.dataset.sec === idx));
+    wrap.querySelectorAll(".talk-sec").forEach((s) => s.classList.toggle("active", s.dataset.sec === idx));
   });
 
   const status = document.getElementById("session-status");
