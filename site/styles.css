@@ -2042,6 +2042,10 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
   :not([data-offset="3"]):not([data-offset="-3"]) {
   --o: 0; z-index: 1; pointer-events: none;
 }
+/* TOP ヒーローは少し小さめにし、下の BIRTHDAY / 雑一言が
+ * 初回表示で見えやすくする（PC 詳細の立ち絵には影響させない）。 */
+.hero-carousel { height: 460px; }
+.hero-card { width: 215px; }
 .hero-card[data-offset="1"] { --x: 86%; }
 .hero-card[data-offset="-1"] { --x: -86%; }
 .hero-card[data-offset="2"] { --x: 160%; }
@@ -2112,11 +2116,13 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
 .vcard-nav--next { right: 6px; }
 @media (max-width: 900px) {
   .vcarousel { height: 470px; }
-  .hero-card { width: 210px; }
+  .hero-carousel { height: 410px; }
+  .hero-card { width: 185px; }
 }
 @media (max-width: 640px) {
   .vcarousel { height: 420px; }
-  .hero-card { width: 168px; }
+  .hero-carousel { height: 370px; }
+  .hero-card { width: 150px; }
   .hero-card[data-offset="1"] { --x: 80%; }
   .hero-card[data-offset="-1"] { --x: -80%; }
   .hero-card[data-offset="2"] { --x: 148%; }
