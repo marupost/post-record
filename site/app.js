@@ -1154,11 +1154,8 @@ function memoImageCardHtml(m, showCount = false) {
     </article>`;
 }
 
-// 壁打ちの本文の流れ（display.flow）を HTML にする。
-// Notion の並びそのまま：段落・コールアウトの箱・区切り線（<hr>）・
-// 画像が流れの中に出る。区切り線で区切られた部分はタブにしない。
-// タブになるのは Notion のタブブロックだけ（最初のタブが開いた状態で、
-// 「閲覧する」などの2番目以降はクリックするまで見えない）。
+// 本文の流れ（display.flow）を HTML にする。Notion の並びそのまま。
+// 区切り線はタブにしない。タブはタブブロックだけ（2番目以降は隠れる）。
 // YouTube の URL から埋め込み用 URL を作る。YouTube でなければ ""。
 function youtubeEmbedUrl(url) {
   const m = String(url ?? "").match(
@@ -1166,7 +1163,28 @@ function youtubeEmbedUrl(url) {
   return m ? `https://www.youtube-nocookie.com/embed/${m[1]}` : "";
 }
 
-function talkFlowHtml(items) {
+// PC 詳細だけ、CHARACTER/OTHER 等のタブを左右分割パネルで全部見せる。
+// 「閲覧する」Spoil/NSFW/ネタバレ等の伏せタブはタブのまま（他詳細も従来通り）。
+function isSpoilerTabBlock(tabs) {
+  return (tabs ?? []).some((t) => {
+    const label = String(t.label ?? "").normalize("NFKC").toLowerCase();
+    return label.includes("閲覧する") || label.includes("spoil")
+      || label.includes("nsfw") || label.includes("ネタバレ");
+  });
+}
+
+// パネルの文字量（文章パネルを横幅いっぱいにする目安）。
+function flowTextLength(items) {
+  let n = 0;
+  for (const it of items ?? []) {
+    n += String(it.text ?? "").length + String(it.caption ?? "").length;
+    n += flowTextLength(it.items);
+    for (const t of it.tabs ?? []) n += flowTextLength(t.items);
+  }
+  return n;
+}
+
+function talkFlowHtml(items, opts = {}) {
   let numbered = 0;
   return (items ?? []).map((item) => {
     if (item.type !== "text" || item.style !== "numbered_list_item") numbered = 0;
@@ -1179,20 +1197,35 @@ function talkFlowHtml(items) {
       case "image":
         return `<figure class="talk-figure"><img class="talk-img zoomable" src="${esc(item.src)}" title="クリックで拡大" alt="" loading="lazy" decoding="async" onerror="this.closest('.talk-figure').remove()">${item.caption ? `<figcaption class="talk-caption">${richTextHtml(item.caption)}</figcaption>` : ""}</figure>`;
       case "callout":
-        return `<div class="talk-callout">${item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${richTextHtml(item.text)}</p>` : ""}${talkFlowHtml(item.items)}</div></div>`;
+        return `<div class="talk-callout">${item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${richTextHtml(item.text)}</p>` : ""}${talkFlowHtml(item.items, opts)}</div></div>`;
       case "toggle":
         // トグルは開くまで中身を隠す（ネタバレをしまったトグルなど）。
-        return `<details class="talk-toggle"><summary>${richTextHtml(item.text || "▶")}</summary><div class="talk-toggle-body">${talkFlowHtml(item.items)}</div></details>`;
+        return `<details class="talk-toggle"><summary>${richTextHtml(item.text || "▶")}</summary><div class="talk-toggle-body">${talkFlowHtml(item.items, opts)}</div></details>`;
       case "tabs": {
         const tabs = item.tabs ?? [];
         if (!tabs.length) return "";
+        if (opts.pcSplit && !isSpoilerTabBlock(tabs)) {
+          // PC 詳細：見出し付きパネルを左右に並べ全部見せる。説明等の
+          // 文章パネルは横幅いっぱい、子DBパネルは2列。入れ子は縦積み（CSS）。
+          return `<div class="pc-split">
+      ${tabs.map((t, i) => {
+            const label = String(t.label ?? "").trim();
+            const wide = label.normalize("NFKC") === "説明" || flowTextLength(t.items) > 360;
+            return `
+      <section class="pc-split-panel${wide ? " pc-split-panel--wide" : ""}">
+        <h4 class="pc-split-title">${esc(t.icon ? `${t.icon} ` : "")}${richTextHtml(label || `その${i + 1}`)}</h4>
+        <div class="pc-split-body">${talkFlowHtml(t.items, opts)}</div>
+      </section>`;
+          }).join("")}
+    </div>`;
+        }
         return `<div class="talk-tabs-wrap">
       <div class="talk-tabs" role="tablist" aria-label="内容の切り替え">
         ${tabs.map((t, i) => `<button type="button" class="talk-tab-btn${i === 0 ? " active" : ""}" data-sec="${i}" role="tab" aria-selected="${i === 0}">${esc(t.icon ? `${t.icon} ` : "")}${richTextHtml(t.label || `その${i + 1}`)}</button>`).join("")}
       </div>
       ${tabs.map((t, i) => `
       <div class="talk-sec${i === 0 ? " active" : ""}" data-sec="${i}" role="tabpanel">
-        ${talkFlowHtml(t.items)}
+        ${talkFlowHtml(t.items, opts)}
       </div>`).join("")}
     </div>`;
       }
@@ -1226,16 +1259,10 @@ function talkFlowHtml(items) {
   }).join("");
 }
 
-// 古い JSON（display.flow が無く display.sections だけのもの）を
-// 流れの形に直す。タブ由来（fromTab）の連続したセクションだけを
-// タブにし、それ以外は区切り線で区切って縦に並べる。
-// ただし旧取得では、タブの中の区切り線以降（トグル含む）が
-// fromTab: false のセクションとしてタブの後ろに漏れていた
-// （例：2026-11-05「閲覧する」タブ内の「ネタバレ｜例のシナリオ」）。
-// 古い JSON からは本当にタブの後ろの本文と区別できないため、
-// ネタバレ漏れを防ぐ方を優先し、タブの後ろのセクションは
-// 最後のタブの中に戻す。セクションの見出し行が本文の先頭と
-// 一致する場合はトグルとして閉じたまま入れる。
+// 古い JSON（sections のみ）を流れに直す。fromTab の連続だけタブにする。
+// 旧取得ではタブ内の区切り線以降が後ろに漏れていたため、ネタバレ漏れ
+// 防止を優先し、タブの後ろのセクションは最後のタブの中に戻す
+// （見出し一致時は閉じたトグルとして入れる）。
 function talkLegacyFlow(sections) {
   const flow = [];
   let tabGroup = null;
@@ -1847,12 +1874,8 @@ function parseDetailHash(hash) {
   return m ? { db: m[1], id: m[2] } : null;
 }
 
-// ---- PC 詳細ページ（きゃらりうむ風レイアウト） ----
-// 左に読み・名前・色チップ・パーソナルデータ・シナリオ履歴、
-// 右に大きめに拡大した立ち絵（背景カラーなし）とセリフの吹き出し（1台詞ずつ）、
-// 下に本文の流れ。セリフ・立ち絵・冒頭 DATA タブの切り分けは
-// 取得済みの本文 flow から表示側で行うので、本文の再取得は要らない。
-// テンプレートに当てはまらない本文は、そのまま全部出す（失わない）。
+// ---- PC 詳細（きゃらりうむ風）：左に情報、右に立ち絵と吹き出し、下に本文。
+// 切り分けは表示側で行い再取得不要。当てはまらない本文は全部出す。
 
 // PC の表示用値。display を優先し、古い JSON では properties から読む。
 function pcField(item, field, propName) {
@@ -1861,12 +1884,9 @@ function pcField(item, field, propName) {
   return item.properties?.[propName] ?? d[field] ?? "";
 }
 
-// セリフの数式ブロック（\colorbox{色}{「…」} 形式）からセリフを取り出す。
-// 返すのは吹き出しごとの配列（各吹き出しは行の配列）。
-// 区切りは「」ではなく段落の空き：行と行の間に空行（\\　\\ や \\{}\\ など、
-// 改行 \\ が2つ入る形）があるところで次のセリフになる。
-// 空行なしで続く「…」「…」は一つの台詞として同じ吹き出しに入る。
-// 空の「」は除く。「…」の直後の地の文（「しょぼ。」等）もその行に含める。
+// セリフ数式（\colorbox{色}{「…」}）から吹き出しごとの行配列を取り出す。
+// 区切りは段落の空き（改行 \\ が2つ）。空行なしの続きは同じ台詞。
+// 空の「」は除き、直後の地の文も含める。
 function parsePcQuote(text) {
   const src = String(text ?? "");
   const segRe = /\\colorbox\{[^}]*\}\{([\s\S]*?)\}\}/g;
@@ -1905,14 +1925,9 @@ function parsePcQuote(text) {
   return bubbles;
 }
 
-// 本文 flow の冒頭テンプレート部分を切り分ける。
-// 返す: { quote: [セリフ行], illustration: 立ち絵の src か "",
-//         rest: 本文として出す flow, hidData: DATA タブを隠したか }
-// 隠すのは、吹き出しへ移したセリフ数式、右へ移した立ち絵、
-// パーソナルデータと重なる DATA タブ（情報/嗜好/他）とその見出しだけ。
-// 旧形式（DATA がコールアウト）のコールアウトは、好き/嫌い/備考など
-// パーソナルデータに出ない内容を含むため隠さない。
-// 当てはまらない本文は rest に全部残る。
+// 本文冒頭を切り分ける: { quote, illustration, rest, hidData }。
+// 隠すのはセリフ数式・立ち絵・重なる DATA タブとその見出しだけ。
+// 旧形式コールアウトは隠さない。当てはまらない本文は rest に全部残る。
 function pcBodyParts(flow) {
   const items = Array.isArray(flow) ? flow : [];
   const remove = new Set();
@@ -2183,7 +2198,11 @@ async function showDetail(data, db, id) {
     if (db === "pc") {
       const parts = pcBodyParts(flow);
       document.getElementById("pc-head").innerHTML = pcDetailHeadHtml(data, item, parts);
-      bodyBox.innerHTML = parts.rest.length ? talkFlowHtml(parts.rest) : "";
+      const color = pcColor(item);
+      if (color) bodyBox.style.setProperty("--pc-color", color);
+      else bodyBox.style.removeProperty("--pc-color");
+      // CHARACTER/OTHER 等は分割パネル、伏せタブはタブのまま。
+      bodyBox.innerHTML = parts.rest.length ? talkFlowHtml(parts.rest, { pcSplit: true }) : "";
     } else {
       bodyBox.innerHTML = flow.length ? talkFlowHtml(flow) : "";
     }
