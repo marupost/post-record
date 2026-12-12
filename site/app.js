@@ -680,16 +680,48 @@ function memoImageCardHtml(m) {
 // 壁打ち1件分。スクリーンショットの Notion の表示と同じく、
 // 種別ラベル（Daily / Talk）＋日付、その下に本文を出す。
 // 日付は "2026-12-11" を "2026/12/11" の形にして出す。
+// ページの内容が複数のセクション（コールアウトごと・区切りごと）に
+// 分かれている場合は、そのセクションをタブで切り替えて見られるように
+// する（タブ名は各セクションの最初の行。画像だけのセクションは「画像」）。
+// セクションが1つだけの場合はタブを出さず、従来通りの表示。
+// 画像はそのセクションの中に出す。古い JSON（sections 無し）では
+// display.text だけの従来表示になる。
 function talkItemHtml(t) {
   const d = t.display ?? {};
   const genre = asString(d.genre) || "Talk";
   const date = asString(d.date || "").replace(/-/g, "/");
   const labelClass = genre === "Daily" ? "talk-label--daily" : "talk-label--talk";
-  const text = asString(d.text);
+  const head = `<p class="talk-head"><span class="memo-label ${labelClass}">${esc(genre)}</span>${date ? `<time>${esc(date)}</time>` : ""}</p>`;
+  const sections = Array.isArray(d.sections) && d.sections.length ? d.sections : null;
+  const sectionHtml = (s) => `
+      ${(s.text ? `<p class="talk-text">${esc(s.text)}</p>` : "")}
+      ${(s.images ?? []).map((src) => `<img class="talk-img" src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`).join("")}`;
+  if (!sections) {
+    const text = asString(d.text);
+    return `
+    <article class="talk-item">
+      ${head}
+      ${text ? `<p class="talk-text">${esc(text)}</p>` : `<p class="talk-text talk-text--empty">（本文はありません）</p>`}
+    </article>`;
+  }
+  if (sections.length === 1) {
+    const s = sections[0];
+    return `
+    <article class="talk-item">
+      ${head}
+      ${s.text || (s.images ?? []).length ? sectionHtml(s) : `<p class="talk-text talk-text--empty">（本文はありません）</p>`}
+    </article>`;
+  }
   return `
     <article class="talk-item">
-      <p class="talk-head"><span class="memo-label ${labelClass}">${esc(genre)}</span>${date ? `<time>${esc(date)}</time>` : ""}</p>
-      ${text ? `<p class="talk-text">${esc(text)}</p>` : `<p class="talk-text talk-text--empty">（本文はありません）</p>`}
+      ${head}
+      <div class="talk-tabs" role="tablist" aria-label="内容の切り替え">
+        ${sections.map((s, i) => `<button type="button" class="talk-tab-btn${i === 0 ? " active" : ""}" data-sec="${i}" role="tab" aria-selected="${i === 0}">${esc(s.label || `その${i + 1}`)}</button>`).join("")}
+      </div>
+      ${sections.map((s, i) => `
+      <div class="talk-sec${i === 0 ? " active" : ""}" data-sec="${i}" role="tabpanel">
+        ${sectionHtml(s)}
+      </div>`).join("")}
     </article>`;
 }
 
@@ -1267,6 +1299,23 @@ async function main() {
       shown.talk = 30;
       renderMemos(data);
     });
+  });
+
+  // TALK のセクション切り替え（タブ）。#memo-list に1回だけ結ぶ
+  // （renderMemos のたびに innerHTML を作り直すため、委譲で受ける）。
+  // 同じ記事の中のタブとパネルだけを切り替える。
+  document.getElementById("memo-list").addEventListener("click", (e) => {
+    const btn = e.target.closest(".talk-tab-btn");
+    if (!btn) return;
+    const article = btn.closest(".talk-item");
+    if (!article) return;
+    const idx = btn.dataset.sec;
+    article.querySelectorAll(".talk-tab-btn").forEach((b) => {
+      const on = b.dataset.sec === idx;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    article.querySelectorAll(".talk-sec").forEach((s) => s.classList.toggle("active", s.dataset.sec === idx));
   });
 
   const status = document.getElementById("session-status");
