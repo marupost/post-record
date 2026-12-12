@@ -1959,6 +1959,18 @@ function pcBodyParts(flow) {
     remove.add(imgIdx);
   }
 
+  // トップ画像（セリフ数式より前の横長バナー）は、立ち絵が
+  // ヒーローに大きく出るようになったため詳細本文では出さない。
+  // 数式が無い場合は、立ち絵タブ／DATA より前の画像だけを対象にし、
+  // 立ち絵が別に取れているときだけ外す（唯一の画像は消さない）。
+  const headLimit = eqIdx >= 0 ? eqIdx
+    : (numTabIdx >= 0 ? numTabIdx : dataIdx);
+  if (headLimit > 0 && (eqIdx >= 0 || illustration || illustrations.length)) {
+    for (let i = 0; i < headLimit; i += 1) {
+      if (items[i].type === "image" && items[i].src) remove.add(i);
+    }
+  }
+
   // 切り分けた部分の前後に残る区切り線・空白の連続は1つにまとめる。
   const rest = [];
   for (const it of items.filter((_, i) => !remove.has(i))) {
