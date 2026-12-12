@@ -808,22 +808,20 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
 }
 .talk-figure { margin: 12px 0 0; text-align: center; }
 .talk-figure .talk-img { margin-top: 0; }
-.talk-caption { margin: 4px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
-/* 連続画像のグリッド。原寸はクリック（ライトボックス）で見る前提で、
- * サムネイルは絵が切れないよう contain で高さをそろえる。 */
+.talk-caption { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: var(--muted); text-align: center; }
+/* 連続画像のグリッド。文字と並んでも窮屈にならないよう最大2列。
+ * 原寸はクリック（ライトボックス）で見る前提で、絵が切れないよう contain。 */
 .flow-images {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   margin: 12px 0 0;
   align-items: start;
 }
-.flow-images[data-count="2"],
-.flow-images[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .flow-image-cell { margin: 0; min-width: 0; }
 .flow-image-cell .talk-img {
   width: 100%;
-  height: 230px;
+  height: 300px;
   object-fit: contain;
   background: var(--bg-panel);
 }
@@ -831,7 +829,7 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
 .pc-split-panel .flow-image-cell .talk-img { height: 180px; }
 @media (max-width: 640px) {
   .flow-images { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .flow-image-cell .talk-img { height: 150px; }
+  .flow-image-cell .talk-img { height: 170px; }
 }
 /* TALK のトグル。開くまで中身を隠す。 */
 .talk-toggle { margin: 10px 0; }
@@ -1194,17 +1192,17 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
 .memo-detail-date { margin: 0; color: var(--muted); font-family: var(--mono); font-size: 13px; }
 .memo-linked { margin-top: 20px; }
 .memo-linked-head { margin: 0 0 10px; color: var(--accent-dim); font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
-.memo-linked-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.memo-linked-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .memo-linked-pc {
-  display: flex; align-items: center; gap: 10px; min-width: 180px; max-width: 280px;
-  padding: 8px 12px 8px 8px; border: 1px solid var(--line); border-radius: 8px;
+  display: flex; align-items: center; gap: 8px; min-width: 140px; max-width: 220px;
+  padding: 6px 10px 6px 6px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--card); color: var(--ink); text-decoration: none;
 }
 .memo-linked-pc img, .memo-linked-pc-none {
-  flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: 50% 0;
+  flex: none; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: 50% 0;
   display: grid; place-items: center; background: var(--bg-panel); color: var(--faint); font-size: 9px; text-align: center;
 }
-.memo-linked-pc-name { font-family: var(--display); font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.memo-linked-pc-name { font-family: var(--display); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 a.memo-linked-pc:hover, a.memo-linked-pc:focus-visible {
   border-color: var(--pc-color, var(--accent));
   box-shadow: 0 0 0 1px var(--pc-color, var(--accent)), 0 0 14px color-mix(in srgb, var(--pc-color, var(--accent)) 35%, transparent);
@@ -1222,7 +1220,7 @@ a.memo-linked-pc:hover, a.memo-linked-pc:focus-visible {
 .memo-thumb figcaption { padding: 6px 8px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 @media (max-width: 640px) {
   .memo-hero img { max-height: 52vh; }
-  .memo-linked-pc { min-width: 0; flex: 1 1 150px; }
+  .memo-linked-pc { min-width: 0; flex: 1 1 120px; }
   .memo-body-card { padding: 14px; }
   .memo-thumb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .memo-thumb img { height: 110px; }
@@ -1337,6 +1335,46 @@ body.lightbox-open { overflow: hidden; }
   cursor: pointer;
 }
 .lightbox-close:hover { border-color: var(--accent); color: var(--accent); }
+.lightbox-img { cursor: zoom-out; }
+.lightbox-nav {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 101;
+  width: 48px;
+  height: 72px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: rgb(30 30 34 / .85);
+  color: #fff;
+  font-size: 34px;
+  line-height: 1;
+  cursor: pointer;
+}
+.lightbox-prev { left: 14px; }
+.lightbox-next { right: 14px; }
+.lightbox-nav:hover, .lightbox-nav:focus-visible { border-color: var(--accent); color: var(--accent); }
+.lightbox-nav[hidden], .lightbox-count[hidden] { display: none; }
+.lightbox-count {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 101;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgb(30 30 34 / .85);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+@media (max-width: 640px) {
+  .lightbox-nav { width: 40px; height: 60px; font-size: 28px; }
+  .lightbox-prev { left: 8px; }
+  .lightbox-next { right: 8px; }
+}
 
 @media (max-width: 900px) {
   /* TOPタブ：BIRTHDAY と雑一言紹介を縦に積む。 */
