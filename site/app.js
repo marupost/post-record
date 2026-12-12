@@ -654,18 +654,23 @@ function memoTextCardHtml(m) {
 // オンマウス／フォーカス／タップで日付・ジャンル・種別が出る。
 // カバーが無いものはプレースホルダのカード（画像は壊れない）。
 // 鍵付きのものはカバーを出さず、鍵ボタンだけ出す。
-function memoImageCardHtml(m) {
+// ILLUST サブタブだけ、本文の画像が2枚以上あるものに右上の "#N"
+// バッジを出す（showCount が真のときだけ。1枚のときは出さない。
+// 「枚」は付けず "#N" だけ。鍵付きのものには出さない）。
+function memoImageCardHtml(m, showCount = false) {
   const d = m.display ?? {};
   const cover = m.locked ? "" : asString(d.coverLocal);
   const date = asString(d.date) || jstDate(m.lastEdited);
   const genres = asArray(d.genre);
   const types = asArray(d.type);
+  const imageCount = Number(d.imageCount) || 0;
   return `
     <article class="update-pc-card" tabindex="0">
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
         <span class="memo-cover-label">${memoTypeLabels(m)}</span>
+        ${showCount && !m.locked && imageCount > 1 ? `<span class="memo-count-badge">#${imageCount}</span>` : ""}
         <span class="update-pc-name">${esc(m.title)}</span>
         <div class="update-pc-hover">
           ${date ? `<p class="update-pc-reading">${esc(date)}</p>` : ""}
@@ -770,7 +775,8 @@ function renderMemos(data) {
     }
     const items = memos.filter((m) => (memoSubTab === "illust" ? isIllust(m) : isMovie(m)));
     if (count) count.textContent = `${items.length} 件`;
-    list.innerHTML = items.map(memoImageCardHtml).join("") || `<p>該当する投稿がありません。</p>`;
+    // ILLUST サブタブだけ画像枚数バッジ "#N" を出す（MOVIE には出さない）。
+    list.innerHTML = items.map((m) => memoImageCardHtml(m, memoSubTab === "illust")).join("") || `<p>該当する投稿がありません。</p>`;
     const old = list.parentElement.querySelector(".more-btn");
     if (old) old.remove();
     return;
