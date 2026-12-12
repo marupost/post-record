@@ -238,7 +238,7 @@ function birthdayItems(pcList, today) {
       const label = asString(d.birthdayLabel) || asString(d.birthdayFree)
         || `${String(md.m).padStart(2, "0")}/${String(md.d).padStart(2, "0")}`;
       return {
-        title: p.title, label, isToday: md.d === today.d, m: md.m, d: md.d,
+        id: p.id, title: p.title, label, isToday: md.d === today.d, m: md.m, d: md.d,
         cover: asString(d.coverLocal), systems: asArray(d.system), intro: asString(d.intro),
         color: pcColor(p),
       };
@@ -265,7 +265,7 @@ function anniversaryItems(records, today) {
       const yearsAgo = today.y - md.y;
       if (yearsAgo < 1) return null;
       return {
-        title: r.title, yearsAgo, date: String(raw).slice(0, 10), sort: asString(d.sort),
+        id: r.id, title: r.title, yearsAgo, date: String(raw).slice(0, 10), sort: asString(d.sort),
         firstImage: asString(d.firstImageLocal),
         system: asString(d.system), status: asString(d.status),
         role: asString(d.role), format: asString(d.format),
@@ -285,8 +285,10 @@ function anniversaryItems(records, today) {
 // 無い場合（記録のカードなど）は何も付けず、既定のアクセント色で光る。
 function topImageCard(opts) {
   const style = opts.color ? ` style="--pc-color:${esc(opts.color)}"` : "";
+  const detail = opts.detailDb && opts.detailId
+    ? ` data-detail-db="${esc(opts.detailDb)}" data-detail-id="${esc(opts.detailId)}"` : "";
   return `
-    <article class="update-pc-card${opts.extraClass ? ` ${opts.extraClass}` : ""}" tabindex="0"${style}>
+    <article class="update-pc-card${opts.extraClass ? ` ${opts.extraClass}` : ""}" tabindex="0"${style}${detail}>
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${opts.cover ? `<img class="update-pc-cover-img" src="${esc(opts.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
@@ -305,7 +307,7 @@ function bindCardTap(grid) {
   grid.dataset.tapBound = "1";
   grid.addEventListener("click", (e) => {
     const card = e.target?.closest?.(".update-pc-card");
-    if (card) card.classList.toggle("show-info");
+    if (card && !card.dataset.detailId) card.classList.toggle("show-info");
   });
 }
 
@@ -457,7 +459,7 @@ function pcCardHtml(p, showUpdated, showNumber) {
   const color = pcColor(p);
   const style = color ? ` style="--pc-color:${esc(color)}"` : "";
   return `
-    <article class="update-pc-card" tabindex="0"${style}>
+    <article class="update-pc-card" tabindex="0"${style}${p.locked ? "" : ` data-detail-db="pc" data-detail-id="${esc(p.id)}"`}>
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
@@ -621,7 +623,7 @@ function renderSessions(data, status) {
     const rows = [["GM", gm], ["PL", pl], ["PC", pc]].map(([label, value]) => `
         <div class="session-row"><span class="session-row-label">${label}</span><span>${esc(value || "—")}</span></div>`).join("");
     return `
-    <article class="session-card">
+    <article class="session-card" tabindex="0" data-detail-db="records" data-detail-id="${esc(r.id)}">
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${img ? `<img class="update-pc-cover-img" src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
@@ -649,7 +651,7 @@ let memoSubTab = "memo";
 function memoTextCardHtml(m) {
   const d = m.display;
   return `
-    <article class="card">
+    <article class="card"${m.locked ? "" : ` tabindex="0" data-detail-db="memos" data-detail-id="${esc(m.id)}"`}>
       <h3>${esc(m.title)}</h3>
       <p class="reading">${esc(d.date || "")}</p>
       <div class="badge-row">
@@ -682,7 +684,7 @@ function memoImageCardHtml(m, showCount = false) {
   const types = asArray(d.type);
   const imageCount = Number(d.imageCount) || 0;
   return `
-    <article class="update-pc-card" tabindex="0">
+    <article class="update-pc-card" tabindex="0"${m.locked ? "" : ` data-detail-db="memos" data-detail-id="${esc(m.id)}"`}>
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
@@ -704,6 +706,13 @@ function memoImageCardHtml(m, showCount = false) {
 // 画像が流れの中に出る。区切り線で区切られた部分はタブにしない。
 // タブになるのは Notion のタブブロックだけ（最初のタブが開いた状態で、
 // 「閲覧する」などの2番目以降はクリックするまで見えない）。
+// YouTube の URL から埋め込み用 URL を作る。YouTube でなければ ""。
+function youtubeEmbedUrl(url) {
+  const m = String(url ?? "").match(
+    /(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
+  return m ? `https://www.youtube-nocookie.com/embed/${m[1]}` : "";
+}
+
 function talkFlowHtml(items) {
   let numbered = 0;
   return (items ?? []).map((item) => {
@@ -731,7 +740,24 @@ function talkFlowHtml(items) {
       </div>`).join("")}
     </div>`;
       }
+      case "code":
+        return `<pre class="flow-code"><code>${esc(item.text)}</code></pre>`;
+      case "table":
+        return `<div class="flow-table-wrap"><table class="flow-table">${(item.rows ?? []).map((row) =>
+          `<tr>${(row ?? []).map((cell) => `<td>${esc(cell)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+      case "video": {
+        const embed = youtubeEmbedUrl(item.src);
+        if (embed) {
+          return `<figure class="talk-figure"><div class="flow-video"><iframe src="${esc(embed)}" title="video" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${item.caption ? `<figcaption class="talk-caption">${esc(item.caption)}</figcaption>` : ""}</figure>`;
+        }
+        return `<p class="talk-text"><a class="flow-link" href="${esc(item.src)}" target="_blank" rel="noopener noreferrer">${esc(item.caption || item.src)}</a></p>`;
+      }
+      case "link":
+        return `<p class="talk-text"><a class="flow-link" href="${esc(item.src)}" target="_blank" rel="noopener noreferrer">${esc(item.text || item.src)}</a></p>`;
       case "text": {
+        if (item.style === "to_do") return `<p class="talk-text talk-li"><span class="talk-li-mark">${item.checked ? "☑" : "☐"}</span>${esc(item.text)}</p>`;
+        if (item.style === "equation") return `<p class="talk-text flow-equation">${esc(item.text)}</p>`;
+        if (item.style === "child_page" || item.style === "child_database") return `<p class="flow-child">${esc(item.text)}</p>`;
         if (/^heading_[123]$/.test(item.style ?? "")) return `<p class="talk-heading">${esc(item.text)}</p>`;
         if (item.style === "bulleted_list_item") return `<p class="talk-text talk-li"><span class="talk-li-mark">•</span>${esc(item.text)}</p>`;
         if (item.style === "numbered_list_item") { numbered += 1; return `<p class="talk-text talk-li"><span class="talk-li-mark">${numbered}.</span>${esc(item.text)}</p>`; }
@@ -1039,7 +1065,7 @@ function renderUpdateMemos(data) {
     .filter((item) => item.lastEdited)
     .sort((a, b) => String(b.lastEdited).localeCompare(String(a.lastEdited)));
   list.innerHTML = sorted.slice(0, 10).map((item) => `
-    <li><time>${esc(String(item.lastEdited).slice(0, 10))}</time>${memoTypeLabels(item)}<span>${esc(item.title)}</span></li>`).join("")
+    <li${item.locked ? "" : ` tabindex="0" data-detail-db="memos" data-detail-id="${esc(item.id)}"`}><time>${esc(String(item.lastEdited).slice(0, 10))}</time>${memoTypeLabels(item)}<span>${esc(item.title)}</span></li>`).join("")
     || `<li>更新はありません。</li>`;
 }
 
@@ -1074,7 +1100,7 @@ function renderUpdatePc(data) {
     const color = pcColor(item);
     const style = color ? ` style="--pc-color:${esc(color)}"` : "";
     return `
-    <article class="update-pc-card" tabindex="0"${style}>
+    <article class="update-pc-card" tabindex="0"${style} data-detail-db="pc" data-detail-id="${esc(item.id)}">
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
@@ -1092,7 +1118,7 @@ function renderUpdatePc(data) {
   // renderUpdatePc は main() から1回だけ呼ばれるので二重登録はしない。
   grid.addEventListener("click", (e) => {
     const card = e.target?.closest?.(".update-pc-card");
-    if (card) card.classList.toggle("show-info");
+    if (card && !card.dataset.detailId) card.classList.toggle("show-info");
   });
 }
 
@@ -1135,6 +1161,7 @@ function renderBirthdays(data, today = jstTodayParts()) {
   }
   const items = birthdayItems(data.pc, today);
   grid.innerHTML = items.map((item) => topImageCard({
+    detailDb: "pc", detailId: item.id,
     cover: item.cover,
     name: item.title,
     chip: item.label,
@@ -1163,6 +1190,7 @@ function renderAnniversaries(data, today = jstTodayParts()) {
   grid.innerHTML = items.map((item) => {
     const badges = [item.system, item.status, item.role, item.format].filter(Boolean);
     return topImageCard({
+      detailDb: "records", detailId: item.id,
       cover: item.firstImage,
       name: item.title,
       chip: `${item.yearsAgo}年前`,
@@ -1332,6 +1360,10 @@ const TABS = ["top", "update", "session", "pc", "memo", "you"];
 
 function showTab(name) {
   const tab = TABS.includes(name) ? name : "top";
+  detailRequestSeq += 1;
+  document.title = SITE_TITLE;
+  const detailPanel = document.getElementById("tab-detail");
+  if (detailPanel) detailPanel.classList.remove("active");
   for (const t of TABS) {
     const panel = document.getElementById(`tab-${t}`);
     if (panel) panel.classList.toggle("active", t === tab);
@@ -1342,12 +1374,168 @@ function showTab(name) {
   return tab;
 }
 
-function showTabFromHash() {
+// ---- 各ページ詳細 ----
+// カードを押すと、そのページの本文を開く。URL ハッシュは
+// #pc/<id> / #records/<id> / #memos/<id> の形で、ブラウザの戻る・
+// 直接リンクのどちらでも動く。本文は同期時にページごとの JSON
+// （data/detail/<db>/<id>.json）として置かれ、開いたときにだけ読む。
+// まだ取得されていないページ（増分取得の順番待ち）は、プロパティだけ
+// 出して本文は最小限の表示にする。鍵付きページは詳細を開けない
+// （カードにも詳細リンクを付けていない）。
+const DETAIL_PARENT_TAB = { pc: "pc", records: "session", memos: "memo" };
+const SITE_TITLE = "𝗣𝗼𝘀𝘁 𝗥𝗲𝗰𝗼𝗿𝗱 — まる｜ポスト";
+let detailRequestSeq = 0;
+
+// ハッシュが詳細ページのものなら { db, id }、そうでなければ null。
+function parseDetailHash(hash) {
+  const m = String(hash ?? "").replace(/^#/, "").match(/^(pc|records|memos)\/([0-9a-f-]{36})$/i);
+  return m ? { db: m[1], id: m[2] } : null;
+}
+
+// 詳細ページの見出し部分（カバー・タイトル・プロパティ）。
+// 値は一覧カードと同じ display / properties の原文そのまま。
+function detailHeadHtml(data, db, item) {
+  const d = item.display ?? {};
+  const props = item.properties ?? {};
+  let cover = "";
+  let badges = "";
+  let rows = [];
+  let sub = "";
+  if (db === "pc") {
+    cover = asString(d.coverLocal);
+    badges = [...asArray(d.system), ...asArray(d.status)]
+      .map((s) => `<span class="badge">${esc(s)}</span>`).join("");
+    sub = asString(d.reading);
+    rows = [
+      ["一言紹介", asString(d.intro)],
+      ["性別", asString(d.gender)],
+      ["種族", asArray(d.species).join("・")],
+      ["誕生日", asString(d.birthdayLabel) || asString(d.birthdayFree)],
+      ["直近稼働", asString(d.lastPlayed)],
+      ["最終更新日時", pcUpdateDate(item)],
+      ["整列", Number.isNaN(pcSortValue(item)) ? "" : String(pcSortValue(item))],
+    ];
+  } else if (db === "records") {
+    cover = asString(d.firstImageLocal);
+    badges = [d.system, d.role, d.format, d.status].map(asString).filter(Boolean)
+      .map((s) => `<span class="badge">${esc(s)}</span>`).join("");
+    sub = formatSessionDate(d);
+    const pcById = new Map((data.pc ?? []).map((p) => [p.id, p.title]));
+    const peopleById = new Map((data.people ?? []).map((p) => [p.id, p.title]));
+    const { gm, pl, pc } = sessionPeople(item, pcById, peopleById);
+    rows = [["GM", gm], ["PL", pl], ["PC", pc]];
+  } else {
+    cover = asString(d.coverLocal);
+    badges = memoTypeLabels(item)
+      + colorBadges(d.genre, d.genreColors) + colorBadges(d.type, d.typeColors);
+    sub = asString(d.date) || jstDate(item.lastEdited);
+    rows = [];
+  }
+  const color = db === "pc" ? pcColor(item) : "";
+  const style = color ? ` style="--pc-color:${esc(color)}"` : "";
+  const rowsHtml = rows.filter(([, v]) => v).map(([label, v]) =>
+    `<div class="detail-row"><span class="detail-row-label">${esc(label)}</span><span>${esc(v)}</span></div>`).join("");
+  return `
+    ${cover ? `<div class="detail-cover"${style}><img src="${esc(cover)}" alt="" onerror="this.closest('.detail-cover').remove()"></div>` : ""}
+    <h2 class="detail-title">${esc(item.title)}</h2>
+    ${sub ? `<p class="detail-sub">${esc(sub)}</p>` : ""}
+    ${badges ? `<div class="badge-row">${badges}</div>` : ""}
+    ${rowsHtml ? `<div class="detail-rows">${rowsHtml}</div>` : ""}`;
+}
+
+async function showDetail(data, db, id) {
+  const panel = document.getElementById("tab-detail");
+  const box = document.getElementById("detail");
+  if (!panel || !box) return;
+  for (const t of TABS) {
+    const p = document.getElementById(`tab-${t}`);
+    if (p) p.classList.remove("active");
+  }
+  panel.classList.add("active");
+  document.querySelectorAll(".nav a").forEach((a) => {
+    a.classList.toggle("active", a.dataset.tab === DETAIL_PARENT_TAB[db]);
+  });
+  window.scrollTo(0, 0);
+  const seq = ++detailRequestSeq;
+  const item = (data[db] ?? []).find((i) => i.id === id);
+  const back = `<p class="detail-back"><button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button></p>`;
+  if (!item || item.locked) {
+    document.title = SITE_TITLE;
+    box.innerHTML = `${back}<p class="hint">このページは表示できません。</p>`;
+    return;
+  }
+  document.title = `${item.title} — ${SITE_TITLE}`;
+  box.innerHTML = `${back}${detailHeadHtml(data, db, item)}<div class="detail-body" id="detail-body"></div>`;
+  const bodyBox = document.getElementById("detail-body");
+  try {
+    const r = await fetch(`data/detail/${db}/${id}.json`);
+    if (seq !== detailRequestSeq) return; // 別のページへ移動済み
+    if (!r.ok) throw new Error(String(r.status));
+    const detail = await r.json();
+    if (seq !== detailRequestSeq) return;
+    const flow = Array.isArray(detail?.flow) ? detail.flow : [];
+    bodyBox.innerHTML = flow.length ? talkFlowHtml(flow) : "";
+  } catch {
+    if (seq !== detailRequestSeq) return;
+    // まだ本文が取得されていない（増分取得の順番待ち）等。
+    bodyBox.innerHTML = `<p class="hint">本文はまだ取得されていません。</p>`;
+  }
+}
+
+// カードのクリック／Enter で詳細を開く。鍵ボタン・タブボタン・
+// リンク・トグルの開閉など、カード内の操作は邪魔しない。
+function bindDetailLinks() {
+  document.addEventListener("click", (e) => {
+    const backBtn = e.target.closest?.("[data-detail-back]");
+    if (backBtn) {
+      if (history.length > 1) history.back();
+      else location.hash = backBtn.dataset.detailBack;
+      return;
+    }
+    if (e.target.closest?.("a, button, summary, input, select, dialog")) return;
+    const card = e.target.closest?.("[data-detail-id]");
+    if (!card) return;
+    location.hash = `${card.dataset.detailDb}/${card.dataset.detailId}`;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    const card = e.target.closest?.("[data-detail-id]");
+    if (!card || e.target.closest?.("a, button, summary, input, select")) return;
+    location.hash = `${card.dataset.detailDb}/${card.dataset.detailId}`;
+  });
+}
+
+// タブブロックの切り替え（TALK 一覧と詳細ページで共通）。
+// 同じタブブロックの中のボタンとパネルだけを切り替える。
+function bindTalkTabs(el) {
+  if (!el || el.dataset.talkTabsBound) return;
+  el.dataset.talkTabsBound = "1";
+  el.addEventListener("click", (e) => {
+    const btn = e.target.closest(".talk-tab-btn");
+    if (!btn) return;
+    const wrap = btn.closest(".talk-tabs-wrap") ?? btn.closest(".talk-item");
+    if (!wrap) return;
+    const idx = btn.dataset.sec;
+    wrap.querySelectorAll(".talk-tab-btn").forEach((b) => {
+      const on = b.dataset.sec === idx;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    wrap.querySelectorAll(".talk-sec").forEach((s) => s.classList.toggle("active", s.dataset.sec === idx));
+  });
+}
+
+function showTabFromHash(data) {
+  const detail = parseDetailHash(location.hash || "");
+  if (detail && data) {
+    showDetail(data, detail.db, detail.id);
+    return;
+  }
   const hash = (location.hash || "").replace(/^#/, "");
   showTab(hash);
 }
 
-function bindTabs() {
+function bindTabs(data) {
   document.querySelectorAll(".nav a").forEach((a) => {
     a.addEventListener("click", (e) => {
       e.preventDefault();
@@ -1360,8 +1548,8 @@ function bindTabs() {
       window.scrollTo(0, 0);
     });
   });
-  window.addEventListener("hashchange", showTabFromHash);
-  showTabFromHash();
+  window.addEventListener("hashchange", () => showTabFromHash(data));
+  showTabFromHash(data);
 }
 
 function bindLocks() {
@@ -1451,23 +1639,10 @@ async function main() {
     });
   });
 
-  // TALK のタブブロックの切り替え。#memo-list に1回だけ結ぶ
-  // （renderMemos のたびに innerHTML を作り直すため、委譲で受ける）。
-  // 同じタブブロックの中のボタンとパネルだけを切り替える
-  // （1つの記事にタブブロックが複数あっても干渉しない）。
-  document.getElementById("memo-list").addEventListener("click", (e) => {
-    const btn = e.target.closest(".talk-tab-btn");
-    if (!btn) return;
-    const wrap = btn.closest(".talk-tabs-wrap") ?? btn.closest(".talk-item");
-    if (!wrap) return;
-    const idx = btn.dataset.sec;
-    wrap.querySelectorAll(".talk-tab-btn").forEach((b) => {
-      const on = b.dataset.sec === idx;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-selected", on ? "true" : "false");
-    });
-    wrap.querySelectorAll(".talk-sec").forEach((s) => s.classList.toggle("active", s.dataset.sec === idx));
-  });
+  // TALK のタブブロックの切り替え。一覧と詳細ページの両方に結ぶ
+  // （innerHTML を作り直すため、委譲で受ける）。
+  bindTalkTabs(document.getElementById("memo-list"));
+  bindTalkTabs(document.getElementById("detail"));
 
   const status = document.getElementById("session-status");
   // 状態を切り替えたら、絞り込んだ一覧の最初の30件から表示し直す。
@@ -1492,7 +1667,8 @@ async function main() {
   renderGamesCalendar(data);
   bindCalendar(data);
   renderQuotes(data);
-  bindTabs();
+  bindTabs(data);
+  bindDetailLinks();
   bindLocks();
 }
 
