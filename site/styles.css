@@ -325,6 +325,46 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
 .update-list li:first-child, .people-list li:first-child { border-top: 1px solid var(--line); }
 .update-list time { color: var(--accent-dim); font-size: 13px; font-family: var(--mono); white-space: nowrap; }
 
+/* YOUタブ：遊んでくれた人のカード。集合（五十音の行）ごとのグループ。
+ * カードには名前と「同卓回数」「遊んだ回数」だけを出す（小さめの文字）。
+ * 合計の下に割合のバー：同卓回数が紫、遊んだ回数が水色。 */
+.you-groups { margin-top: 8px; }
+.you-group-head {
+  margin: 20px 0 8px;
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.you-group:first-child .you-group-head { margin-top: 4px; }
+.you-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+.you-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+.you-name { margin: 0 0 6px; font-size: 14px; color: #fff; }
+.you-total { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+.you-total-num { font-size: 16px; font-weight: 700; color: #fff; font-family: var(--mono); }
+.you-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgb(255 255 255 / .08);
+}
+.you-bar-seg--together { background: #b493d9; }
+.you-bar-seg--played { background: #8ecfe8; }
+.you-parts { display: flex; gap: 12px; margin: 6px 0 0; font-size: 11px; font-family: var(--mono); }
+.you-part--together { color: #b493d9; }
+.you-part--played { color: #8ecfe8; }
+
 /* SESSIONタブ：画像のカード（Notion の SESSION ギャラリーと同じ並び）。
  * 画像がカードの上部、その下にタイトル・日付・システム｜立場｜形式・
  * 状態の帯、区切り線、GM / PL / PC の行。画像は .update-pc-cover を
