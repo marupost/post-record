@@ -329,13 +329,16 @@ function childDbGridCardHtml(r, label) {
   const badge = label === "絵" && r.sub && !r.locked ? `<span class="memo-count-badge">${esc(r.sub)}</span>` : "";
   const warnBadge = r.cushion ? `<span class="cushion-card-badge">⚠️ ${esc(r.warn || "ネタバレ")}・閲覧注意</span>` : "";
   const lockBadgeHtml = r.locked ? `<span class="cushion-card-badge cushion-card-badge--lock">🔒 パスワード付き</span>` : "";
-  const inner = `<div class="childdb-grid-cover">
+  // MEMO は画像エリアなしのテキストのみ（タイトル＋最終更新表示＋TYPE）。
+  const inner = label === "MEMO"
+    ? `<div class="childdb-memo-body"><span class="childdb-memo-title">${richTextHtml(r.t || "")}</span>${warnBadge}${lockBadgeHtml}${memoGridMetaHtml(r)}</div>`
+    : `<div class="childdb-grid-cover">
       <div class="update-pc-cover--none"><span>NO COVER</span></div>
       ${r.img && !r.locked ? `<img class="update-pc-cover-img${r.cushion ? " cushion-img" : ""}" src="${esc(r.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
       ${warnBadge}${lockBadgeHtml}${badge}
       <span class="childdb-grid-name">${richTextHtml(r.t || "")}</span>
       ${hover}
-    </div>${label === "MEMO" ? memoGridMetaHtml(r) : ""}`;
+    </div>`;
   return r.href
     ? `<a class="childdb-grid-card" href="${esc(r.href)}">${inner}</a>`
     : `<div class="childdb-grid-card">${inner}</div>`;
@@ -357,12 +360,16 @@ function childDbGridHtml(rows, label, limit = 9) {
     ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary><div class="${cls}">${rest.map((r) => childDbGridCardHtml(r, label)).join("")}</div></details>`
     : ""}`;
 }
-// PC 詳細：文パネルの MEMO 行を抜き出し、絵パネルの下に MEMO パネル
-// として置くためのタブ並び替え。MEMO が無ければそのまま。
+// PC 詳細：見出しは「文」→「TALK」、「絵」→「ILLUST」と表示する
+// （中身の childdb ラベルは元のまま）。文パネルの MEMO 行は抜き出し、
+// ILLUST の真下に縦でつながるよう ILLUST タブの below に付ける。
 function pcSplitTabsWithMemo(tabs) {
   const list = (tabs ?? []).map((t) => ({ ...t, items: [...(t.items ?? [])] }));
   const labelOf = (t) => String(t.label ?? "").trim().normalize("NFKC");
   const bun = list.find((t) => labelOf(t) === "文");
+  const e = list.find((t) => labelOf(t) === "絵");
+  if (bun) bun.label = "TALK";
+  if (e) e.label = "ILLUST";
   if (!bun) return list;
   const isMemo = (r) => r.k === "memo" || (String(r.href ?? "").startsWith("#memos/") && r.k !== "talk");
   const memo = [];
@@ -378,8 +385,7 @@ function pcSplitTabsWithMemo(tabs) {
   if (!memo.length) return list;
   const out = list.filter((t) => t !== bun || t.items.length);
   const memoTab = { label: "MEMO", icon: null, items: [{ type: "childdb", label: "MEMO", rows: memo }] };
-  const eIdx = out.findIndex((t) => labelOf(t) === "絵");
-  if (eIdx >= 0) out.splice(eIdx + 1, 0, memoTab);
+  if (e && out.includes(e)) e.below = memoTab;
   else {
     const bIdx = out.indexOf(bun);
     out.splice(bIdx >= 0 ? bIdx + 1 : out.length, 0, memoTab);
@@ -456,8 +462,8 @@ function childDbHtml(rows, label) {
     const talk = list.filter(isTalk);
     if (talk.length) {
       // TALK は TALK タブと同じカード表示。MEMO は従来の行一覧。
-      return (memo.length ? `<h5 class="childdb-group">𝗠𝗘𝗠𝗢</h5>${childDbGridHtml(memo, "MEMO")}` : "")
-        + `<h5 class="childdb-group">𝗧𝗔𝗟𝗞</h5>${childDbTalkListHtml(talk)}`;
+      return (memo.length ? `<h5 class="childdb-group">𝗠𝗘𝗠𝗢</h5>${childDbGridHtml(memo, "MEMO")}<h5 class="childdb-group">𝗧𝗔𝗟𝗞</h5>` : "")
+        + childDbTalkListHtml(talk);
     }
     return childDbListHtml(list);
   }
