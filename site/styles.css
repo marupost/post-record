@@ -1198,30 +1198,94 @@ body.lightbox-open { overflow: hidden; }
   body { background-size: 32px 32px; }
 }
 
-/* ---- PC 詳細ページ（きゃらりうむ風） ---- */
-/* 左：読み・名前・色チップ・パーソナルデータ・シナリオ履歴。
- * 右：大きめに拡大した立ち絵（背景カラーなし）＋セリフの吹き出し（1台詞ずつ）。
- * モバイルは 名前 → 立ち絵 → データ → 履歴 の順に縦積み。 */
+/* ---- PC 詳細ページ（ソシャゲ風） ---- */
+/* 真ん中に立ち絵を大きく置き、周りに情報カードを散らす。
+ * 複数立ち絵は両サイドに縦長カード、‹ › で切り替え（panels.js）。
+ * モバイルは 名前 → 立ち絵 → 各カード の順に縦積み。 */
 .detail.pc-detail { max-width: 1160px; }
 .pc-hero {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr);
-  grid-template-areas: "head illust" "data illust";
-  gap: 8px 32px;
+  grid-template-columns: 248px minmax(0, 1fr) 304px;
+  grid-template-areas:
+    "personal stage name"
+    "notes stage colors"
+    "notes stage scenario"
+    "history stage tags";
+  gap: 14px 18px;
   align-items: start;
+  padding: 46px 18px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background:
+    radial-gradient(52% 62% at 50% 46%,
+      color-mix(in srgb, var(--pc-color, var(--accent)) 24%, transparent),
+      transparent 72%),
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px),
+    var(--bg-panel);
+  background-size: auto, 44px 44px, 44px 44px, auto;
 }
-.pc-info-head { grid-area: head; min-width: 0; }
-.pc-info-data { grid-area: data; min-width: 0; }
-.pc-reading { margin: 0; color: var(--muted); font-size: 13px; letter-spacing: .12em; }
+/* 左上のラベルプレート（システム、無ければ状態） */
+.pc-plate {
+  position: absolute; left: 0; top: 14px; z-index: 9;
+  max-width: 60%;
+  padding: 6px 18px 6px 14px;
+  background: #34343b;
+  border-left: 4px solid var(--pc-color, var(--accent));
+  color: #fff;
+  font-family: var(--display); font-weight: 400;
+  font-size: 17px; line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.pc-float-card {
+  position: relative; z-index: 6;
+  min-width: 0;
+  padding: 13px 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: rgb(35 35 41 / .92);
+  box-shadow: 0 8px 24px rgb(0 0 0 / .35);
+}
+.pc-card-personal { grid-area: personal; margin-top: 26px; }
+.pc-card-notes { grid-area: notes; }
+.pc-card-name { grid-area: name; }
+.pc-card-colors { grid-area: colors; }
+.pc-card-scenario { grid-area: scenario; }
+.pc-card-tags { grid-area: tags; }
+.pc-card-history { grid-area: history; }
+.pc-card-title {
+  display: inline-block;
+  margin: -13px 0 9px -15px;
+  padding: 2px 12px;
+  background: #34343b;
+  border-radius: var(--radius) 0 6px 0;
+  color: var(--ink);
+  font-family: var(--mono); font-weight: 700;
+  font-size: 11px; letter-spacing: .18em; line-height: 1.7;
+}
+.pc-name-row { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.pc-name-icon {
+  width: 58px; height: 58px; flex: none;
+  object-fit: cover;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--pc-color, var(--accent)) 35%, var(--card));
+}
+.pc-name-main { min-width: 0; }
+.pc-card-name .badge-row { margin-top: 10px; }
+.pc-reading { margin: 0; color: var(--muted); font-size: 12px; letter-spacing: .12em; }
 .pc-name {
-  margin: 2px 0 0;
+  margin: 1px 0 0;
   font-family: var(--display);
   font-weight: 400;
-  font-size: clamp(34px, 5vw, 52px);
+  font-size: clamp(28px, 3.4vw, 40px);
   line-height: 1.25;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
-.pc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .pc-chip {
   display: inline-flex; align-items: center; gap: 7px;
   padding: 3px 10px 3px 5px;
@@ -1236,50 +1300,60 @@ body.lightbox-open { overflow: hidden; }
   border-radius: 2px;
   background: var(--label-fg, var(--faint));
 }
-.pc-intro { margin: 14px 0 0; font-size: 15px; color: var(--ink); }
-.pc-illust {
-  grid-area: illust;
+.pc-attribute { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.pc-intro { margin: 0; font-size: 14.5px; line-height: 1.8; color: var(--ink); }
+.pc-scenario-system { margin: 0; color: var(--muted); font-size: 13px; }
+.pc-scenario-title { margin: 3px 0 0; font-size: 16px; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
+.pc-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-personal-list { margin: 0; }
+.pc-personal-item {
+  display: flex; align-items: baseline; gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pc-personal-item:last-child { border-bottom: none; }
+.pc-personal-item dt {
+  flex: none; min-width: 62px;
+  padding: 1px 7px;
+  background: #34343b;
+  border-radius: 3px;
+  color: var(--muted); font-family: var(--mono);
+  font-size: 11px; letter-spacing: .06em; text-align: center;
+}
+.pc-personal-item dd { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink); overflow-wrap: anywhere; }
+/* 真ん中のステージ：立ち絵カード＋台詞 */
+.pc-stage {
+  grid-area: stage;
   position: relative;
-  /* 左カラム（名前→パーソナルデータ→シナリオ履歴5件）の高さに
-   * 合わせて伸ばし、左右のバランスを取る。履歴を展開して左が
-   * 極端に長くなった場合は上限で止める。 */
-  align-self: start;
-  height: 100%;
-  min-height: 560px;
-  max-height: 780px;
-  overflow: hidden;
-  /* 立ち絵の後ろに PC の背景カラーは置かない（暗い背景のまま）。
-   * 右カラムいっぱいに、全体が切れずに見える大きさで表示する。 */
+  align-self: stretch;
+  min-height: 660px;
+  min-width: 0;
 }
-.pc-illust-img {
-  position: absolute; inset: 0;
-  width: 100%; height: 100%;
-  /* 可能な限り大きく、けれど全体が切れずに見えるサイズで表示する。
-   * 拡大（scale）や下端フェードは頭・足を切ってしまうため使わない。 */
-  object-fit: contain;
-  object-position: center;
+.pc-stage-empty {
+  position: absolute; inset: 8% 18%;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background:
+    radial-gradient(80% 70% at 50% 42%,
+      color-mix(in srgb, var(--pc-color, var(--accent)) 38%, transparent),
+      transparent 75%),
+    linear-gradient(165deg, #34343b, var(--bg-panel) 65%);
 }
-/* 台詞がある場合は、その分の高さを空けて立ち絵の足元が
- * 台詞の文字に隠れないようにする。 */
-.pc-illust:has(.pc-quotes) .pc-illust-img {
-  height: calc(100% - 132px);
-}
-/* 立ち絵は縦長カードのメイン表示（1枚だけのときも同じ）。
- * 複数あるときは両側にカードが並び、両端はぼけて背景に溶ける。 */
 .pc-illust-stack {
   position: absolute; inset: 0;
   height: auto;
 }
-.pc-illust:has(.pc-quotes) .pc-illust-stack {
-  bottom: 132px;
-}
-.illust-card { width: min(62%, 280px); }
-.illust-card[data-offset="1"] { --x: 64%; }
-.illust-card[data-offset="-1"] { --x: -64%; }
-.illust-card[data-offset="2"] { --x: 118%; }
-.illust-card[data-offset="-2"] { --x: -118%; }
-.illust-card[data-offset="3"] { --x: 162%; }
-.illust-card[data-offset="-3"] { --x: -162%; }
+/* 台詞がある場合は、その分の高さを空けて立ち絵の足元が
+ * 台詞の文字に隠れないようにする。 */
+.pc-stage:has(.pc-quotes) .pc-illust-stack { bottom: 118px; }
+.illust-card { width: min(60%, 300px); }
+.pc-illust-stack--single .illust-card { width: min(70%, 340px); }
+.illust-card[data-offset="1"] { --x: 62%; }
+.illust-card[data-offset="-1"] { --x: -62%; }
+.illust-card[data-offset="2"] { --x: 112%; }
+.illust-card[data-offset="-2"] { --x: -112%; }
+.illust-card[data-offset="3"] { --x: 154%; }
+.illust-card[data-offset="-3"] { --x: -154%; }
 .pc-illust-count {
   position: absolute; right: 10px; bottom: 8px; z-index: 8;
   padding: 2px 8px;
@@ -1290,8 +1364,8 @@ body.lightbox-open { overflow: hidden; }
   pointer-events: none;
 }
 .pc-quotes {
-  position: absolute; left: 14px; right: 10px; bottom: 16px; z-index: 7;
-  display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+  position: absolute; left: 8px; right: 8px; bottom: 10px; z-index: 7;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
   isolation: isolate;
   /* 台詞の文字だけを出すので、クリックは下の立ち絵（原寸大表示）へ通す */
   pointer-events: none;
@@ -1299,12 +1373,13 @@ body.lightbox-open { overflow: hidden; }
 /* 枠の代わりに、文字の後ろへだけ柔らかく暗いぼかしを敷く（箱の形は出さない） */
 .pc-quotes::before {
   content: "";
-  position: absolute; inset: -46px -14px -16px;
+  position: absolute; inset: -42px -10px -12px;
   z-index: -1;
-  background: radial-gradient(120% 100% at 30% 100%, rgb(30 30 34 / .62), rgb(30 30 34 / 0) 72%);
+  background: radial-gradient(90% 100% at 50% 100%, rgb(30 30 34 / .62), rgb(30 30 34 / 0) 72%);
 }
 .pc-quote {
   max-width: 96%;
+  text-align: center;
   /* 丸角の四角い枠はやめて、台詞の文字だけを大きめに出す */
   font-family: var(--display); font-weight: 400;
   font-size: 17px; line-height: 1.75; letter-spacing: .03em;
@@ -1314,7 +1389,6 @@ body.lightbox-open { overflow: hidden; }
     0 0 12px rgb(0 0 0 / .75),
     0 0 28px rgb(30 30 34 / .9);
 }
-.pc-quote:nth-child(even) { margin-left: 28px; }
 .pc-quote p { margin: 0; }
 .pc-quote p + p { margin-top: 2px; }
 .pc-section-title {
@@ -1324,39 +1398,25 @@ body.lightbox-open { overflow: hidden; }
   font-family: var(--display); font-weight: 400;
   font-size: 19px; line-height: 1.4; color: var(--ink);
 }
-.pc-personal-grid {
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 14px 20px;
+/* シナリオ履歴は最新1件だけ、左下のカードに小さく出す
+ * （古い分は本文の「記録」パネルで見られる）。 */
+.pc-history-latest {
+  display: flex; align-items: center; gap: 12px;
+  cursor: pointer;
 }
-.pc-personal-item dt {
-  color: var(--faint); font-family: var(--mono);
-  font-size: 11px; letter-spacing: .08em;
+.pc-history-latest:hover .pc-history-title { color: var(--pc-color, var(--accent)); }
+.pc-history-latest:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.pc-history-thumb {
+  width: 54px; height: 54px; flex: none;
+  object-fit: cover;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--pc-color, var(--accent)) 30%, var(--card));
 }
-.pc-personal-item dd { margin: 2px 0 0; font-size: 14px; line-height: 1.55; color: var(--ink); }
-.pc-personal-item dd .badge { margin-right: 4px; }
-.pc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
-.pc-history-count {
-  margin-left: 10px;
-  color: var(--faint); font-family: var(--mono);
-  font-size: 12px; letter-spacing: .14em;
-}
-.pc-history-list { margin: 0; padding: 0; list-style: none; }
-.pc-history-row {
-  display: flex; align-items: baseline; gap: 14px;
-  padding: 9px 6px;
-  border-bottom: 1px solid var(--line);
-  font-size: 14px;
-}
-.pc-history-row[hidden] { display: none; }
-.pc-history-row:hover { background: var(--card); }
-.pc-history-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.pc-history-no { flex: none; color: var(--faint); font-family: var(--mono); font-size: 12px; }
-.pc-history-title { flex: 1; min-width: 0; font-family: var(--body); font-size: 14px; line-height: 1.55; }
-.pc-history-role { flex: none; color: var(--green); font-family: var(--mono); font-size: 12px; }
-.pc-history-date { flex: none; color: var(--muted); font-family: var(--mono); font-size: 12px; }
-.pc-history-more { margin-top: 14px; }
+.pc-history-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pc-history-title { font-family: var(--body); font-size: 15px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.pc-history-sub { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.pc-history-date { flex: none; margin-left: auto; color: var(--muted); font-family: var(--mono); font-size: 12.5px; }
 
 /* PC 詳細の本文タブ（CHARACTER の説明/文/絵/曲/タグ、OTHER の
  * 記録/関係/動画/パロ等）の左右分割表示。切り替えタブにせず、
@@ -1422,13 +1482,15 @@ body.lightbox-open { overflow: hidden; }
 @media (max-width: 900px) {
   .pc-hero {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "head" "illust" "data";
-    gap: 18px;
+    grid-template-areas: "name" "stage" "personal" "notes" "colors" "scenario" "history" "tags";
+    gap: 12px;
+    padding: 48px 12px 14px;
   }
-  .pc-illust { height: auto; min-height: 540px; max-height: none; }
-  .illust-card { width: min(58%, 240px); }
+  .pc-card-personal { margin-top: 0; }
+  .pc-stage { min-height: 520px; }
+  .illust-card { width: min(56%, 240px); }
+  .pc-illust-stack--single .illust-card { width: min(66%, 270px); }
   .pc-quote { font-size: 16px; }
-  .pc-quote:nth-child(even) { margin-left: 18px; }
   /* 分割パネルはスマホでは1列に積む。 */
   .pc-split { grid-template-columns: minmax(0, 1fr); }
   .pc-split-panel--wide { grid-column: auto; }
