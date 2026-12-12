@@ -1946,18 +1946,20 @@ function pcHistoryHtml(data, item) {
   const history = pcScenarioHistory(data.records, item.id);
   if (!history.length) return "";
   const h = history[history.length - 1];
-  const sub = [h.role, h.system].filter(Boolean);
   const date = String(h.date || "").replace(/-/g, "/");
+  const label = [latexPlainText(h.title), date].filter(Boolean).join(" ");
   return `
     <section class="pc-float-card pc-card-history">
       <h3 class="pc-card-title">最近のシナリオ</h3>
-      <div class="pc-history-latest" tabindex="0" data-detail-db="records" data-detail-id="${esc(h.id)}">
-        ${h.img ? `<img class="pc-history-thumb" src="${esc(h.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`
-          : `<span class="pc-history-thumb pc-history-thumb--none" aria-hidden="true"></span>`}
-        <span class="pc-history-main">
-          <span class="pc-history-title">${richTextHtml(h.title)}</span>
-          ${(sub.length || date) ? `<span class="pc-history-meta">${sub.length ? `<span class="pc-history-sub">${sub.map((s) => richTextHtml(s)).join(" / ")}</span>` : ""}${date ? `<time class="pc-history-date">${esc(date)}</time>` : ""}</span>` : ""}
-        </span>
+      <div class="pc-history-latest childdb-grid-card" tabindex="0" role="button" aria-label="${esc(label)}" data-detail-db="records" data-detail-id="${esc(h.id)}">
+        <div class="childdb-grid-cover">
+          <div class="update-pc-cover--none"><span>NO COVER</span></div>
+          ${h.img ? `<img class="update-pc-cover-img" src="${esc(h.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+          <div class="childdb-grid-hover">
+            <span class="childdb-grid-hover-title">${richTextHtml(h.title)}</span>
+            ${date ? `<time class="childdb-grid-meta">${esc(date)}</time>` : ""}
+          </div>
+        </div>
       </div>
     </section>`;
 }
