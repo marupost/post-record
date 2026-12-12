@@ -235,8 +235,14 @@ const DETAIL_DIR = join(__dirname, "..", "site", "data", "detail");
 // 編集（ユーザーの手動編集）が必要。
 const DETAIL_IMAGES_DIR = join(SESSIONS_DIR, "detail");
 // 本文取得の台帳。data/ に置くので git にコミットされる。
-// 形式: { version: 1, pages: { "<pageId>": { db, lastEdited, fetchedAt, images: [...] } } }
+// 形式: { version: 1, pages: { "<pageId>": { db, lastEdited, fetchedAt, flowVersion, images: [...] } } }
 const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
+// 本文（flow）の抽出形式のバージョン。抽出の仕方を変えたら上げる。
+// 台帳の flowVersion がこれと違うページは、Notion 側で編集されて
+// いなくても取り直し対象になる（既存の 150 件/同期の枠内）。
+//   1: 空白ブロック（spacer）対応前（flowVersion が無い台帳もこれ扱い）
+//   2: 空白ブロック対応（前後に中身がある空白を spacer として残す）
+const FLOW_VERSION = 2;
 // 1回の同期で本文を取りに行くページ数の上限。対象は PC 343 + 記録 1511 +
 // 感想 162 = 約2000件で、全部を毎回取ると Notion のレート制限に当たる。
 // SESSION 画像と同じく少しずつためる方式：台帳に無い／編集された
@@ -1223,8 +1229,9 @@ async function downloadSessionImages(items, recordCovers) {
 // JSON（site/data/detail/<db>/<pageId>.json）にし、画像は
 // site/images/sessions/detail/ に置く（どちらも sync.yml の
 // git add の範囲内なのでリポジトリに残る）。
-// 台帳 data/page-bodies.json に「どのページを、いつの lastEdited で
-// 取ったか」を記録し、変更の無いページはブロック取得すらしない。
+// 台帳 data/page-bodies.json に「どのページを、いつの lastEdited で、
+// どの flowVersion で取ったか」を記録し、変更も形式の古さも無い
+// ページはブロック取得すらしない。
 // 鍵付き・非表示になったページは、詳細 JSON も画像も消す
 // （伏せたはずの本文が公開側に残らないようにするため）。
 
@@ -1243,22 +1250,47 @@ async function loadBodyManifest() {
 // どのページの本文を取りに行くかを決める（純粋関数）。
 // candidates: 表示中のページ [{ db, id, lastEdited, locked }]。
 // 鍵付きは候補に混ざっていても絶対に取らない。
-// 台帳に無い／lastEdited が台帳より新しいページが取得対象で、
-// 最終編集の新しい順に cap 件まで。残りは pending（次の同期へ）。
+// 取得対象は次の3種類で、優先順位はこの順（各グループ内は
+// 最終編集の新しい順）。合計 cap 件まで、残りは pending（次の同期へ）。
+//   1. 編集されたページ（台帳より lastEdited が新しい）
+//      … 内容が古いままになるので最優先。
+//   2. 形式が古いページ（台帳の flowVersion が FLOW_VERSION と違う）
+//      … 取得済みは新しい＝よく見られるページ中心なので、
+//        未取得ページより先に取り直す（ユーザーの希望。取得済み
+//        約300件なら未取得の取り込みが約2回分遅れる）。
+//   3. 未取得のページ（台帳に無い）
 function planBodyFetches(candidates, manifest, cap = BODY_NEW_PER_SYNC) {
   const visible = (candidates ?? []).filter((c) => c && c.id && !c.locked);
-  const need = [];
+  const edited = [];
+  const stale = [];
+  const fresh = [];
   let kept = 0;
   for (const c of visible) {
     const entry = manifest?.pages?.[c.id] ?? null;
-    if (entry && String(c.lastEdited || "") <= String(entry.lastEdited || "")) {
-      kept += 1;
+    if (!entry) {
+      fresh.push({ ...c, refetch: false });
+    } else if (String(c.lastEdited || "") > String(entry.lastEdited || "")) {
+      edited.push({ ...c, refetch: entry.flowVersion !== FLOW_VERSION });
+    } else if (entry.flowVersion !== FLOW_VERSION) {
+      stale.push({ ...c, refetch: true });
     } else {
-      need.push(c);
+      kept += 1;
     }
   }
-  need.sort((a, b) => String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")));
-  return { fetch: need.slice(0, cap), kept, pending: Math.max(0, need.length - cap), total: visible.length };
+  const byNewest = (a, b) => String(b.lastEdited || "").localeCompare(String(a.lastEdited || ""));
+  edited.sort(byNewest);
+  stale.sort(byNewest);
+  fresh.sort(byNewest);
+  const need = [...edited, ...stale, ...fresh];
+  const fetch = need.slice(0, cap);
+  return {
+    fetch, kept,
+    pending: Math.max(0, need.length - cap),
+    // 今回取り直す（形式が古い）件数と、次回以降へ回る取り直し待ち件数。
+    refetch: fetch.filter((c) => c.refetch).length,
+    refetchPending: need.slice(cap).filter((c) => c.refetch).length,
+    total: visible.length,
+  };
 }
 
 // 流れの中の画像のローカルパスを全部集める（古い画像の掃除用）。
@@ -1321,6 +1353,7 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
   for (const db of DETAIL_DBS) await mkdir(join(DETAIL_DIR, db), { recursive: true });
 
   let fetched = 0;
+  let refetched = 0;
   let failed = 0;
   for (const c of plan.fetch) {
     try {
@@ -1339,7 +1372,7 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
       const images = flowImageLocals(flow);
       const detail = {
         id: c.id, db: c.db, lastEdited: c.lastEdited ?? null,
-        fetchedAt: new Date().toISOString(), flow,
+        fetchedAt: new Date().toISOString(), flowVersion: FLOW_VERSION, flow,
       };
       await writeFile(join(DETAIL_DIR, c.db, `${c.id}.json`), JSON.stringify(detail), "utf-8");
       // 前回あって今回無い画像（差し替え・削除されたもの）を消す。
@@ -1351,9 +1384,10 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
       }
       manifest.pages[c.id] = {
         db: c.db, lastEdited: c.lastEdited ?? null,
-        fetchedAt: detail.fetchedAt, images,
+        fetchedAt: detail.fetchedAt, flowVersion: FLOW_VERSION, images,
       };
       fetched += 1;
+      if (c.refetch) refetched += 1;
     } catch (err) {
       failed += 1;
       console.warn(`  ⚠ 本文の取得に失敗しました（次の同期で再試行）: ${c.id} (${c.db}) ${err.message}`);
@@ -1363,12 +1397,13 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
 
   await writeFile(BODY_MANIFEST, JSON.stringify(manifest, null, 2), "utf-8");
   const stats = {
-    total: plan.total, fetched, kept: plan.kept,
-    pending: plan.pending, failed, pruned,
+    total: plan.total, fetched, refetched, kept: plan.kept,
+    pending: plan.pending, refetchPending: plan.refetchPending,
+    failed, pruned,
     stored: Object.keys(manifest.pages).length,
   };
   console.log(
-    `  → 詳細ページの本文：今回取得 ${fetched} 件、変更なしで使い回し ${plan.kept} 件、今回見送り ${plan.pending} 件、失敗 ${failed} 件、非表示化で削除 ${pruned} 件（保存済み ${stats.stored} / 全 ${plan.total} 件）`
+    `  → 詳細ページの本文：今回取得 ${fetched} 件（うち形式の取り直し ${refetched} 件、取り直し待ち ${plan.refetchPending} 件）、変更なしで使い回し ${plan.kept} 件、今回見送り ${plan.pending} 件、失敗 ${failed} 件、非表示化で削除 ${pruned} 件（保存済み ${stats.stored} / 全 ${plan.total} 件）`
   );
   return stats;
 }
@@ -1950,7 +1985,7 @@ async function main() {
 
 // テストから読み込めるよう、純粋関数と本文取得を export する。
 // 直接実行されたときだけ main() を回す（import では同期しない）。
-export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, normalizeSpacers };
+export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
