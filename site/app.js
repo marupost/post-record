@@ -5,9 +5,7 @@
 // 鍵付きページは本文を JSON に含めない（復号は TODO、
 // docs/password-design.md 参照）。
 
-// サイトで表示するデータベース。index.html のセクションに対応するものだけ。
 // works / imagesongs / parodies / supplements は data/*.json として
-// 生成されるが、表示するセクションがまだ無いのでここでは読まない（TODO）。
 // games は TOP の遊びの記録カレンダー用、misc-quotes は TOP の雑一言紹介用。
 const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "games", "misc-quotes", "talk"];
 
@@ -57,7 +55,6 @@ function notionColorClass(color) {
   return typeof color === "string" && NOTION_COLOR_NAMES.has(color) ? `notion-color--${color}` : "";
 }
 
-// 値と色の配列を並べてバッジにする。色が無い・数が合わないものは既定色の .badge。
 function colorBadges(values, colors) {
   const list = asArray(values);
   const cols = Array.isArray(colors) ? colors : [];
@@ -126,7 +123,6 @@ const inflightKeys = new Map(); // 読み込み中のキー -> Promise
 let summaryPromise = null;
 // キーの読み込みが終わったときに呼ばれるフック（main が登録する）。
 // システム／状態の選択肢づくりと TOP の件数更新に使う。
-// ensureData の解決より前に呼ばれるので、描画側は選択肢が揃った状態で動く。
 let onKeyLoaded = null;
 
 function loadKey(key) {
@@ -151,7 +147,6 @@ function loadKey(key) {
   return p;
 }
 
-// 指定したキーをすべて読み込む（読み込み済み・読み込み中は再 fetch しない）。
 // 失敗したキーがあっても解決する（失敗は data.failed に残る）。
 function ensureData(keys) {
   return Promise.all([...new Set(keys)].map(loadKey)).then(() => data);
@@ -172,7 +167,6 @@ function ensureSummary() {
 }
 
 // TOP の件数表示。読み込み済みなら実際の件数、まだなら summary.json の
-// 件数（同期側の数と配列の長さは一致する）。読めなかったものは従来通り「—」。
 // summary も無い場合は件数が分からないので「—」にする。
 function countText(key) {
   if (data.failed.has(key)) return "—";
@@ -188,11 +182,9 @@ function esc(s) {
 
 // ---- LaTeX 装飾の表示変換 ----
 // Notion の数式ブロック／インライン数式は、同期時に装飾コマンド入りの
-// 文字列として届く（例: \sf\scriptsize\color{#fff}\colorbox{#3d3d3d}{　職　業　}　芸術家）。
 // ここでは原文の文字をそのまま保ち、色箱・太字・文字サイズなどの
 // 装飾だけを HTML/CSS に変換する。未知のコマンドは中身の文字だけを出し、
 // 壊れた入力（閉じていない波括弧、余った $ など）でも落ちない。
-// 既知のコマンドが無い通常文は一切触らない（顔文字の \ なども原文のまま）。
 const LATEX_COMMANDS = new Set([
   "color", "colorbox", "fcolorbox", "fbox", "boxed", "textbf", "textit", "textsf", "textrm",
   "texttt", "textsc", "textsl", "textmd", "textup", "text", "mbox", "emph", "underline",
@@ -313,7 +305,6 @@ function latexParse(src, { plain }) {
       ? `<span${latexStyleAttr(effective)}>${html}</span>` : html;
   };
 
-  // 波括弧グループの中身を取り出す。閉じていなければ末尾までを中身にする。
   const readGroup = () => {
     if (src[pos] !== "{") return null;
     pos += 1;
@@ -581,7 +572,6 @@ function loadErrorHtml() {
   return `<p class="hint">データを読み込めませんでした。時間をおいて再度お試しください。</p>`;
 }
 
-// 「もっと見る」ボタン。listEl の直後に置き、押すたびに表示件数を増やして再描画する。
 function moreButton(listEl, shown, total, onMore) {
   const old = listEl.parentElement.querySelector(".more-btn");
   if (old) old.remove();
@@ -594,7 +584,6 @@ function moreButton(listEl, shown, total, onMore) {
   listEl.after(btn);
 }
 
-// 表示件数の状態。件数が多い一覧は最初は一部だけ出して、ボタンで増やす。
 // SESSION は最初30件で、「もっと見る」で30件ずつ増やす。
 const shown = { pc: 100, records: 30, others: 200, talk: 30 };
 
@@ -676,7 +665,6 @@ function birthdayItems(pcList, today) {
     .sort((a, b) => a.d - b.d || a.title.localeCompare(b.title, "ja"));
 }
 
-// n年前の今日：終了日があれば終了日、なければ開始日の月日が今日と一致し、
 // 状態が「終幕」の記録。Notion の数式「シナリオ日付☑」と同じ判定を
 // 生の日付から JS で行う（Notion の now() はキャッシュで前日が残ることが
 // あるため、保存ビューの結果はそのまま使わない）。
@@ -729,7 +717,6 @@ function topImageCard(opts) {
     </article>`;
 }
 
-// 画像カードのグリッドに、タップでもオーバーレイを開閉できるようにする。
 // ホバーの無い端末向け。1つのグリッドには1回だけ結び付ける。
 function bindCardTap(grid) {
   if (!grid || grid.dataset.tapBound) return;
@@ -742,7 +729,6 @@ function bindCardTap(grid) {
 
 // 遊びの記録カレンダーの月グリッド（純粋関数）。
 // entriesByDate: { "YYYY-MM-DD": [表示する文字列, ...] }。
-// 返す weeks は 7 列の週の配列。各マスは { day, date, entries }（空白マスは day: null）。
 // 曜日は UTC で計算する（JST の日付文字列とずれないようにするため）。
 function buildCalendar(year, month, entriesByDate) {
   const firstDow = new Date(Date.UTC(year, month - 1, 1)).getUTCDay(); // 0=日曜
@@ -763,7 +749,6 @@ function buildCalendar(year, month, entriesByDate) {
 }
 
 // 雑一言紹介：表示する？ が yes のものだけ、整列の昇順。
-// 同期スクリプト側でも yes だけに絞っているが、古い JSON の念のためここでも絞る。
 // icon は同期スクリプトが落とした PC の アイコン画像（display.iconLocal）。
 // 古い JSON には iconLocal が無いので、その場合は PC のカバー画像で代用する。
 // どちらも無ければ "" で、アイコン無しで表示する。
@@ -788,9 +773,6 @@ function quoteItems(quotes, pcList) {
 
 // ---- PCタブのサブタブ ----
 // PCタブの中に「直近稼働」「更新」「番号」の3つの並び替えタブがある。
-// 既定は「直近稼働」（一番「最近の動き」が分かる並び。Notion の PC ビューにも
-// 直近稼働順がある）。検索ボックスとシステム絞り込みは、どのサブタブでも
-// 先に絞り込んでから並び替える。サブタブを切り替えると表示件数は最初から。
 // 状態はモジュール変数で持ち、renderPc が読む。
 let pcSubTab = "lastPlayed";
 
@@ -923,10 +905,8 @@ function renderPc(data, query, system) {
   document.getElementById("pc-count").textContent = `${filtered.length} 件 / 全 ${data.pc.length} 件`;
   if (pcSubTab === "number") {
     // 番号タブ：整列の降順に並べ、50区切りでグループ化して折りたたむ。
-    // グループ自体が折りたたみ機構なので「もっと見る」ボタンは出さない。
     // （1グループは最大50の範囲で、実データでは各グループ40〜50件程度）
     // #pc-list はふだん .cards のグリッドなので、グループ表示のときだけ
-    // ブロック表示に切り替える（でないと details がグリッドの1セルに潰れる）。
     list.classList.add("pc-list--groups");
     const sorted = [...filtered].sort(comparePcNumber);
     const groups = pcNumberGroups(sorted);
@@ -987,7 +967,6 @@ function formatSessionDate(display) {
 }
 
 // 記録の GM / PL / PC の名前を解決する。優先順位は
-// テキスト欄（ɢᴍ / ᴘʟ / ᴘᴄ / PCテキスト用）→ リレーション ID の名前解決。
 // pcById / peopleById は id → 名前の Map。返す pc は "、" 区切りの文字列。
 function sessionPeople(item, pcById, peopleById) {
   const d = item.display ?? {};
@@ -1123,7 +1102,6 @@ function memoImageCardHtml(m, showCount = false) {
 }
 
 // 本文の流れ（display.flow）を HTML にする。Notion の並びそのまま。
-// 区切り線はタブにしない。タブはタブブロックだけ（2番目以降は隠れる）。
 // YouTube の URL から埋め込み用 URL を作る。YouTube でなければ ""。
 function youtubeEmbedUrl(url) {
   const m = String(url ?? "").match(
@@ -1132,7 +1110,6 @@ function youtubeEmbedUrl(url) {
 }
 
 // PC 詳細だけ、CHARACTER/OTHER 等のタブを左右分割パネルで全部見せる。
-// 「閲覧する」Spoil/NSFW/ネタバレ等の伏せタブはタブのまま（他詳細も従来通り）。
 function isSpoilerTabBlock(tabs) {
   return (tabs ?? []).some((t) => {
     const label = String(t.label ?? "").normalize("NFKC").toLowerCase();
@@ -1155,6 +1132,19 @@ function flowTextLength(items) {
 
 function talkFlowHtml(items, opts = {}) {
   let numbered = 0;
+  if (opts.rel) {
+    const merged = [];
+    const list = items ?? [];
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i], b = list[i + 1], c = list[i + 2];
+      if (a?.type === "image" && b?.type === "text" && b.style === "quote") {
+        const hasDesc = c?.type === "text" && c.style === "paragraph";
+        merged.push({ type: "relentry", image: a, quote: b.text, desc: hasDesc ? c.text : "" });
+        i += hasDesc ? 2 : 1;
+      } else merged.push(a);
+    }
+    items = merged;
+  }
   // 連続画像はグリッド用にまとめる（区切り・空白・文章で切れる）。
   const grouped = [];
   for (const item of items ?? []) {
@@ -1177,8 +1167,17 @@ function talkFlowHtml(items, opts = {}) {
         return `<div class="flow-images" data-count="${item.items.length}">${item.items.map((im) => figure(im, true)).join("")}</div>`;
       case "image":
         return figure(item);
-      case "callout":
+      case "relentry":
+        return relEntryHtml(item.image, item.quote, item.desc);
+      case "callout": {
+        const inner = item.items ?? [];
+        if (opts.pcSplit && !item.text && inner.length === 3 && inner[0].type === "image"
+          && inner[1].type === "text" && inner[2].type === "text"
+          && /関係|PL[：:]/.test(inner[1].text ?? "")) {
+          return relEntryHtml(inner[0], inner[1].text, inner[2].text);
+        }
         return `<div class="talk-callout">${item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${richTextHtml(item.text)}</p>` : ""}${talkFlowHtml(item.items, opts)}</div></div>`;
+      }
       case "toggle":
         // トグルは開くまで中身を隠す（ネタバレをしまったトグルなど）。
         return `<details class="talk-toggle"><summary>${richTextHtml(item.text || "▶")}</summary><div class="talk-toggle-body">${talkFlowHtml(item.items, opts)}</div></details>`;
@@ -1187,7 +1186,6 @@ function talkFlowHtml(items, opts = {}) {
         if (!tabs.length) return "";
         if (opts.pcSplit && !isSpoilerTabBlock(tabs)) {
           // PC 詳細：見出し付きパネルを左右に並べ全部見せる。説明等の
-          // 文章パネルは横幅いっぱい、子DBパネルは2列。入れ子は縦積み（CSS）。
           return `<div class="pc-split">
       ${tabs.map((t, i) => {
             const label = String(t.label ?? "").trim();
@@ -1195,7 +1193,7 @@ function talkFlowHtml(items, opts = {}) {
             return `
       <section class="pc-split-panel${wide ? " pc-split-panel--wide" : ""}">
         <h4 class="pc-split-title">${esc(t.icon ? `${t.icon} ` : "")}${richTextHtml(label || `その${i + 1}`)}</h4>
-        <div class="pc-split-body">${talkFlowHtml(t.items, opts)}</div>
+        <div class="pc-split-body">${talkFlowHtml(t.items, { ...opts, rel: opts.rel || ["関係", "よそ", "うち"].includes(label.normalize("NFKC")) })}</div>
       </section>`;
           }).join("")}
     </div>`;
@@ -1297,7 +1295,6 @@ function talkItemHtml(t) {
   const genre = asString(d.genre) || "Talk";
   const date = asString(d.date || "").replace(/-/g, "/");
   // 種別ラベルの色は Notion の ɢᴇɴʀᴇ の色（display.genreColor）を使う。
-  // 古い JSON（色が無いもの）は従来の見た目（Daily は緑、Talk はグレー）にする。
   const labelClass = notionColorClass(d.genreColor) || (genre === "Daily" ? "talk-label--daily" : "talk-label--talk");
   const head = `<p class="talk-head"><span class="memo-label ${labelClass}">${esc(genre)}</span>${date ? `<time>${esc(date)}</time>` : ""}</p>`;
   let body = "";
@@ -1319,7 +1316,6 @@ function talkItemHtml(t) {
 function renderMemos(data) {
   const list = document.getElementById("memo-list");
   const count = document.getElementById("memo-count");
-  // タップ（ホバーの無い端末）でも画像カードのオーバーレイを開閉できるようにする。
   // bindCardTap は1つのグリッドに1回だけ結ぶ（2回目以降は無視される）。
   bindCardTap(list);
   const memos = data.memos ?? [];
@@ -1327,7 +1323,6 @@ function renderMemos(data) {
   const isMovie = (m) => Boolean(m.display?.isVideo);
 
   if (memoSubTab === "talk") {
-    // TALK サブタブ：壁打ち DB。日付の新しい順（同期スクリプトで並べ済み）。
     list.className = "talk-list";
     if (count) count.textContent = "";
     if (data.failed.has("talk")) {
@@ -1410,7 +1405,6 @@ function renderTags(data) {
 // ---- YOUタブ：遊んでくれた人 ----
 // 一緒に遊んだ人をプロパティ「集合」（五十音の行）ごとにグループ化し、
 // 各グループの中は名前の五十音順（localeCompare "ja"、サイトの他一覧と
-// 同じ並べ方）。集合が空／行名でないものは最後の「その他」グループに入れる。
 // カードに出すのは名前と「同卓回数」「遊んだ回数」だけ。関係などの
 // 他のプロパティは出さない。
 // 合計（同卓回数＋遊んだ回数）を数字で出し、その下に割合のバーを出す。
@@ -1503,12 +1497,10 @@ function renderPeople(data) {
 
 // ---- UPDATEタブ ----
 // PC はカバー画像のカードで表示する（下の renderUpdatePc）。
-// 感想・絵・動画は種別ラベル付きのリストで表示する（下の renderUpdateMemos）。
 // 記録は SESSION タブで見られるのでここには含めない。
 // 並び順は各DBの lastEdited（最終更新日時）の降順、直近10件。
 
 // 感想・絵・動画の種別ラベル。プロパティのチェックから決める。
-// 絵～？ → ILLUST、動画～？ → MOVIE、どちらも無し → MEMO、両方 → 両方表示。
 // display が無い鍵付きアイテムでも display.isImage / isVideo だけは
 // 同期スクリプトが残しているので、ラベルは正しく出る。
 function memoTypeLabels(item) {
@@ -1537,8 +1529,6 @@ function renderUpdateMemos(data) {
 
 // UPDATEタブのPC：Notion のページカバー画像のカードで表示する。
 // 画像は同期時に site/images/pc-covers/ へダウンロード済み（display.coverLocal）。
-// カバーが無い PC はプレースホルダのカード（名前＋システム、画像は壊れない）。
-// 名前は画像の左下に常に表示。最終更新日（プロパティ「最終更新日時」）は
 // 左上のチップで表示する。オンマウス（またはフォーカス／タップ）で
 // システムと一言紹介がオーバーレイで出る。タップでも開閉できる。
 // 並び順はプロパティ「最終更新日時」の降順（compareUpdatePc）。
@@ -1580,7 +1570,6 @@ function renderUpdatePc(data) {
     </article>`;
   }).join("") || `<p class="hint">更新はありません。</p>`;
   // タップ（ホバーの無い端末）でもオーバーレイを開閉できるようにする。
-  // bindCardTap は1つのグリッドに1回だけ結ぶので、再描画されても二重にならない。
   bindCardTap(grid);
 }
 
@@ -1609,7 +1598,6 @@ function renderTopSummary(data) {
 
 // ---- TOPタブの4つのセクション ----
 
-// BIRTHDAY：今月が誕生日のPCを画像カードで表示する（UPDATE の PC カードと同じ見た目）。
 // 当日のPCは黄色い枠＋「今日！」バッジで目立たせる。オーバーレイには
 // システムと一言紹介が出る。画像が無い PC はプレースホルダのカード。
 function renderBirthdays(data, today = jstTodayParts()) {
@@ -1635,7 +1623,6 @@ function renderBirthdays(data, today = jstTodayParts()) {
   bindCardTap(grid);
 }
 
-// n年前の今日：今日と同じ月日に終わった（または始まった）終幕の卓を画像カードで表示する。
 // 画像は各ページの本文の最初の画像（同期時にダウンロード済み）。
 // 無ければページカバー、それも無ければプレースホルダのカード。
 // オーバーレイには日付とシステム／状態／立場／形式が出る。
@@ -1663,7 +1650,6 @@ function renderAnniversaries(data, today = jstTodayParts()) {
 }
 
 // 遊びの記録カレンダー：ゲーム三昧の 📅 を月カレンダーに並べる。
-// calYear / calMonth が表示中の月（初期値は今月）。前月・次月・今月ボタンで切り替える。
 const calState = { y: null, m: null };
 
 function renderGamesCalendar(data) {
@@ -1857,7 +1843,6 @@ function parseDetailHash(hash) {
   return m ? { db: m[1], id: m[2] } : null;
 }
 
-// ---- PC 詳細（きゃらりうむ風）：左に情報、右に立ち絵と吹き出し、下に本文。
 // 切り分けは表示側で行い再取得不要。当てはまらない本文は全部出す。
 
 // PC の表示用値。display を優先し、古い JSON では properties から読む。
@@ -1879,7 +1864,6 @@ function parsePcQuote(text) {
     segs.push({ content: m[1], start: m.index, end: segRe.lastIndex });
   }
   if (!segs.length) {
-    // colorbox 形式でない数式は従来通り「…」を拾い、まとめて1吹き出しにする。
     const lines = [];
     const re = /「([^」]*)」([^\s\\{}][^\\{}]*)?/g;
     while ((m = re.exec(src)) !== null) {
@@ -1987,7 +1971,6 @@ function pcBodyParts(flow) {
   return { quote, illustration, illustrations, rest, hidData };
 }
 
-// パーソナルデータの行（値があるものだけ）。"-" や「未記入」は出さない。
 function pcPersonalRows(item) {
   const clean = (v) => {
     const s = asArray(v).join("・").trim();
@@ -2062,7 +2045,6 @@ function pcHistoryHtml(data, item) {
 }
 
 // PC 詳細の見出し部分。parts は pcBodyParts の結果（本文未取得時は null）。
-// 立ち絵が無い・顔ない場合はカバー画像、それも無ければ色面だけにする。
 function pcDetailHeadHtml(data, item, parts) {
   const d = item.display ?? {};
   const color = pcColor(item);
@@ -2328,14 +2310,12 @@ function buildPcSystemOptions() {
 }
 
 let sessionStatusOptionsBuilt = false;
-// ユーザーが読み込み前に状態を変えたかどうか。変えていたら既定値で上書きしない。
 let sessionStatusTouched = false;
 function buildSessionStatusOptions() {
   if (sessionStatusOptionsBuilt || !loadedKeys.has("records")) return;
   sessionStatusOptionsBuilt = true;
   const select = document.getElementById("session-status");
   if (!select) return;
-  // 状態の選択肢を本物の記録データから作る（HTML の既定の選択肢は残す）。
   const statuses = [...new Set(data.records.map((r) => asString(r.display.status)).filter(Boolean))];
   for (const s of statuses) {
     if ([...select.options].some((o) => o.value === s)) continue;
@@ -2354,7 +2334,6 @@ function buildSessionStatusOptions() {
 
 // ---- タブの遅延描画 ----
 // 各タブは初めて開かれたときに、そのタブのデータ（TAB_KEYS）を読み込んで
-// から1回だけ描画する。データが届く前に別のタブへ移っても、届いた時点で
 // 描画しておくので、戻ってきたときには表示済みになっている。
 // 描画済みのタブは作り直さない（検索・絞り込み・サブタブの操作で
 // 一覧だけが再描画されるのは従来通り）。TOP の件数だけは、他の DB が
@@ -2416,7 +2395,6 @@ function requestTabRender(tab) {
   });
 }
 
-// 詳細ページのパネルだけ先に切り替える（中身はデータが届いてから出す）。
 // 前の詳細の中身が残っていると別のページに見えるので空にしておく。
 function showDetailShell(db) {
   detailRequestSeq += 1;
@@ -2435,7 +2413,6 @@ function showDetailShell(db) {
 }
 
 // ハッシュに合わせて表示を切り替える。タブならパネルをすぐ切り替えて
-// データの読み込み・描画を予約し、詳細なら必要なデータを読み込んでから
 // 開く。読み込み中に別の場所へ移ったら、古い詳細は開かない。
 let routeSeq = 0;
 function activateRoute() {
@@ -2494,7 +2471,6 @@ function bindLocks() {
   document.getElementById("lock-submit").addEventListener("click", (e) => {
     e.preventDefault();
     // TODO: ここで PBKDF2 + AES-GCM の復号を実装する。
-    // いまはプレビュー用の仮挙動: 空欄でなければ「復号は未実装」と表示する。
     // パスワードはどこにも送らない。
     if (!input.value) {
       errorEl.hidden = false;
@@ -2526,7 +2502,6 @@ function main() {
   search.addEventListener("input", rerenderPc);
   select.addEventListener("change", rerenderPc);
 
-  // PCタブのサブタブ（直近稼働 / 更新 / 番号）。切り替えると並び替え直し、
   // 表示件数も最初（100件）からに戻す。検索・絞り込みはそのまま効く。
   // data-pc-sort を持つボタンだけが対象（MEMO のサブタブは別で結ぶ）。
   document.querySelectorAll(".sub-tab[data-pc-sort]").forEach((btn) => {
