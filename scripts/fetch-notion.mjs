@@ -1543,6 +1543,9 @@ function buildPcChildRows(itemsByDb) {
     const d = it.display ?? {};
     for (const pcId of rel(it, "PCリスト")) bucket(pcId)["タグ"].push({
       t: d.title ?? "", sub: [d.group, d.sub].filter(Boolean).join(" / "),
+      // tag ページのアイコン色。色が取れないアイコン（カスタム絵文字等）は
+      // 小分類のラベル色で代替する（buildPcChildRows の呼び出し側で付与済み）。
+      c: d.iconColor || d.subColor || null,
     });
   }
   const otherName = new Map(visible("others-children").map((i) => [i.id, i.display?.title ?? ""]));
@@ -1805,6 +1808,60 @@ function optionColorNames(prop) {
   if (prop.type === "select") return prop.select?.color ?? null;
   if (prop.type === "multi_select") return (prop.multi_select ?? []).map((o) => o?.color ?? null);
   return null;
+}
+
+// ページアイコンから Notion の色名を抜く。tag ページのアイコンは
+// 主に Notion 標準アイコン（例: icons/hashtag_purple、REST API では
+// external URL の .../icons/hashtag_purple.svg や icon オブジェクトの
+// color フィールド）で、末尾の色名がそのままラベル色になる。
+// 絵文字・カスタム絵文字・ファイルアイコンには色名が無いので null
+// （サイト側／呼び出し側で小分類の色などにフォールバックする）。
+const NOTION_ICON_COLORS = ["default", "gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red"];
+function pageIconColorName(icon) {
+  if (!icon || typeof icon !== "object") return null;
+  const direct = icon.color ?? icon.icon?.color ?? icon.custom_emoji?.color;
+  if (NOTION_ICON_COLORS.includes(direct)) return direct;
+  if (direct === "lightgray" || direct === "light_gray") return "gray";
+  const strings = [];
+  const walk = (v) => {
+    if (typeof v === "string") strings.push(v);
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  };
+  walk(icon);
+  for (const str of strings) {
+    const m = String(str).match(/(?:^|[_/-])(lightgray|light_gray|default|gray|brown|orange|yellow|green|blue|purple|pink|red)(?:\.svg)?(?:[?#].*)?$/i);
+    if (m) {
+      const c = m[1].toLowerCase();
+      return c.startsWith("light") ? "gray" : c;
+    }
+  }
+  return null;
+}
+
+// PC の属性タグ（名前のロールアップ）に、tag ページのアイコン色を
+// 名前で引いて付ける。tag 名は全310件で重複が無いことを実測済み。
+// アイコン色が取れない tag は小分類のラベル色で代替する。
+// PC は tag より先に取得・書き出しされるため、main() の最後に
+// pc.json を書き直す形で使う。戻り値は色を付けた PC の件数。
+function applyAttributeTagColors(pcItems, tagItems) {
+  const colorByName = new Map((tagItems ?? [])
+    .filter((t) => t && !t.locked)
+    .map((t) => [t.display?.title ?? "", t.display?.iconColor || t.display?.subColor || null]));
+  const flatten = (v, out = []) => {
+    if (Array.isArray(v)) v.forEach((x) => flatten(x, out));
+    else if (v !== "" && v != null) out.push(v);
+    return out;
+  };
+  let done = 0;
+  for (const item of pcItems ?? []) {
+    if (!item || item.locked || !item.display) continue;
+    const tags = flatten(item.display.attributeTags);
+    if (!tags.length) continue;
+    item.display.attributeTagColors = tags.map((name) => colorByName.get(name) ?? null);
+    done += 1;
+  }
+  return done;
 }
 
 // PC の Color プロパティ（数式が返す TEX 文字列）から色を抜き出す。
@@ -2154,9 +2211,18 @@ async function main() {
             // PC 詳細の色チップ（hair / eye）と属性バッジ用に、
             // 髪色・瞳色・属性の各選択肢の色名も残す。
             if (db.key === "pc") {
+              d.systemColors = optionColorNames(props["システム"]);
+              d.statusColors = optionColorNames(props["状態"]);
               d.hairColors = optionColorNames(props["髪色"]);
               d.eyeColors = optionColorNames(props["瞳色"]);
               d.attributeColors = optionColorNames(props["属性"]);
+            }
+            // tag ページのアイコン色（チップの色）。取れない場合は
+            // 小分類のラベル色を代替に使うため、そちらも残す。
+            if (db.key === "tags") {
+              d.iconColor = pageIconColorName(page.icon);
+              d.groupColor = optionColorNames(props["大分類"]);
+              d.subColor = optionColorNames(props["小分類"]);
             }
             return d;
           })(),
@@ -2278,6 +2344,14 @@ async function main() {
     console.log(`  → ${items.length} 件（うち鍵付き ${summary.databases[db.key].locked} 件、パスワード無しで伏せた ${hiddenWithoutPassword} 件）を data/${db.key}.json に保存`);
   }
 
+  // PC の属性タグに tag アイコンの色を付けて pc.json を書き直す
+  // （PC は tag より先に書き出されているため）。
+  if (itemsByDb.pc && itemsByDb.tags) {
+    const n = applyAttributeTagColors(itemsByDb.pc, itemsByDb.tags);
+    await writeFile(join(DATA_DIR, "pc.json"), JSON.stringify(itemsByDb.pc.map((item) => trimItemForWrite("pc", item))), "utf-8");
+    console.log(`  → PC の属性タグに tag アイコンの色を付けました（${n} 件）`);
+  }
+
   // 各ページ詳細の本文を増分取得する（台帳に無い／編集された分だけ、
   // 1回の同期で最大 BODY_NEW_PER_SYNC 件）。鍵付き・非表示のページの
   // 詳細 JSON と画像はここで消される。
@@ -2292,7 +2366,7 @@ async function main() {
 
 // テストから読み込めるよう、純粋関数と本文取得を export する。
 // 直接実行されたときだけ main() を回す（import では同期しない）。
-export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows };
+export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
