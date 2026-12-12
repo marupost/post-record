@@ -3,6 +3,9 @@
 // GitHub Actions が作る site/data/*.json（Notion から取得した本物のデータ）を
 // fetch して表示する。ダミーデータは使わない。ファイルが読めなかった場合は
 // 空の一覧＋「データを読み込めませんでした」を出し、ダミーの人物や PC は出さない。
+// データはタブ／詳細ページを開いたときに、その画面に必要なものだけ読み込む
+// （TAB_KEYS / DETAIL_KEYS）。最初に開いた画面の分しか fetch しないので、
+// TOP を開いただけでは memos / talk / people などは読み込まれない。
 //
 // JSON の形（scripts/fetch-notion.mjs が生成）:
 //   { id, locked, lastEdited, display: { title, ...DBごとの表示用項目 },
@@ -105,30 +108,92 @@ function normalize(key, item) {
   return { ...item, display, title };
 }
 
-async function loadData() {
-  const data = { failed: new Set() };
-  const results = await Promise.allSettled(
-    KEYS.map((key) => fetch(`data/${key}.json`).then((r) => {
+// ---- データストア（タブごとの遅延読み込み）----
+// data の形は従来通り：data.pc などキーごとの配列、data.failed（読めなかった
+// キーの集合）、data.summary。まだ読んでいないキーは空配列なので、
+// 既存の描画コードはそのまま動く。
+// ensureData(keys) は各キーを最大1回だけ fetch する（読み込み中なら
+// 同じ Promise を共有する）。失敗しても reject せず、data.failed に
+// 記録して解決する。描画側は data.failed を見てエラーを出す。
+const TAB_KEYS = {
+  top: ["pc", "records", "games", "misc-quotes"],
+  update: ["pc", "memos"],
+  session: ["records", "pc", "people"], // people は GM / PL の名前解決用
+  pc: ["pc", "tags"],
+  memo: ["memos", "talk"],
+  you: ["people", "others-children"],
+};
+// 詳細ページに必要なデータ。PC はシナリオ履歴に records、記録は
+// GM / PL / PC の名前解決に pc と people が要る。
+const DETAIL_KEYS = {
+  pc: ["pc", "records"],
+  records: ["records", "pc", "people"],
+  memos: ["memos"],
+};
+// summary.json が要るタブ。TOP は未読み込み DB の件数表示、
+// MEMO・ILLUST は壁打ちが post-record-sync と共有されているかの表示に使う。
+const SUMMARY_TABS = new Set(["top", "memo"]);
+
+const data = { failed: new Set(), summary: undefined };
+for (const key of KEYS) data[key] = [];
+const loadedKeys = new Set(); // 読み込みが終わったキー（失敗したものも含む）
+const inflightKeys = new Map(); // 読み込み中のキー -> Promise
+let summaryPromise = null;
+// キーの読み込みが終わったときに呼ばれるフック（main が登録する）。
+// システム／状態の選択肢づくりと TOP の件数更新に使う。
+// ensureData の解決より前に呼ばれるので、描画側は選択肢が揃った状態で動く。
+let onKeyLoaded = null;
+
+function loadKey(key) {
+  if (loadedKeys.has(key)) return Promise.resolve();
+  if (inflightKeys.has(key)) return inflightKeys.get(key);
+  const p = (async () => {
+    try {
+      const r = await fetch(`data/${key}.json`);
       if (!r.ok) throw new Error(`${key}: ${r.status}`);
-      return r.json();
-    }))
-  );
-  KEYS.forEach((key, i) => {
-    const res = results[i];
-    if (res.status === "fulfilled" && Array.isArray(res.value)) {
-      data[key] = res.value.map((item) => normalize(key, item));
-    } else {
+      const value = await r.json();
+      if (!Array.isArray(value)) throw new Error(`${key}: not an array`);
+      data[key] = value.map((item) => normalize(key, item));
+    } catch {
       data[key] = [];
       data.failed.add(key);
     }
-  });
-  // summary.json（同期の結果）も読む。無くても表示は続ける。
-  // 壁打ちが post-record-sync と共有されているかどうかを見るため。
-  try {
-    const r = await fetch("data/summary.json");
-    if (r.ok) data.summary = await r.json();
-  } catch { /* 無ければ無視 */ }
-  return data;
+    loadedKeys.add(key);
+    inflightKeys.delete(key);
+    if (onKeyLoaded) onKeyLoaded(key);
+  })();
+  inflightKeys.set(key, p);
+  return p;
+}
+
+// 指定したキーをすべて読み込む（読み込み済み・読み込み中は再 fetch しない）。
+// 失敗したキーがあっても解決する（失敗は data.failed に残る）。
+function ensureData(keys) {
+  return Promise.all([...new Set(keys)].map(loadKey)).then(() => data);
+}
+
+// summary.json（同期の結果）。無くても表示は続ける。
+function ensureSummary() {
+  if (!summaryPromise) {
+    summaryPromise = (async () => {
+      try {
+        const r = await fetch("data/summary.json");
+        if (r.ok) data.summary = await r.json();
+      } catch { /* 無ければ無視 */ }
+      if (onKeyLoaded) onKeyLoaded("summary");
+    })();
+  }
+  return summaryPromise;
+}
+
+// TOP の件数表示。読み込み済みなら実際の件数、まだなら summary.json の
+// 件数（同期側の数と配列の長さは一致する）。読めなかったものは従来通り「—」。
+// summary も無い場合は件数が分からないので「—」にする。
+function countText(key) {
+  if (data.failed.has(key)) return "—";
+  if (loadedKeys.has(key)) return `${data[key].length} 件`;
+  const count = data.summary?.databases?.[key]?.count;
+  return typeof count === "number" ? `${count} 件` : "—";
 }
 
 function esc(s) {
@@ -291,7 +356,7 @@ function topImageCard(opts) {
     <article class="update-pc-card${opts.extraClass ? ` ${opts.extraClass}` : ""}" tabindex="0"${style}${detail}>
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
-        ${opts.cover ? `<img class="update-pc-cover-img" src="${esc(opts.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        ${opts.cover ? `<img class="update-pc-cover-img" src="${esc(opts.cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
         ${opts.todayBadge ? `<span class="update-pc-today">今日！</span>` : ""}
         <span class="update-pc-date">${esc(opts.chip || "")}</span>
         <span class="update-pc-name">${esc(opts.name)}</span>
@@ -462,7 +527,7 @@ function pcCardHtml(p, showUpdated, showNumber) {
     <article class="update-pc-card" tabindex="0"${style}${p.locked ? "" : ` data-detail-db="pc" data-detail-id="${esc(p.id)}"`}>
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
-        ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
         ${dateChip ? `<span class="update-pc-date update-pc-date--left">${esc(dateChip)}</span>` : ""}
         <span class="update-pc-name">${esc(p.title)}</span>
         <div class="update-pc-hover">
@@ -626,7 +691,7 @@ function renderSessions(data, status) {
     <article class="session-card" tabindex="0" data-detail-db="records" data-detail-id="${esc(r.id)}">
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
-        ${img ? `<img class="update-pc-cover-img" src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        ${img ? `<img class="update-pc-cover-img" src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
       </div>
       <div class="session-body">
         <h3 class="session-title">${esc(r.title)}</h3>
@@ -687,7 +752,7 @@ function memoImageCardHtml(m, showCount = false) {
     <article class="update-pc-card" tabindex="0"${m.locked ? "" : ` data-detail-db="memos" data-detail-id="${esc(m.id)}"`}>
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
-        ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
         <span class="memo-cover-label">${memoTypeLabels(m)}</span>
         ${showCount && !m.locked && imageCount > 1 ? `<span class="memo-count-badge">#${imageCount}</span>` : ""}
         <span class="update-pc-name">${esc(m.title)}</span>
@@ -724,7 +789,7 @@ function talkFlowHtml(items) {
         // Notion の空白ブロック（前後に中身があるときだけ同期側が残す）。
         return `<div class="flow-spacer" aria-hidden="true"></div>`;
       case "image":
-        return `<figure class="talk-figure"><img class="talk-img zoomable" src="${esc(item.src)}" title="クリックで拡大" alt="" loading="lazy" onerror="this.closest('.talk-figure').remove()">${item.caption ? `<figcaption class="talk-caption">${esc(item.caption)}</figcaption>` : ""}</figure>`;
+        return `<figure class="talk-figure"><img class="talk-img zoomable" src="${esc(item.src)}" title="クリックで拡大" alt="" loading="lazy" decoding="async" onerror="this.closest('.talk-figure').remove()">${item.caption ? `<figcaption class="talk-caption">${esc(item.caption)}</figcaption>` : ""}</figure>`;
       case "callout":
         return `<div class="talk-callout">${item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${esc(item.text)}</p>` : ""}${talkFlowHtml(item.items)}</div></div>`;
       case "toggle":
@@ -1106,7 +1171,7 @@ function renderUpdatePc(data) {
     <article class="update-pc-card" tabindex="0"${style} data-detail-db="pc" data-detail-id="${esc(item.id)}">
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
-        ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
         <span class="update-pc-date update-pc-date--left">${esc(date)}</span>
         <span class="update-pc-name">${esc(item.title)}</span>
         <div class="update-pc-hover">
@@ -1117,12 +1182,8 @@ function renderUpdatePc(data) {
     </article>`;
   }).join("") || `<p class="hint">更新はありません。</p>`;
   // タップ（ホバーの無い端末）でもオーバーレイを開閉できるようにする。
-  // グリッドへの委譲で、カードが再描画されても効く。
-  // renderUpdatePc は main() から1回だけ呼ばれるので二重登録はしない。
-  grid.addEventListener("click", (e) => {
-    const card = e.target?.closest?.(".update-pc-card");
-    if (card && !card.dataset.detailId) card.classList.toggle("show-info");
-  });
+  // bindCardTap は1つのグリッドに1回だけ結ぶので、再描画されても二重にならない。
+  bindCardTap(grid);
 }
 
 function renderUpdates(data) {
@@ -1130,24 +1191,22 @@ function renderUpdates(data) {
   renderUpdateMemos(data);
 }
 
-// TOPタブの件数サマリー。読み込んだ本物のデータの件数だけ出す。
+// TOPタブの件数サマリー。読み込み済みの DB は実際の件数、
+// まだ読み込んでいない DB は summary.json の件数を出す（countText）。
 function renderTopSummary(data) {
   const el = document.getElementById("top-counts");
   if (!el) return;
   const cells = [
-    ["PC", data.pc],
-    ["記録", data.records],
-    ["感想・絵・動画", data.memos],
-    ["tag", data.tags],
-    ["一緒に遊んだ人", data.people],
-    ["よその子", data["others-children"]],
+    ["PC", "pc"],
+    ["記録", "records"],
+    ["感想・絵・動画", "memos"],
+    ["tag", "tags"],
+    ["一緒に遊んだ人", "people"],
+    ["よその子", "others-children"],
   ];
-  const keyOf = { "PC": "pc", "記録": "records", "感想・絵・動画": "memos", "tag": "tags", "一緒に遊んだ人": "people", "よその子": "others-children" };
-  el.innerHTML = cells.map(([label, items]) => {
-    const failed = data.failed.has(keyOf[label]);
-    const num = failed ? "—" : `${(items ?? []).length} 件`;
-    return `<div class="count-cell"><span class="num">${esc(num)}</span><span class="label">${esc(label)}</span></div>`;
-  }).join("");
+  el.innerHTML = cells.map(([label, key]) =>
+    `<div class="count-cell"><span class="num">${esc(countText(key))}</span><span class="label">${esc(label)}</span></div>`
+  ).join("");
 }
 
 // ---- TOPタブの4つのセクション ----
@@ -1248,7 +1307,12 @@ function renderGamesCalendar(data) {
     </div>`;
 }
 
+// カレンダーのボタンは1回だけ結ぶ（TOP の再描画で二重登録しない）。
+let calendarBound = false;
+
 function bindCalendar(data) {
+  if (calendarBound) return;
+  calendarBound = true;
   const prev = document.getElementById("cal-prev");
   const next = document.getElementById("cal-next");
   const todayBtn = document.getElementById("cal-today");
@@ -1270,7 +1334,7 @@ function bindCalendar(data) {
 }
 
 // 雑一言紹介：ランダムに1つだけ表示し、60秒ごとに別の1つへ切り替わる。
-// タイマーは1本だけ（main() から1回だけ呼ばれる renderQuotes で作る）。
+// タイマーは1本だけ（TOP の初回描画で1回だけ呼ばれる renderQuotes で作る）。
 // タブ切替で作り直さないので、TOP に戻ってきても回り続ける。
 // ページが非表示の間はタイマーを止め、表示されたら再開する。
 // 直前と同じ一言が連続しないように、直前の番号を除外して選ぶ。
@@ -1309,7 +1373,7 @@ function showQuote(idx) {
   box.innerHTML = `
     <blockquote class="quote-card">
       <div class="quote-head">
-        ${q.icon ? `<img class="quote-icon" src="${esc(q.icon)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        ${q.icon ? `<img class="quote-icon" src="${esc(q.icon)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
         <p class="quote-pc">${esc(q.pcName)}</p>
       </div>
       <p class="quote-text">${esc(q.text)}</p>
@@ -1620,7 +1684,7 @@ function pcDetailHeadHtml(data, item, parts) {
       ${asString(d.intro) ? `<p class="pc-intro">${esc(asString(d.intro))}</p>` : ""}
     </div>
     <div class="pc-illust">
-      ${illustration ? `<img class="pc-illust-img zoomable" src="${esc(illustration)}" title="クリックで拡大" alt="" onerror="this.remove()">` : ""}
+      ${illustration ? `<img class="pc-illust-img zoomable" src="${esc(illustration)}" title="クリックで拡大" alt="" decoding="async" onerror="this.remove()">` : ""}
       ${quote.length ? `<div class="pc-quotes">${quote.map((bubble) => `<div class="pc-quote">${bubble.map((q) => `<p>${esc(q)}</p>`).join("")}</div>`).join("")}</div>` : ""}
     </div>
     <div class="pc-info-data">
@@ -1682,7 +1746,7 @@ function detailHeadHtml(data, db, item) {
   const rowsHtml = rows.filter(([, v]) => v).map(([label, v]) =>
     `<div class="detail-row"><span class="detail-row-label">${esc(label)}</span><span>${esc(v)}</span></div>`).join("");
   return `
-    ${cover ? `<div class="detail-cover"${style}><img class="zoomable" src="${esc(cover)}" title="クリックで拡大" alt="" onerror="this.closest('.detail-cover').remove()"></div>` : ""}
+    ${cover ? `<div class="detail-cover"${style}><img class="zoomable" src="${esc(cover)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.detail-cover').remove()"></div>` : ""}
     <h2 class="detail-title">${esc(item.title)}</h2>
     ${sub ? `<p class="detail-sub">${esc(sub)}</p>` : ""}
     ${badges ? `<div class="badge-row">${badges}</div>` : ""}
@@ -1756,7 +1820,7 @@ function bindLightbox() {
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-modal", "true");
   box.setAttribute("aria-label", "画像の拡大表示");
-  box.innerHTML = `<button type="button" class="lightbox-close" aria-label="閉じる">×</button><div class="lightbox-scroll"><img class="lightbox-img" alt=""></div>`;
+  box.innerHTML = `<button type="button" class="lightbox-close" aria-label="閉じる">×</button><div class="lightbox-scroll"><img class="lightbox-img" alt="" decoding="async"></div>`;
   document.body.appendChild(box);
   const img = box.querySelector(".lightbox-img");
   const close = () => {
@@ -1835,31 +1899,167 @@ function bindTalkTabs(el) {
   });
 }
 
-function showTabFromHash(data) {
+// ---- 選択肢づくり（データが届いたときに1回だけ）----
+// PC のシステム選択肢は pc.json、SESSION の状態選択肢は records.json から作る。
+// どちらも、そのキーの読み込みが終わったときに onKeyLoaded から呼ばれる。
+
+let pcSystemOptionsBuilt = false;
+function buildPcSystemOptions() {
+  if (pcSystemOptionsBuilt || !loadedKeys.has("pc")) return;
+  pcSystemOptionsBuilt = true;
+  const select = document.getElementById("pc-system");
+  if (!select) return;
+  const systems = [...new Set(data.pc.flatMap((p) => asArray(p.display.system)))].sort((a, b) => a.localeCompare(b, "ja"));
+  systems.forEach((s) => {
+    const opt = document.createElement("option");
+    opt.value = s;
+    opt.textContent = s;
+    select.appendChild(opt);
+  });
+}
+
+let sessionStatusOptionsBuilt = false;
+// ユーザーが読み込み前に状態を変えたかどうか。変えていたら既定値で上書きしない。
+let sessionStatusTouched = false;
+function buildSessionStatusOptions() {
+  if (sessionStatusOptionsBuilt || !loadedKeys.has("records")) return;
+  sessionStatusOptionsBuilt = true;
+  const select = document.getElementById("session-status");
+  if (!select) return;
+  // 状態の選択肢を本物の記録データから作る（HTML の既定の選択肢は残す）。
+  const statuses = [...new Set(data.records.map((r) => asString(r.display.status)).filter(Boolean))];
+  for (const s of statuses) {
+    if ([...select.options].some((o) => o.value === s)) continue;
+    const opt = document.createElement("option");
+    opt.value = s;
+    opt.textContent = s;
+    select.appendChild(opt);
+  }
+  if (!sessionStatusTouched) {
+    // 既定は「終幕」のみ。ただし古い JSON（status がまだ空のもの）では
+    // 終幕が 0 件になってしまうので、その場合は「すべて」を既定にする。
+    // 新しい同期で作り直された JSON には status が入っている。
+    select.value = data.records.some((r) => asString(r.display.status)) ? "終幕" : "";
+  }
+}
+
+// ---- タブの遅延描画 ----
+// 各タブは初めて開かれたときに、そのタブのデータ（TAB_KEYS）を読み込んで
+// から1回だけ描画する。データが届く前に別のタブへ移っても、届いた時点で
+// 描画しておくので、戻ってきたときには表示済みになっている。
+// 描画済みのタブは作り直さない（検索・絞り込み・サブタブの操作で
+// 一覧だけが再描画されるのは従来通り）。TOP の件数だけは、他の DB が
+// 読み込まれたあとに実際の件数へ切り替わるよう、開くたびに更新する。
+const renderedTabs = new Set();
+const pendingTabs = new Set();
+
+function renderTab(tab) {
+  switch (tab) {
+    case "top":
+      renderTopSummary(data);
+      renderBirthdays(data);
+      renderAnniversaries(data);
+      renderGamesCalendar(data);
+      bindCalendar(data);
+      renderQuotes(data);
+      break;
+    case "update":
+      renderUpdates(data);
+      break;
+    case "session":
+      renderSessions(data, document.getElementById("session-status")?.value ?? "");
+      break;
+    case "pc":
+      // 検索語・システム・サブタブは、読み込み中に操作されていても
+      // 描画時点の値を読むので、そのまま反映される。
+      renderPc(data,
+        document.getElementById("pc-search")?.value ?? "",
+        document.getElementById("pc-system")?.value ?? "");
+      renderTags(data);
+      break;
+    case "memo":
+      renderMemos(data);
+      break;
+    case "you":
+      renderPeople(data);
+      break;
+  }
+}
+
+function requestTabRender(tab) {
+  if (renderedTabs.has(tab)) {
+    if (tab === "top") renderTopSummary(data);
+    return;
+  }
+  if (pendingTabs.has(tab)) return;
+  pendingTabs.add(tab);
+  const waits = [ensureData(TAB_KEYS[tab])];
+  if (SUMMARY_TABS.has(tab)) waits.push(ensureSummary());
+  Promise.all(waits).then(() => {
+    try {
+      if (!renderedTabs.has(tab)) {
+        renderTab(tab);
+        renderedTabs.add(tab);
+      }
+    } finally {
+      pendingTabs.delete(tab);
+    }
+  });
+}
+
+// 詳細ページのパネルだけ先に切り替える（中身はデータが届いてから出す）。
+// 前の詳細の中身が残っていると別のページに見えるので空にしておく。
+function showDetailShell(db) {
+  detailRequestSeq += 1;
+  for (const t of TABS) {
+    const p = document.getElementById(`tab-${t}`);
+    if (p) p.classList.remove("active");
+  }
+  const panel = document.getElementById("tab-detail");
+  if (panel) panel.classList.add("active");
+  const box = document.getElementById("detail");
+  if (box) box.innerHTML = "";
+  document.querySelectorAll(".nav a").forEach((a) => {
+    a.classList.toggle("active", a.dataset.tab === DETAIL_PARENT_TAB[db]);
+  });
+  window.scrollTo(0, 0);
+}
+
+// ハッシュに合わせて表示を切り替える。タブならパネルをすぐ切り替えて
+// データの読み込み・描画を予約し、詳細なら必要なデータを読み込んでから
+// 開く。読み込み中に別の場所へ移ったら、古い詳細は開かない。
+let routeSeq = 0;
+function activateRoute() {
+  const seq = ++routeSeq;
   const detail = parseDetailHash(location.hash || "");
-  if (detail && data) {
-    showDetail(data, detail.db, detail.id);
+  if (detail) {
+    showDetailShell(detail.db);
+    ensureData(DETAIL_KEYS[detail.db]).then(() => {
+      if (seq !== routeSeq) return; // 別のページへ移動済み
+      showDetail(data, detail.db, detail.id);
+    });
     return;
   }
   const hash = (location.hash || "").replace(/^#/, "");
-  showTab(hash);
+  const tab = showTab(hash);
+  requestTabRender(tab);
 }
 
-function bindTabs(data) {
+function bindTabs() {
   document.querySelectorAll(".nav a").forEach((a) => {
     a.addEventListener("click", (e) => {
       e.preventDefault();
       const tab = a.dataset.tab || "top";
       if ((location.hash || "").replace(/^#/, "") === tab) {
-        showTab(tab);
+        activateRoute();
       } else {
         location.hash = tab;
       }
       window.scrollTo(0, 0);
     });
   });
-  window.addEventListener("hashchange", () => showTabFromHash(data));
-  showTabFromHash(data);
+  window.addEventListener("hashchange", activateRoute);
+  activateRoute();
 }
 
 function bindLocks() {
@@ -1897,32 +2097,23 @@ function bindLocks() {
   });
 }
 
-async function main() {
-  const data = await loadData();
+function main() {
+  // キーの読み込みが終わったら、選択肢づくりと TOP の件数更新をする。
+  // （描画そのものは requestTabRender / activateRoute が行う）
+  onKeyLoaded = (key) => {
+    if (key === "pc") buildPcSystemOptions();
+    if (key === "records") buildSessionStatusOptions();
+    if (renderedTabs.has("top")) renderTopSummary(data);
+  };
 
-  // システムの選択肢を本物の PC データから作る。
-  const systems = [...new Set(data.pc.flatMap((p) => asArray(p.display.system)))].sort((a, b) => a.localeCompare(b, "ja"));
-  const select = document.getElementById("pc-system");
-  systems.forEach((s) => {
-    const opt = document.createElement("option");
-    opt.value = s;
-    opt.textContent = s;
-    select.appendChild(opt);
-  });
-
-  // 状態の選択肢を本物の記録データから作る（HTML の既定の選択肢は残す）。
-  const statusSelect = document.getElementById("session-status");
-  const statuses = [...new Set(data.records.map((r) => asString(r.display.status)).filter(Boolean))];
-  for (const s of statuses) {
-    if ([...statusSelect.options].some((o) => o.value === s)) continue;
-    const opt = document.createElement("option");
-    opt.value = s;
-    opt.textContent = s;
-    statusSelect.appendChild(opt);
-  }
-
+  // 操作のハンドラは最初から結んでおく。タブがまだ描画されていない
+  // （データ読み込み中）間は描画をせず、状態だけ覚えておく。
+  // データが届いたときの初回描画が、その時点の値を読んで反映する。
   const search = document.getElementById("pc-search");
-  const rerenderPc = () => renderPc(data, search.value, select.value);
+  const select = document.getElementById("pc-system");
+  const rerenderPc = () => {
+    if (renderedTabs.has("pc")) renderPc(data, search.value, select.value);
+  };
   search.addEventListener("input", rerenderPc);
   select.addEventListener("change", rerenderPc);
 
@@ -1934,7 +2125,7 @@ async function main() {
       pcSubTab = btn.dataset.pcSort || "lastPlayed";
       document.querySelectorAll(".sub-tab[data-pc-sort]").forEach((b) => b.classList.toggle("active", b === btn));
       shown.pc = 100;
-      renderPc(data, search.value, select.value);
+      rerenderPc();
     });
   });
 
@@ -1945,7 +2136,7 @@ async function main() {
       memoSubTab = btn.dataset.memoTab || "memo";
       document.querySelectorAll(".sub-tab[data-memo-tab]").forEach((b) => b.classList.toggle("active", b === btn));
       shown.talk = 30;
-      renderMemos(data);
+      if (renderedTabs.has("memo")) renderMemos(data);
     });
   });
 
@@ -1956,31 +2147,18 @@ async function main() {
 
   const status = document.getElementById("session-status");
   // 状態を切り替えたら、絞り込んだ一覧の最初の30件から表示し直す。
-  status.addEventListener("change", () => { shown.records = 30; renderSessions(data, status.value); });
+  // 読み込み前に切り替えた場合は、その選択を既定値で上書きしない。
+  status.addEventListener("change", () => {
+    sessionStatusTouched = true;
+    shown.records = 30;
+    if (renderedTabs.has("session")) renderSessions(data, status.value);
+  });
 
-  // 既定は「終幕」のみ。ただし古い JSON（status がまだ空のもの）では
-  // 終幕が 0 件になってしまうので、その場合は「すべて」を既定にする。
-  // 新しい同期で作り直された JSON には status が入っている。
-  const defaultStatus = data.records.some((r) => asString(r.display.status)) ? "終幕" : "";
-  status.value = defaultStatus;
-
-  renderPc(data, "", "");
-  renderSessions(data, defaultStatus);
-  renderMemos(data);
-  renderTags(data);
-  renderPeople(data);
-  renderUpdates(data);
-  renderTopSummary(data);
-  // TOPタブの4セクション。今日は JST で動的に計算する（ハードコードなし）。
-  renderBirthdays(data);
-  renderAnniversaries(data);
-  renderGamesCalendar(data);
-  bindCalendar(data);
-  renderQuotes(data);
-  bindTabs(data);
   bindDetailLinks();
   bindLightbox();
   bindLocks();
+  // 初期表示：ハッシュのタブ／詳細ページに必要なデータだけ読み込む。
+  bindTabs();
 }
 
 main();
