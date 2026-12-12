@@ -1,29 +1,8 @@
-// Post Record — Notion API から data/*.json を生成するスクリプト
-// 使い方: NOTION_TOKEN=<Notion連携トークン> node scripts/fetch-notion.mjs
-// 依存: @notionhq/client（package.json 参照）
-//
-// 設計:
-// - Notion を唯一の情報源にする。ここで作る JSON がサイトの表示内容そのもの。
-// - API キーが無い場合はダミーデータで動かさない。エラーで止める。
-// - 鍵付きページは、ネタバレ / NSFW のページだけ。
-//   判定は感想・絵・動画 DB の `ネタバレ有無` チェック、または
-//   `ᴛʏᴘᴇ` に「ネタバレ」「NSFW」を含むこと。
-//   パスワードはページごとに違い、Notion の各ページの `パスワード` 欄
-//   （テキスト型、仮の名前）から読む。本文を data/*.json には含めず、
-//   `locked: true, passwordSource: "notion"` のようにマークだけ残す。
-//   パスワードが空の対象ページは暗号化できないため、同期時に警告を出して
-//   一覧からは伏せる。暗号化の本体は docs/password-design.md を参照。
-//   未実装部分は TODO。
-//
-// 注意: このスクリプトは骨格です。ページ本文の取得・
-// LaTeX 装飾の変換・ページネーションの最適化は TODO として残してあります。
-// 画像のうち、UPDATE の PC カバー画像（直近10件分）と、TOP の
-// BIRTHDAY（今月が誕生日の PC）と ON THIS DAY（今日が記念日の記録）の
-// 画像は、毎回の同期で取り直して site/images/ に置く（git には
-// コミットされない）。SESSION の画像だけは別で、少しずつためて
-// リポジトリに残す方式（downloadSessionImages の説明を参照）。
-// Notion の署名付き URL は期限切れするため、直リンクはしない。
-
+// Post Record — Notion API から data/*.json を生成する。
+// Notion が唯一の情報源。鍵付きはネタバレ/NSFW のみ（パスワードは
+// ページごと、Notion の `パスワード` 欄。docs/password-design.md 参照、
+// 暗号化本体は TODO）。署名付き画像 URL は期限切れするため直リンクせず、
+// 同期時に site/images/ へ落とす（SESSION 画像と詳細本文だけ git に残す）。
 import { writeFile, mkdir, readFile, readdir, unlink } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -103,26 +82,9 @@ const notionBlocks = new Client({ auth: token, notionVersion: "2026-03-11" });
 // sleep: 再試行の待ち時間と、ページ間の間隔に使う。
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Notion API のレート制限 (429) / サーバーエラー (5xx) に対する再試行。
-// 2026-12-12 の同期 #19 では、queryAll（supplements の取得中）に
-// `APIResponseError: You have been rate limited` (status 429,
-// rate_limit_reason: public_api_request_rate_limit, retry_after: 12)
-// が出て同期全体が止まった。TALK 本文 128 ページ、ILLUST 画像枚数
-// ~75 ページ、SESSION 画像の取り直し 100 ページ、PC カバー 343 件など、
-// ページごとのブロック取得が増えて Notion の制限（平均 約3リクエスト/秒）
-// を超えるようになったため。1 回の制限で同期を止めないよう、
-// 429 / 5xx だけ再試行する。429 以外のエラー（object_not_found 等）は
-// 再試行しない。
-// - retry_after がエラーに付いている場合（#19 では 12 秒）はその秒数だけ待つ。
-// - 付いていない場合は指数バックオフ（2秒、4秒、8秒、16秒、32秒）。
-// - 最大 5 回まで再試行し、それでもだめならエラーをそのまま投げる。
-//   データベースの取得（queryAll）で投げた場合は同期全体が止まるが、
-//   画像・本文の取得では呼び出し側が1ページの失敗として吸収する。
-const NOTION_MAX_RETRIES = 5;
-const NOTION_BACKOFF_BASE_MS = 2000;
-const NOTION_BACKOFF_CAP_MS = 32000;
-const NOTION_RETRY_AFTER_CAP_MS = 60000;
-
+// Notion API の 429 / 5xx に対する再試行（同期 #19 で 429 で止まったため）。
+// retry_after があればその秒数、無ければ指数バックオフ 2〜32 秒、最大5回。
+// 429/5xx 以外は再試行しない。
 function retryAfterSeconds(err) {
   const body = err?.body;
   const v = body?.retry_after ?? err?.retry_after
@@ -203,6 +165,13 @@ const TALK_DIR = join(__dirname, "..", "site", "images", "talk");
 // PC にページカバーが無くアイコンがカード画像になっている場合だけ、
 // カード画像（site/images/pc-covers/）を使い回す。
 const QUOTE_ICONS_DIR = join(__dirname, "..", "site", "images", "quote-icons");
+// TOP ヒーローカード用。立ち絵は詳細本文画像（原寸）を長辺800pxに
+// 縮小したコピーをここに置く（git にはコミットされず毎回作り直す。
+// 元画像は site/images/sessions/detail/ に残っている）。
+// 立ち絵が無い PC は アイコン プロパティの画像を PC_ICONS_DIR に落とす
+// （雑一言アイコンは160px版なので流用しない）。
+const HERO_DIR = join(__dirname, "..", "site", "images", "hero");
+const PC_ICONS_DIR = join(__dirname, "..", "site", "images", "pc-icons");
 // SESSION 画像の台帳。data/ に置くので git にコミットされ、次の同期でも残る。
 // 中身は画像の URL そのものではなく URL のハッシュとローカルパスのみ
 // （署名付き URL を公開 JSON に残さないため）。
@@ -663,33 +632,14 @@ async function downloadQuoteIcons(items, pcIconInfo) {
   console.log(`  → 雑一言のアイコンを ${downloaded} 件ダウンロード、${reused} 件はPCカバーを流用、${none} 件はアイコン無し`);
 }
 
-// 壁打ちページの本文を、Notion の並びそのままの「流れ」として取り出す。
-// 区切り線（divider）で区切られた部分はタブに分けず、区切り線そのものを
-// 流れの中に残す（サイト側で <hr> として表示する）。コールアウトも
-// タブにせず、コールアウトの箱として流れの中に出す。
-// タブになるのは Notion のタブブロック（<tabs>）だけ（実測：128 件中
-// 4 件。例：2026-11-29「⚠️ Spoil ▶」「閲覧する」の2タブ。2番目の
-// タブの中身はネタバレなど、開くまで隠しておきたい内容のことが多い）。
-// タブブロックは API バージョン 2026-03-11 以降でしか型付きで返らず、
-// 古いバージョンでは type: "unsupported" になる（listNotionBlocks は
-// 新しいバージョンのクライアントを使う）。保険として、子が全部段落で
-// 中身を持つ形の unsupported もタブとして扱う。
-// 画像はコールアウトの中（単独の画像ブロック。キャプション付きのことも）
-// や、コールアウトの中のカラム（左右2カラムの片側に画像）、タブの中に
-// 入っていることがある。画像は流れの中の位置のまま取り出す。
-// 返すのは流れの配列で、各要素は次のどれか：
-//   { type: "text", style, text }        段落・見出し・箇条書き・引用など
-//   { type: "callout", icon, text, items } コールアウト（items は中の流れ）
-//   { type: "divider" }                  区切り線
-//   { type: "spacer" }                   空白ブロック（前後に中身があるときだけ）
-//   { type: "image", src, caption }      画像（ダウンロード済みローカルパス）
-//   { type: "toggle", text, items }      トグル（中身は開くまで隠す）
-//   { type: "tabs", tabs: [{ label, icon, items }] } タブブロック
-// icon は絵文字のときだけその絵文字（Notion のネイティブアイコン等は付けない）。
-// 深さは 4 までたどる（コールアウト→カラム→段落・画像は深さ 3 にある）。
-// ブロック取得は1ページあたり最大 25 回まで。
-// 画像1件の失敗で全体を止めない。listChildren / download は
-// テストで差し替えられるよう引数にする。
+// 壁打ち本文を Notion の並びそのままの「流れ」で取り出す。区切り線・
+// コールアウトはタブにせず流れに残し、タブは Notion のタブブロックだけ
+// （実測128件中4件、2番目のタブはネタバレ等。タブは API 2026-03-11 以降
+// でしか型付きで返らないため新しいクライアントを使う。unsupported の
+// うち子が全部段落の形もタブ扱い）。画像は流れの中の位置のまま。
+// 要素: text / callout{icon,text,items} / divider / spacer /
+// image{src,caption} / toggle{text,items} / tabs{[{label,icon,items}]}。
+// icon は絵文字のときだけ。深さ4・取得25回まで。1件の失敗で止めない。
 // 空白ブロック（spacer）の整理。見やすさのために入れた空白は、
 // 前後に中身があるときだけ残す。先頭・末尾の空白は落とし、
 // 連続した空白は1つにまとめる（同じ入れ物の中での判定）。
@@ -1120,33 +1070,13 @@ async function removeImageFiles(dir, id) {
   } catch { /* ディレクトリが無い場合は何もしない */ }
 }
 
-// SESSION の記録ページの、本文の最初の画像をダウンロードする。
-// 優先順位: 本文の最初の画像 → ページカバー → 無し（プレースホルダ表示）。
-//
-// 少しずつためる方式（2026-12-12 決定。全部の画像を入れるため）：
-// - 日付の新しい順に見ていき、画像ファイルが既にディスクにある
-//   （＝過去の同期でコミット済み）ものは取り直さず使い回す。
-//   取り直すのは、まだ画像が無い記録だけ。1回の同期で新しく
-//   ダウンロードするのは最大 SESSION_IMAGE_NEW_PER_SYNC 件。
-//   1511件全部に行き渡るまで、毎時の同期で少しずつ進む。
-// - 画像があるかどうか・どの画像かは data/session-images.json（台帳）に
-//   記録する。台帳は data/ にあるので git にコミットされ、次の同期でも残る。
-//   画像ファイルそのものは、sync.yml で site/images/sessions を
-//   git add してもらうことでコミットされる（ユーザーの手動編集が必要）。
-//   もしその編集が無いと、画像はその回のデプロイには出るがリポジトリに
-//   残らず、次の同期では台帳に「ある」と書いてあるのにファイルが無い状態に
-//   なる。その場合は取り直し扱いになり、上限100件を新しい順の取り直しで
-//   使い切ってしまい、古い記録にいつまでも届かない。編集は必須。
-// - ページが編集された（lastEdited が台帳の記録より新しい）場合は、
-//   本文の最初の画像を取り直して URL のハッシュを比べる。同じなら
-//   ファイルはそのまま、違えば差し替える。画像が無くなった場合は
-//   ファイルを消して「画像なし」にする。
-// - 画像が無いと確認したページは 30 日間調べ直さない（毎回ブロック取得
-//   すると同期が重くなるため）。30 日経てば調べ直す。
-// - ON THIS DAY 用に既に本文の最初の画像を落としてある場合は使い回す。
-// - 1ページの失敗で全体を止めない。ブロック取得が連続すると
-//   Notion のレート制限に当たりやすいため、実際にブロックを
-//   取りに行ったページの後だけ少し間を置く。
+// SESSION 記録の本文の最初の画像（→カバー→無し）。少しずつためる方式：
+// 新しい順に、既にディスクにあるものは使い回し、新規は1同期最大
+// SESSION_IMAGE_NEW_PER_SYNC 件。台帳 data/session-images.json と画像は
+// git に残る前提（sync.yml の git add site/images/sessions が必須。
+// 無いと台帳だけ残り古い記録に届かない）。編集されたページは画像の
+// URL ハッシュを比べて差し替え・削除を反映。画像なしは30日調べ直さない。
+// ON THIS DAY 分は使い回す。1件の失敗で止めず、取得後は少し間を置く。
 async function downloadSessionImages(items, recordCovers) {
   const nowIso = new Date().toISOString();
   const manifest = await loadSessionImageManifest();
@@ -1492,18 +1422,10 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
 
 
 // ---- PC 詳細パネル（文/絵/曲/タグ/記録/同卓者/動画/パロ）の中身 ----
-// これらは PC ページ内のインライン子DBに見えるが、実体は既存 DB
-// （壁打ち・感想・イメソン・tag・記録・パロディ）のリンクドビューで、
-// PC リレーションで絞り込んだもの（2026-12-12 調査）。子DBを
-// 343人×8件クエリすると Notion 呼び出しが爆発するため、同期で既に
-// 取得済みの各 DB の行から PC ごとに組み立て、PC 詳細 JSON の
-// child_database プレースホルダを { type: "childdb", rows } に
-// 置き換える。毎同期、保存済みの PC 詳細 JSON 全部に埋め直すので、
-// 本文の取り直し（FLOW_VERSION 上げ）は不要で、行の増減も次回同期で
-// 反映される。鍵付き・非表示（Spoil/NSFW/⚠️ネガ寄り）は items に
-// 入っていない／locked なので、ここでも絶対に含めない。
-// 同卓者は よその子 のビューだが、記録の 自PCLIST×よその子LIST の
-// 共起から同じ集合が作れる（実測で PC の同卓者ロールアップと一致）。
+// 実体は既存 DB のリンクドビューなので、取得済みの各 DB 行から PC ごとに
+// 組み立て、詳細 JSON の child_database を { type:"childdb", rows } に
+// 置き換える。毎同期埋め直すので本文の取り直しは不要。鍵付き・非表示は
+// 絶対に含めない。同卓者は記録の共起から作る（ロールアップと一致実測）。
 const CHILD_ROW_CAP = 60;
 function childRowDate(v) { return String(v ?? "").slice(0, 10); }
 function buildPcChildRows(itemsByDb) {
@@ -1632,6 +1554,100 @@ async function embedPcChildRows(itemsByDb, detailDir = DETAIL_DIR) {
   }
   console.log(`  → PC 詳細パネル（文/絵/曲/タグ/記録/同卓者/動画/パロ）：${done} 件の詳細に計 ${rowTotal} 行を埋め込みました`);
   return { files: done, rows: rowTotal };
+}
+
+// ---- TOP ヒーローカードの画像（立ち絵 → アイコン） ----
+// カバー画像は大きな数字・タイトル絵でキャラが見えにくいため、
+// TOP の縦長カードには立ち絵を使う。立ち絵の切り分けは app.js の
+// pcBodyParts と同じルール（数字タブの1枚目／セリフ数式の後・
+// DATA タブより前の最初の画像／数式が無い場合は DATA 直前の画像）。
+// 本文がまだ届いていない・立ち絵が無い PC は アイコン プロパティの
+// 画像で代替し、どちらも無ければ heroImage は付けない
+// （サイト側の抽選対象から外れる。カバーでは代替しない）。
+function pcStandingIllustration(flow) {
+  const items = Array.isArray(flow) ? flow : [];
+  const dataIdx = items.findIndex((it) => it.type === "tabs"
+    && (it.tabs ?? []).some((t) => t.label === "情報")
+    && (it.tabs ?? []).some((t) => t.label === "嗜好" || t.label === "他"));
+  const eqIdx = items.findIndex((it, i) => i < 8 && it.type === "text" && it.style === "equation"
+    && (/\\colorbox/.test(it.text ?? "") || /「/.test(it.text ?? "")));
+  const limit = dataIdx >= 0 ? dataIdx : Math.min(items.length, 8);
+  const numTab = items.find((it, i) => i > eqIdx && i < limit && it.type === "tabs"
+    && (it.tabs ?? []).length >= 1
+    && it.tabs.every((t) => /^[0-9]+$/.test(String(t.label ?? "").trim().normalize("NFKC"))
+      && (t.items ?? []).filter((x) => x.type === "image" && x.src).length === 1
+      && (t.items ?? []).every((x) => x.type === "image" || x.type === "spacer" || x.type === "divider")));
+  if (numTab) return numTab.tabs[0].items.find((x) => x.type === "image").src;
+  if (eqIdx >= 0) {
+    const img = items.find((it, i) => i > eqIdx && i < limit && it.type === "image" && it.src);
+    return img?.src ?? "";
+  }
+  if (dataIdx >= 0) {
+    for (let i = dataIdx - 1; i >= 0; i -= 1) {
+      if (items[i].type === "image" && items[i].src) return items[i].src;
+      if (items[i].type !== "divider" && items[i].type !== "spacer"
+        && !(items[i].type === "text" && /DATA/.test(String(items[i].text ?? "").normalize("NFKC")))) break;
+    }
+  }
+  return "";
+}
+
+// 立ち絵（詳細本文画像・原寸）の縮小コピーを作る。縮小できない
+// （convert 無し・gif 等）場合は元画像のパスをそのまま返す。
+async function heroIllustrationLocal(pcId, src) {
+  if (!src || /\.(gif|svg)$/i.test(src)) return src || null;
+  try {
+    const buf = await readFile(join(__dirname, "..", "site", src));
+    const resized = await resizeImageBuffer(buf, 800, 82);
+    if (!resized || resized.length >= buf.length) return src;
+    await mkdir(HERO_DIR, { recursive: true });
+    await writeFile(join(HERO_DIR, `${pcId}.jpg`), resized);
+    return `images/hero/${pcId}.jpg`;
+  } catch {
+    return src;
+  }
+}
+
+// 顔がある PC に display.heroImage / heroSource を付ける。
+// candidates は id → { cover, icon }（アイコン URL の控え）。
+// 本文バックフィルが進むほど立ち絵で出る PC が増える。
+async function applyHeroImages(pcItems, candidates, detailDir = DETAIL_DIR) {
+  let illustration = 0, icon = 0, none = 0;
+  for (const item of pcItems ?? []) {
+    if (item.locked) continue;
+    item.display = item.display ?? {};
+    delete item.display.heroImage;
+    delete item.display.heroSource;
+    if (!String(item.display.face ?? "").startsWith("顔ある")) continue;
+    let src = "";
+    try {
+      const detail = JSON.parse(await readFile(join(detailDir, "pc", `${item.id}.json`), "utf-8"));
+      src = pcStandingIllustration(detail.flow);
+    } catch { /* 本文未取得。アイコンで代替する */ }
+    if (src) {
+      item.display.heroImage = await heroIllustrationLocal(item.id, src);
+      item.display.heroSource = "illustration";
+      illustration += 1;
+      continue;
+    }
+    const url = candidates?.get(item.id)?.icon ?? null;
+    if (url) {
+      try {
+        const local = await downloadImageTo(url, PC_ICONS_DIR, item.id, "images/pc-icons", { maxDim: 800, quality: 82 });
+        if (local) {
+          item.display.heroImage = local;
+          item.display.heroSource = "icon";
+          icon += 1;
+          continue;
+        }
+      } catch (err) {
+        console.warn(`  ⚠ TOP ヒーロー用のアイコン取得に失敗しました: ${item.id} ${err.message}`);
+      }
+    }
+    none += 1;
+  }
+  console.log(`  → TOP ヒーロー画像：立ち絵 ${illustration} 件、アイコン代替 ${icon} 件、画像なし ${none} 件`);
+  return { illustration, icon, none };
 }
 
 // Notion のプロパティ値を、サイトで扱いやすい形にざっくり抜き出す。
@@ -1979,21 +1995,11 @@ function getPassword(properties) {
 }
 
 // ---- 一覧 JSON の軽量化（書き出すときだけ絞る） ----
-// 一覧 JSON はサイトを開くたびに全部読み込むので、表示に使わないものは
-// 出さない（実測：全プロパティ入り＋整形ありで合計7.82MB）。
-// 同期の途中では全プロパティを使うため、絞るのは書き出す直前のコピー
-// だけにし、元の items は変えない。
-// - body が null、locked が false のときはキー自体を出さない
-//   （サイト側はどちらも「無ければ通常表示」として扱う）。
-// - properties は、サイトが読むものだけ残す（下の表）。空の値
-//   （"" / null / []）も出さない。false と 0 は意味があるので残す。
-// - display.firstImageSource / coverSource は同期中の内部用なので出さない。
-// - 表に無い DB（works / imagesongs / parodies / supplements）は
-//   サイトが読み込まないため、プロパティは全部残す（空の値だけ落とす）。
-// - 鍵付きページは今まで通り本文もプロパティも出さない（ここで増やさない）。
-// records の GMLIST / PLLIST は出さない（サイト側のフォールバック専用で、
-// 実測ではテキスト欄が常に入っているため不要だった）。自PCLIST は
-// PC詳細のシナリオ履歴で使うので残す。
+// 表示に使わないものは出さない（全プロパティ入りで合計7.82MBだった）。
+// 絞るのは書き出し直前のコピーだけ。body null / locked false はキー無し、
+// properties は下表のみ＋空値なし（false/0 は残す）、内部用 display 項目は
+// 出さない。表に無い DB はプロパティ全部残す。鍵付きは増やさない。
+// records の GMLIST/PLLIST は不要（テキスト欄が常に入る）、自PCLIST は残す。
 const PROPERTY_WHITELIST = {
   pc: ["Color", "最終更新日時", "直近稼働", "整列", "年齢", "性別", "種族", "身長", "体重", "誕生日表示用", "ｱﾗｲﾒﾝﾄ", "代表シナリオ", "髪色", "瞳色", "名前", "一言紹介", "システム", "状態", "誕生日", "誕生日自由記入枠", "属性", "属性タグ", "見目ある？", "キャラ名"],
   records: ["ɢᴍ", "ᴘʟ", "ᴘᴄ", "PCテキスト用", "自PCLIST", "立場", "開始日", "終了日", "シナリオタイトル", "システム", "状態", "形式", "日付", "並び変えるよ！"],
@@ -2360,6 +2366,12 @@ async function main() {
   // PC 詳細パネルの中身（文/絵/曲/タグ/記録/同卓者/動画/パロ）を、
   // 取得済みの各 DB の行から組み立てて詳細 JSON に埋め直す。
   summary.pcPanels = await embedPcChildRows(itemsByDb);
+  // TOP ヒーローカードの画像（立ち絵 → アイコン）を pc.json に足す。
+  // 本文取得の後でないと立ち絵が分からないため、ここで書き直す。
+  if (itemsByDb.pc) {
+    summary.hero = await applyHeroImages(itemsByDb.pc, pcCoverCandidates);
+    await writeFile(join(DATA_DIR, "pc.json"), JSON.stringify(itemsByDb.pc.map((item) => trimItemForWrite("pc", item))), "utf-8");
+  }
 
   await writeFile(join(DATA_DIR, "summary.json"), JSON.stringify(summary, null, 2), "utf-8");
   console.log("完了。summary.json を更新しました。");
@@ -2367,7 +2379,7 @@ async function main() {
 
 // テストから読み込めるよう、純粋関数と本文取得を export する。
 // 直接実行されたときだけ main() を回す（import では同期しない）。
-export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors };
+export { fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
