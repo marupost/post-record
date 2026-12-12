@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T07:12:23.078Z",
+  "generatedAt": "2026-12-12T07:39:53.794Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -81,5 +81,14 @@
       "hiddenWithoutPassword": 7,
       "shared": true
     }
+  },
+  "bodies": {
+    "total": 2016,
+    "fetched": 150,
+    "kept": 0,
+    "pending": 1866,
+    "failed": 0,
+    "pruned": 0,
+    "stored": 150
   }
 }

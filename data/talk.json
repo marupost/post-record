@@ -218,7 +218,13 @@
           "type": "callout",
           "icon": null,
           "text": "今日の20時からやりますわ～～～～～～～～～～！！！！良い感じにサムネがダサくて目立つから、本当は色んな所に出して見て見てしたい。けど、我慢してサイトに載せるだけにする。理性B+だから。",
-          "items": []
+          "items": [
+            {
+              "type": "link",
+              "src": "https://www.youtube.com/watch?v=5SMcnniauCw",
+              "text": ""
+            }
+          ]
         }
       ]
     },
@@ -4877,7 +4883,13 @@
           "type": "callout",
           "icon": null,
           "text": "緑から紫になっていくの、「いいな……」になった",
-          "items": []
+          "items": [
+            {
+              "type": "link",
+              "src": "https://x.com/otaclub/status/1929094678164783165",
+              "text": ""
+            }
+          ]
         }
       ]
     },
