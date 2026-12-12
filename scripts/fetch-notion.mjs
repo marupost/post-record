@@ -14,10 +14,6 @@ const DATA_DIR = join(__dirname, "..", "data");
 
 // 13 データベース（調査ファイル post-record-survey.md §2 より ＋ 雑一言 ＋ 壁打ち）
 // 注意: 調査で拾った ID は data_source（collection）の ID で、
-// databases.query には使えない。ここに入れるのは各 data_source の
-// 親ページ（データベースページ）の ID = Notion API の database_id。
-// notion-fetch で各 data_source の url から取得したもの。
-// @notionhq/client 2.x には dataSources API が無いため databases.query を使う。
 export const DATABASES = [
   { key: "pc", name: "PC", databaseId: "bc69786e-5f92-4c98-bb7f-9bd5dee011ad" },
   { key: "records", name: "記録", databaseId: "f2fe9124-511c-487d-bcde-98df2bfbfc83" },
@@ -36,13 +32,6 @@ export const DATABASES = [
   { key: "misc-quotes", name: "雑一言", databaseId: "2cc97533-5d7b-8007-82ab-e1802d73b640" },
   // 13個目。MEMO・ILLUST タブの「TALK」用。Notion の｜MEMO・ILLUST ページ
   // 直下の「𝗧𝗔𝗟𝗞」ページにある「壁打ち」DB。
-  // 親データベース ID は 3e397533-5d7b-8005-b51c-faefea3e9a2c
-  // （data_source は collection://3e397533-5d7b-80a8-bbc3-000b8d62a081）。
-  // 135 件（Talk 126 / Daily 2 / Spoil 3 / NSFW 4、2026-12-12 調査）。
-  // 名前（title）は常に空欄で、本文はページのブロックに入っている。
-  // ɢᴇɴʀᴇ が Spoil / NSFW のものは鍵付き対象。
-  // 共有されていないと databases.query が object_not_found になるため、
-  // main() で try/catch し、共有されていなければ空で同期を続ける。
   { key: "talk", name: "壁打ち", databaseId: "3e397533-5d7b-8005-b51c-faefea3e9a2c" },
 ];
 
@@ -141,13 +130,6 @@ const COVERS_DIR = join(__dirname, "..", "site", "images", "pc-covers");
 const ON_THIS_DAY_DIR = join(__dirname, "..", "site", "images", "on-this-day");
 // SESSION の記録ページの、本文の最初の画像の置き場所。
 // 少しずつためてリポジトリに残す方式（2026-12-12 決定。全部の画像を入れるため）。
-// 1回の同期で新しくダウンロードするのは最大 SESSION_IMAGE_NEW_PER_SYNC 件で、
-// 既にファイルがある記録は取り直さず使い回す。画像があるかどうか・
-// どの画像かは data/session-images.json（台帳）に記録する。
-// 画像ファイルそのものは、sync.yml のコミット手順で
-// `git add data site/data site/images/sessions` としてもらうことで
-// リポジトリに残る（ユーザーの手動編集が必要。Muse の権限では
-// .github/workflows/sync.yml は書けない）。
 const SESSIONS_DIR = join(__dirname, "..", "site", "images", "sessions");
 // ILLUST / MOVIE の感想ページのカバー画像の置き場所。
 // MEMO（どちらもチェック無し）はテキスト一覧なのでカバーは要らない。
@@ -158,17 +140,9 @@ const MEMOS_DIR = join(__dirname, "..", "site", "images", "memos");
 const TALK_DIR = join(__dirname, "..", "site", "images", "talk");
 // 雑一言紹介のアイコンの置き場所。雑一言のプロパティ「アイコン」は
 // PC の アイコン ファイルのロールアップで、plainText 化すると "" に
-// なってしまうため、PC の アイコン ファイル URL からここに落とす。
-// PC カードの画像（ページカバー → アイコン）とは別物。
-// PC にページカバーが無くアイコンがカード画像になっている場合だけ、
-// カード画像（site/images/pc-covers/）を使い回す。
 const QUOTE_ICONS_DIR = join(__dirname, "..", "site", "images", "quote-icons");
 // TOP ヒーローカード用。プロパティ「TOP用」に登録された画像を最優先で
 // PC_TOP_DIR に落とし、無ければ立ち絵（詳細本文画像・原寸）の長辺800px
-// 縮小コピーを HERO_DIR に置く（どちらも git にはコミットされず毎回
-// 作り直す。立ち絵の元画像は site/images/sessions/detail/ に残っている）。
-// 立ち絵が無い PC は アイコン プロパティの画像を PC_ICONS_DIR に落とす
-// （雑一言アイコンは160px版なので流用しない）。
 const HERO_DIR = join(__dirname, "..", "site", "images", "hero");
 const PC_TOP_DIR = join(__dirname, "..", "site", "images", "top");
 const PC_ICONS_DIR = join(__dirname, "..", "site", "images", "pc-icons");
@@ -177,10 +151,6 @@ const PC_ICONS_DIR = join(__dirname, "..", "site", "images", "pc-icons");
 const PC_ILLUST_DIR = join(__dirname, "..", "site", "images", "illustrations");
 // SESSION 画像の台帳。data/ に置くので git にコミットされ、次の同期でも残る。
 // 中身は画像の URL そのものではなく URL のハッシュとローカルパスのみ
-// （署名付き URL を公開 JSON に残さないため）。
-// 形式: { version: 1,
-//   images: { "<pageId>": { local, source, sourceHash, lastEdited, updatedAt } },
-//   none:   { "<pageId>": { checkedAt } } }
 const SESSION_IMAGE_MANIFEST = join(DATA_DIR, "session-images.json");
 // 1回の同期で新しくダウンロードする SESSION 画像の上限（レート制限対策）。
 const SESSION_IMAGE_NEW_PER_SYNC = 100;
@@ -238,10 +208,6 @@ function monthDaySync(dateStr) {
 
 // SESSION の並び順に使う日付キー。Notion の「日付」プロパティと同じ決め方：
 // 終了日があれば終了日、なければ開始日。返すのは "YYYY-MM-DD"。
-// 日付プロパティが "2026/11/11 → 2026/12/09" のような文字列しか
-// 無い場合（開始日が空で数式の日付にフォールバックした場合）は、
-// その中の最後の日付（＝終了日側）をキーにする。決まらなければ ""。
-// app.js の sessionDateKey と同じルールにすること。
 function sessionDateKey(display) {
   const end = String(display?.endDate || "").slice(0, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(end)) return end;
@@ -324,12 +290,6 @@ function extFromUrl(url, contentType = "") {
 
 // カード表示は幅270pxほどなのに、元の画像は数百KB〜MB級のことがある
 // （実測：PCカバー425KB、感想カバー1.8MB）。表示が小さい用途
-// （カバー・アイコン・SESSION のサムネイル）だけ、ダウンロード時に
-// ImageMagick の convert で縮小して JPEG にする。本文中の画像
-// （壁打ち・詳細ページ）はクリックで原寸表示するため縮小しない。
-// convert が無い環境・変換に失敗した場合・変換後の方が大きい場合は、
-// 元の画像をそのまま保存する（縮小の失敗で同期を止めない）。
-// convert が使えるかどうかは、最初の試行で1回だけログに出す。
 let convertState = null; // null: 未確認 / true: 使える / false: 使えない
 
 function resizeImageBuffer(buf, maxDim, quality) {
@@ -386,14 +346,6 @@ function resizeImageBuffer(buf, maxDim, quality) {
 
 // 画像1件をダウンロードして dir/<id>.<ext> に置き、サイトからの
 // 相対パス（images/<dir名>/<id>.<ext>）を返す。失敗したら null。
-// 同じ id のファイルが dir に既にあれば（この同期の中で別の用途で
-// ダウンロード済みの場合）、取り直さずにそれを使い回す。
-// 署名付き URL は期限切れするため、毎回の同期で取り直すのが原則。
-// opts.maxDim を渡すと、gif / svg 以外は長辺 maxDim px まで縮小して
-// JPEG（opts.quality、既定82）で保存する。縮小できなかった場合や
-// 縮小後の方が大きい場合は、元の画像を元の拡張子で保存する。
-// 縮小した場合は拡張子が .jpg になるが、使い回しの判定は
-// `<id>.` の前方一致なので拡張子が変わっても問題ない。
 async function downloadImageTo(url, dir, id, relPrefix, opts = {}) {
   if (!url) return null;
   await mkdir(dir, { recursive: true });
@@ -427,14 +379,6 @@ async function downloadImageTo(url, dir, id, relPrefix, opts = {}) {
 
 // UPDATE の PC の並び順：Notion プロパティ「最終更新日時」
 // （display.lastUpdated）の降順。page.last_edited_time ではない。
-// page.last_edited_time はページへのあらゆる変更（一括操作を含む）で
-// 更新されるため、プロパティの値と大きくずれることがある（実測：
-// 泡 飛高は last_edited_time 2026-11-29 に対してプロパティは 2026-11-16、
-// 天才は 2026-11-29 に対して 2026-10-10）。
-// プロパティが空の PC は後ろに回す（Notion の並び替えと同じ挙動）。
-// 同じ日付の場合は lastEdited の降順、さらにタイトル順。
-// app.js の compareUpdatePc と同じルールにすること
-// （カバー画像を落とす対象と、表示する対象を一致させるため）。
 function compareUpdatePc(a, b) {
   const pa = String(a.display?.lastUpdated ?? "");
   const pb = String(b.display?.lastUpdated ?? "");
@@ -1461,6 +1405,14 @@ function buildPcChildRows(itemsByDb) {
     const text = String(d.text ?? "").split("\n").map((x) => x.trim()).find(Boolean) ?? "";
     for (const pcId of rel(it, "ᴘᴄ")) bucket(pcId)["文"].push({
       t: text.slice(0, 80), d: childRowDate(d.date), sub: d.genre ?? "", k: "talk",
+      // 文パネルでも TALK タブと同じカード表示にするための材料。
+      // flow は本文そのまま（タブ伏せもそのまま効く）。pcn / pci は
+      // ᴘᴄ の名前と ID、mem は ᴍᴇᴍᴏʀʏ 数式の結果、gc は種別ラベル色。
+      ...(d.genreColor ? { gc: d.genreColor } : {}),
+      ...(Array.isArray(d.pcNames) && d.pcNames.length ? { pcn: d.pcNames } : {}),
+      ...(Array.isArray(d.pc) && d.pc.length ? { pci: d.pc } : {}),
+      ...(d.memory !== "" && d.memory != null ? { mem: String(d.memory) } : {}),
+      ...(Array.isArray(d.flow) && d.flow.length ? { flow: d.flow } : {}),
     });
   }
   for (const it of visible("memos")) {
@@ -1743,7 +1695,7 @@ function plainText(prop) {
   if (prop.type === "checkbox") return Boolean(prop.checkbox);
   if (prop.type === "number") return prop.number;
   if (prop.type === "relation") return (prop.relation ?? []).map((r) => r.id);
-  if (prop.type === "formula") return prop.formula?.string ?? prop.formula?.boolean ?? prop.formula?.number ?? "";
+  if (prop.type === "formula") return prop.formula?.string ?? prop.formula?.boolean ?? prop.formula?.number ?? prop.formula?.date?.start ?? "";
   if (prop.type === "rollup") {
     const r = prop.rollup;
     if (!r) return "";
@@ -1882,11 +1834,15 @@ const DISPLAY = {
   },
   // 壁打ち（TALK）。名前（title）は常に空欄なので表示には使わない。
   // genre が種別（Talk / Daily / Spoil / NSFW）、date が投稿日。
-  // 本文はページのブロックから取り、display.text に入れる（main で後付け）。
+  // pc は ᴘᴄ リレーション（ID 配列。main で pcNames に解決）、
+  // memory は ᴍᴇᴍᴏʀʏ 数式の結果。本文はページのブロックから取り、
+  // display.text / flow に入れる（main で後付け）。
   talk: {
     title: "名前",
     genre: "ɢᴇɴʀᴇ",
     date: "日付",
+    pc: "ᴘᴄ",
+    memory: "ᴍᴇᴍᴏʀʏ",
     text: "",
   },
 };
@@ -2286,6 +2242,9 @@ async function main() {
             // 古い JSON には無いので、サイト側は色が無ければ既定の見た目にする。
             if (db.key === "talk") {
               d.genreColor = props["ɢᴇɴʀᴇ"]?.select?.color ?? null;
+              // ᴘᴄ リレーションをキャラ名に解決する（talk は PC より後）。
+              const pcIds = Array.isArray(d.pc) ? d.pc : [];
+              d.pcNames = pcIds.map((id) => pcById.get(id)).filter(Boolean);
             }
             if (db.key === "memos") {
               d.genreColors = optionColorNames(props["ɢᴇɴʀᴇ"]);
