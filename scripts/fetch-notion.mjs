@@ -1190,7 +1190,8 @@ function buildPcChildRows(itemsByDb) {
     const d = it.display ?? {};
     for (const pcId of rel(it, "PCリスト")) bucket(pcId)["タグ"].push({
       t: d.title ?? "", sub: [d.group, d.sub].filter(Boolean).join(" / "),
-      c: d.iconColor || d.subColor || null,
+      c: d.iconColor || d.subColor || null, id: it.id,
+      ov: d.overview ?? "", desc: d.description ?? "",
     });
   }
   const otherName = new Map(visible("others-children").map((i) => [i.id, i.display?.title ?? ""]));
