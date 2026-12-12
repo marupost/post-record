@@ -508,13 +508,14 @@ function lockBadge() {
 }
 function cushionBadge(item) {
   if (!item?.cushion) return "";
-  return `<span class="badge spoiler">⚠️ ${esc(item.warning || "ネタバレ")}・閲覧注意</span>`;
+  return `<span class="badge spoiler">${esc(item.warning || "ネタバレ")}・閲覧注意</span>`;
 }
 function cushionGateHtml(inner, warning = "") {
   return `<div class="cushion-gate">
-    <p class="cushion-title">⚠️ ${esc(warning || "ネタバレ")}を含みます</p>
-    <p class="cushion-note">閲覧注意です。内容を確認してから開いてください。</p>
-    <button type="button" class="lock-btn cushion-reveal">内容を表示する</button>
+    <div class="cushion-row">
+      <p class="cushion-title">${esc(warning || "ネタバレ")}・閲覧注意<span class="cushion-note">内容は伏せてあります。</span></p>
+      <button type="button" class="lock-btn cushion-reveal">表示する</button>
+    </div>
     <div class="cushion-body" hidden>${inner}</div>
   </div>`;
 }
@@ -896,7 +897,7 @@ function memoTextCardHtml(m) {
         ${cushionBadge(m)}
         ${m.locked ? lockBadge() : ""}
       </div>
-      <p class="intro">${m.locked ? "このページはパスワードで保護されています。" : m.cushion ? "⚠️ 閲覧注意です。開くとワンクッションが表示されます。" : ""}</p>
+      <p class="intro">${m.locked ? "このページはパスワードで保護されています。" : m.cushion ? "閲覧注意のワンクッションがあります。" : ""}</p>
     </article>`;
 }
 
@@ -912,7 +913,7 @@ function memoImageCardHtml(m, showCount = false) {
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>${m.locked ? "🔒" : "NO COVER"}</span></div>
         ${cover ? `<img class="update-pc-cover-img${m.cushion ? " cushion-img" : ""}" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
-        ${m.cushion ? `<span class="cushion-card-badge">⚠️ ${esc(m.warning || "ネタバレ")}・閲覧注意</span>` : ""}
+        ${m.cushion ? `<span class="cushion-card-badge">${esc(m.warning || "ネタバレ")}・閲覧注意</span>` : ""}
         ${m.locked ? `<span class="cushion-card-badge cushion-card-badge--lock">🔒 パスワード付き</span>` : ""}
         <span class="memo-cover-label">${memoTypeLabels(m)}</span>
         ${showCount && !m.locked && imageCount > 1 ? `<span class="memo-count-badge">#${imageCount}</span>` : ""}
@@ -2476,7 +2477,8 @@ function bindLocks() {
     if (!btn) return;
     const gate = btn.closest(".cushion-gate");
     gate?.querySelector(".cushion-body")?.removeAttribute("hidden");
-    gate?.querySelectorAll(".cushion-title,.cushion-note,.cushion-reveal").forEach((el) => el.remove());
+    gate?.classList.add("cushion-gate--open");
+    gate?.querySelector(".cushion-row")?.remove();
   });
   const dialog = document.getElementById("lock-dialog");
   const titleEl = document.getElementById("lock-title");
