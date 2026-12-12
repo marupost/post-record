@@ -2073,22 +2073,34 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
 .hero-card[data-offset="-2"] { --x: -160%; }
 .hero-card[data-offset="3"] { --x: 222%; }
 .hero-card[data-offset="-3"] { --x: -222%; }
-/* TOP ヒーロー初回表示だけ：各カードが上から控えめにフェードイン。
- * --x / --s / --o は通常配置の値をそのまま使い、終われば通常表示。
- * クラスは初回描画時にだけ付き、切り替え操作・時間経過で外れる。 */
+/* TOP ヒーロー初回表示だけ：各カードが上からフェードイン。
+ * 以前は26px・0.65秒でデスクトップでは気づきにくかったため、
+ * 移動量と時間を増やした。画像が届くまでは --enter-pending で
+ * 開始状態に止め、準備できてから --enter で動かす。
+ * --x / --s / --o は通常配置の値をそのまま使い、終われば通常表示。 */
+.hero-carousel { --enter-y: -72px; }
 @keyframes hero-card-enter {
   from {
     opacity: 0;
-    transform: translate(-50%, -50%) translateX(var(--x, 0%)) translateY(-26px) scale(var(--s, 1));
+    transform: translate(-50%, -50%) translateX(var(--x, 0%))
+      translateY(var(--enter-y)) scale(calc(var(--s, 1) * .96));
   }
+  55% { opacity: var(--o, 1); }
   to {
     opacity: var(--o, 1);
     transform: translate(-50%, -50%) translateX(var(--x, 0%)) translateY(0) scale(var(--s, 1));
   }
 }
+.hero-carousel--enter-pending .hero-card {
+  opacity: 0;
+  transform: translate(-50%, -50%) translateX(var(--x, 0%))
+    translateY(var(--enter-y)) scale(calc(var(--s, 1) * .96));
+  transition: none;
+}
 .hero-carousel--enter .hero-card {
-  animation: hero-card-enter .65s cubic-bezier(.22, .61, .36, 1) both;
+  animation: hero-card-enter 1.05s cubic-bezier(.22, .61, .36, 1) both;
   animation-delay: var(--enter-delay, 0ms);
+  transition: none;
 }
 .vcard-img {
   position: absolute; inset: 0;
@@ -2137,12 +2149,12 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
 .vcard-nav--next { right: 6px; }
 @media (max-width: 900px) {
   .vcarousel { height: 470px; }
-  .hero-carousel { height: 410px; }
+  .hero-carousel { height: 410px; --enter-y: -60px; }
   .hero-card { width: 185px; }
 }
 @media (max-width: 640px) {
   .vcarousel { height: 420px; }
-  .hero-carousel { height: 370px; }
+  .hero-carousel { height: 370px; --enter-y: -48px; }
   .hero-card { width: 150px; }
   .hero-card[data-offset="1"] { --x: 80%; }
   .hero-card[data-offset="-1"] { --x: -80%; }
@@ -2159,6 +2171,10 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .vcard, .side-nav { transition: none; }
   .hero-carousel--enter .hero-card { animation: none; }
+  .hero-carousel--enter-pending .hero-card {
+    opacity: var(--o, 1);
+    transform: translate(-50%, -50%) translateX(var(--x, 0%)) scale(var(--s, 1));
+  }
 }
 
 /* PC 詳細パネル：文のグループ見出し（MEMO / TALK） */
