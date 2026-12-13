@@ -414,11 +414,7 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
   font-weight: 700;
   letter-spacing: .04em;
 }
-.badge.lock {
-  background: rgb(183 217 74 / .10);
-  border-color: rgb(183 217 74 / .45);
-  color: var(--accent);
-}
+.lock-icon { font-size: .72em; margin-right: .35em; vertical-align: .08em; }
 .badge.spoiler {
   background: rgb(201 201 196 / .08);
   border-color: rgb(201 201 196 / .32);
@@ -2427,9 +2423,9 @@ a.tag-pc-card:hover, a.tag-pc-card:focus-visible {
 .cushion-body { text-align: left; }
 .cushion-img { filter: blur(18px) brightness(.65); transform: scale(1.08); }
 .cushion-card-badge { position: absolute; left: 8px; bottom: 34px; z-index: 3; background: rgb(20 20 24 / .82); color: #c9c9c4; border: 1px solid rgb(201 201 196 / .35); border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 600; pointer-events: none; }
-.cushion-card-badge--lock { color: var(--accent); border-color: var(--accent); bottom: auto; top: 8px; }
-.lock-box, .lock-form { border: 1px solid var(--line-strong, var(--line)); background: var(--bg-panel); border-radius: 10px; padding: 18px; margin: 12px 0; text-align: center; }
-.lock-form label { display: block; margin: 12px auto; max-width: 360px; text-align: left; }
+.lock-box { margin: 8px 0; }
+.lock-form { margin: 12px 0; }
+.lock-form label { display: block; margin: 0 0 10px; max-width: 360px; text-align: left; }
 .lock-form input { display: block; width: 100%; margin-top: 6px; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: #17171b; color: var(--ink); box-sizing: border-box; }
 .lock-body-target { text-align: left; }
 
