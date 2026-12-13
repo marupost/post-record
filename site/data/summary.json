@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T14:23:18.772Z",
+  "generatedAt": "2026-12-13T15:55:58.956Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -99,13 +99,13 @@
     "total": 3001,
     "fetched": 150,
     "refetched": 0,
-    "kept": 2141,
-    "pending": 710,
+    "kept": 2291,
+    "pending": 560,
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
     "encrypted": 1,
-    "stored": 2292
+    "stored": 2442
   },
   "standing": {
     "pcs": 113,
