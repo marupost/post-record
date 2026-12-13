@@ -27,7 +27,7 @@ const SPOILER_PROP = "ネタバレ有無";
 const TYPE_PROP = "ᴛʏᴘᴇ";
 
 const PASSWORD_PROPS = ["PS", "パスワード"];
-const HINT_PROP = "ヒント";
+const HINT_PROPS = ["PShint", "ヒント"];
 
 const token = process.env.NOTION_TOKEN;
 if (!token) {
@@ -1703,8 +1703,11 @@ function getPassword(properties) {
 }
 
 function getHint(properties) {
-  const value = plainText(properties?.[HINT_PROP]);
-  return typeof value === "string" && value.trim() !== "" ? value : "";
+  for (const name of HINT_PROPS) {
+    const value = plainText(properties?.[name]);
+    if (typeof value === "string" && value.trim() !== "") return value;
+  }
+  return "";
 }
 
 function warningKind(dbKey, properties) {
@@ -1878,7 +1881,7 @@ async function main() {
           pagePasswords.set(page.id, password);
           const plainProps = Object.fromEntries(
             Object.entries(props)
-              .filter(([name]) => !PASSWORD_PROPS.includes(name) && name !== HINT_PROP)
+              .filter(([name]) => !PASSWORD_PROPS.includes(name) && !HINT_PROPS.includes(name))
               .map(([name, prop]) => [name, plainText(prop)]));
           const display = displayFields(db.key, plainProps);
           const hint = getHint(props);
@@ -1946,7 +1949,7 @@ async function main() {
           })(),
           properties: Object.fromEntries(
             Object.entries(props)
-              .filter(([name]) => !PASSWORD_PROPS.includes(name) && name !== HINT_PROP)
+              .filter(([name]) => !PASSWORD_PROPS.includes(name) && !HINT_PROPS.includes(name))
               .map(([name, prop]) => [name, plainText(prop)])
           ),
           body: null,
