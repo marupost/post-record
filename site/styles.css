@@ -1484,7 +1484,8 @@ body.lightbox-open { overflow: hidden; }
 .pc-intro { margin: 0; font-size: 14.5px; line-height: 1.8; color: var(--ink); }
 .pc-scenario-system { margin: 0; color: var(--muted); font-size: 13px; }
 .pc-scenario-title { margin: 3px 0 0; font-size: 16px; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
-.pc-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.pc-tags .badge { font-size: 11px; padding: 1px 7px; line-height: 1.55; letter-spacing: .02em; }
 .pc-personal-list { margin: 0; }
 .pc-personal-item {
   display: flex; align-items: baseline; gap: 12px;
