@@ -1630,90 +1630,64 @@ body.lightbox-open { overflow: hidden; }
   font-family: var(--mono); font-size: 12px;
   pointer-events: none;
 }
-/* 立ち絵切り替え：揺れはなしで、参考動画のように横帯が大きく
- * ずれる強いノイズ（大きな横ずれ・赤/シアンの色ずれ・複数帯）。
- * 約0.65秒で収まる。 */
-.pc-illust-stack.illust-switching .illust-card[data-offset="0"] .vcard-img:not(.illust-glitch-layer) {
-  animation: illust-noise-only .65s steps(1, end);
+/* 立ち絵切り替え：扇みたいに開く。
+ * 中心の絵が下端を軸に少し傾いた状態から開いて収まり、
+ * 複製4枚が左右へ扇状に広がって消える。約0.7秒。
+ * まるの明示希望により、OSの動きを減らす設定でも出す
+ * （下の reduced-motion 指定はこのアニメーションを止めない）。 */
+.pc-illust-stack.illust-switching .illust-card[data-offset="0"] .vcard-img:not(.illust-fan-layer) {
+  transform-origin: 50% 94%;
+  animation: illust-fan-main .7s cubic-bezier(.2, .8, .25, 1);
   transition: none;
 }
-@keyframes illust-noise-only {
-  0%, 100% {
-    transform: translateX(0);
+@keyframes illust-fan-main {
+  0% {
+    opacity: .25;
+    transform: rotate(calc(var(--fan-dir, 1) * -8deg)) scale(.93);
+    filter: brightness(1.25) drop-shadow(0 12px 26px rgb(0 0 0 / .5));
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(calc(var(--fan-dir, 1) * 2deg)) scale(1.01);
     filter: drop-shadow(0 12px 26px rgb(0 0 0 / .5));
   }
-  10% {
-    transform: translateX(-16px);
-    filter: drop-shadow(13px 0 rgb(255 45 85 / .95))
-      drop-shadow(-13px 0 rgb(45 220 255 / .95))
-      drop-shadow(0 12px 26px rgb(0 0 0 / .5));
+  100% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+    filter: drop-shadow(0 12px 26px rgb(0 0 0 / .5));
   }
-  24% {
-    transform: translateX(13px);
-    filter: drop-shadow(-11px 0 rgb(255 45 85 / .9))
-      drop-shadow(11px 0 rgb(45 220 255 / .9))
-      drop-shadow(0 12px 26px rgb(0 0 0 / .5));
-  }
-  40% {
-    transform: translateX(-10px);
-    filter: drop-shadow(9px 0 rgb(255 45 85 / .85))
-      drop-shadow(-9px 0 rgb(45 220 255 / .85))
-      drop-shadow(0 12px 26px rgb(0 0 0 / .5));
-  }
-  58% { transform: translateX(7px); }
-  76% { transform: translateX(-4px); }
 }
-/* グリッチの帯：中心の絵の複製を大きく横にずらし、細い帯だけ見せる。 */
-.pc-illust-stack .illust-glitch-layer {
-  z-index: 2;
+/* 扇の羽根：中心の絵の複製を下端軸で左右へ開く。 */
+.pc-illust-stack .illust-fan-layer {
+  z-index: 0;
   pointer-events: none;
   opacity: 0;
+  transform-origin: 50% 94%;
+  filter: brightness(.85) saturate(.85) drop-shadow(0 10px 22px rgb(0 0 0 / .45));
 }
-.pc-illust-stack.illust-switching .illust-card[data-offset="0"] .illust-glitch-layer--a {
-  animation: illust-glitch-a .65s steps(1, end);
-  filter: drop-shadow(6px 0 rgb(255 45 85 / .8));
+.pc-illust-stack .illust-fan-layer--a { --fan-angle: -21deg; }
+.pc-illust-stack .illust-fan-layer--b { --fan-angle: -10.5deg; }
+.pc-illust-stack .illust-fan-layer--c { --fan-angle: 10.5deg; }
+.pc-illust-stack .illust-fan-layer--d { --fan-angle: 21deg; }
+.pc-illust-stack.illust-switching .illust-card[data-offset="0"] .illust-fan-layer {
+  animation: illust-fan-layer .7s cubic-bezier(.2, .8, .25, 1);
+  transition: none;
 }
-.pc-illust-stack.illust-switching .illust-card[data-offset="0"] .illust-glitch-layer--b {
-  animation: illust-glitch-b .65s steps(1, end);
-  filter: drop-shadow(-6px 0 rgb(45 220 255 / .8));
+@keyframes illust-fan-layer {
+  0% {
+    opacity: 0;
+    transform: rotate(0deg) scale(.96);
+  }
+  20% { opacity: .55; }
+  60% {
+    opacity: .42;
+    transform: rotate(calc(var(--fan-angle) * var(--fan-dir, 1))) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--fan-angle) * var(--fan-dir, 1) * 1.18)) scale(1.01);
+  }
 }
-.pc-illust-stack.illust-switching .illust-card[data-offset="0"] .illust-glitch-layer--c {
-  animation: illust-glitch-c .65s steps(1, end);
-  filter: drop-shadow(-5px 0 rgb(255 45 85 / .75));
-}
-.pc-illust-stack.illust-switching .illust-card[data-offset="0"] .illust-glitch-layer--d {
-  animation: illust-glitch-d .65s steps(1, end);
-  filter: drop-shadow(5px 0 rgb(45 220 255 / .75));
-}
-@keyframes illust-glitch-a {
-  0%, 100% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
-  10% { opacity: .95; transform: translateX(-38px); clip-path: inset(12% 0 72% 0); }
-  26% { opacity: .9; transform: translateX(28px); clip-path: inset(48% 0 36% 0); }
-  44% { opacity: .75; transform: translateX(-22px); clip-path: inset(70% 0 14% 0); }
-  64% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
-}
-@keyframes illust-glitch-b {
-  0%, 100% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
-  16% { opacity: .9; transform: translateX(34px); clip-path: inset(30% 0 54% 0); }
-  34% { opacity: .85; transform: translateX(-32px); clip-path: inset(58% 0 26% 0); }
-  52% { opacity: .65; transform: translateX(20px); clip-path: inset(22% 0 66% 0); }
-  72% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
-}
-@keyframes illust-glitch-c {
-  0%, 100% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
-  12% { opacity: .9; transform: translateX(26px); clip-path: inset(40% 0 48% 0); }
-  30% { opacity: .95; transform: translateX(-40px); clip-path: inset(64% 0 20% 0); }
-  50% { opacity: .7; transform: translateX(18px); clip-path: inset(8% 0 80% 0); }
-  70% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
-}
-@keyframes illust-glitch-d {
-  0%, 100% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
-  20% { opacity: .85; transform: translateX(-28px); clip-path: inset(52% 0 32% 0); }
-  38% { opacity: .9; transform: translateX(36px); clip-path: inset(18% 0 64% 0); }
-  56% { opacity: .6; transform: translateX(-10px); clip-path: inset(76% 0 10% 0); }
-  76% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
-}
-/* まるの明示希望により、OSの動きを減らす設定でもノイズは出す。 */
 /* 台詞は真ん中の立ち絵の両脇に縦書きで置く（右が先、左が後）。
  * 矢印（ステージ両端）と重ならないよう幅を制限し、長い台詞は
  * 高さで折り返して次の列へ回す。クリックは立ち絵へ通す。 */
