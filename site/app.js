@@ -1911,13 +1911,21 @@ function memoDetailHeadHtml(data, item, heroSrc = "", opts = {}) {
 
 function memoFlowGallery(flow) {
   const images = [];
+  // タブ（例: ILLUST「嬉しそう」は tabs[01] 内に絵）・トグル・コールアウト等
+  // どこに埋まっていても本文画像を抜き出す。抜き出さないと、ヘッダー
+  // （カバー）と同じ絵が本文側にも残って二重表示になる。
   const strip = (items) => (items ?? []).flatMap((it) => {
-    if (it?.type === "image" && it.src) { images.push(it); return []; }
-    if (it?.type === "callout") return [{ ...it, items: strip(it.items) }];
+    if (!it || typeof it !== "object") return [it];
+    if (it.type === "image" && it.src) { images.push(it); return []; }
+    if (it.type === "tabs")
+      return [{ ...it, tabs: (it.tabs ?? []).map((t) => ({ ...t, items: strip(t.items) })) }];
+    if (Array.isArray(it.items)) return [{ ...it, items: strip(it.items) }];
     return [it];
   });
   const rest = strip(flow);
-  const cleaned = rest.filter((it) => !(it.type === "callout" && !it.text && !(it.items ?? []).length));
+  const cleaned = rest.filter((it) => !(
+    ((it.type === "callout" || it.type === "toggle") && !it.text && !(it.items ?? []).length)
+    || (it.type === "tabs" && (it.tabs ?? []).every((t) => !(t.items ?? []).length))));
   while (cleaned[0]?.type === "spacer" || cleaned[0]?.type === "divider") cleaned.shift();
   while (cleaned.at(-1)?.type === "spacer" || cleaned.at(-1)?.type === "divider") cleaned.pop();
   return { images, rest: cleaned };
@@ -1942,12 +1950,19 @@ function flowImageSrcs(items, out = []) {
   }
   return out;
 }
+function normalizeImageSrc(src) {
+  const base = String(src ?? "").split(/[?#]/)[0].split("/").pop() ?? "";
+  return base.replace(/\.[a-z0-9]+$/i, "").replace(/-[0-9a-f]{8,}$/i, "").toLowerCase();
+}
 function memoHeroPlan(d, cover, images, flow) {
-  const exactDup = Boolean(cover) && flowImageSrcs(flow).includes(cover);
+  const coverKey = normalizeImageSrc(cover);
+  const exactDup = Boolean(cover) && flowImageSrcs(flow)
+    .some((src) => src === cover || (d.isImage && coverKey && normalizeImageSrc(src) === coverKey));
   const firstDup = Boolean(cover && d.isImage && images.length);
   if (exactDup || firstDup) {
     // ヘッダーは出さず、本文側の同じ絵を大きく1枚だけ出す。
-    const dupIdx = exactDup ? images.findIndex((im) => im.src === cover) : 0;
+    const dupIdx = exactDup
+      ? images.findIndex((im) => im.src === cover || normalizeImageSrc(im.src) === coverKey) : 0;
     const bodyHero = dupIdx >= 0 ? images[dupIdx].src : cover;
     const thumbs = dupIdx >= 0 ? images.filter((_, i) => i !== dupIdx) : images;
     return { headHero: "", bodyHero, thumbs, duplicate: true };
