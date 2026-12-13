@@ -112,9 +112,10 @@ function heroCardHtml(p, i, total) {
   // された絵なので枠いっぱいの cover、アイコン代替も顔が大きく
   // 見えるよう cover（上寄せ）。古い JSON のカバー代替も cover。
   const isIllust = d.heroSource === "illustration" || d.heroSource === "standing";
-  const src = asString(d.heroImage) || asString(d.coverLocal);
+  const src = asString(p._heroSrc) || asString(d.heroImage) || asString(d.coverLocal);
+  const fallbacks = [d.iconImage, d.coverLocal].map(asString).filter((x) => x && x !== src);
   return `<article class="vcard hero-card" data-offset="${offset}" tabindex="${i === 0 ? 0 : -1}"${style} data-detail-db="pc" data-detail-id="${esc(p.id)}">
-    <img class="vcard-img${isIllust ? " vcard-img--contain" : ""}" src="${esc(src)}" alt="" loading="${Math.abs(offset) <= 3 ? "eager" : "lazy"}"${Math.abs(offset) <= 3 ? ' fetchpriority="high"' : ""} decoding="async" onerror="this.remove()">
+    <img class="vcard-img${isIllust ? " vcard-img--contain" : ""}" src="${esc(src)}" alt="" loading="${Math.abs(offset) <= 3 ? "eager" : "lazy"}"${Math.abs(offset) <= 3 ? ' fetchpriority="high"' : ""} decoding="async" data-fallbacks="${esc(fallbacks.join("|"))}" onerror="const f=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(f.length){this.dataset.fallbacks=f.slice(1).join('|');this.src=f[0];}else{this.closest('.hero-card')?.remove();}">
     <div class="vcard-plate">
       ${reading ? `<span class="vcard-reading">${richTextHtml(reading)}</span>` : ""}
       <span class="vcard-name">${richTextHtml(p.title)}</span>
@@ -124,13 +125,47 @@ function heroCardHtml(p, i, total) {
 // TOP ヒーロー：ランダムな PC を縦長カードで並べ、‹ › で切り替える。
 // 中心カードを押すと PC 詳細へ、横のカードを押すと中心へ移動する。
 let heroRendered = false;
-function renderTopHero(data) {
+function heroImageCandidates(p) {
+  const d = p?.display ?? {};
+  return [...new Set([d.heroImage, ...(d.standingImages ?? []), d.iconImage, d.coverLocal]
+    .map(asString).filter(Boolean))];
+}
+function probeImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const timer = setTimeout(() => resolve(false), 6000);
+    img.onload = () => { clearTimeout(timer); resolve(img.naturalWidth > 0); };
+    img.onerror = () => { clearTimeout(timer); resolve(false); };
+    img.src = src;
+  });
+}
+// 画像が実際に読める PC だけを count 人そろえる。読めない候補は
+// アイコン／カバーへ代替し、それも駄目なら別の PC に差し替える。
+// これで「No Image」枠や空カードが TOP に出ない。
+async function pickVerifiedHeroPcs(pcList, count) {
+  const pool = [...heroPool(pcList)];
+  const picked = [];
+  while (pool.length && picked.length < count) {
+    const batch = [];
+    while (pool.length && batch.length < count - picked.length)
+      batch.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    const checked = await Promise.all(batch.map(async (p) => {
+      for (const src of heroImageCandidates(p)) {
+        if (await probeImage(src)) return { ...p, _heroSrc: src };
+      }
+      return null;
+    }));
+    picked.push(...checked.filter(Boolean));
+  }
+  return picked;
+}
+async function renderTopHero(data) {
   const box = document.getElementById("top-hero-cards");
   if (!box || heroRendered) return;
   if (data.failed.has("pc")) { box.innerHTML = ""; return; }
-  const picked = pickRandomPcs(data.pc, 15);
-  if (!picked.length) { box.innerHTML = ""; return; }
   heroRendered = true;
+  const picked = await pickVerifiedHeroPcs(data.pc, 15);
+  if (!picked.length) { box.innerHTML = ""; return; }
   // 初回描画だけ、上からフェードインさせる。画像が届く前に
   // アニメーションが終わってしまわないよう、見えているカードの
   // 画像が読み込める（最大1秒待つ）まで開始状態で止めておく。
