@@ -27,6 +27,7 @@ const SPOILER_PROP = "ネタバレ有無";
 const TYPE_PROP = "ᴛʏᴘᴇ";
 
 const PASSWORD_PROPS = ["PS", "パスワード"];
+const HINT_PROP = "ヒント";
 
 const token = process.env.NOTION_TOKEN;
 if (!token) {
@@ -1155,7 +1156,7 @@ function buildPcChildRows(itemsByDb) {
     for (const pcId of rel(it, "ᴘᴄ")) bucket(pcId)["文"].push({
       t: it.locked ? "" : text.slice(0, 80), d: childRowDate(d.date), sub: d.genre ?? "", k: "talk",
       ...(it.cushion ? { cushion: 1, warn: it.warning ?? "" } : {}),
-      ...(it.locked ? { locked: 1, id: it.id, enc: it.encrypted ?? null } : {}),
+      ...(it.locked ? { locked: 1, id: it.id, enc: it.encrypted ?? null, ...(d.hint ? { hint: d.hint } : {}) } : {}),
       ...(d.genreColor ? { gc: d.genreColor } : {}),
       ...(Array.isArray(d.pc) && d.pc.length ? {
         pci: d.pc,
@@ -1701,6 +1702,11 @@ function getPassword(properties) {
   return null;
 }
 
+function getHint(properties) {
+  const value = plainText(properties?.[HINT_PROP]);
+  return typeof value === "string" && value.trim() !== "" ? value : "";
+}
+
 function warningKind(dbKey, properties) {
   if (dbKey === "talk") {
     const g = plainText(properties?.["ɢᴇɴʀᴇ"]);
@@ -1872,9 +1878,11 @@ async function main() {
           pagePasswords.set(page.id, password);
           const plainProps = Object.fromEntries(
             Object.entries(props)
-              .filter(([name]) => !PASSWORD_PROPS.includes(name))
+              .filter(([name]) => !PASSWORD_PROPS.includes(name) && name !== HINT_PROP)
               .map(([name, prop]) => [name, plainText(prop)]));
           const display = displayFields(db.key, plainProps);
+          const hint = getHint(props);
+          if (hint) display.hint = hint;
           if (db.key === "talk") {
             display.genreColor = props["ɢᴇɴʀᴇ"]?.select?.color ?? null;
             const pcIds = Array.isArray(display.pc) ? display.pc : [];
@@ -1938,7 +1946,7 @@ async function main() {
           })(),
           properties: Object.fromEntries(
             Object.entries(props)
-              .filter(([name]) => !PASSWORD_PROPS.includes(name))
+              .filter(([name]) => !PASSWORD_PROPS.includes(name) && name !== HINT_PROP)
               .map(([name, prop]) => [name, plainText(prop)])
           ),
           body: null,
@@ -2058,7 +2066,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyStandingIllustrations, applyPcFaceIcons, firstFileUrl, topFileUrl, standingFileUrls };
+export { encryptPayload, getHint, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyStandingIllustrations, applyPcFaceIcons, firstFileUrl, topFileUrl, standingFileUrls };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
