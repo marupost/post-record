@@ -2699,7 +2699,7 @@ body.tag-popup-open { overflow: hidden; }
   .update-tl-sub { font-size: 11.5px; }
 }
 
-/* ホバーツールチップ：#b7d94a背景・黒文字（対象限定） */
+/* ホバーツールチップ：既定は#b7d94a背景・黒文字。PCはJSでPC色＋明度判定の黒/白文字に差し替える */
 .site-tooltip {
   position: fixed; z-index: 200; pointer-events: none;
   max-width: min(360px, calc(100vw - 16px));

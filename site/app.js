@@ -2920,7 +2920,8 @@ function bindLocks() {
   });
 }
 
-// ホバーツールチップ（#b7d94a背景・黒文字）。
+// ホバーツールチップ。PCはそのPCの色背景＋明度で黒/白文字、
+// それ以外は #b7d94a背景・黒文字。
 // 対象は PLAY LOG、SESSION詳細リンク、PCアイコン、PC詳細へのリンクだけ。
 function bindSiteTooltip() {
   const tip = document.createElement("div");
@@ -2938,6 +2939,38 @@ function bindSiteTooltip() {
     current = null;
   };
   const clean = (v) => String(v ?? "").replace(/🔒/g, "").trim().replace(/\s+/g, " ");
+  const parseColor = (v) => {
+    const t = String(v ?? "").trim();
+    let m = t.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (m) {
+      const h = m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1];
+      return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    }
+    m = t.match(/^rgba?\(\s*(\d+)\D+(\d+)\D+(\d+)/i);
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+  };
+  const textOn = ([r, g, b]) => {
+    const lin = [r, g, b].map((c) => {
+      const x = c / 255;
+      return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    const lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    const contrastBlack = (lum + 0.05) / 0.05;
+    const contrastWhite = 1.05 / (lum + 0.05);
+    return contrastBlack >= contrastWhite ? "#000" : "#fff";
+  };
+  const paintTip = (el) => {
+    const isPc = el.matches(".talk-pc-link, .pc-icon, a[href^='#pc/'], [data-detail-db='pc']");
+    const raw = isPc ? getComputedStyle(el).getPropertyValue("--pc-color") : "";
+    const rgb = parseColor(raw);
+    if (rgb) {
+      tip.style.background = `rgb(${rgb.join(" ")})`;
+      tip.style.color = textOn(rgb);
+    } else {
+      tip.style.background = "#b7d94a";
+      tip.style.color = "#000";
+    }
+  };
   const textFor = (el) => {
     if (!el) return "";
     const title = clean(el.dataset.tooltip || el.getAttribute("title"));
@@ -2960,6 +2993,7 @@ function bindSiteTooltip() {
       el.removeAttribute("title");
     }
     tip.textContent = text;
+    paintTip(el);
     tip.hidden = false;
   });
   document.addEventListener("mousemove", (e) => {

@@ -662,7 +662,7 @@ function pcPreviewHtml(p) {
     ${p.locked
       ? `<div class="pc-card-lock"><button type="button" class="lock-btn" data-title="${esc(latexPlainText(p.title))}" aria-label="パスワードを入力して開く">開く</button></div>`
       : `${asString(d.intro) ? `<p class="pc-preview-intro">${richTextHtml(d.intro)}</p>` : ""}
-         <a class="pc-preview-btn" href="#pc/${esc(p.id)}" title="${esc(latexPlainText(p.title))}">詳細プロフィール</a>`}`;
+         <a class="pc-preview-btn" href="#pc/${esc(p.id)}"${style} title="${esc(latexPlainText(p.title))}">詳細プロフィール</a>`}`;
 }
 function pcIconHtml(p, selected) {
   const src = p.locked ? "" : pcIconSrc(p);
