@@ -191,7 +191,7 @@ async function renderTopHero(data) {
 function pcIllustStackHtml(srcs) {
   const cards = srcs.map((src, i) => `<article class="vcard illust-card" data-offset="${carouselOffset(i, 0, srcs.length)}" data-zoom="1" tabindex="${i === 0 ? 0 : -1}">
     <img class="vcard-img vcard-img--contain${i === 0 ? " zoomable" : ""}" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.vcard').remove()">
-    ${srcs.length >= 2 ? `<span class="pc-illust-noise" aria-hidden="true"></span>` : ""}
+    ${srcs.length >= 2 ? `<span class="pc-illust-scanline" aria-hidden="true"></span>` : ""}
     ${srcs.length >= 2 ? `<div class="vcard-plate"><span class="vcard-name">${i + 1}</span></div>` : ""}
   </article>`).join("");
   return `<div class="vcarousel pc-illust-stack${srcs.length === 1 ? " pc-illust-stack--single" : ""}" data-index="0" data-count="${srcs.length}" tabindex="0" aria-label="立ち絵">${cards}`
@@ -201,34 +201,53 @@ function pcIllustStackHtml(srcs) {
       : "")
     + `</div>`;
 }
-// 立ち絵の切り替え自体は即時のまま、切り替わった瞬間だけ
-// 中心の立ち絵画像の形に切り抜いたテレビノイズ／グリッチを重ねる
-// （全体にはかけない。スライド・ぼかしはしない）。
-function pcIllustNoise(stack) {
+// 立ち絵切り替えはスキャンラインワイプ：切り替え前の絵を中心に
+// 重ね、上から下へ走る走査線の上側だけ新しい絵を見せる。
+// 走査線は新旧どちらの立ち絵の形（アルファ）の中だけに出し、
+// ステージ全体・サイドカード・台詞・矢印にはかけない。
+function pcIllustCenterSrc(stack) {
+  const img = stack?.querySelector('.illust-card[data-offset="0"] .vcard-img');
+  return img?.currentSrc || img?.src || "";
+}
+function pcIllustScanlineWipe(stack, oldSrc) {
   if (!stack || stack.querySelectorAll(".vcard").length < 2) return;
   const center = stack.querySelector('.illust-card[data-offset="0"]');
   const img = center?.querySelector(".vcard-img");
-  const noise = center?.querySelector(".pc-illust-noise");
-  if (img && noise) {
-    const src = (img.currentSrc || img.src || "").replaceAll("\\", "\\\\").replaceAll('"', '\\"');
-    if (src) noise.style.setProperty("--illust-mask", `url("${src}")`);
+  const scanline = center?.querySelector(".pc-illust-scanline");
+  if (!center || !img || !scanline) return;
+  const cssUrl = (src) => `url("${String(src).replaceAll("\\", "\\\\").replaceAll('"', '\\"')}")`;
+  const newSrc = img.currentSrc || img.src || "";
+  if (newSrc) scanline.style.setProperty("--illust-mask", cssUrl(newSrc));
+  if (oldSrc) scanline.style.setProperty("--illust-mask-old", cssUrl(oldSrc));
+  center.querySelector(".pc-illust-wipe-old")?.remove();
+  if (oldSrc && oldSrc !== newSrc) {
+    const old = document.createElement("img");
+    old.className = "pc-illust-wipe-old";
+    old.src = oldSrc;
+    old.alt = "";
+    old.setAttribute("aria-hidden", "true");
+    old.decoding = "async";
+    center.append(old);
   }
-  stack.classList.remove("pc-illust-stack--noise");
+  stack.classList.remove("pc-illust-stack--scanline");
   void stack.offsetWidth;
-  stack.classList.add("pc-illust-stack--noise");
-  clearTimeout(stack._noiseTimer);
-  stack._noiseTimer = setTimeout(() => {
-    stack.classList.remove("pc-illust-stack--noise");
-  }, 380);
+  stack.classList.add("pc-illust-stack--scanline");
+  clearTimeout(stack._scanlineTimer);
+  stack._scanlineTimer = setTimeout(() => {
+    stack.classList.remove("pc-illust-stack--scanline");
+    stack.querySelector(".pc-illust-wipe-old")?.remove();
+  }, 580);
 }
 function pcIllustStackStep(stack, delta) {
   const before = stack?.dataset.index;
+  const oldSrc = pcIllustCenterSrc(stack);
   carouselStep(stack, delta);
-  if (stack && stack.dataset.index !== before) pcIllustNoise(stack);
+  if (stack && stack.dataset.index !== before) pcIllustScanlineWipe(stack, oldSrc);
 }
 function pcIllustStackGoTo(stack, card) {
+  const oldSrc = pcIllustCenterSrc(stack);
   const moved = carouselGoTo(stack, card);
-  if (moved) pcIllustNoise(stack);
+  if (moved) pcIllustScanlineWipe(stack, oldSrc);
   return moved;
 }
 
