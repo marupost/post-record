@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T11:49:26.226Z",
+  "generatedAt": "2026-12-13T12:59:29.741Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -111,18 +111,20 @@
     "pcs": 113,
     "images": 183
   },
-  "hero": {
-    "top": 71,
-    "standing": 53,
-    "illustration": 139,
-    "icon": 0,
-    "none": 1
-  },
   "pcIcons": {
     "done": 263,
     "none": 80
   },
+  "hero": {
+    "top": 71,
+    "icon": 192,
+    "none": 80
+  },
   "placeholderCovers": 19,
+  "pageCovers": {
+    "done": 338,
+    "none": 5
+  },
   "pcPanels": {
     "files": 343,
     "rows": 4462
