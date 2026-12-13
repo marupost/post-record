@@ -322,14 +322,13 @@ function childDbGridCardHtml(r, label) {
     ? `<div class="childdb-grid-hover">${meta.map((m) => `<span class="childdb-grid-meta">${richTextHtml(m)}</span>`).join("")}</div>`
     : "";
   const badge = label === "絵" && r.sub && !r.locked ? `<span class="memo-count-badge">${esc(r.sub)}</span>` : "";
-  const warnBadge = r.cushion && !r.locked ? `<span class="cushion-card-badge">${esc(r.warn || "ネタバレ")}・閲覧注意</span>` : "";
   // MEMO は画像エリアなしのテキストのみ（タイトル＋最終更新表示＋TYPE）。
   const inner = label === "MEMO"
-    ? `<div class="childdb-memo-body"><span class="childdb-memo-title">${lockedTitleHtml(r.t || "", r.locked)}</span>${warnBadge}${memoGridMetaHtml(r)}</div>`
+    ? `<div class="childdb-memo-body"><span class="childdb-memo-title">${lockedTitleHtml(r.t || "", r.locked)}</span>${memoGridMetaHtml(r)}</div>`
     : `<div class="childdb-grid-cover">
       <div class="update-pc-cover--none"><span>NO COVER</span></div>
       ${r.img && !r.locked ? `<img class="update-pc-cover-img${r.cushion ? " cushion-img" : ""}" src="${esc(r.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
-      ${warnBadge}${badge}
+      ${badge}
       <span class="childdb-grid-name">${lockedTitleHtml(r.t || "", r.locked)}</span>
       ${hover}
     </div>`;
@@ -429,14 +428,12 @@ function childDbTalkCardHtml(r) {
     locked: r.locked,
   });
   let body = r.locked
-    ? lockBoxHtml("talk", r.id, `${r.sub || "Talk"} ${r.d || ""}`, r.hint)
+    ? lockBoxHtml("talk", r.id, `${r.sub || "Talk"} ${r.d || ""}`, r.hint, r.wimg)
     : Array.isArray(r.flow) && r.flow.length
       ? talkFlowHtml(r.flow)
       : (r.t ? `<p class="talk-text">${richTextHtml(r.t)}</p>` : "");
-  if (r.cushion && !r.locked && body) body = cushionGateHtml(body, r.warn);
-  const badges = r.cushion && !r.locked
-    ? `<div class="badge-row"><span class="badge spoiler">${esc(r.warn || "ネタバレ")}・閲覧注意</span></div>` : "";
-  return `<article class="talk-item talk-item--panel">${head}${badges}${body}</article>`;
+  if (r.cushion && !r.locked && body) body = cushionGateHtml(body, r.wimg);
+  return `<article class="talk-item talk-item--panel">${head}${body}</article>`;
 }
 function childDbTalkListHtml(rows, limit = 5) {
   const list = rows ?? [];

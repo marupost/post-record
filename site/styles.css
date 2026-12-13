@@ -403,12 +403,6 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   letter-spacing: .04em;
 }
 .lock-icon { font-size: .72em; margin-right: .35em; vertical-align: .08em; }
-.badge.spoiler {
-  background: rgb(201 201 196 / .08);
-  border-color: rgb(201 201 196 / .32);
-  color: #c9c9c4;
-  font-weight: 600;
-}
 
 /* Notion のラベル色（ɢᴇɴʀᴇ / ᴛʏᴘᴇ）をサイトの色に合わせたもの。
  * Notion の色名10色を、その色相のまま明度・彩度を落として、ダーク背景
@@ -2318,7 +2312,6 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
 .childdb-grid--memo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .childdb-memo-body { display: flex; flex-direction: column; gap: 6px; padding: 10px 11px 11px; min-height: 72px; }
 .childdb-memo-title { font-family: var(--display); font-weight: 400; font-size: 14.5px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
-.childdb-memo-body .cushion-card-badge { position: static; align-self: flex-start; }
 .childdb-memo-body .childdb-memo-meta { padding: 0; margin-top: auto; }
 .childdb-memo-meta {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
@@ -2526,12 +2519,14 @@ a.tag-pc-card:hover, a.tag-pc-card:focus-visible {
 /* ワンクッション（ネタバレ・NSFW）とパスワード付き表示 */
 .cushion-gate { margin: 10px 0; }
 .cushion-gate--open { margin: 0; }
-.cushion-row { display: flex; align-items: center; }
+.cushion-row { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .cushion-reveal { margin-top: 0; padding: 4px 12px; font-size: 12px; font-weight: 600; border-color: var(--line-strong); color: var(--muted); }
 .cushion-reveal:hover, .cushion-reveal:focus-visible { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); box-shadow: none; outline: none; }
 .cushion-body { text-align: left; }
 .cushion-img { filter: blur(18px) brightness(.65); transform: scale(1.08); }
-.cushion-card-badge { position: absolute; left: 8px; bottom: 34px; z-index: 3; background: rgb(20 20 24 / .82); color: #c9c9c4; border: 1px solid rgb(201 201 196 / .35); border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 600; pointer-events: none; }
+.warning-image { margin: 0 0 10px; }
+.warning-image img { display: block; max-width: min(640px, 100%); max-height: 70vh; width: auto; height: auto; border-radius: 8px; }
+.cushion-row .warning-image { margin: 0; }
 .lock-box { margin: 8px 0; }
 .lock-form { margin: 12px 0; }
 .lock-form label { display: block; margin: 0 0 10px; max-width: 360px; text-align: left; }

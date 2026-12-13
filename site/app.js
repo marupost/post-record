@@ -513,15 +513,19 @@ function lockIcon() {
 function lockedTitleHtml(title, locked) {
   return `${locked ? lockIcon() : ""}${richTextHtml(title)}`;
 }
-function cushionBadge(item) {
-  if (!item?.cushion || item.locked) return "";
-  return `<span class="badge spoiler">${esc(item.warning || "ネタバレ")}・閲覧注意</span>`;
+// 警告バッジ（NSFW・閲覧注意 等）は出さない。代わりに Notion の
+// ファイルプロパティ「警告」に登録された画像があれば、ワンクッション／
+// パスワード入力の前にその画像だけを出す。無ければボタンだけ。
+function warningImageHtml(src) {
+  const v = asString(src);
+  if (!v || v === "NSFW" || v === "ネタバレ") return "";
+  return `<div class="warning-image"><img src="${esc(v)}" alt="" decoding="async" onerror="this.closest('.warning-image').remove()"></div>`;
 }
-function cushionGateHtml(inner, warning = "") {
-  // 元の本文に注意書きがあるので、追加の説明文は出さず表示ボタンだけ置く。
+function cushionGateHtml(inner, warningImage = "") {
   return `<div class="cushion-gate">
     <div class="cushion-row">
-      <button type="button" class="lock-btn cushion-reveal" aria-label="${esc(warning || "ネタバレ")}・閲覧注意の内容を表示する">表示する</button>
+      ${warningImageHtml(warningImage)}
+      <button type="button" class="lock-btn cushion-reveal" aria-label="内容を表示する">表示する</button>
     </div>
     <div class="cushion-body" hidden>${inner}</div>
   </div>`;
@@ -531,10 +535,12 @@ function lockHintHtml(hint) {
   if (!text.trim()) return "";
   return `<p class="lock-hint">${esc(text)}</p>`;
 }
-function lockBoxHtml(db, id, title, hint = "") {
+function lockBoxHtml(db, id, title, hint = "", warningImage = "") {
   const hintAttr = String(hint ?? "").trim() ? ` data-hint="${esc(hint)}"` : "";
+  const warnAttr = asString(warningImage) ? ` data-warning-image="${esc(warningImage)}"` : "";
   return `<div class="lock-box">
-    <button type="button" class="lock-btn" data-lock-db="${esc(db)}" data-lock-id="${esc(id)}" data-title="${esc(title || "鍵付きページ")}"${hintAttr} aria-label="パスワードを入力して開く">開く</button>
+    ${warningImageHtml(warningImage)}
+    <button type="button" class="lock-btn" data-lock-db="${esc(db)}" data-lock-id="${esc(id)}" data-title="${esc(title || "鍵付きページ")}"${hintAttr}${warnAttr} aria-label="パスワードを入力して開く">開く</button>
     <div class="lock-body-target"></div>
   </div>`;
 }
@@ -1013,7 +1019,6 @@ function memoTextCardHtml(m) {
         ${colorBadges(d.type, d.typeColors)}
         ${d.isImage ? `<span class="badge">絵</span>` : ""}
         ${d.isVideo ? `<span class="badge">動画</span>` : ""}
-        ${cushionBadge(m)}
       </div>
     </article>`;
 }
@@ -1030,7 +1035,6 @@ function memoImageCardHtml(m, showCount = false) {
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${cover ? `<img class="update-pc-cover-img${m.cushion ? " cushion-img" : ""}" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
-        ${m.cushion && !m.locked ? `<span class="cushion-card-badge">${esc(m.warning || "ネタバレ")}・閲覧注意</span>` : ""}
         <span class="memo-cover-label">${memoTypeLabels(m)}</span>
         ${showCount && !m.locked && imageCount > 1 ? `<span class="memo-count-badge">#${imageCount}</span>` : ""}
         <span class="update-pc-name">${lockedTitleHtml(m.title, m.locked)}</span>
@@ -1224,7 +1228,7 @@ function talkItemHtml(t) {
   });
   let body = "";
   if (t.locked) {
-    body = lockBoxHtml("talk", t.id, latexPlainText(t.title) || `${asString(d.genre)} ${asString(d.date)}`, d.hint);
+    body = lockBoxHtml("talk", t.id, latexPlainText(t.title) || `${asString(d.genre)} ${asString(d.date)}`, d.hint, d.warningImage);
   } else if (Array.isArray(d.flow) && d.flow.length) {
     body = talkFlowHtml(d.flow);
   } else if (Array.isArray(d.sections) && d.sections.length) {
@@ -1233,11 +1237,10 @@ function talkItemHtml(t) {
     const text = asString(d.text);
     body = text ? `<p class="talk-text">${richTextHtml(text)}</p>` : "";
   }
-  if (t.cushion && !t.locked && body) body = cushionGateHtml(body, t.warning);
+  if (t.cushion && !t.locked && body) body = cushionGateHtml(body, d.warningImage);
   return `
     <article class="talk-item">
       ${head}
-      ${t.cushion && !t.locked ? `<div class="badge-row">${cushionBadge(t)}</div>` : ""}
       ${body}
     </article>`;
 }
@@ -1415,7 +1418,7 @@ function memoTypeLabels(item) {
 // MEMO・ILLUST・MOVIE（最終編集）を日付順に混ぜ、左に日付レール、
 // 右にサムネ＋種別チップ＋タイトルの横長カードを並べる。
 // 鍵付きはタイトル左の鍵だけ（画像は出さない）、ワンクッションは
-// サムネをぼかして注意バッジを残す。60件ずつ「もっと見る」。
+// サムネをぼかす（警告バッジは出さない）。60件ずつ「もっと見る」。
 
 function updateEntryDate(raw) {
   // "2026-12-11" / "2026/12/11" / ISO日時 のどれでも JST の日付にする。
@@ -1447,7 +1450,7 @@ function updateEntries(data) {
         db: "pc", id: item.id, title: item.title, locked: item.locked,
         date, time: updateEntryTime(raw, date),
         thumb: item.locked ? "" : (asString(d.coverLocal) || asString(d.iconImage) || asString(d.heroImage)),
-        cushion: false, warning: "",
+        cushion: false,
         chips: `<span class="memo-label memo-label--pc">PC</span>`,
         badges: asArray(d.system).map((v) => `<span class="badge">${richTextHtml(v)}</span>`).join(""),
         sub: asString(d.intro),
@@ -1465,7 +1468,7 @@ function updateEntries(data) {
         db: "memos", id: item.id, title: item.title, locked: item.locked,
         date, time: updateEntryTime(raw, date),
         thumb: item.locked ? "" : asString(d.coverLocal),
-        cushion: Boolean(item.cushion && !item.locked), warning: item.warning || "",
+        cushion: Boolean(item.cushion && !item.locked),
         chips: memoTypeLabels(item),
         badges: `${colorBadges(d.genre, d.genreColors)}${colorBadges(d.type, d.typeColors)}`,
         sub: "",
@@ -1487,7 +1490,7 @@ function updateCardHtml(e) {
         ${e.thumb ? `<img class="update-tl-thumb-img${e.cushion ? " cushion-img" : ""}" src="${esc(e.thumb)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
       </div>
       <div class="update-tl-main">
-        <div class="badge-row update-tl-chips">${e.chips}${e.cushion ? cushionBadge({ cushion: true, warning: e.warning }) : ""}${e.badges}</div>
+        <div class="badge-row update-tl-chips">${e.chips}${e.badges}</div>
         <h3 class="update-tl-title">${lockedTitleHtml(e.title, e.locked)}</h3>
         ${e.sub ? `<p class="update-tl-sub">${richTextHtml(e.sub)}</p>` : ""}
       </div>
@@ -2168,7 +2171,7 @@ function memoDetailHeadHtml(data, item, heroSrc = "", opts = {}) {
     ${hero ? `<div class="memo-hero"><img class="zoomable" src="${esc(hero)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.memo-hero').remove()"></div>` : ""}
     <h2 class="detail-title memo-detail-title">${lockedTitleHtml(item.title, item.locked)}</h2>
     <div class="memo-detail-meta">
-      <div class="badge-row">${memoTypeLabels(item)}${colorBadges(d.genre, d.genreColors)}${colorBadges(d.type, d.typeColors)}${cushionBadge(item)}</div>
+      <div class="badge-row">${memoTypeLabels(item)}${colorBadges(d.genre, d.genreColors)}${colorBadges(d.type, d.typeColors)}</div>
       ${date ? `<p class="memo-detail-date">${esc(date)}</p>` : ""}
     </div>
     ${linked.length ? `<div class="memo-linked"><h3 class="memo-linked-head">Linked PCs</h3><div class="memo-linked-row">${pcCards}</div></div>` : ""}`;
@@ -2352,7 +2355,7 @@ async function showDetail(data, db, id) {
         return `${heroHtml}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}${memoThumbsHtml(plan.thumbs)}`;
       };
       if (detail?.encrypted) {
-        bodyBox.innerHTML = `<form class="lock-form" id="memo-lock-form">
+        bodyBox.innerHTML = `${warningImageHtml(item.display?.warningImage)}<form class="lock-form" id="memo-lock-form">
           <label>パスワード <input type="password" autocomplete="off" required></label>
           ${lockHintHtml(item.display?.hint)}
           <button type="submit" class="lock-btn">開く</button>
@@ -2372,7 +2375,7 @@ async function showDetail(data, db, id) {
         bodyBox.innerHTML = "";
       } else {
         const inner = renderMemoBody(flow);
-        bodyBox.innerHTML = item.cushion ? cushionGateHtml(inner, item.warning) : inner;
+        bodyBox.innerHTML = item.cushion ? cushionGateHtml(inner, item.display?.warningImage) : inner;
       }
     } else {
       bodyBox.innerHTML = flow.length ? talkFlowHtml(flow) : "";
@@ -2875,6 +2878,7 @@ function bindLocks() {
   const titleEl = document.getElementById("lock-title");
   const errorEl = document.getElementById("lock-error");
   const hintEl = document.getElementById("lock-hint");
+  const warnEl = document.getElementById("lock-warning");
   const bodyEl = document.getElementById("lock-body");
   const input = document.getElementById("lock-password");
 
@@ -2888,6 +2892,12 @@ function bindLocks() {
     if (hintEl) {
       hintEl.textContent = btn.dataset.hint || "";
       hintEl.hidden = !hintEl.textContent.trim();
+    }
+    if (warnEl) {
+      const src = btn.dataset.warningImage || "";
+      const img = warnEl.querySelector("img");
+      if (img) img.src = src;
+      warnEl.hidden = !src;
     }
     errorEl.hidden = true;
     bodyEl.hidden = true;
@@ -2909,7 +2919,9 @@ function bindLocks() {
       const html = talkFlowHtml(payload.flow ?? []);
       if (dialog._lockTarget) {
         dialog._lockTarget.innerHTML = html;
-        dialog._lockTarget.closest(".lock-box")?.querySelector("button,p")?.remove();
+        const lockBox = dialog._lockTarget.closest(".lock-box");
+        lockBox?.querySelector("button,p")?.remove();
+        lockBox?.querySelector(".warning-image")?.remove();
         dialog.close();
       } else {
         bodyEl.hidden = false;

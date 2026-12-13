@@ -24,6 +24,9 @@ export const DATABASES = [
 ];
 
 const SPOILER_PROP = "ネタバレ有無";
+// ワンクッション／パスワード前に出す警告画像（ファイルプロパティ）。
+// 感想・絵・動画／壁打ちで使う。登録があればワンクッション対象にする。
+const WARNING_PROP = "警告";
 const TYPE_PROP = "ᴛʏᴘᴇ";
 
 const PASSWORD_PROPS = ["PS", "パスワード"];
@@ -102,6 +105,8 @@ const PC_TOP_DIR = join(__dirname, "..", "site", "images", "sessions", "top");
 const PC_ICONS_DIR = join(__dirname, "..", "site", "images", "sessions", "pc-icons");
 const PC_FACE_ICONS_DIR = join(__dirname, "..", "site", "images", "sessions", "pc-face-icons");
 const PC_ILLUST_DIR = join(__dirname, "..", "site", "images", "sessions", "illustrations");
+// 同期コミット対象（site/images/sessions 配下）に置く。
+const WARNING_DIR = join(SESSIONS_DIR, "warning");
 const SESSION_IMAGE_MANIFEST = join(DATA_DIR, "session-images.json");
 const SESSION_IMAGE_NEW_PER_SYNC = 100;
 const SESSION_IMAGE_NONE_RECHECK_DAYS = 30;
@@ -426,6 +431,41 @@ async function downloadMemoCovers(items, candidates) {
     }
   }
   console.log(`  → 感想のカバー画像を ${downloaded} / ${targets.length} 件ダウンロードしました`);
+}
+
+function warningImageUrl(properties) {
+  return firstFileUrl(properties?.[WARNING_PROP]);
+}
+
+// 「警告」画像を落として display.warningImage にローカルパスを入れる。
+// パスワード付きでも開く前に見せる画像なので暗号化せず公開する。
+// 差し替えに追従するため毎回取り直す（対象は登録分だけ）。
+async function downloadWarningImages(items, candidates, opts = {}) {
+  const download = opts.download ?? ((url, id) =>
+    downloadImageTo(url, WARNING_DIR, id, "images/sessions/warning", { maxDim: 1200, quality: 85, keepAlpha: true }));
+  const dir = opts.dir ?? WARNING_DIR;
+  let done = 0, none = 0;
+  for (const item of items ?? []) {
+    item.display = item.display ?? {};
+    delete item.display.warningImage;
+    const url = candidates?.get(item.id) ?? null;
+    if (!url) { none += 1; continue; }
+    try {
+      try {
+        for (const f of await readdir(dir)) {
+          if (f.startsWith(`${item.id}.`)) await unlink(join(dir, f));
+        }
+      } catch { /* ディレクトリがまだ無い等 */ }
+      const local = await download(url, item.id);
+      if (local) { item.display.warningImage = local; done += 1; }
+      else none += 1;
+    } catch (err) {
+      none += 1;
+      console.warn(`  ⚠ 警告画像の取得に失敗しました（画像無しで表示）: ${item.id} ${err.message}`);
+    }
+  }
+  if (done) console.log(`  → 警告画像を ${done} 件ダウンロードしました（登録なし ${none} 件）`);
+  return { done, none };
 }
 
 async function countMemoImages(items) {
@@ -1175,7 +1215,8 @@ function buildPcChildRows(itemsByDb) {
     const text = String(d.text ?? "").split("\n").map((x) => x.trim()).find(Boolean) ?? "";
     for (const pcId of rel(it, "ᴘᴄ")) bucket(pcId)["文"].push({
       t: it.locked ? "" : text.slice(0, 80), d: childRowDate(d.date), sub: d.genre ?? "", k: "talk",
-      ...(it.cushion ? { cushion: 1, warn: it.warning ?? "" } : {}),
+      ...(it.cushion ? { cushion: 1 } : {}),
+      ...(d.warningImage ? { wimg: d.warningImage } : {}),
       ...(it.locked ? { locked: 1, id: it.id, enc: it.encrypted ?? null, ...(d.hint ? { hint: d.hint } : {}) } : {}),
       ...(d.genreColor ? { gc: d.genreColor } : {}),
       ...(Array.isArray(d.pc) && d.pc.length ? {
@@ -1193,7 +1234,7 @@ function buildPcChildRows(itemsByDb) {
     const label = d.isVideo ? "動画" : d.isImage ? "絵" : "文";
     for (const pcId of rel(it, "ᴘᴄ")) bucket(pcId)[label].push({
       t: d.title ?? "", d: childRowDate(d.date), href: `#memos/${it.id}`, k: "memo",
-      ...(it.cushion ? { cushion: 1, warn: it.warning ?? "" } : {}),
+      ...(it.cushion ? { cushion: 1 } : {}),
       ...(it.locked ? { locked: 1 } : {}),
       ...(d.updatedLabel !== "" && d.updatedLabel != null ? { upd: String(d.updatedLabel) } : {}),
       ...(Array.isArray(d.type) && d.type.length ? { typ: d.type, typc: d.typeColors ?? [] } : {}),
@@ -1893,7 +1934,8 @@ function trimItemForWrite(dbKey, item) {
   const out = { ...item };
   if (out.body === null || out.body === undefined) delete out.body;
   if (!out.locked) delete out.locked;
-  if (!out.cushion) { delete out.cushion; delete out.warning; }
+  if (!out.cushion) delete out.cushion;
+  delete out.warning; // 警告バッジは廃止（画像は display.warningImage）
   if (out.display && typeof out.display === "object") {
     const display = { ...out.display };
     delete display.firstImageSource;
@@ -1944,6 +1986,7 @@ async function main() {
   const pcIconInfo = new Map();
   const recordCoverCandidates = new Map();
   const memoCoverCandidates = new Map();
+  const warningCandidates = new Map();
   let miscFilteredOut = 0;
   const detailCandidates = [];
   const pagePasswords = new Map();
@@ -1985,6 +2028,10 @@ async function main() {
         if (db.key === "memos") {
           memoCoverCandidates.set(page.id, coverUrlOf(page));
         }
+        if (db.key === "memos" || db.key === "talk") {
+          const w = warningImageUrl(props);
+          if (w) warningCandidates.set(page.id, w);
+        }
         if (db.key === "memos" && isNegativeMemo(props)) {
           hiddenNegative += 1;
           return null;
@@ -1993,9 +2040,10 @@ async function main() {
           hiddenNoLastUpdated += 1;
           return null;
         }
-        const spoiler = db.key === "talk"
+        const spoiler = (db.key === "talk"
           ? ["Spoil", "NSFW"].includes(plainText(props["ɢᴇɴʀᴇ"]))
-          : db.key === "memos" ? isSpoilerOrNsfw(props) : false;
+          : db.key === "memos" ? isSpoilerOrNsfw(props) : false)
+          || ((db.key === "memos" || db.key === "talk") && warningCandidates.has(page.id));
         const warning = warningKind(db.key, props);
         const password = (db.key === "memos" || db.key === "talk") ? getPassword(props) : null;
         if (password) {
@@ -2114,8 +2162,12 @@ async function main() {
       await downloadQuoteIcons(items, pcIconInfo);
     }
     if (db.key === "memos") {
+      await downloadWarningImages(items, warningCandidates);
       await downloadMemoCovers(items, memoCoverCandidates);
       await countMemoImages(items);
+    }
+    if (db.key === "talk") {
+      await downloadWarningImages(items, warningCandidates);
     }
     if (db.key === "talk" && talkShared) {
       let done = 0, withImages = 0, withDividers = 0, withTabs = 0;
@@ -2195,7 +2247,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, firstFileUrl, topFileUrl, standingFileUrls };
+export { encryptPayload, getHint, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
