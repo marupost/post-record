@@ -45,16 +45,11 @@ function illustSwitchFx(root, direction) {
   const img = center?.querySelector(".vcard-img");
   if (!center || !img) return;
   root.querySelectorAll(".illust-glitch-layer").forEach((el) => el.remove());
-  root.classList.remove("illust-switching", "illust-switching--fade");
+  root.classList.remove("illust-switching");
   if (root._illustFxTimer) clearTimeout(root._illustFxTimer);
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduced) {
-    void root.offsetWidth;
-    root.classList.add("illust-switching--fade");
-    root._illustFxTimer = setTimeout(
-      () => root.classList.remove("illust-switching--fade"), 300);
-    return;
-  }
+  // まるの明示希望により、OSの「動きを減らす」設定でも
+  // ノイズは出す（短時間だけ。以前はここでほぼ見えない
+  // フェードに差し替えていたため、PCで見えなかった）。
   for (const side of ["a", "b", "c", "d"]) {
     const layer = img.cloneNode(false);
     layer.classList.remove("zoomable");
@@ -68,7 +63,7 @@ function illustSwitchFx(root, direction) {
   root._illustFxTimer = setTimeout(() => {
     root.classList.remove("illust-switching");
     root.querySelectorAll(".illust-glitch-layer").forEach((el) => el.remove());
-  }, 520);
+  }, 720);
 }
 function carouselStep(root, delta) {
   const cards = root.querySelectorAll(".vcard");
@@ -123,7 +118,7 @@ function heroCardHtml(p, i, total) {
   const offset = carouselOffset(i, 0, total);
   // 初回表示のフェードインは左のカードから順に遅らせる。
   // デスクトップでも分かるよう、間隔は少し長めにする。
-  const enterDelay = Math.abs(offset) <= 3 ? (offset + 3) * 110 : 0;
+  const enterDelay = Math.abs(offset) <= 3 ? (offset + 3) * 140 : 0;
   const style = ` style="${color ? `--pc-color:${esc(color)};` : ""}--enter-delay:${enterDelay}ms"`;
   const reading = asString(d.reading);
   // 立ち絵は全体が見えるよう contain。TOP用は TOP カード用に用意
@@ -166,10 +161,10 @@ function renderTopHero(data) {
     if (enterTimer) clearTimeout(enterTimer);
     root.classList.remove("hero-carousel--enter-pending", "hero-carousel--enter");
   };
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduced) {
-    endEnter();
-  } else {
+  // まるの明示希望により、OSの「動きを減らす」設定でも
+  // フェードインは出す（以前はここで即終了していたため、
+  // PCではアニメーション自体が起きていなかった）。
+  {
     const visibleImgs = [...root.querySelectorAll(".hero-card")]
       .filter((card) => Math.abs(Number(card.dataset.offset) || 0) <= 3)
       .map((card) => card.querySelector("img"))
@@ -188,7 +183,7 @@ function renderTopHero(data) {
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (enterCancelled) return;
         root.classList.replace("hero-carousel--enter-pending", "hero-carousel--enter");
-        enterTimer = setTimeout(endEnter, 1900);
+        enterTimer = setTimeout(endEnter, 2300);
       }));
     });
   }
