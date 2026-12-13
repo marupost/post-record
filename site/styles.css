@@ -59,51 +59,86 @@
 }
 
 /* ライトモード：ヘッダーのボタンで切り替え、選択は localStorage に保存する。
- * 既定はダーク（今までの見た目）。アクセント #b7d94a はそのまま、
- * 文字に使うアクセントだけ濃いオリーブにして白地でも読めるようにする。 */
+ * 既定はダーク（今までの見た目）。ライトは白＋グレーを土台に、
+ * 赤・青・黄のちゃちプラ玩具カラーをアクセントにする。 */
 :root[data-theme="light"] {
   color-scheme: light;
-  --ink: #26261f;
-  --ink-strong: #161610;
-  --ink-soft: #34342b;
-  --muted: #55554a;
-  --faint: #6e6e60;
-  --line: #d9d9c9;
-  --line-strong: #b4b4a0;
-  --bg: #f4f4ea;
-  --bg-panel: #ebebdd;
-  --card: #fdfdf7;
-  --card-hover: #f1f4de;
-  --accent-text: #5c7810;
-  --accent-dim: #5c7810;
-  --accent-soft: rgb(183 217 74 / .24);
-  --accent-glow: rgb(140 175 40 / .35);
-  --green: #1f7a4d;
-  --green-soft: rgb(31 122 77 / .12);
-  --green-dim: #1f7a4d;
+  --ink: #262626;
+  --ink-strong: #161616;
+  --ink-soft: #333333;
+  --muted: #5c5c5c;
+  --faint: #737373;
+  --line: #d9d9d9;
+  --line-strong: #bdbdbd;
+  --bg: #ffffff;
+  --bg-panel: #f2f2f2;
+  --card: #ffffff;
+  --card-hover: #f7f7f7;
+  --accent: #f03228;          /* 玩具の赤（主） */
+  --accent-text: #c9251d;
+  --accent-dim: #c9251d;
+  --accent-soft: rgb(240 50 40 / .10);
+  --accent-glow: rgb(240 50 40 / .28);
+  --on-accent: #ffffff;
+  --green: #0066ff;           /* 玩具の青（副） */
+  --green-soft: rgb(0 102 255 / .10);
+  --green-dim: #0052cc;
   --on-green: #ffffff;
-  --warn: #b23a3a;
-  --grid-line: rgb(38 38 31 / .045);
-  --scan-line: rgb(38 38 31 / .03);
-  --panel-92: rgb(253 253 247 / .94);
-  --hover-wash: rgb(38 38 31 / .04);
-  --bar-track: rgb(38 38 31 / .10);
-  --raised: #e6e8d4;
+  --toy-yellow: #ffd400;      /* 玩具の黄 */
+  --warn: #c9251d;
+  --grid-line: rgb(38 38 38 / .035);
+  --scan-line: rgb(38 38 38 / .025);
+  --panel-92: rgb(255 255 255 / .94);
+  --hover-wash: rgb(38 38 38 / .04);
+  --bar-track: rgb(38 38 38 / .10);
+  --raised: #eeeeee;
   --deep: #ffffff;
-  --callout: #ececdd;
-  --chip-neutral: #6b6b60;
-  --error: #b23a3a;
-  --you-together: #7a4fa3;
-  --you-played: #1f6f96;
-  --quote-shadow: 0 1px 2px rgb(255 255 255 / .85), 0 0 12px rgb(244 244 234 / .95), 0 0 28px rgb(244 244 234 / .9);
+  --callout: #f2f2f2;
+  --chip-neutral: #737373;
+  --error: #c9251d;
+  --you-together: #f03228;
+  --you-played: #0066ff;
+  --quote-shadow: 0 1px 2px rgb(255 255 255 / .85), 0 0 12px rgb(255 255 255 / .95), 0 0 28px rgb(255 255 255 / .9);
+}
+/* 玩具カラーの配り分け：タイトルは黒、タブは赤、フィルターは青、リセットは黄 */
+:root[data-theme="light"] .eyebrow { color: var(--ink-strong); text-shadow: none; }
+:root[data-theme="light"] .site-header::after {
+  height: 4px;
+  background: linear-gradient(180deg, var(--green) 0 50%, var(--toy-yellow) 50% 100%);
+  box-shadow: none;
+}
+:root[data-theme="light"] .theme-toggle {
+  background: var(--toy-yellow); border-color: #e0b800; color: #262626;
+}
+:root[data-theme="light"] .theme-toggle:hover {
+  border-color: #c9a100; background: #ffdd33; box-shadow: 0 0 8px rgb(255 212 0 / .45);
+}
+:root[data-theme="light"] .pc-filter-tab.active {
+  background: var(--green); border-color: var(--green); color: #ffffff;
+  box-shadow: 0 0 8px rgb(0 102 255 / .30);
+}
+:root[data-theme="light"] .pc-filter-tab.has-selection:not(.active) {
+  border-color: var(--green); color: var(--green-dim); background: var(--green-soft);
+}
+:root[data-theme="light"] .pc-filter-tab-badge { background: var(--green); color: #ffffff; }
+:root[data-theme="light"] .pc-filter-tab.active .pc-filter-tab-badge { background: #ffffff; color: var(--green); }
+:root[data-theme="light"] .pc-sort-panel .pc-chip.selected {
+  background: var(--green); border-color: var(--green); color: #ffffff;
+}
+:root[data-theme="light"] .controls .pc-filter-reset {
+  background: var(--toy-yellow); border-color: #e0b800; color: #262626;
+}
+:root[data-theme="light"] .controls .pc-filter-reset:hover {
+  border-color: #c9a100; background: #ffdd33; color: #161616;
+  box-shadow: 0 0 8px rgb(255 212 0 / .45);
 }
 /* ライトでは Notion ラベル色も濃い版にする */
 :root[data-theme="light"] .notion-color--default { --label-fg: #4c4c44; --label-bg: rgb(76 76 68 / .10); --label-border: rgb(76 76 68 / .40); }
 :root[data-theme="light"] .notion-color--gray { --label-fg: #5c5c54; --label-bg: rgb(92 92 84 / .10); --label-border: rgb(92 92 84 / .40); }
 :root[data-theme="light"] .notion-color--brown { --label-fg: #8a4f2c; --label-bg: rgb(138 79 44 / .10); --label-border: rgb(138 79 44 / .45); }
 :root[data-theme="light"] .notion-color--orange { --label-fg: #9a5a10; --label-bg: rgb(154 90 16 / .10); --label-border: rgb(154 90 16 / .45); }
-:root[data-theme="light"] .notion-color--yellow { --label-border: rgb(92 120 16 / .55); }
-:root[data-theme="light"] .notion-color--green { --label-border: rgb(31 122 77 / .50); }
+:root[data-theme="light"] .notion-color--yellow { --label-fg: #8a6d00; --label-bg: rgb(255 212 0 / .18); --label-border: rgb(224 184 0 / .65); }
+:root[data-theme="light"] .notion-color--green { --label-fg: #1f7a4d; --label-bg: rgb(31 122 77 / .10); --label-border: rgb(31 122 77 / .50); }
 :root[data-theme="light"] .notion-color--blue { --label-fg: #1f5f8a; --label-bg: rgb(31 95 138 / .10); --label-border: rgb(31 95 138 / .45); }
 :root[data-theme="light"] .notion-color--purple { --label-fg: #6a3fa0; --label-bg: rgb(106 63 160 / .10); --label-border: rgb(106 63 160 / .45); }
 :root[data-theme="light"] .notion-color--pink { --label-fg: #a03a5c; --label-bg: rgb(160 58 92 / .10); --label-border: rgb(160 58 92 / .45); }
@@ -505,6 +540,16 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   font-weight: 700; min-width: 34px;
 }
 .pc-chip-panels .pc-chip--allclear:hover { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
+
+/* タグ絞り込み：小分類ごとの折りたたみ（既定は閉じている） */
+.pc-chip-panels .pc-tag-group { flex: 1 1 100%; }
+.pc-chip-panels .pc-tag-group-label {
+  cursor: pointer; padding: 4px 2px;
+  color: var(--muted); font-family: var(--mono);
+  font-size: 12px; font-weight: 700; letter-spacing: .08em;
+}
+.pc-chip-panels .pc-tag-group-label:hover { color: var(--accent-text); }
+.pc-chip-panels .pc-tag-group > .pc-chips { padding: 4px 0 8px; }
 
 /* 検索のリセット。サブタブ・フィルタータブと同じ色味と形にし、
  * 高さは検索欄に合わせる。 */
@@ -1136,6 +1181,23 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   grid-template-columns: 1.55fr 1fr;
   gap: 44px;
   align-items: start;
+}
+
+/* TOP：ヒーロー／BIRTHDAY+雑一言／ON THIS DAY／PLAY LOG+THIS YEAR の
+ * 間に細い区切り線を入れ、線の上下の間隔をそろえる。 */
+#tab-top > .hero { margin-bottom: 0; }
+#tab-top > .top-row,
+#tab-top > #anniversaries,
+#tab-top > .play-row {
+  margin-top: 32px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+#tab-top > .top-row > .section,
+#tab-top > #anniversaries,
+#tab-top > .play-row > .section {
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 /* TOPタブ：BIRTHDAY のカードを一回り小さく、横3列で表示する。

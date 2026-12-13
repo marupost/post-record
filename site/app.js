@@ -70,7 +70,7 @@ const TAB_KEYS = {
   top: ["pc", "records", "games", "misc-quotes"],
   update: ["pc", "memos"],
   session: ["records", "pc", "people"], // people は GM / PL の名前解決用
-  pc: ["pc"],
+  pc: ["pc", "tags"], // tags はタグ絞り込みの小分類グループ用
   tag: ["tags", "pc"], // pc は紐づく PC の顔アイコン・名前解決用
   memo: ["memos", "talk"],
   you: ["people", "others-children"],
@@ -915,7 +915,17 @@ function renderPc(data, query, filters) {
   }
   const q = (query || "").trim().toLowerCase();
   const active = typeof filters === "string" ? { system: [filters] } : (filters ?? {});
-  const filtered = data.pc.filter((p) => {
+  // 既定ではタグ「財団職員」と「見目ある？＝顔あるけど…」の PC を一覧に出さない。
+  // タグ絞り込みで「財団職員」を選んだときだけ財団職員を出す
+  // （「顔あるけど…」はその場合も出さない）。検索や他の絞り込みでは出てこない。
+  const tagSel = active.tag instanceof Set ? active.tag : new Set(asArray(active.tag).filter(Boolean));
+  const showFoundation = tagSel.has("財団職員");
+  const pool = data.pc.filter((p) => {
+    if (asString(p.display?.face).trim() === "顔あるけど…") return false;
+    if (!showFoundation && pcFilterValues(p, "attributeTags").includes("財団職員")) return false;
+    return true;
+  });
+  const filtered = pool.filter((p) => {
     const d = p.display;
     if (q && !`${p.title} ${d.reading} ${d.intro}`.toLowerCase().includes(q)) return false;
     // 絞り込み内はOR（どれか1つに当てはまればよい）、絞り込み同士はAND。
@@ -926,7 +936,7 @@ function renderPc(data, query, filters) {
       return pcFilterValues(p, f.field).some((v) => wanted.has(v));
     });
   });
-  document.getElementById("pc-count").textContent = `${filtered.length} 件 / 全 ${data.pc.length} 件`;
+  document.getElementById("pc-count").textContent = `${filtered.length} 件 / 全 ${pool.length} 件`;
   const old = list.parentElement.querySelector(".more-btn");
   if (old) old.remove();
   if (pcSubTab === "number") {
@@ -1452,7 +1462,7 @@ function memoTypeLabels(item) {
 }
 
 // UPDATE は A案（タイムライン型）：PC（最終更新日時）と
-// MEMO・ILLUST・MOVIE（最終編集）を日付順に混ぜ、左に日付レール、
+// MEMO・ILLUST・MOVIE（最終更新）を日付順に混ぜ、左に日付レール、
 // 右にサムネ＋種別チップ＋タイトルの横長カードを並べる。
 // 鍵付きはタイトル左の鍵だけ（画像は出さない）、ワンクッションは
 // サムネをぼかす（警告バッジは出さない）。60件ずつ「もっと見る」。
@@ -1497,7 +1507,9 @@ function updateEntries(data) {
   }
   if (!data.failed.has("memos")) {
     for (const item of data.memos ?? []) {
-      const raw = item.lastEdited || asString(item.display?.date);
+      // 感想・絵・動画は Notion プロパティ「最終更新」で並べる。
+      // ページの最終編集時刻（lastEdited）は使わない。
+      const raw = asString(item.display?.date) || asString(item.properties?.["最終更新"]);
       const date = updateEntryDate(raw);
       if (!date) continue;
       const d = item.display ?? {};
@@ -2756,7 +2768,7 @@ function buildPcChipPanels() {
 
 let pcFilterOptionsBuilt = false;
 function buildPcFilterOptions() {
-  if (pcFilterOptionsBuilt || !loadedKeys.has("pc")) return;
+  if (pcFilterOptionsBuilt || !loadedKeys.has("pc") || !loadedKeys.has("tags")) return;
   pcFilterOptionsBuilt = true;
   buildPcChipPanels();
   for (const f of PC_FILTERS) {
@@ -2770,8 +2782,7 @@ function buildPcFilterOptions() {
     // システムは五十音順、他は件数の多い順（同数は五十音順）。件数は表示しない。
     const values = [...counts.keys()].sort((a, b) =>
       (f.key === "system" ? 0 : counts.get(b) - counts.get(a)) || a.localeCompare(b, "ja"));
-    const frag = document.createDocumentFragment();
-    for (const v of values) {
+    const makeChip = (v) => {
       const chip = pcChipButton(v, pcFilterSelections[f.key].has(v));
       chip.dataset.value = v;
       chip.addEventListener("click", () => {
@@ -2780,7 +2791,38 @@ function buildPcFilterOptions() {
         syncPcFilterPanel(f);
         document.dispatchEvent(new CustomEvent("pc-filters-changed"));
       });
-      frag.appendChild(chip);
+      return chip;
+    };
+    const frag = document.createDocumentFragment();
+    if (f.key === "tag" && data.tags.length) {
+      // タグは小分類ごとにグループ化し、既定は全部折りたたむ。
+      const subByTag = new Map();
+      for (const t of data.tags) {
+        const sub = asArray(t.display?.sub).map((x) => String(x).trim()).filter(Boolean)[0] ?? "";
+        if (!subByTag.has(t.title)) subByTag.set(t.title, sub);
+      }
+      const groups = new Map();
+      for (const v of values) {
+        const sub = subByTag.get(v) || "その他";
+        if (!groups.has(sub)) groups.set(sub, []);
+        groups.get(sub).push(v);
+      }
+      const ordered = [...groups.entries()].sort(([a], [b]) =>
+        (a === "その他" ? 1 : b === "その他" ? -1 : a.localeCompare(b, "ja")));
+      for (const [sub, vs] of ordered) {
+        const det = document.createElement("details");
+        det.className = "pc-tag-group";
+        const sum = document.createElement("summary");
+        sum.className = "pc-tag-group-label";
+        sum.textContent = sub;
+        const inner = document.createElement("div");
+        inner.className = "pc-chips";
+        for (const v of vs) inner.appendChild(makeChip(v));
+        det.append(sum, inner);
+        frag.appendChild(det);
+      }
+    } else {
+      for (const v of values) frag.appendChild(makeChip(v));
     }
     // 全／解ボタンは末尾に残す。
     chips.insertBefore(frag, chips.querySelector(".pc-chip--allclear"));
@@ -3142,7 +3184,7 @@ function bindThemeToggle() {
 function main() {
   bindThemeToggle();
   onKeyLoaded = (key) => {
-    if (key === "pc") buildPcFilterOptions();
+    if (key === "pc" || key === "tags") buildPcFilterOptions();
     if (key === "records") buildSessionStatusOptions();
   };
 
