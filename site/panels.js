@@ -104,7 +104,7 @@ function heroCardHtml(p, i, total) {
   const src = asString(p._heroSrc) || asString(d.heroImage);
   const fallbacks = [d.iconImage].map(asString).filter((x) => x && x !== src);
   return `<article class="vcard hero-card" data-offset="${offset}" tabindex="${i === 0 ? 0 : -1}"${style} data-detail-db="pc" data-detail-id="${esc(p.id)}">
-    <img class="vcard-img" src="${esc(src)}" alt="" loading="${Math.abs(offset) <= 3 ? "eager" : "lazy"}"${Math.abs(offset) <= 3 ? ' fetchpriority="high"' : ""} decoding="async" data-fallbacks="${esc(fallbacks.join("|"))}" onerror="const f=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(f.length){this.dataset.fallbacks=f.slice(1).join('|');this.src=f[0];}else{this.closest('.hero-card')?.remove();}">
+    <img class="vcard-img" src="${esc(src)}" alt="" loading="${Math.abs(offset) <= 1 ? "eager" : "lazy"}"${offset === 0 ? ' fetchpriority="high"' : ""} decoding="async" data-fallbacks="${esc(fallbacks.join("|"))}" onerror="const f=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(f.length){this.dataset.fallbacks=f.slice(1).join('|');this.src=f[0];}else{this.closest('.hero-card')?.remove();}">
     <div class="vcard-plate">
       ${reading ? `<span class="vcard-reading">${richTextHtml(reading)}</span>` : ""}
       <span class="vcard-name">${richTextHtml(p.title)}</span>
@@ -118,37 +118,9 @@ function heroImageCandidates(p) {
   const d = p?.display ?? {};
   return [...new Set([d.heroImage, d.iconImage].map(asString).filter(Boolean))];
 }
-function probeImage(src) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    const timer = setTimeout(() => resolve(false), 3000);
-    img.onload = () => { clearTimeout(timer); resolve(img.naturalWidth > 0); };
-    img.onerror = () => { clearTimeout(timer); resolve(false); };
-    img.src = src;
-  });
-}
-// 画像が実際に読める PC だけを count 人そろえる。読めない候補は
-// アイコンへ代替し、それも駄目なら別の PC に差し替える。
-// これで「No Image」枠や空カードが TOP に出ない。
-async function pickVerifiedHeroPcs(pcList, count) {
-  const pool = [...heroPool(pcList)];
-  const picked = [];
-  while (pool.length && picked.length < count) {
-    const batch = [];
-    // 失敗分を次の周回まで待たないよう、少し多めに並行確認する。
-    const want = Math.min(pool.length, (count - picked.length) + 6);
-    while (pool.length && batch.length < want)
-      batch.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-    const checked = await Promise.all(batch.map(async (p) => {
-      const candidates = heroImageCandidates(p);
-      const ok = await Promise.all(candidates.map((src) => probeImage(src)));
-      const i = ok.findIndex(Boolean);
-      return i >= 0 ? { ...p, _heroSrc: candidates[i] } : null;
-    }));
-    picked.push(...checked.filter(Boolean).slice(0, count - picked.length));
-  }
-  return picked;
-}
+// 画像の事前確認（全候補を読み込んでから出す）は表示を遅らせるため行わない。
+// 読めない画像はカード側の onerror でアイコンへ代替し、それも駄目なら
+// カード自体を外してカルーセルを組み直す（空カードを残さない）。
 async function renderTopHero(data) {
   const box = document.getElementById("top-hero-cards");
   if (!box || heroRendered) return;
@@ -157,7 +129,7 @@ async function renderTopHero(data) {
   // 画像確認中もカルーセル分の高さを確保し、注意書きや下の
   // BIRTHDAY 見出しへ重ならないようにする。
   box.innerHTML = `<div class="vcarousel hero-carousel hero-carousel--loading" aria-hidden="true"></div>`;
-  const picked = await pickVerifiedHeroPcs(data.pc, 15);
+  const picked = pickRandomPcs(data.pc, 15);
   if (!picked.length) { box.innerHTML = ""; return; }
   // 初回描画だけ、上からフェードインさせる。画像が届く前に
   // アニメーションが終わってしまわないよう、見えているカードの
@@ -169,6 +141,9 @@ async function renderTopHero(data) {
   </div>`;
   const root = box.querySelector(".hero-carousel");
   carouselApply(root);
+  root.addEventListener("error", (e) => {
+    if (e.target?.tagName === "IMG") requestAnimationFrame(() => carouselApply(root));
+  }, true);
   let enterTimer = null;
   let enterCancelled = false;
   const endEnter = () => {
@@ -191,7 +166,7 @@ async function renderTopHero(data) {
         img.addEventListener("error", resolve, { once: true });
       });
     });
-    const wait = new Promise((resolve) => setTimeout(resolve, 1000));
+    const wait = new Promise((resolve) => setTimeout(resolve, 350));
     Promise.race([Promise.all(ready), wait]).then(() => {
       if (enterCancelled) return;
       // 開始状態を1フレーム描画してから動かし、瞬間移動に見せない。
