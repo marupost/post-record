@@ -98,7 +98,6 @@ const SESSIONS_DIR = join(__dirname, "..", "site", "images", "sessions");
 const MEMOS_DIR = join(__dirname, "..", "site", "images", "memos");
 const TALK_DIR = join(__dirname, "..", "site", "images", "talk");
 const QUOTE_ICONS_DIR = join(__dirname, "..", "site", "images", "quote-icons");
-const HERO_DIR = join(__dirname, "..", "site", "images", "sessions", "hero");
 const PC_TOP_DIR = join(__dirname, "..", "site", "images", "sessions", "top");
 const PC_ICONS_DIR = join(__dirname, "..", "site", "images", "sessions", "pc-icons");
 const PC_FACE_ICONS_DIR = join(__dirname, "..", "site", "images", "sessions", "pc-face-icons");
@@ -1323,19 +1322,6 @@ function pcStandingIllustration(flow) {
   return "";
 }
 
-async function heroIllustrationLocal(pcId, src) {
-  if (!src || /\.(gif|svg)$/i.test(src)) return src || null;
-  try {
-    const buf = await readFile(join(__dirname, "..", "site", src));
-    const resized = await resizeImageBuffer(buf, 800, 82);
-    if (!resized || resized.length >= buf.length) return src;
-    await mkdir(HERO_DIR, { recursive: true });
-    await writeFile(join(HERO_DIR, `${pcId}.jpg`), resized);
-    return `images/sessions/hero/${pcId}.jpg`;
-  } catch {
-    return src;
-  }
-}
 
 async function applyStandingIllustrations(pcItems, candidates) {
   let pcs = 0, images = 0;
@@ -1387,7 +1373,7 @@ async function applyPcFaceIcons(pcItems, candidates) {
 
 // 同じ画像ファイル（同一ハッシュ）が多数の PC に付いている場合は
 // 「No Image」等の共通プレースホルダとみなし、ヒーローから外して
-// アイコン／カバーへ代替する（無ければヒーロー対象から外す）。
+// アイコンへ代替する（無ければヒーロー対象から外す）。
 async function dropPlaceholderHeroImages(pcItems) {
   const hashOf = async (rel) => {
     try {
@@ -1405,11 +1391,13 @@ async function dropPlaceholderHeroImages(pcItems) {
     groups.get(h).push(item);
   }
   let dropped = 0;
-  for (const items of groups.values()) {
+  for (const [placeholderHash, items] of groups) {
     if (items.length < 4) continue;
     for (const item of items) {
       const d = item.display;
-      const fallback = [d.iconImage, d.coverLocal].find((x) => x && x !== d.heroImage) ?? "";
+      let fallback = "";
+      if (d.iconImage && d.iconImage !== d.heroImage && (await hashOf(d.iconImage)) !== placeholderHash)
+        fallback = d.iconImage;
       if (Array.isArray(d.standingImages))
         d.standingImages = d.standingImages.filter((x) => x !== d.heroImage);
       if (fallback) { d.heroImage = fallback; d.heroSource = "icon"; }
@@ -1462,15 +1450,16 @@ async function dropPlaceholderPcCovers(pcItems) {
   return dropped;
 }
 
-async function applyHeroImages(pcItems, candidates, detailDir = DETAIL_DIR) {
-  let top = 0, standingCount = 0, illustration = 0, icon = 0, none = 0;
+async function applyHeroImages(pcItems, candidates) {
+  // TOP ランダム表示は「TOP用」、無ければ「アイコン」だけを使う。
+  // 立ち絵・ページカバーは使わない。
+  let top = 0, icon = 0, none = 0;
   for (const item of pcItems ?? []) {
     if (item.locked) continue;
     item.display = item.display ?? {};
     delete item.display.heroImage;
     delete item.display.heroSource;
     const cand = candidates?.get(item.id) ?? {};
-    const hasFace = String(item.display.face ?? "").startsWith("顔ある");
     if (cand.top) {
       try {
         const local = await downloadImageTo(cand.top, PC_TOP_DIR, item.id, "images/sessions/top", { maxDim: 800, quality: 82 });
@@ -1483,25 +1472,6 @@ async function applyHeroImages(pcItems, candidates, detailDir = DETAIL_DIR) {
       } catch (err) {
         console.warn(`  ⚠ TOP ヒーロー用の TOP用 画像取得に失敗しました: ${item.id} ${err.message}`);
       }
-    }
-    const standing = item.display.standingImages?.[0] ?? "";
-    if (standing) {
-      item.display.heroImage = await heroIllustrationLocal(item.id, standing);
-      item.display.heroSource = "standing";
-      standingCount += 1;
-      continue;
-    }
-    if (!hasFace) continue;
-    let src = "";
-    try {
-      const detail = JSON.parse(await readFile(join(detailDir, "pc", `${item.id}.json`), "utf-8"));
-      src = pcStandingIllustration(detail.flow);
-    } catch { /* 本文未取得。アイコンで代替する */ }
-    if (src) {
-      item.display.heroImage = await heroIllustrationLocal(item.id, src);
-      item.display.heroSource = "illustration";
-      illustration += 1;
-      continue;
     }
     const url = cand.icon ?? null;
     if (url) {
@@ -1520,8 +1490,40 @@ async function applyHeroImages(pcItems, candidates, detailDir = DETAIL_DIR) {
     none += 1;
   }
   await dropPlaceholderHeroImages(pcItems);
-  console.log(`  → TOP ヒーロー画像：TOP用 ${top} 件、立ち絵用 ${standingCount} 件、立ち絵 ${illustration} 件、アイコン代替 ${icon} 件、画像なし ${none} 件`);
-  return { top, standing: standingCount, illustration, icon, none };
+  console.log(`  → TOP ヒーロー画像：TOP用 ${top} 件、アイコン代替 ${icon} 件、画像なし ${none} 件`);
+  return { top, icon, none };
+}
+
+// PCタブのプレビュー用に、ページカバーそのものを保持する。
+// coverLocal は共通プレースホルダ除外でアイコン等へ差し替わるため、
+// 差し替えられていない実カバー（coverSource === "cover"）だけを
+// pageCoverLocal に写す。カバー取得に失敗していた場合は再取得する。
+async function applyPageCoverImages(pcItems, candidates) {
+  let done = 0, none = 0;
+  for (const item of pcItems ?? []) {
+    if (item.locked) continue;
+    item.display = item.display ?? {};
+    delete item.display.pageCoverLocal;
+    const d = item.display;
+    if (d.coverSource === "cover" && d.coverLocal) {
+      d.pageCoverLocal = d.coverLocal;
+      done += 1;
+      continue;
+    }
+    const url = candidates?.get(item.id)?.cover ?? null;
+    // coverSource が差し替え済み（icon/hero/standing）の場合は
+    // 元カバーが共通プレースホルダだったので使わない。
+    if (!url || d.coverSource) { none += 1; continue; }
+    try {
+      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers", { maxDim: 800, quality: 82 });
+      if (local) { d.pageCoverLocal = local; done += 1; } else none += 1;
+    } catch (err) {
+      none += 1;
+      console.warn(`  ⚠ ページカバー取得に失敗しました: ${item.id} ${err.message}`);
+    }
+  }
+  console.log(`  → PC ページカバー画像：${done} 件、カバー無し ${none} 件`);
+  return { done, none };
 }
 
 function plainText(prop) {
@@ -2147,9 +2149,10 @@ async function main() {
   summary.bodies = await fetchPageBodies(detailCandidates);
   if (itemsByDb.pc) {
     summary.standing = await applyStandingIllustrations(itemsByDb.pc, pcCoverCandidates);
-    summary.hero = await applyHeroImages(itemsByDb.pc, pcCoverCandidates);
     summary.pcIcons = await applyPcFaceIcons(itemsByDb.pc, pcCoverCandidates);
+    summary.hero = await applyHeroImages(itemsByDb.pc, pcCoverCandidates);
     summary.placeholderCovers = await dropPlaceholderPcCovers(itemsByDb.pc);
+    summary.pageCovers = await applyPageCoverImages(itemsByDb.pc, pcCoverCandidates);
     await writeFile(join(DATA_DIR, "pc.json"), JSON.stringify(itemsByDb.pc.map((item) => trimItemForWrite("pc", item))), "utf-8");
     if (itemsByDb.talk) {
       const pcDisp = new Map(itemsByDb.pc.map((i) => [i.id, i.display ?? {}]));
@@ -2168,7 +2171,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, firstFileUrl, topFileUrl, standingFileUrls };
+export { encryptPayload, getHint, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, firstFileUrl, topFileUrl, standingFileUrls };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
