@@ -2417,7 +2417,7 @@ function bindDetailLinks() {
     const illustCard = e.target.closest?.(".illust-card");
     if (illustCard && !illustCard.classList.contains("vcard--center")) {
       const stack = illustCard.closest(".pc-illust-stack");
-      if (stack) carouselGoTo(stack, illustCard);
+      if (stack) pcIllustStackGoTo(stack, illustCard);
       return;
     }
     const moreBtn = e.target.closest?.(".pc-history-more");

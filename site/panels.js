@@ -195,13 +195,33 @@ function pcIllustStackHtml(srcs) {
   </article>`).join("");
   return `<div class="vcarousel pc-illust-stack${srcs.length === 1 ? " pc-illust-stack--single" : ""}" data-index="0" data-count="${srcs.length}" tabindex="0" aria-label="立ち絵">${cards}`
     + (srcs.length >= 2
-      ? vcardNavHtml("立ち絵").replaceAll('class="vcard-nav ', 'class="vcard-nav pc-illust-nav ')
+      ? `<span class="pc-illust-noise" aria-hidden="true"></span>`
+        + vcardNavHtml("立ち絵").replaceAll('class="vcard-nav ', 'class="vcard-nav pc-illust-nav ')
         + `<span class="vcard-count pc-illust-count">1 / ${srcs.length}</span>`
       : "")
     + `</div>`;
 }
+// 立ち絵の切り替え自体は即時のまま、切り替わった瞬間だけ
+// ノイズを重ねる（スライド・ぼかしはしない）。
+function pcIllustNoise(stack) {
+  if (!stack || stack.querySelectorAll(".vcard").length < 2) return;
+  stack.classList.remove("pc-illust-stack--noise");
+  void stack.offsetWidth;
+  stack.classList.add("pc-illust-stack--noise");
+  clearTimeout(stack._noiseTimer);
+  stack._noiseTimer = setTimeout(() => {
+    stack.classList.remove("pc-illust-stack--noise");
+  }, 380);
+}
 function pcIllustStackStep(stack, delta) {
+  const before = stack?.dataset.index;
   carouselStep(stack, delta);
+  if (stack && stack.dataset.index !== before) pcIllustNoise(stack);
+}
+function pcIllustStackGoTo(stack, card) {
+  const moved = carouselGoTo(stack, card);
+  if (moved) pcIllustNoise(stack);
+  return moved;
 }
 
 // PC 詳細の台詞：立ち絵の両脇に縦書きで置く。右側が先（縦書きの
