@@ -2629,11 +2629,13 @@ function syncPcSortPanel() {
     chip.classList.toggle("selected", on);
     chip.setAttribute("aria-pressed", on ? "true" : "false");
   });
-  sec.querySelectorAll(".pc-chip[data-sort-dir]").forEach((chip) => {
-    const on = chip.dataset.sortDir === pcSortDir;
-    chip.classList.toggle("selected", on);
-    chip.setAttribute("aria-pressed", on ? "true" : "false");
-  });
+  const dirBtn = sec.querySelector(".pc-sort-dir-toggle");
+  if (dirBtn) {
+    const desc = pcSortDir === "desc";
+    dirBtn.textContent = desc ? "↓" : "↑";
+    dirBtn.title = desc ? "降順（押すと昇順）" : "昇順（押すと降順）";
+    dirBtn.setAttribute("aria-label", dirBtn.title);
+  }
 }
 
 let pcChipPanelsBuilt = false;
@@ -2689,14 +2691,14 @@ function buildPcChipPanels() {
   }
   host.append(tabs, bodies);
 
-  // 並び順（常時表示）＋降順／昇順。
+  // 並び順（常時表示）＋降順／昇順の矢印トグル（↓／↑）。
   const sortSec = document.createElement("section");
   sortSec.className = "pc-sort-panel";
   sortSec.id = "pc-panel-sort";
   sortSec.innerHTML = `
     <span class="pc-sort-label">並び順</span>
     <div class="pc-chips pc-sort-chips"></div>
-    <div class="pc-chips pc-sort-dir" role="group" aria-label="降順・昇順"></div>`;
+    <div class="pc-chips pc-sort-dir"></div>`;
   const sortChips = sortSec.querySelector(".pc-sort-chips");
   for (const s of PC_SORTS) {
     const chip = pcChipButton(s.label, s.key === pcSubTab);
@@ -2711,19 +2713,16 @@ function buildPcChipPanels() {
     });
     sortChips.appendChild(chip);
   }
-  const dirChips = sortSec.querySelector(".pc-sort-dir");
-  for (const [dir, label] of [["desc", "降順"], ["asc", "昇順"]]) {
-    const chip = pcChipButton(label, dir === pcSortDir);
-    chip.dataset.sortDir = dir;
-    chip.addEventListener("click", () => {
-      if (pcSortDir === dir) return;
-      pcSortDir = dir;
-      shown.pc = 100;
-      syncPcSortPanel();
-      document.dispatchEvent(new CustomEvent("pc-filters-changed"));
-    });
-    dirChips.appendChild(chip);
-  }
+  const dirBtn = pcChipButton(pcSortDir === "desc" ? "↓" : "↑", true);
+  dirBtn.classList.add("pc-sort-dir-toggle");
+  dirBtn.removeAttribute("aria-pressed");
+  dirBtn.addEventListener("click", () => {
+    pcSortDir = pcSortDir === "desc" ? "asc" : "desc";
+    shown.pc = 100;
+    syncPcSortPanel();
+    document.dispatchEvent(new CustomEvent("pc-filters-changed"));
+  });
+  sortSec.querySelector(".pc-sort-dir").appendChild(dirBtn);
   host.appendChild(sortSec);
   syncPcSortPanel();
 }

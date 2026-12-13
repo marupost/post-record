@@ -388,6 +388,11 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: .08em;
 }
 .pc-sort-dir { padding-left: 10px; border-left: 1px solid var(--divider); }
+.pc-chip-panels .pc-sort-dir-toggle {
+  min-width: 34px; padding: 4px 8px;
+  font-family: var(--mono); font-size: 15px; font-weight: 700; line-height: 1.3;
+  text-align: center;
+}
 .pc-chip-panels .pc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .pc-chip-panels .pc-chip {
   padding: 4px 10px; border: 1px solid var(--line); border-radius: 3px;
