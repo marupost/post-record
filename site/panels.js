@@ -191,20 +191,28 @@ async function renderTopHero(data) {
 function pcIllustStackHtml(srcs) {
   const cards = srcs.map((src, i) => `<article class="vcard illust-card" data-offset="${carouselOffset(i, 0, srcs.length)}" data-zoom="1" tabindex="${i === 0 ? 0 : -1}">
     <img class="vcard-img vcard-img--contain${i === 0 ? " zoomable" : ""}" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.vcard').remove()">
+    ${srcs.length >= 2 ? `<span class="pc-illust-noise" aria-hidden="true"></span>` : ""}
     ${srcs.length >= 2 ? `<div class="vcard-plate"><span class="vcard-name">${i + 1}</span></div>` : ""}
   </article>`).join("");
   return `<div class="vcarousel pc-illust-stack${srcs.length === 1 ? " pc-illust-stack--single" : ""}" data-index="0" data-count="${srcs.length}" tabindex="0" aria-label="立ち絵">${cards}`
     + (srcs.length >= 2
-      ? `<span class="pc-illust-noise" aria-hidden="true"></span>`
-        + vcardNavHtml("立ち絵").replaceAll('class="vcard-nav ', 'class="vcard-nav pc-illust-nav ')
+      ? vcardNavHtml("立ち絵").replaceAll('class="vcard-nav ', 'class="vcard-nav pc-illust-nav ')
         + `<span class="vcard-count pc-illust-count">1 / ${srcs.length}</span>`
       : "")
     + `</div>`;
 }
 // 立ち絵の切り替え自体は即時のまま、切り替わった瞬間だけ
-// ノイズを重ねる（スライド・ぼかしはしない）。
+// 中心の立ち絵画像の形に切り抜いたテレビノイズ／グリッチを重ねる
+// （全体にはかけない。スライド・ぼかしはしない）。
 function pcIllustNoise(stack) {
   if (!stack || stack.querySelectorAll(".vcard").length < 2) return;
+  const center = stack.querySelector('.illust-card[data-offset="0"]');
+  const img = center?.querySelector(".vcard-img");
+  const noise = center?.querySelector(".pc-illust-noise");
+  if (img && noise) {
+    const src = (img.currentSrc || img.src || "").replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+    if (src) noise.style.setProperty("--illust-mask", `url("${src}")`);
+  }
   stack.classList.remove("pc-illust-stack--noise");
   void stack.offsetWidth;
   stack.classList.add("pc-illust-stack--noise");
