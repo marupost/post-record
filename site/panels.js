@@ -417,7 +417,7 @@ function childDbTalkCardHtml(r) {
     locked: r.locked,
   });
   let body = r.locked
-    ? lockBoxHtml("talk", r.id, `${r.sub || "Talk"} ${r.d || ""}`)
+    ? lockBoxHtml("talk", r.id, `${r.sub || "Talk"} ${r.d || ""}`, r.hint)
     : Array.isArray(r.flow) && r.flow.length
       ? talkFlowHtml(r.flow)
       : (r.t ? `<p class="talk-text">${richTextHtml(r.t)}</p>` : "");
