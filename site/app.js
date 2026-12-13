@@ -1891,7 +1891,7 @@ function showTab(name) {
 
 // ---- 各ページ詳細 ----
 const DETAIL_PARENT_TAB = { pc: "pc", records: "session", memos: "memo" };
-const SITE_TITLE = "𝗣𝗼𝘀𝘁 𝗥𝗲𝗰𝗼𝗿𝗱 — まる｜ポスト";
+const SITE_TITLE = "Post Record — まる｜ポスト";
 let detailRequestSeq = 0;
 
 function parseDetailHash(hash) {

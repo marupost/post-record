@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>𝗣𝗼𝘀𝘁 𝗥𝗲𝗰𝗼𝗿𝗱 — まる｜ポスト</title>
+  <title>Post Record — まる｜ポスト</title>
   <script>
     /* ライト／ダーク：既定はダーク。保存済みの選択だけ描画前に反映してちらつきを防ぐ。 */
     try { if (localStorage.getItem("post-record-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}
   </script>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261214-scanline-wipe" />
-  <link rel="preload" href="panels.js?v=20261214-scanline-wipe" as="script" />
-  <link rel="preload" href="app.js?v=20261214-scanline-wipe" as="script" />
+  <link rel="stylesheet" href="styles.css?v=20261214-title-plain" />
+  <link rel="preload" href="panels.js?v=20261214-title-plain" as="script" />
+  <link rel="preload" href="app.js?v=20261214-title-plain" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -170,7 +170,7 @@
 
   <footer class="site-footer">
     <div class="wrap">
-      <p>𝗣𝗼𝘀𝘁 𝗥𝗲𝗰𝗼𝗿𝗱 — まる｜ポスト（佐藤まる） · since 2016/04/21 · このサイトは 2020/07/22 から</p>
+      <p>Post Record — まる｜ポスト（佐藤まる） · since 2016/04/21 · このサイトは 2020/07/22 から</p>
       <p>無断転載・AI 学習への使用は禁止です。</p>
     </div>
   </footer>
@@ -193,7 +193,7 @@
     <div class="lock-body" id="lock-body" hidden></div>
   </dialog>
 
-  <script src="panels.js?v=20261214-scanline-wipe"></script>
-  <script src="app.js?v=20261214-scanline-wipe"></script>
+  <script src="panels.js?v=20261214-title-plain"></script>
+  <script src="app.js?v=20261214-title-plain"></script>
 </body>
 </html>
