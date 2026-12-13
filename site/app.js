@@ -563,7 +563,7 @@ function moreButton(listEl, shown, total, onMore) {
   listEl.after(btn);
 }
 
-const shown = { pc: 100, records: 30, others: 200, talk: 30, memo: 60 };
+const shown = { pc: 100, records: 30, others: 200, talk: 30, memo: 60, update: 60 };
 
 // ---- TOPタブの日付ロジック（ここが重要）----
 function jstTodayParts(now = new Date()) {
@@ -1320,59 +1320,115 @@ function memoTypeLabels(item) {
   return labels.join("");
 }
 
-function renderUpdateMemos(data) {
-  const list = document.getElementById("update-list-memos");
-  if (!list) return;
-  if (data.failed.has("memos")) {
-    list.innerHTML = `<li>データを読み込めませんでした。</li>`;
-    return;
+// UPDATE は A案（タイムライン型）：PC（最終更新日時）と
+// MEMO・ILLUST・MOVIE（最終編集）を日付順に混ぜ、左に日付レール、
+// 右にサムネ＋種別チップ＋タイトルの横長カードを並べる。
+// 鍵付きはタイトル左の鍵だけ（画像は出さない）、ワンクッションは
+// サムネをぼかして注意バッジを残す。60件ずつ「もっと見る」。
+
+function updateEntryDate(raw) {
+  // "2026-12-11" / "2026/12/11" / ISO日時 のどれでも JST の日付にする。
+  const str = String(raw ?? "").trim();
+  if (!str) return "";
+  const m = str.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (m && !str.includes("T")) {
+    return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
   }
-  const sorted = (data.memos ?? [])
-    .filter((item) => item.lastEdited)
-    .sort((a, b) => String(b.lastEdited).localeCompare(String(a.lastEdited)));
-  list.innerHTML = sorted.slice(0, 10).map((item) => `
-    <li tabindex="0" data-detail-db="memos" data-detail-id="${esc(item.id)}"><time>${esc(String(item.lastEdited).slice(0, 10))}</time>${memoTypeLabels(item)}${cushionBadge(item)}<span class="memo-list-title">${lockedTitleHtml(item.title, item.locked)}</span></li>`).join("")
-    || `<li>更新はありません。</li>`;
+  return jstDate(str);
 }
 
-function renderUpdatePc(data) {
-  const grid = document.getElementById("update-list-pc");
-  if (!grid) return;
-  if (data.failed.has("pc")) {
-    grid.innerHTML = `<p class="hint">データを読み込めませんでした。</p>`;
-    return;
+function updateEntryTime(raw, date) {
+  const t = Date.parse(String(raw ?? ""));
+  if (!Number.isNaN(t) && String(raw).includes("T")) return t;
+  const d = Date.parse(`${date}T00:00:00+09:00`);
+  return Number.isNaN(d) ? 0 : d;
+}
+
+function updateEntries(data) {
+  const entries = [];
+  if (!data.failed.has("pc")) {
+    for (const item of data.pc ?? []) {
+      const raw = pcUpdateDate(item);
+      const date = updateEntryDate(raw);
+      if (!date) continue; // 最終更新日時が入っている PC だけ
+      const d = item.display ?? {};
+      entries.push({
+        db: "pc", id: item.id, title: item.title, locked: item.locked,
+        date, time: updateEntryTime(raw, date),
+        thumb: item.locked ? "" : (asString(d.coverLocal) || asString(d.iconImage) || asString(d.heroImage)),
+        cushion: false, warning: "",
+        chips: `<span class="memo-label memo-label--pc">PC</span>`,
+        badges: asArray(d.system).map((v) => `<span class="badge">${richTextHtml(v)}</span>`).join(""),
+        sub: asString(d.intro),
+        color: pcColor(item),
+      });
+    }
   }
-  const sorted = (data.pc ?? [])
-    .filter((item) => item.lastEdited || pcUpdateDate(item))
-    .sort(compareUpdatePc);
-  grid.innerHTML = sorted.slice(0, 10).map((item) => {
-    const d = item.display ?? {};
-    const cover = asString(d.coverLocal);
-    const systems = asArray(d.system);
-    const intro = asString(d.intro);
-    const date = pcUpdateDate(item) || jstDate(item.lastEdited);
-    const color = pcColor(item);
-    const style = color ? ` style="--pc-color:${esc(color)}"` : "";
-    return `
-    <article class="update-pc-card" tabindex="0"${style} data-detail-db="pc" data-detail-id="${esc(item.id)}">
-      <div class="update-pc-cover">
-        <div class="update-pc-cover--none"><span>NO COVER</span></div>
-        ${cover ? `<img class="update-pc-cover-img" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
-        <span class="update-pc-date update-pc-date--left">${esc(date)}</span>
-        <span class="update-pc-name">${richTextHtml(item.title)}</span>
-        <div class="update-pc-hover">
-          ${systems.length ? `<div class="badge-row">${systems.map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("")}</div>` : ""}
-          ${intro ? `<p class="update-pc-intro">${richTextHtml(intro)}</p>` : ""}
-        </div>
+  if (!data.failed.has("memos")) {
+    for (const item of data.memos ?? []) {
+      const raw = item.lastEdited || asString(item.display?.date);
+      const date = updateEntryDate(raw);
+      if (!date) continue;
+      const d = item.display ?? {};
+      entries.push({
+        db: "memos", id: item.id, title: item.title, locked: item.locked,
+        date, time: updateEntryTime(raw, date),
+        thumb: item.locked ? "" : asString(d.coverLocal),
+        cushion: Boolean(item.cushion && !item.locked), warning: item.warning || "",
+        chips: memoTypeLabels(item),
+        badges: `${colorBadges(d.genre, d.genreColors)}${colorBadges(d.type, d.typeColors)}`,
+        sub: "",
+        color: "",
+      });
+    }
+  }
+  return entries.sort((a, b) =>
+    b.time - a.time || b.date.localeCompare(a.date)
+    || String(a.title).localeCompare(String(b.title), "ja"));
+}
+
+function updateCardHtml(e) {
+  const style = e.color ? ` style="--pc-color:${esc(e.color)}"` : "";
+  return `
+    <article class="update-tl-card" tabindex="0"${style} data-detail-db="${esc(e.db)}" data-detail-id="${esc(e.id)}">
+      <div class="update-tl-thumb">
+        <div class="update-pc-cover--none"><span>NO IMAGE</span></div>
+        ${e.thumb ? `<img class="update-tl-thumb-img${e.cushion ? " cushion-img" : ""}" src="${esc(e.thumb)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+      </div>
+      <div class="update-tl-main">
+        <div class="badge-row update-tl-chips">${e.chips}${e.cushion ? cushionBadge({ cushion: true, warning: e.warning }) : ""}${e.badges}</div>
+        <h3 class="update-tl-title">${lockedTitleHtml(e.title, e.locked)}</h3>
+        ${e.sub ? `<p class="update-tl-sub">${richTextHtml(e.sub)}</p>` : ""}
       </div>
     </article>`;
-  }).join("") || `<p class="hint">更新はありません。</p>`;
-  bindCardTap(grid);
 }
 
 function renderUpdates(data) {
-  renderUpdatePc(data);
-  renderUpdateMemos(data);
+  const list = document.getElementById("update-timeline");
+  if (!list) return;
+  const entries = updateEntries(data);
+  if (!entries.length) {
+    list.innerHTML = (data.failed.has("pc") && data.failed.has("memos"))
+      ? loadErrorHtml()
+      : `<p class="hint">更新はありません。</p>`;
+    moreButton(list, 0, 0, () => {});
+    return;
+  }
+  const visible = entries.slice(0, shown.update);
+  const groups = [];
+  for (const e of visible) {
+    const last = groups[groups.length - 1];
+    if (last && last.date === e.date) last.items.push(e);
+    else groups.push({ date: e.date, items: [e] });
+  }
+  list.innerHTML = groups.map((g) => `
+    <div class="update-tl-group">
+      <div class="update-tl-spine"><span class="update-tl-dot${g.items.some((e) => e.db === "pc") ? " update-tl-dot--pc" : ""}"></span></div>
+      <div class="update-tl-date">${esc(g.date.replaceAll("-", "."))}</div>
+      <div class="update-tl-cards">${g.items.map(updateCardHtml).join("")}</div>
+    </div>`).join("");
+  moreButton(list, visible.length, entries.length,
+    () => { shown.update += 60; renderUpdates(data); });
 }
 
 function renderTopSummary(data) {
