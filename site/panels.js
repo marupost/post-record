@@ -426,7 +426,7 @@ function childDbTalkCardHtml(r) {
     ? `<div class="badge-row"><span class="badge spoiler">${esc(r.warn || "ネタバレ")}・閲覧注意</span></div>` : "";
   return `<article class="talk-item talk-item--panel">${head}${badges}${body}</article>`;
 }
-function childDbTalkListHtml(rows, limit = 8) {
+function childDbTalkListHtml(rows, limit = 5) {
   const list = rows ?? [];
   const head = list.slice(0, limit).map(childDbTalkCardHtml).join("");
   const rest = list.slice(limit);
