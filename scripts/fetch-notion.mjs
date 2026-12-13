@@ -110,7 +110,7 @@ const DETAIL_IMAGES_DIR = join(SESSIONS_DIR, "detail");
 const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 const FLOW_VERSION = 2;
 const BODY_NEW_PER_SYNC = 150;
-const DETAIL_DBS = ["pc", "records", "memos"];
+const DETAIL_DBS = ["pc", "records", "memos", "games"];
 
 const COVER_PLACEHOLDER_NAMES = ["画像なし"];
 
