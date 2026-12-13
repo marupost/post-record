@@ -946,6 +946,7 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
 .dialog-actions button:last-child { background: var(--accent); color: #1e1e22; border-color: var(--accent); font-weight: 700; }
 .dialog-actions button:hover { box-shadow: 0 0 6px var(--accent-glow); }
 .lock-error { color: #e58a8a; font-size: 14px; }
+.lock-hint { color: var(--muted); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 10px; max-width: 360px; }
 .lock-note { color: var(--muted); font-size: 12px; }
 .lock-body { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
 
