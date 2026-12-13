@@ -133,7 +133,7 @@ function heroImageCandidates(p) {
 function probeImage(src) {
   return new Promise((resolve) => {
     const img = new Image();
-    const timer = setTimeout(() => resolve(false), 6000);
+    const timer = setTimeout(() => resolve(false), 3000);
     img.onload = () => { clearTimeout(timer); resolve(img.naturalWidth > 0); };
     img.onerror = () => { clearTimeout(timer); resolve(false); };
     img.src = src;
@@ -147,15 +147,17 @@ async function pickVerifiedHeroPcs(pcList, count) {
   const picked = [];
   while (pool.length && picked.length < count) {
     const batch = [];
-    while (pool.length && batch.length < count - picked.length)
+    // 失敗分を次の周回まで待たないよう、少し多めに並行確認する。
+    const want = Math.min(pool.length, (count - picked.length) + 6);
+    while (pool.length && batch.length < want)
       batch.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     const checked = await Promise.all(batch.map(async (p) => {
-      for (const src of heroImageCandidates(p)) {
-        if (await probeImage(src)) return { ...p, _heroSrc: src };
-      }
-      return null;
+      const candidates = heroImageCandidates(p);
+      const ok = await Promise.all(candidates.map((src) => probeImage(src)));
+      const i = ok.findIndex(Boolean);
+      return i >= 0 ? { ...p, _heroSrc: candidates[i] } : null;
     }));
-    picked.push(...checked.filter(Boolean));
+    picked.push(...checked.filter(Boolean).slice(0, count - picked.length));
   }
   return picked;
 }
@@ -164,6 +166,9 @@ async function renderTopHero(data) {
   if (!box || heroRendered) return;
   if (data.failed.has("pc")) { box.innerHTML = ""; return; }
   heroRendered = true;
+  // 画像確認中もカルーセル分の高さを確保し、注意書きや下の
+  // BIRTHDAY 見出しへ重ならないようにする。
+  box.innerHTML = `<div class="vcarousel hero-carousel hero-carousel--loading" aria-hidden="true"></div>`;
   const picked = await pickVerifiedHeroPcs(data.pc, 15);
   if (!picked.length) { box.innerHTML = ""; return; }
   // 初回描画だけ、上からフェードインさせる。画像が届く前に
