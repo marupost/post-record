@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>𝗣𝗼𝘀𝘁 𝗥𝗲𝗰𝗼𝗿𝗱 — まる｜ポスト</title>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261213-illust-noanim" />
-  <link rel="preload" href="panels.js?v=20261213-illust-noanim" as="script" />
-  <link rel="preload" href="app.js?v=20261213-illust-noanim" as="script" />
+  <link rel="stylesheet" href="styles.css?v=20261213-top-playlog" />
+  <link rel="preload" href="panels.js?v=20261213-top-playlog" as="script" />
+  <link rel="preload" href="app.js?v=20261213-top-playlog" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -54,7 +54,7 @@
       <div class="top-row">
         <section id="birthday" class="section" aria-label="誕生日">
           <h2>BIRTHDAY <span class="section-ja">誕生日</span></h2>
-          <div class="update-pc-grid update-pc-grid--small" id="birthday-list"></div>
+          <div class="birthday-list" id="birthday-list"></div>
         </section>
 
         <section id="quotes" class="section" aria-label="雑一言紹介">
@@ -66,24 +66,26 @@
 
       <section id="anniversaries" class="section" aria-label="n年前の今日">
         <h2>ON THIS DAY <span class="section-ja">n年前の今日</span></h2>
-        <div class="update-pc-grid" id="anniversary-list"></div>
+        <div class="update-pc-grid anniversary-grid" id="anniversary-list"></div>
       </section>
 
-      <section id="play-calendar" class="section" aria-label="遊びの記録">
-        <h2>PLAY LOG <span class="section-ja">遊びの記録</span></h2>
-        <div class="cal-nav">
-          <button id="cal-prev" class="lock-btn" type="button">← 前の月</button>
-          <span id="cal-title" class="cal-title"></span>
-          <button id="cal-next" class="lock-btn" type="button">次の月 →</button>
-          <button id="cal-today" class="lock-btn" type="button">今月</button>
-        </div>
-        <div class="calendar" id="calendar"></div>
-      </section>
+      <div class="play-row">
+        <section id="play-calendar" class="section" aria-label="遊びの記録">
+          <h2>PLAY LOG <span class="section-ja">遊びの記録</span></h2>
+          <div class="cal-nav">
+            <button id="cal-prev" class="lock-btn" type="button">← 前の月</button>
+            <span id="cal-title" class="cal-title"></span>
+            <button id="cal-next" class="lock-btn" type="button">次の月 →</button>
+            <button id="cal-today" class="lock-btn" type="button">今月</button>
+          </div>
+          <div class="calendar" id="calendar"></div>
+        </section>
 
-      <section id="top-summary" class="section" aria-label="まとめ件数">
-        <h2>TOP <span class="section-ja">まとめ</span></h2>
-        <div class="count-grid" id="top-counts"></div>
-      </section>
+        <section id="this-year" class="section" aria-label="今年のTRPG">
+          <h2>THIS YEAR <span class="section-ja">今年のTRPG</span></h2>
+          <div class="this-year-chart" id="this-year-chart"></div>
+        </section>
+      </div>
     </div>
 
     <div class="tab-panel" id="tab-update">
@@ -202,7 +204,7 @@
     <div class="lock-body" id="lock-body" hidden></div>
   </dialog>
 
-  <script src="panels.js?v=20261213-illust-noanim"></script>
-  <script src="app.js?v=20261213-illust-noanim"></script>
+  <script src="panels.js?v=20261213-top-playlog"></script>
+  <script src="app.js?v=20261213-top-playlog"></script>
 </body>
 </html>
