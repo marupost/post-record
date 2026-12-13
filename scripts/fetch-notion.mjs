@@ -1742,7 +1742,6 @@ function displayFields(dbKey, props) {
   }
   if (dbKey === "pc") out.color = parsePcColor(props["Color"] ?? "");
   if (dbKey === "records" && !out.date) out.date = props["日付"] ?? "";
-  if (dbKey === "memos" && !out.date) out.date = props["投稿日"] ?? "";
   if (dbKey === "memos") {
     const pcIds = Array.isArray(props["ᴘᴄ"]) ? props["ᴘᴄ"] : [];
     if (pcIds.length) out.pcIds = pcIds;
@@ -1794,6 +1793,16 @@ function isNegativeMemo(properties) {
   const types = plainText(properties?.[TYPE_PROP]);
   const list = Array.isArray(types) ? types : [types];
   return list.some((t) => t === "⚠️ネガ寄り");
+}
+
+// 感想・絵・動画は「最終更新」が空欄のものを非表示にする。
+// パスワード付き・ワンクッション対象でも同じ（判定はパスワード処理より前）。
+// 「投稿日」等で代用しない。TALK（壁打ち）は別DBなので対象外。
+const MEMO_LAST_UPDATED_PROP = "最終更新";
+function hasMemoLastUpdated(properties) {
+  const v = plainText(properties?.[MEMO_LAST_UPDATED_PROP]);
+  if (Array.isArray(v)) return v.some((x) => String(x ?? "").trim() !== "");
+  return String(v ?? "").trim() !== "";
 }
 
 function getPassword(properties) {
@@ -1958,6 +1967,7 @@ async function main() {
 
     let hiddenWithoutPassword = 0;
     let hiddenNegative = 0;
+    let hiddenNoLastUpdated = 0;
     const items = rows
       .map((page) => {
         const props = page.properties ?? {};
@@ -1977,6 +1987,10 @@ async function main() {
         }
         if (db.key === "memos" && isNegativeMemo(props)) {
           hiddenNegative += 1;
+          return null;
+        }
+        if (db.key === "memos" && !hasMemoLastUpdated(props)) {
+          hiddenNoLastUpdated += 1;
           return null;
         }
         const spoiler = db.key === "talk"
@@ -2133,6 +2147,9 @@ async function main() {
     if (db.key === "memos" && hiddenNegative > 0) {
       console.log(`  → ⚠️ネガ寄り のため伏せた ${hiddenNegative} 件`);
     }
+    if (db.key === "memos" && hiddenNoLastUpdated > 0) {
+      console.log(`  → 最終更新が空欄のため伏せた ${hiddenNoLastUpdated} 件`);
+    }
 
     await writeFile(join(DATA_DIR, `${db.key}.json`), JSON.stringify(items.map((item) => trimItemForWrite(db.key, item))), "utf-8");
     summary.databases[db.key] = {
@@ -2141,7 +2158,7 @@ async function main() {
       locked: items.filter((i) => i.locked).length,
       cushion: items.filter((i) => i.cushion && !i.locked).length,
       hiddenWithoutPassword,
-      ...(db.key === "memos" ? { hiddenNegative } : {}),
+      ...(db.key === "memos" ? { hiddenNegative, hiddenNoLastUpdated } : {}),
       ...(db.key === "talk" ? { shared: talkShared } : {}),
     };
     console.log(`  → ${items.length} 件（うちパスワード付き ${summary.databases[db.key].locked} 件、ワンクッション ${summary.databases[db.key].cushion} 件）を data/${db.key}.json に保存`);
@@ -2178,7 +2195,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, firstFileUrl, topFileUrl, standingFileUrls };
+export { encryptPayload, getHint, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, firstFileUrl, topFileUrl, standingFileUrls };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

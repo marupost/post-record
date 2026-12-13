@@ -55,7 +55,6 @@ function normalize(key, item) {
     display = {};
     for (const [field, propName] of Object.entries(spec)) display[field] = props[propName] ?? "";
     if (key === "records" && !display.date) display.date = props["日付"] ?? "";
-    if (key === "memos" && !display.date) display.date = props["投稿日"] ?? "";
     if (key === "tags") {
       display.count = Array.isArray(props["PCリスト"]) ? props["PCリスト"].length : 0;
       if (display.count) display.pcIds = props["PCリスト"];
@@ -100,6 +99,11 @@ function loadKey(key) {
       const value = await r.json();
       if (!Array.isArray(value)) throw new Error(`${key}: not an array`);
       data[key] = value.map((item) => normalize(key, item));
+      // 感想・絵・動画は「最終更新」（display.date）が空欄のものを出さない。
+      // 同期側でも除外するが、古い JSON が残っていても一覧・UPDATE・詳細に出ないよう二重に防ぐ。
+      if (key === "memos") {
+        data[key] = data[key].filter((item) => asString(item.display?.date).trim() !== "");
+      }
     } catch {
       data[key] = [];
       data.failed.add(key);
