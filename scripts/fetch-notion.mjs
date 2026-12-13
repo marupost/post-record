@@ -207,18 +207,20 @@ function extFromUrl(url, contentType = "") {
 
 let convertState = null; // null: 未確認 / true: 使える / false: 使えない
 
-function resizeImageBuffer(buf, maxDim, quality) {
+function resizeImageBuffer(buf, maxDim, quality, keepAlpha = false) {
   return new Promise((resolve) => {
     let child;
     try {
-      child = spawn("convert", [
-        "-",
-        "-resize", `${maxDim}x${maxDim}>`, // 大きいときだけ縮める（拡大しない）
-        "-background", "#1e1e22", // サイトの背景色。透過をここに平らにする
-        "-flatten",
-        "-quality", String(quality),
-        "jpg:-",
-      ]);
+      child = spawn("convert", keepAlpha
+        ? ["-", "-resize", `${maxDim}x${maxDim}>`, "-quality", String(quality), "webp:-"]
+        : [
+          "-",
+          "-resize", `${maxDim}x${maxDim}>`, // 大きいときだけ縮める（拡大しない）
+          "-background", "#1e1e22", // サイトの背景色。透過をここに平らにする
+          "-flatten",
+          "-quality", String(quality),
+          "jpg:-",
+        ]);
     } catch {
       resolve(null);
       return;
@@ -277,10 +279,10 @@ async function downloadImageTo(url, dir, id, relPrefix, opts = {}) {
   const isSvg = ext === "svg" || /\.svg(\?|#|$)/i.test(String(url));
   if (maxDim > 0 && ext !== "gif" && !isSvg) {
     try {
-      const resized = await resizeImageBuffer(buf, maxDim, Number(opts?.quality) || 82);
+      const resized = await resizeImageBuffer(buf, maxDim, Number(opts?.quality) || 82, Boolean(opts?.keepAlpha));
       if (resized && resized.length < buf.length) {
         buf = resized;
-        ext = "jpg";
+        ext = opts?.keepAlpha ? "webp" : "jpg";
       }
     } catch { /* 縮小の失敗では止めない。元の画像を保存する */ }
   }
@@ -314,7 +316,7 @@ async function downloadPcCovers(items, candidates) {
     item.display.coverSource = cand.cover ? "cover" : cand.icon ? "icon" : null;
     if (!url) continue;
     try {
-      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers", { maxDim: 800, quality: 82 });
+      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers", { maxDim: 640, quality: 80 });
       if (local) {
         item.display.coverLocal = local;
         downloaded += 1;
@@ -351,7 +353,7 @@ async function downloadBirthdayCovers(items, candidates, today = jstTodayPartsSy
       continue;
     }
     try {
-      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers", { maxDim: 800, quality: 82 });
+      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers", { maxDim: 640, quality: 80 });
       if (local) {
         item.display.coverLocal = local;
         downloaded += 1;
@@ -385,7 +387,7 @@ async function downloadRemainingPcCovers(items, candidates) {
       continue;
     }
     try {
-      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers", { maxDim: 800, quality: 82 });
+      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers", { maxDim: 640, quality: 80 });
       if (local) {
         item.display.coverLocal = local;
         downloaded += 1;
@@ -414,7 +416,7 @@ async function downloadMemoCovers(items, candidates) {
     const url = candidates.get(item.id) ?? null;
     if (!url) continue;
     try {
-      const local = await downloadImageTo(url, MEMOS_DIR, item.id, "images/memos", { maxDim: 800, quality: 82 });
+      const local = await downloadImageTo(url, MEMOS_DIR, item.id, "images/memos", { maxDim: 640, quality: 80 });
       if (local) {
         item.display.coverLocal = local;
         downloaded += 1;
@@ -488,7 +490,9 @@ function normalizeSpacers(items) {
 
 async function fetchPageFlow(pageId, opts = {}) {
   const listChildren = opts.listChildren ?? ((blockId, cursor) => listNotionBlocks(blockId, cursor));
-  const download = opts.download ?? downloadImageTo;
+  const download = opts.download
+    ?? ((url, dir, id, rel) => downloadImageTo(url, dir, id, rel,
+      { maxDim: 1600, quality: 85, keepAlpha: true }));
   const imageDir = opts.imageDir ?? TALK_DIR;
   const imageRel = opts.imageRel ?? "images/talk";
   const imageId = opts.imageId ?? ((url, index) => `${pageId}-${index}`);
@@ -786,7 +790,7 @@ async function downloadAnniversaryImages(items, recordCovers, today = jstTodayPa
       const url = bodyUrl ?? recordCovers.get(item.id) ?? null;
       item.display.firstImageSource = bodyUrl ? "body" : recordCovers.get(item.id) ? "cover" : null;
       if (!url) continue;
-      const local = await downloadImageTo(url, ON_THIS_DAY_DIR, item.id, "images/on-this-day", { maxDim: 800, quality: 82 });
+      const local = await downloadImageTo(url, ON_THIS_DAY_DIR, item.id, "images/on-this-day", { maxDim: 640, quality: 80 });
       if (local) {
         item.display.firstImageLocal = local;
         downloaded += 1;
@@ -936,7 +940,7 @@ async function downloadSessionImages(items, recordCovers) {
         await removeImageFiles(SESSIONS_DIR, item.id);
         onDisk.delete(item.id);
       }
-      const local = await downloadImageTo(url, SESSIONS_DIR, item.id, "images/sessions", { maxDim: 1000, quality: 82 });
+      const local = await downloadImageTo(url, SESSIONS_DIR, item.id, "images/sessions", { maxDim: 800, quality: 80 });
       if (local) {
         item.display.firstImageLocal = local;
         item.display.firstImageSource = source;
@@ -1334,7 +1338,7 @@ async function applyStandingIllustrations(pcItems, candidates) {
     const locals = [];
     for (const [i, url] of urls.entries()) {
       try {
-        const local = await downloadImageTo(url, PC_ILLUST_DIR, `${item.id}-${i + 1}`, "images/sessions/illustrations");
+        const local = await downloadImageTo(url, PC_ILLUST_DIR, `${item.id}-${i + 1}`, "images/sessions/illustrations", { maxDim: 1400, quality: 85, keepAlpha: true });
         if (local) locals.push(local);
       } catch (err) {
         console.warn(`  ⚠ 立ち絵用 画像取得に失敗しました: ${item.id} ${err.message}`);
@@ -1359,7 +1363,7 @@ async function applyPcFaceIcons(pcItems, candidates) {
     const url = candidates?.get(item.id)?.icon ?? null;
     if (!url) { none += 1; continue; }
     try {
-      const local = await downloadImageTo(url, PC_FACE_ICONS_DIR, item.id, "images/sessions/pc-face-icons", { maxDim: 320, quality: 82 });
+      const local = await downloadImageTo(url, PC_FACE_ICONS_DIR, item.id, "images/sessions/pc-face-icons", { maxDim: 256, quality: 80 });
       if (local) { item.display.iconImage = local; done += 1; } else none += 1;
     } catch (err) {
       none += 1;
@@ -1515,7 +1519,7 @@ async function applyPageCoverImages(pcItems, candidates) {
     // 元カバーが共通プレースホルダだったので使わない。
     if (!url || d.coverSource) { none += 1; continue; }
     try {
-      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers", { maxDim: 800, quality: 82 });
+      const local = await downloadImageTo(url, COVERS_DIR, item.id, "images/pc-covers", { maxDim: 640, quality: 80 });
       if (local) { d.pageCoverLocal = local; done += 1; } else none += 1;
     } catch (err) {
       none += 1;
@@ -1858,16 +1862,20 @@ async function fetchEncryptedFlow(pageId, opts = {}) {
   });
 }
 
+// display に同じ値が入っているため、properties は display に無い
+// 紐づけ ID だけ残す（JSON の重複を削って読み込みを軽くする）。
+// サイト側の properties 参照はすべて display 優先のフォールバックで、
+// 自PCLIST（PC詳細の記録履歴）と ᴘᴄ（MEMO詳細のLinked PCs）だけが必須。
 const PROPERTY_WHITELIST = {
-  pc: ["Color", "最終更新日時", "直近稼働", "整列", "年齢", "性別", "種族", "身長", "体重", "誕生日表示用", "ｱﾗｲﾒﾝﾄ", "代表シナリオ", "髪色", "瞳色", "名前", "一言紹介", "システム", "状態", "誕生日", "誕生日自由記入枠", "属性", "属性タグ", "見目ある？", "キャラ名"],
-  records: ["ɢᴍ", "ᴘʟ", "ᴘᴄ", "PCテキスト用", "自PCLIST", "立場", "開始日", "終了日", "シナリオタイトル", "システム", "状態", "形式", "日付", "並び変えるよ！"],
-  memos: ["タイトル", "ɢᴇɴʀᴇ", "ᴛʏᴘᴇ", "ネタバレ有無", "絵～？", "動画～？", "最終更新", "最終更新表示", "投稿日", "ᴘᴄ"],
-  tags: ["名前", "大分類", "小分類", "概要", "説明"],
-  people: ["名前", "集合", "関係", "同卓回数", "遊んだ回数"],
-  "others-children": ["名前", "読み方", "数式"],
-  games: ["名前", "📅", "🎮", "👥 メンバー"],
-  "misc-quotes": ["名前", "雑一言", "PC", "表示する？", "整列"],
-  talk: ["名前", "ɢᴇɴʀᴇ", "日付"],
+  pc: [],
+  records: ["自PCLIST"],
+  memos: ["ᴘᴄ"],
+  tags: [],
+  people: [],
+  "others-children": [],
+  games: [],
+  "misc-quotes": [],
+  talk: [],
 };
 
 function isEmptyPropertyValue(v) {
@@ -1887,14 +1895,15 @@ function trimItemForWrite(dbKey, item) {
   }
   if (out.properties && typeof out.properties === "object") {
     const whitelist = PROPERTY_WHITELIST[dbKey];
-    const allowed = whitelist ? new Set(whitelist) : null;
+    const allowed = new Set(whitelist ?? []);
     const properties = {};
     for (const [name, value] of Object.entries(out.properties)) {
-      if (allowed && !allowed.has(name)) continue;
+      if (!allowed.has(name)) continue;
       if (isEmptyPropertyValue(value)) continue;
       properties[name] = value;
     }
-    out.properties = properties;
+    if (Object.keys(properties).length) out.properties = properties;
+    else delete out.properties;
   }
   return out;
 }
