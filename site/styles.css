@@ -1632,9 +1632,9 @@ body.lightbox-open { overflow: hidden; }
 }
 /* 立ち絵切り替え：揺れはなしで、参考動画のように横帯が大きく
  * ずれる強いノイズ（大きな横ずれ・赤/シアンの色ずれ・複数帯）。
- * 約0.45秒で収まる。 */
+ * 約0.65秒で収まる。 */
 .pc-illust-stack.illust-switching .illust-card[data-offset="0"] .vcard-img:not(.illust-glitch-layer) {
-  animation: illust-noise-only .45s steps(1, end);
+  animation: illust-noise-only .65s steps(1, end);
   transition: none;
 }
 @keyframes illust-noise-only {
@@ -1643,25 +1643,25 @@ body.lightbox-open { overflow: hidden; }
     filter: drop-shadow(0 12px 26px rgb(0 0 0 / .5));
   }
   10% {
-    transform: translateX(-10px);
-    filter: drop-shadow(8px 0 rgb(255 45 85 / .85))
-      drop-shadow(-8px 0 rgb(45 220 255 / .85))
+    transform: translateX(-16px);
+    filter: drop-shadow(13px 0 rgb(255 45 85 / .95))
+      drop-shadow(-13px 0 rgb(45 220 255 / .95))
       drop-shadow(0 12px 26px rgb(0 0 0 / .5));
   }
   24% {
-    transform: translateX(8px);
-    filter: drop-shadow(-7px 0 rgb(255 45 85 / .8))
-      drop-shadow(7px 0 rgb(45 220 255 / .8))
+    transform: translateX(13px);
+    filter: drop-shadow(-11px 0 rgb(255 45 85 / .9))
+      drop-shadow(11px 0 rgb(45 220 255 / .9))
       drop-shadow(0 12px 26px rgb(0 0 0 / .5));
   }
   40% {
-    transform: translateX(-6px);
-    filter: drop-shadow(6px 0 rgb(255 45 85 / .7))
-      drop-shadow(-6px 0 rgb(45 220 255 / .7))
+    transform: translateX(-10px);
+    filter: drop-shadow(9px 0 rgb(255 45 85 / .85))
+      drop-shadow(-9px 0 rgb(45 220 255 / .85))
       drop-shadow(0 12px 26px rgb(0 0 0 / .5));
   }
-  58% { transform: translateX(4px); }
-  76% { transform: translateX(-2px); }
+  58% { transform: translateX(7px); }
+  76% { transform: translateX(-4px); }
 }
 /* グリッチの帯：中心の絵の複製を大きく横にずらし、細い帯だけ見せる。 */
 .pc-illust-stack .illust-glitch-layer {
@@ -1670,61 +1670,50 @@ body.lightbox-open { overflow: hidden; }
   opacity: 0;
 }
 .pc-illust-stack.illust-switching .illust-card[data-offset="0"] .illust-glitch-layer--a {
-  animation: illust-glitch-a .45s steps(1, end);
+  animation: illust-glitch-a .65s steps(1, end);
   filter: drop-shadow(6px 0 rgb(255 45 85 / .8));
 }
 .pc-illust-stack.illust-switching .illust-card[data-offset="0"] .illust-glitch-layer--b {
-  animation: illust-glitch-b .45s steps(1, end);
+  animation: illust-glitch-b .65s steps(1, end);
   filter: drop-shadow(-6px 0 rgb(45 220 255 / .8));
 }
 .pc-illust-stack.illust-switching .illust-card[data-offset="0"] .illust-glitch-layer--c {
-  animation: illust-glitch-c .45s steps(1, end);
+  animation: illust-glitch-c .65s steps(1, end);
   filter: drop-shadow(-5px 0 rgb(255 45 85 / .75));
 }
 .pc-illust-stack.illust-switching .illust-card[data-offset="0"] .illust-glitch-layer--d {
-  animation: illust-glitch-d .45s steps(1, end);
+  animation: illust-glitch-d .65s steps(1, end);
   filter: drop-shadow(5px 0 rgb(45 220 255 / .75));
 }
 @keyframes illust-glitch-a {
   0%, 100% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
-  10% { opacity: .95; transform: translateX(-24px); clip-path: inset(12% 0 72% 0); }
-  26% { opacity: .9; transform: translateX(18px); clip-path: inset(48% 0 36% 0); }
-  44% { opacity: .75; transform: translateX(-14px); clip-path: inset(70% 0 14% 0); }
+  10% { opacity: .95; transform: translateX(-38px); clip-path: inset(12% 0 72% 0); }
+  26% { opacity: .9; transform: translateX(28px); clip-path: inset(48% 0 36% 0); }
+  44% { opacity: .75; transform: translateX(-22px); clip-path: inset(70% 0 14% 0); }
   64% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
 }
 @keyframes illust-glitch-b {
   0%, 100% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
-  16% { opacity: .9; transform: translateX(22px); clip-path: inset(30% 0 54% 0); }
-  34% { opacity: .85; transform: translateX(-20px); clip-path: inset(58% 0 26% 0); }
-  52% { opacity: .65; transform: translateX(12px); clip-path: inset(22% 0 66% 0); }
+  16% { opacity: .9; transform: translateX(34px); clip-path: inset(30% 0 54% 0); }
+  34% { opacity: .85; transform: translateX(-32px); clip-path: inset(58% 0 26% 0); }
+  52% { opacity: .65; transform: translateX(20px); clip-path: inset(22% 0 66% 0); }
   72% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
 }
 @keyframes illust-glitch-c {
   0%, 100% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
-  12% { opacity: .9; transform: translateX(16px); clip-path: inset(40% 0 48% 0); }
-  30% { opacity: .95; transform: translateX(-26px); clip-path: inset(64% 0 20% 0); }
-  50% { opacity: .7; transform: translateX(10px); clip-path: inset(8% 0 80% 0); }
+  12% { opacity: .9; transform: translateX(26px); clip-path: inset(40% 0 48% 0); }
+  30% { opacity: .95; transform: translateX(-40px); clip-path: inset(64% 0 20% 0); }
+  50% { opacity: .7; transform: translateX(18px); clip-path: inset(8% 0 80% 0); }
   70% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
 }
 @keyframes illust-glitch-d {
   0%, 100% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
-  20% { opacity: .85; transform: translateX(-18px); clip-path: inset(52% 0 32% 0); }
-  38% { opacity: .9; transform: translateX(24px); clip-path: inset(18% 0 64% 0); }
+  20% { opacity: .85; transform: translateX(-28px); clip-path: inset(52% 0 32% 0); }
+  38% { opacity: .9; transform: translateX(36px); clip-path: inset(18% 0 64% 0); }
   56% { opacity: .6; transform: translateX(-10px); clip-path: inset(76% 0 10% 0); }
   76% { opacity: 0; transform: translateX(0); clip-path: inset(100% 0 0 0); }
 }
-/* 動きを減らす設定ではノイズなし、短いフェードだけ。 */
-.pc-illust-stack.illust-switching--fade .illust-card[data-offset="0"] .vcard-img {
-  animation: illust-switch-fade .28s ease-out;
-}
-@keyframes illust-switch-fade {
-  from { opacity: .35; }
-  to { opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pc-illust-stack.illust-switching .illust-card[data-offset="0"] .vcard-img,
-  .pc-illust-stack .illust-glitch-layer { animation: none; }
-}
+/* まるの明示希望により、OSの動きを減らす設定でもノイズは出す。 */
 /* 台詞は真ん中の立ち絵の両脇に縦書きで置く（右が先、左が後）。
  * 矢印（ステージ両端）と重ならないよう幅を制限し、長い台詞は
  * 高さで折り返して次の列へ回す。クリックは立ち絵へ通す。 */
@@ -2087,12 +2076,12 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
  * 移動量と時間を増やした。画像が届くまでは --enter-pending で
  * 開始状態に止め、準備できてから --enter で動かす。
  * --x / --s / --o は通常配置の値をそのまま使い、終われば通常表示。 */
-.hero-carousel { --enter-y: -72px; }
+.hero-carousel { --enter-y: -120px; }
 @keyframes hero-card-enter {
   from {
     opacity: 0;
     transform: translate(-50%, -50%) translateX(var(--x, 0%))
-      translateY(var(--enter-y)) scale(calc(var(--s, 1) * .96));
+      translateY(var(--enter-y)) scale(calc(var(--s, 1) * .92));
   }
   55% { opacity: var(--o, 1); }
   to {
@@ -2103,11 +2092,11 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
 .hero-carousel--enter-pending .hero-card {
   opacity: 0;
   transform: translate(-50%, -50%) translateX(var(--x, 0%))
-    translateY(var(--enter-y)) scale(calc(var(--s, 1) * .96));
+    translateY(var(--enter-y)) scale(calc(var(--s, 1) * .92));
   transition: none;
 }
 .hero-carousel--enter .hero-card {
-  animation: hero-card-enter 1.05s cubic-bezier(.22, .61, .36, 1) both;
+  animation: hero-card-enter 1.3s cubic-bezier(.22, .61, .36, 1) both;
   animation-delay: var(--enter-delay, 0ms);
   transition: none;
 }
@@ -2158,12 +2147,12 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
 .vcard-nav--next { right: 6px; }
 @media (max-width: 900px) {
   .vcarousel { height: 470px; }
-  .hero-carousel { height: 410px; --enter-y: -60px; }
+  .hero-carousel { height: 410px; --enter-y: -90px; }
   .hero-card { width: 185px; }
 }
 @media (max-width: 640px) {
   .vcarousel { height: 420px; }
-  .hero-carousel { height: 370px; --enter-y: -48px; }
+  .hero-carousel { height: 370px; --enter-y: -72px; }
   .hero-card { width: 150px; }
   .hero-card[data-offset="1"] { --x: 80%; }
   .hero-card[data-offset="-1"] { --x: -80%; }
@@ -2179,11 +2168,7 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
 }
 @media (prefers-reduced-motion: reduce) {
   .vcard, .side-nav { transition: none; }
-  .hero-carousel--enter .hero-card { animation: none; }
-  .hero-carousel--enter-pending .hero-card {
-    opacity: var(--o, 1);
-    transform: translate(-50%, -50%) translateX(var(--x, 0%)) scale(var(--s, 1));
-  }
+  /* TOPフェードインはまるの明示希望で、この設定でも出す。 */
 }
 
 /* PC 詳細パネル：文のグループ見出し（MEMO / TALK） */
