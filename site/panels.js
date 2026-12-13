@@ -272,7 +272,7 @@ function relEntryHtml(image, quoteText, descText) {
   const pl = m ? m[2].trim() : "";
   const nick = lines.slice(1).join("\n").trim();
   const icon = image?.src
-    ? `<figure class="rel-icon"><img class="rel-icon-img zoomable" src="${esc(image.src)}" title="クリックで拡大" alt="" loading="lazy" decoding="async" onerror="this.closest('.rel-icon').remove()">${image.caption ? `<figcaption class="talk-caption">${richTextHtml(image.caption)}</figcaption>` : ""}</figure>`
+    ? `<figure class="rel-icon"><img class="rel-icon-img" src="${esc(image.src)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.rel-icon').remove()">${image.caption ? `<figcaption class="talk-caption">${richTextHtml(image.caption)}</figcaption>` : ""}</figure>`
     : "";
   return `<div class="rel-entry">${icon}<div class="rel-main">
     <div class="rel-head"><span class="rel-name">${richTextHtml(name)}</span>${pl ? `<span class="rel-pl">PL : ${richTextHtml(pl)}</span>` : ""}</div>
