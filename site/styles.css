@@ -1524,11 +1524,11 @@ body.lightbox-open { overflow: hidden; }
   width: min(52%, 290px);
   height: 460px;
   max-height: none;
-  transition: transform .45s ease, opacity .45s ease, filter .45s ease,
-    width .45s ease, height .45s ease, border-color .2s, box-shadow .2s;
+  /* 立ち絵切り替えはアニメーションなしで即時に切り替える。 */
+  transition: none;
 }
 .pc-illust-stack .vcard-img {
-  transition: transform .45s ease;
+  transition: none;
 }
 .pc-illust-stack .illust-card[data-offset="0"] {
   width: min(88%, 500px);
@@ -1611,28 +1611,6 @@ body.lightbox-open { overflow: hidden; }
   color: var(--muted);
   font-family: var(--mono); font-size: 12px;
   pointer-events: none;
-}
-/* 立ち絵切り替え：ぼかしからピントが合う。約0.6秒。
- * まるの明示希望により、OSの動きを減らす設定でも出す。 */
-.pc-illust-stack.illust-switching .illust-card[data-offset="0"] .vcard-img {
-  animation: illust-blur-in .6s cubic-bezier(.2, .8, .25, 1);
-  transition: none;
-}
-@keyframes illust-blur-in {
-  0% {
-    opacity: .25;
-    transform: scale(1.05);
-    filter: blur(18px) brightness(1.2) drop-shadow(0 12px 26px rgb(0 0 0 / .5));
-  }
-  60% {
-    opacity: .9;
-    filter: blur(4px) drop-shadow(0 12px 26px rgb(0 0 0 / .5));
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-    filter: blur(0) drop-shadow(0 12px 26px rgb(0 0 0 / .5));
-  }
 }
 /* 台詞は真ん中の立ち絵の両脇に縦書きで置く（右が先、左が後）。
  * 矢印（ステージ両端）と重ならないよう幅を制限し、長い台詞は
