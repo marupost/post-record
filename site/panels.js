@@ -35,29 +35,11 @@ function carouselApply(root) {
   const count = root.querySelector(".vcard-count");
   if (count) count.textContent = `${index + 1} / ${cards.length}`;
 }
-// PC 詳細の立ち絵切り替えだけ、ぼかしからピントが合う
-// アニメーションを付ける（TOP ヒーローは従来のスライドのまま）。
-function illustSwitchFx(root, direction) {
-  if (!root.classList.contains("pc-illust-stack")) return;
-  const center = root.querySelector('.illust-card[data-offset="0"]');
-  const img = center?.querySelector(".vcard-img");
-  if (!center || !img) return;
-  root.classList.remove("illust-switching");
-  if (root._illustFxTimer) clearTimeout(root._illustFxTimer);
-  // まるの明示希望により、OSの「動きを減らす」設定でも
-  // アニメーションは出す（短時間だけ）。
-  void root.offsetWidth;
-  root.classList.add("illust-switching");
-  root._illustFxTimer = setTimeout(() => {
-    root.classList.remove("illust-switching");
-  }, 700);
-}
 function carouselStep(root, delta) {
   const cards = root.querySelectorAll(".vcard");
   if (cards.length < 2) return;
   root.dataset.index = String(carouselIndex(Number(root.dataset.index) || 0, delta, cards.length));
   carouselApply(root);
-  illustSwitchFx(root, delta);
 }
 // 横のカードを押したらそのカードを中心へ持ってくる。
 function carouselGoTo(root, card) {
@@ -67,7 +49,6 @@ function carouselGoTo(root, card) {
   if (i < 0 || i === current) return false;
   root.dataset.index = String(i);
   carouselApply(root);
-  illustSwitchFx(root, carouselOffset(i, current, cards.length));
   return true;
 }
 function vcardNavHtml(label) {
