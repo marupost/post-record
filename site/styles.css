@@ -1084,6 +1084,9 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .dialog-actions button:hover { box-shadow: 0 0 6px var(--accent-glow); }
 .lock-error { color: var(--error); font-size: 14px; }
 .lock-hint { color: var(--muted); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 10px; max-width: 360px; }
+.external-link-box { display: flex; flex-direction: column; align-items: center; text-align: center; margin: 18px auto; }
+.external-link-btn { display: inline-block; margin-top: 0; text-decoration: none; }
+.external-link-box .lock-hint { margin: 10px auto 0; }
 .lock-note { color: var(--muted); font-size: 12px; }
 .lock-body { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
 

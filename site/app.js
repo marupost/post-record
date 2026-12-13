@@ -542,6 +542,22 @@ function lockHintHtml(hint) {
   if (!text.trim()) return "";
   return `<p class="lock-hint">${esc(text)}</p>`;
 }
+// 外部URL（ポイピク等）へ分けた絵。リンクとPShintのヒントは
+// ワンクッションの中に入れるため、開く前には表示されない。
+function externalLinkHtml(item) {
+  const d = item?.display ?? {};
+  const raw = asString(d.externalUrl).trim();
+  if (!raw) return "";
+  let url;
+  try { url = new URL(raw); } catch { return ""; }
+  if (!["https:", "http:"].includes(url.protocol)) return "";
+  const label = url.hostname === "poipiku.com" || url.hostname.endsWith(".poipiku.com")
+    ? "ポイピクで見る（R-18）" : "外部で見る（R-18）";
+  return `<div class="external-link-box">
+    <a class="lock-btn external-link-btn" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${label}</a>
+    ${lockHintHtml(d.hint)}
+  </div>`;
+}
 function lockBoxHtml(db, id, title, hint = "", warningImage = "") {
   const hintAttr = String(hint ?? "").trim() ? ` data-hint="${esc(hint)}"` : "";
   const warnAttr = asString(warningImage) ? ` data-warning-image="${esc(warningImage)}"` : "";
@@ -1045,7 +1061,8 @@ function memoTextCardHtml(m) {
 
 function memoImageCardHtml(m, showCount = false) {
   const d = m.display ?? {};
-  const cover = m.locked ? "" : asString(d.coverLocal);
+  const cover = m.locked ? ""
+    : asString(d.coverLocal) || (asString(d.externalUrl) ? asString(d.warningImage) : "");
   const date = asString(d.date) || jstDate(m.lastEdited);
   const genres = asArray(d.genre);
   const types = asArray(d.type);
@@ -2372,7 +2389,7 @@ async function showDetail(data, db, id) {
         // ワンクッション／復号後は slot が無いので、ヘッダー分も本文側に出す。
         const heroHtml = memoHeroHtml(slot ? plan.bodyHero : (plan.bodyHero || plan.headHero));
         const bodyHtml = rest.length ? talkFlowHtml(rest) : "";
-        return `${heroHtml}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}${memoThumbsHtml(plan.thumbs)}`;
+        return `${externalLinkHtml(item)}${heroHtml}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}${memoThumbsHtml(plan.thumbs)}`;
       };
       if (detail?.encrypted) {
         bodyBox.innerHTML = `${warningImageHtml(item.display?.warningImage)}<form class="lock-form" id="memo-lock-form">
@@ -2404,7 +2421,10 @@ async function showDetail(data, db, id) {
     if (seq !== detailRequestSeq) return;
     const slot = document.getElementById("memo-hero-slot");
     if (slot && db === "memos") slot.innerHTML = memoHeroHtml(asString(item.display?.coverLocal));
-    bodyBox.innerHTML = `<p class="hint">本文はまだ取得されていません。</p>`;
+    const externalHtml = db === "memos" ? externalLinkHtml(item) : "";
+    bodyBox.innerHTML = externalHtml
+      ? (item.cushion ? cushionGateHtml(externalHtml, item.display?.warningImage) : externalHtml)
+      : `<p class="hint">本文はまだ取得されていません。</p>`;
   }
 }
 

@@ -31,6 +31,10 @@ const TYPE_PROP = "ᴛʏᴘᴇ";
 
 const PASSWORD_PROPS = ["PS", "パスワード"];
 const HINT_PROPS = ["PShint", "ヒント"];
+// 露骨な絵をポイピク等の外部へ分けるためのURLプロパティ（感想・絵・動画）。
+// URLがあるページはカバー・本文画像を同期せず、PShintを外部パスワードの
+// ヒントとしてワンクッション後に表示する。
+const EXTERNAL_URL_PROP = "外部URL";
 
 const token = process.env.NOTION_TOKEN;
 if (!token) {
@@ -409,11 +413,22 @@ async function downloadRemainingPcCovers(items, candidates) {
 
 async function downloadMemoCovers(items, candidates) {
   const targets = [...items].filter((item) => {
-    if (item.locked) return false;
+    if (item.locked || item.externalUrl || item.display?.externalUrl) return false;
     const d = item.display ?? {};
     return d.isImage || d.isVideo;
   });
   await mkdir(MEMOS_DIR, { recursive: true });
+  // 外部URLへ切り替えたページの旧カバーがリポジトリに残らないよう消す。
+  for (const item of items ?? []) {
+    if (!item.externalUrl && !item.display?.externalUrl) continue;
+    item.display = item.display ?? {};
+    item.display.coverLocal = null;
+    try {
+      for (const f of await readdir(MEMOS_DIR)) {
+        if (f.startsWith(`${item.id}.`)) await unlink(join(MEMOS_DIR, f));
+      }
+    } catch { /* ディレクトリがまだ無い等 */ }
+  }
   let downloaded = 0;
   for (const item of targets) {
     item.display = item.display ?? {};
@@ -470,7 +485,7 @@ async function downloadWarningImages(items, candidates, opts = {}) {
 
 async function countMemoImages(items) {
   const targets = [...items].filter((item) => {
-    if (item.locked) return false;
+    if (item.locked || item.externalUrl || item.display?.externalUrl) return false;
     return Boolean(item.display?.isImage);
   });
   let counted = 0, multi = 0, failed = 0;
@@ -538,6 +553,7 @@ async function fetchPageFlow(pageId, opts = {}) {
   const imageId = opts.imageId ?? ((url, index) => `${pageId}-${index}`);
   const maxDepth = opts.maxDepth ?? 4;
   const maxCalls = opts.maxCalls ?? 25;
+  const skipImages = Boolean(opts.skipImages);
   let calls = 0;
   let imgIndex = 0;
   function blockText(block) {
@@ -589,7 +605,7 @@ async function fetchPageFlow(pageId, opts = {}) {
         continue;
       }
       if (block.type === "image") {
-        const url = imageBlockUrl(block);
+        const url = skipImages ? null : imageBlockUrl(block);
         if (url) {
           try {
             const local = await download(url, imageDir, imageId(url, imgIndex), imageRel);
@@ -1046,10 +1062,14 @@ function planBodyFetches(candidates, manifest, cap = BODY_NEW_PER_SYNC) {
     }
   }
   const byNewest = (a, b) => String(b.lastEdited || "").localeCompare(String(a.lastEdited || ""));
-  edited.sort(byNewest);
-  stale.sort(byNewest);
-  fresh.sort(byNewest);
-  const need = [...edited, ...stale, ...fresh];
+  // 外部URL化したページは旧本文画像を早く消すため最優先で取り直す。
+  const byExternalThenNewest = (a, b) =>
+    Number(Boolean(b.externalUrl)) - Number(Boolean(a.externalUrl)) || byNewest(a, b);
+  edited.sort(byExternalThenNewest);
+  stale.sort(byExternalThenNewest);
+  fresh.sort(byExternalThenNewest);
+  const need = [...edited, ...stale, ...fresh]
+    .sort((a, b) => Number(Boolean(b.externalUrl)) - Number(Boolean(a.externalUrl)));
   const fetch = need.slice(0, cap);
   return {
     fetch, kept,
@@ -1125,6 +1145,7 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
           imageId: (url) => `${c.id}-${hashUrl(url)}`,
           maxDepth: 6,
           maxCalls: 60,
+          skipImages: Boolean(c.externalUrl),
         });
       const images = flowImageLocals(flow);
       const detail = {
@@ -1154,9 +1175,10 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
   let encryptedDone = 0;
   for (const c of encryptedCandidates) {
     try {
-      const flow = fetchFlow ? await fetchFlow(c) : await fetchEncryptedFlow(c.id);
+      const flow = fetchFlow ? await fetchFlow(c)
+        : await fetchEncryptedFlow(c.id, { skipImages: Boolean(c.externalUrl) });
       let cover = "";
-      if (c.coverUrl) {
+      if (c.coverUrl && !c.externalUrl) {
         try { cover = await downloadEncryptedImage(c.coverUrl); } catch { /* カバー無しで続行 */ }
       }
       const encrypted = await encryptPayload(c.password, { flow, cover });
@@ -1646,6 +1668,7 @@ const DISPLAY = {
     isVideo: "動画～？",
     date: "最終更新",
     updatedLabel: "最終更新表示",
+    externalUrl: "外部URL",
   },
   tags: {
     title: "名前",
@@ -1862,6 +1885,17 @@ function getHint(properties) {
   return "";
 }
 
+function getExternalUrl(properties) {
+  const value = plainText(properties?.[EXTERNAL_URL_PROP]);
+  if (typeof value !== "string" || !value.trim()) return "";
+  try {
+    const url = new URL(value.trim());
+    return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
 function warningKind(dbKey, properties) {
   if (dbKey === "talk") {
     const g = plainText(properties?.["ɢᴇɴʀᴇ"]);
@@ -1907,6 +1941,7 @@ async function fetchEncryptedFlow(pageId, opts = {}) {
   return fetchPageFlow(pageId, {
     download: (url) => downloadEncryptedImage(url),
     maxDepth: opts.maxDepth ?? 6, maxCalls: opts.maxCalls ?? 60,
+    skipImages: Boolean(opts.skipImages),
   });
 }
 
@@ -1935,6 +1970,7 @@ function trimItemForWrite(dbKey, item) {
   if (out.body === null || out.body === undefined) delete out.body;
   if (!out.locked) delete out.locked;
   if (!out.cushion) delete out.cushion;
+  delete out.externalUrl; // 同期用フラグ。公開URLは display.externalUrl のみ
   delete out.warning; // 警告バッジは廃止（画像は display.warningImage）
   if (out.display && typeof out.display === "object") {
     const display = { ...out.display };
@@ -2014,6 +2050,7 @@ async function main() {
     const items = rows
       .map((page) => {
         const props = page.properties ?? {};
+        const externalUrl = db.key === "memos" ? getExternalUrl(props) : "";
         if (db.key === "pc") {
           pcCoverCandidates.set(page.id, {
             cover: coverUrlOf(page),
@@ -2025,7 +2062,7 @@ async function main() {
         if (db.key === "records") {
           recordCoverCandidates.set(page.id, coverUrlOf(page));
         }
-        if (db.key === "memos") {
+        if (db.key === "memos" && !externalUrl) {
           memoCoverCandidates.set(page.id, coverUrlOf(page));
         }
         if (db.key === "memos" || db.key === "talk") {
@@ -2043,6 +2080,7 @@ async function main() {
         const spoiler = (db.key === "talk"
           ? ["Spoil", "NSFW"].includes(plainText(props["ɢᴇɴʀᴇ"]))
           : db.key === "memos" ? isSpoilerOrNsfw(props) : false)
+          || Boolean(externalUrl)
           || ((db.key === "memos" || db.key === "talk") && warningCandidates.has(page.id));
         const warning = warningKind(db.key, props);
         const password = (db.key === "memos" || db.key === "talk") ? getPassword(props) : null;
@@ -2065,11 +2103,12 @@ async function main() {
           if (db.key === "memos") {
             display.genreColors = optionColorNames(props["ɢᴇɴʀᴇ"]);
             display.typeColors = optionColorNames(props["ᴛʏᴘᴇ"]);
+            delete display.externalUrl; // PS付きでは外部URLを公開JSONへ出さない
           }
           const title = plainText(props["タイトル"] ?? props["名前"])
             || [display.genre, display.date].filter(Boolean).join(" ");
           return {
-            id: page.id, locked: true, cushion: spoiler, warning,
+            id: page.id, locked: true, cushion: spoiler, warning, externalUrl,
             passwordSource: "notion", lastEdited: page.last_edited_time,
             title, display, properties: plainProps,
           };
@@ -2080,6 +2119,7 @@ async function main() {
           locked: false,
           cushion: spoiler,
           warning,
+          externalUrl,
           lastEdited: page.last_edited_time,
           display: (() => {
             const d = displayFields(db.key, Object.fromEntries(
@@ -2101,6 +2141,13 @@ async function main() {
             if (db.key === "memos") {
               d.genreColors = optionColorNames(props["ɢᴇɴʀᴇ"]);
               d.typeColors = optionColorNames(props["ᴛʏᴘᴇ"]);
+              if (externalUrl) {
+                d.externalUrl = externalUrl;
+                const hint = getHint(props);
+                if (hint) d.hint = hint;
+              } else {
+                delete d.externalUrl;
+              }
             }
             if (db.key === "pc") {
               d.systemColors = optionColorNames(props["システム"]);
@@ -2133,7 +2180,9 @@ async function main() {
       for (const item of items) {
         detailCandidates.push({ db: db.key, id: item.id, lastEdited: item.lastEdited ?? null,
           locked: Boolean(item.locked), password: pagePasswords.get(item.id) ?? null,
-          coverUrl: db.key === "memos" ? (memoCoverCandidates.get(item.id) ?? null) : null });
+          externalUrl: item.externalUrl ?? "",
+          coverUrl: db.key === "memos" && !item.externalUrl
+            ? (memoCoverCandidates.get(item.id) ?? null) : null });
       }
     }
 
@@ -2247,7 +2296,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
