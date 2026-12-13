@@ -8,7 +8,7 @@ const DISPLAY_FALLBACK = {
   tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", description: "説明", count: "PCリスト" },
   people: { title: "名前", group: "集合", relation: "関係", count: "同卓回数", played: "遊んだ回数" },
   "others-children": { title: "名前", note: "読み方", date: "数式" },
-  games: { title: "名前", date: "📅", game: "🎮", members: "👥 メンバー" },
+  games: { title: "名前", date: "📅", game: "🎮", camera: "📷", recordIds: " ", members: " 👥 メンバー" },
   "misc-quotes": { title: "名前", text: "雑一言", pc: "PC", show: "表示する？", sort: "整列", pcName: "" },
   talk: { title: "名前", genre: "ɢᴇɴʀᴇ", date: "日付", text: "" },
 };
@@ -139,7 +139,6 @@ function countText(key) {
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
-
 
 // ---- LaTeX 装飾の表示変換 ----
 const LATEX_COMMANDS = new Set([
@@ -632,7 +631,7 @@ function birthdayItems(pcList, today) {
       return {
         id: p.id, title: p.title, label, isToday: diff === 0, m: md.m, d: md.d, diff,
         cover: asString(d.coverLocal),
-        icon: asString(d.iconImage) || asString(d.faceIcon) || asString(d.coverLocal),
+        icon: asString(d.iconImage),
         coverFallbacks: [...new Set([d.iconImage, d.heroImage, ...(d.standingImages ?? [])]
           .map(asString).filter((x) => x && x !== asString(d.coverLocal)))],
         systems: asArray(d.system), intro: asString(d.intro),
@@ -974,7 +973,6 @@ function flowTextLength(items) {
   }
   return n;
 }
-
 
 function talkFlowHtml(items, opts = {}) {
   let numbered = 0;
@@ -1444,9 +1442,9 @@ function renderBirthdays(data, today = jstTodayParts()) {
   const items = birthdayItems(data.pc, today);
   grid.innerHTML = items.map((item) => {
     const style = item.color ? ` style="--pc-color:${esc(item.color)}"` : "";
-    const icon = item.icon || item.cover || item.coverFallbacks[0] || "";
+    const icon = item.icon || "";
     return `<article class="birthday-row${item.isToday ? " birthday-row--today" : ""}" tabindex="0"${style} data-detail-db="pc" data-detail-id="${esc(item.id)}">
-      ${icon ? `<img class="birthday-icon" src="${esc(icon)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="birthday-icon birthday-icon--none" aria-hidden="true"></span>`}
+      ${icon ? `<img class="birthday-icon" src="${esc(icon)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<span class="birthday-icon birthday-icon--none" aria-hidden="true"></span>`}
       <span class="birthday-name">${richTextHtml(item.title)}</span>
       ${item.isToday ? `<span class="birthday-today">今日！</span>` : ""}
       <time class="birthday-date">${esc(item.label)}</time>
@@ -1507,17 +1505,14 @@ function renderGamesCalendar(data) {
       ${weeks.flat().map((cell) => {
         if (!cell.day) return `<div class="cal-day cal-day--empty"></div>`;
         const isToday = calState.y === today.y && calState.m === today.m && cell.day === today.d;
-        const shownEntries = cell.entries.slice(0, 2);
-        const extra = cell.entries.length - shownEntries.length;
+        const shownEntries = cell.entries;
         return `<div class="cal-day${isToday ? " cal-day--today" : ""}${cell.entries.length ? " cal-day--has" : ""}">
           <span class="cal-num">${cell.day}</span>
           ${shownEntries.map((e) => `<button type="button" class="cal-entry" data-play-popup="${esc(e.id)}" title="${esc(latexPlainText(e.label))}">${richTextHtml(e.label)}</button>`).join("")}
-          ${extra > 0 ? `<span class="cal-entry cal-entry--more">他 ${extra} 件</span>` : ""}
         </div>`;
       }).join("")}
     </div>`;
 }
-
 
 // 今年（JST）の記録をシステムごとに数える。終了日（無ければ開始日）が
 // 今年で、今日以前のものだけ。未来の予定は数えない。
@@ -1559,9 +1554,10 @@ function renderThisYear(data, today = jstTodayParts()) {
     </div>`).join("");
 }
 
-// PLAY LOG のタイトルを押すと、そのページの詳細をポップアップで出す。
-// 本文は同期で取得済みなら data/detail/games/<id>.json から読み、
-// まだ無ければプロパティだけ出す。
+// PLAY LOG のタイトルを押すと詳細をポップアップで出す。
+// 📷ラベルがあり「 」（空白名リレーション）に記録が紐づいていれば
+// その記録の詳細、🎮ラベルがあればゲーム三昧（このページ）の詳細。
+// どちらも無い／紐づけ先が見つからない場合はゲーム三昧の詳細を出す。
 let playPopupReturnFocus = null;
 function closePlayPopup() {
   document.querySelector(".play-popup-backdrop")?.remove();
@@ -1569,41 +1565,84 @@ function closePlayPopup() {
   playPopupReturnFocus?.focus?.();
   playPopupReturnFocus = null;
 }
+function playPopupTarget(item) {
+  const d = item?.display ?? {};
+  const camera = asArray(d.camera).map(asString).filter(Boolean);
+  const recordIds = asArray(d.recordIds).map(asString).filter(Boolean);
+  if (camera.length && recordIds.length) return { db: "records", ids: recordIds };
+  return { db: "games", ids: [item.id] };
+}
+async function fillPlayPopupFlow(backdrop, db, id) {
+  try {
+    const r = await fetch(`data/detail/${db}/${id}.json`);
+    if (!r.ok || !backdrop.isConnected) return;
+    const detail = await r.json();
+    const flow = Array.isArray(detail?.flow) ? detail.flow : [];
+    const box = backdrop.querySelector(".play-popup-flow");
+    if (flow.length && backdrop.isConnected && box) box.innerHTML = talkFlowHtml(flow);
+  } catch { /* 本文未取得ならプロパティだけ */ }
+}
 async function openPlayPopup(id, trigger) {
   const item = (data.games ?? []).find((g) => g.id === id);
   if (!item) return;
   closePlayPopup();
   playPopupReturnFocus = trigger ?? null;
-  const d = item.display ?? {};
-  const rows = [
-    ["日付", asString(d.date).slice(0, 10).replaceAll("-", "/")],
-    ["ゲーム", asString(d.game)],
-    ["メンバー", asArray(d.members).join("・") || asString(d.members)],
-  ].filter(([, v]) => v);
+  const target = playPopupTarget(item);
+  let headHtml = "";
+  let flowDb = "games";
+  let flowId = item.id;
+  if (target.db === "records") {
+    await ensureData(["records", "pc", "people"]);
+    const recs = target.ids
+      .map((rid) => (data.records ?? []).find((r) => r.id === rid))
+      .filter(Boolean);
+    if (recs.length) {
+      flowDb = "records";
+      flowId = recs[0].id;
+      const switcher = recs.length > 1
+        ? `<div class="badge-row play-popup-switch">${recs.map((r, i) =>
+            `<button type="button" class="badge" data-play-record="${esc(r.id)}"${i === 0 ? " aria-current=\"true\"" : ""}>${richTextHtml(r.title)}</button>`).join("")}</div>`
+        : "";
+      headHtml = `${switcher}<div class="play-popup-head">${detailHeadHtml(data, "records", recs[0])}</div>`;
+    }
+  }
+  if (!headHtml) {
+    const d = item.display ?? {};
+    const rows = [
+      ["日付", asString(d.date).slice(0, 10).replaceAll("-", "/")],
+      ["🎮", asString(d.game)],
+      ["📷", asArray(d.camera).join("・")],
+      ["メンバー", asArray(d.members).join("・") || asString(d.members)],
+    ].filter(([, v]) => v);
+    headHtml = `<h3 class="play-popup-title">${richTextHtml(item.title)}</h3>
+      ${rows.length ? `<div class="detail-rows play-popup-rows">${rows.map(([label, v]) =>
+        `<div class="detail-row"><span class="detail-row-label">${esc(label)}</span><span>${richTextHtml(v)}</span></div>`).join("")}</div>` : ""}`;
+  }
   const backdrop = document.createElement("div");
   backdrop.className = "tag-popup-backdrop play-popup-backdrop";
   backdrop.innerHTML = `<div class="tag-popup play-popup" role="dialog" aria-modal="true" aria-label="${esc(latexPlainText(item.title))}">
     <button type="button" class="tag-popup-close" aria-label="閉じる">×</button>
     <div class="tag-popup-body">
-      <h3 class="play-popup-title">${richTextHtml(item.title)}</h3>
-      ${rows.length ? `<div class="detail-rows play-popup-rows">${rows.map(([label, v]) =>
-        `<div class="detail-row"><span class="detail-row-label">${esc(label)}</span><span>${richTextHtml(v)}</span></div>`).join("")}</div>` : ""}
+      ${headHtml}
       <div class="play-popup-flow detail-body"></div>
     </div></div>`;
   document.body.appendChild(backdrop);
   document.body.classList.add("tag-popup-open");
   backdrop.querySelector(".tag-popup-close").focus();
-  backdrop.addEventListener("click", (e) => {
-    if (e.target === backdrop || e.target.closest?.(".tag-popup-close")) closePlayPopup();
+  backdrop.addEventListener("click", async (e) => {
+    if (e.target === backdrop || e.target.closest?.(".tag-popup-close")) { closePlayPopup(); return; }
+    const sw = e.target.closest?.("[data-play-record]");
+    if (sw) {
+      const rec = (data.records ?? []).find((r) => r.id === sw.dataset.playRecord);
+      if (!rec) return;
+      backdrop.querySelectorAll("[data-play-record]").forEach((b) =>
+        b.toggleAttribute("aria-current", b === sw));
+      backdrop.querySelector(".play-popup-head").innerHTML = detailHeadHtml(data, "records", rec);
+      backdrop.querySelector(".play-popup-flow").innerHTML = "";
+      fillPlayPopupFlow(backdrop, "records", rec.id);
+    }
   });
-  try {
-    const r = await fetch(`data/detail/games/${id}.json`);
-    if (!r.ok || !backdrop.isConnected) return;
-    const detail = await r.json();
-    const flow = Array.isArray(detail?.flow) ? detail.flow : [];
-    if (flow.length && backdrop.isConnected)
-      backdrop.querySelector(".play-popup-flow").innerHTML = talkFlowHtml(flow);
-  } catch { /* 本文未取得ならプロパティだけ */ }
+  fillPlayPopupFlow(backdrop, flowDb, flowId);
 }
 document.addEventListener("click", (e) => {
   const btn = e.target.closest?.("[data-play-popup]");
@@ -1744,7 +1783,6 @@ function parseDetailHash(hash) {
   const m = String(hash ?? "").replace(/^#/, "").match(/^(pc|records|memos)\/([0-9a-f-]{36})$/i);
   return m ? { db: m[1], id: m[2] } : null;
 }
-
 
 function pcField(item, field, propName) {
   const d = item.display ?? {};
@@ -2010,7 +2048,6 @@ function pcDetailHeadHtml(data, item, parts) {
     </div>
   </div>`;
 }
-
 
 // ---- MEMO / ILLUST / MOVIE 詳細（ギャラリー先行） ----
 function memoLinkedPcs(data, item) {
@@ -2291,7 +2328,7 @@ function bindLightbox() {
     + `<button type="button" class="lightbox-nav lightbox-prev" aria-label="前の画像">‹</button>`
     + `<button type="button" class="lightbox-nav lightbox-next" aria-label="次の画像">›</button>`
     + `<p class="lightbox-count" aria-live="polite"></p>`
-    + `<div class="lightbox-scroll"><img class="lightbox-img" alt="" title="クリックで閉じる" decoding="async"></div>`;
+    + `<div class="lightbox-scroll"><img class="lightbox-img" alt="" title="クリックで原寸／画面に合わせる" decoding="async"></div>`;
   document.body.appendChild(box);
   const img = box.querySelector(".lightbox-img");
   const prevBtn = box.querySelector(".lightbox-prev");
@@ -2300,6 +2337,7 @@ function bindLightbox() {
   let gallery = [];
   let index = 0;
   const show = () => {
+    img.classList.remove("lightbox-img--actual");
     img.src = gallery[index] ?? "";
     const multi = gallery.length > 1;
     prevBtn.hidden = nextBtn.hidden = count.hidden = !multi;
@@ -2329,9 +2367,19 @@ function bindLightbox() {
   nextBtn.addEventListener("click", (e) => { e.stopPropagation(); step(1); });
   document.addEventListener("click", (e) => {
     if (!box.hidden && box.contains(e.target)) {
-      // 画像をもう一度クリック／×／外側で閉じる（‹ › は上で処理済み）。
-      if (e.target === img || e.target === box
-        || e.target.closest?.(".lightbox-close, .lightbox-scroll")) close();
+      // 画像クリックは原寸⇔画面に合わせる切り替え。閉じるのは×と外側だけ。
+      if (e.target === img) {
+        const scroller = box.querySelector(".lightbox-scroll");
+        const rect = img.getBoundingClientRect();
+        const rx = rect.width ? (e.clientX - rect.left) / rect.width : .5;
+        const ry = rect.height ? (e.clientY - rect.top) / rect.height : .5;
+        img.classList.toggle("lightbox-img--actual");
+        requestAnimationFrame(() => {
+          scroller.scrollLeft = Math.max(0, img.offsetLeft + img.offsetWidth * rx - scroller.clientWidth / 2);
+          scroller.scrollTop = Math.max(0, img.offsetTop + img.offsetHeight * ry - scroller.clientHeight / 2);
+        });
+      } else if (e.target === box || e.target.closest?.(".lightbox-close")
+        || e.target.classList?.contains("lightbox-scroll")) close();
       return;
     }
     const target = e.target.closest?.("img.zoomable");
@@ -2741,6 +2789,63 @@ function bindLocks() {
   });
 }
 
+// サイト全体のホバーツールチップ（黄色背景・黒文字）。
+// title 属性がある要素と、リンク／ボタンで行き先が分かる要素に出す。
+// カード内にタイトルが見えている場合は重複するので出さない。
+function bindSiteTooltip() {
+  const tip = document.createElement("div");
+  tip.className = "site-tooltip";
+  tip.setAttribute("role", "tooltip");
+  tip.hidden = true;
+  document.body.appendChild(tip);
+  let current = null;
+  const hide = () => {
+    tip.hidden = true;
+    if (current?.dataset.tooltipTitle != null) {
+      current.setAttribute("title", current.dataset.tooltipTitle);
+      delete current.dataset.tooltipTitle;
+    }
+    current = null;
+  };
+  const textFor = (el) => {
+    if (!el) return "";
+    const explicit = el.getAttribute("title") || el.dataset.tooltip || "";
+    if (explicit) return explicit.trim();
+    if (el.matches("a[href]")) return (el.getAttribute("aria-label") || el.textContent || "").trim().replace(/\s+/g, " ");
+    if (el.matches("button") && el.dataset.title) return el.dataset.title.trim();
+    return "";
+  };
+  document.addEventListener("mouseover", (e) => {
+    const el = e.target.closest?.("[title], a[href], button[data-title]");
+    if (!el || el === current) return;
+    const text = textFor(el);
+    if (!text) { hide(); return; }
+    hide();
+    current = el;
+    if (el.hasAttribute("title")) {
+      el.dataset.tooltipTitle = el.getAttribute("title");
+      el.removeAttribute("title");
+    }
+    tip.textContent = text;
+    tip.hidden = false;
+  });
+  document.addEventListener("mousemove", (e) => {
+    if (tip.hidden) return;
+    const pad = 14;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = e.clientX + pad, y = e.clientY + pad;
+    if (x + w > window.innerWidth - 8) x = e.clientX - w - pad;
+    if (y + h > window.innerHeight - 8) y = e.clientY - h - pad;
+    tip.style.left = `${Math.max(8, x)}px`;
+    tip.style.top = `${Math.max(8, y)}px`;
+  });
+  document.addEventListener("mouseout", (e) => {
+    if (current && !current.contains(e.relatedTarget)) hide();
+  });
+  document.addEventListener("click", hide, true);
+  window.addEventListener("scroll", hide, { passive: true });
+}
+
 function main() {
   onKeyLoaded = (key) => {
     if (key === "pc") buildPcSystemOptions();
@@ -2789,6 +2894,7 @@ function main() {
     if (renderedTabs.has("session")) renderSessions(data, status.value);
   });
 
+  bindSiteTooltip();
   bindDetailLinks();
   bindLightbox();
   bindLocks();

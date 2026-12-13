@@ -976,7 +976,6 @@ async function downloadSessionImages(items, recordCovers) {
   );
 }
 
-
 async function loadBodyManifest() {
   try {
     const parsed = JSON.parse(await readFile(BODY_MANIFEST, "utf-8"));
@@ -1156,7 +1155,6 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
   return stats;
 }
 
-
 const CHILD_ROW_CAP = 60;
 function childRowDate(v) { return String(v ?? "").slice(0, 10); }
 function buildPcChildRows(itemsByDb) {
@@ -1326,7 +1324,6 @@ function pcStandingIllustration(flow) {
   return "";
 }
 
-
 async function applyStandingIllustrations(pcItems, candidates) {
   let pcs = 0, images = 0;
   for (const item of pcItems ?? []) {
@@ -1373,7 +1370,6 @@ async function applyPcFaceIcons(pcItems, candidates) {
   console.log(`  → PC アイコン画像：${done} 件、アイコン無し ${none} 件`);
   return { done, none };
 }
-
 
 // 同じ画像ファイル（同一ハッシュ）が多数の PC に付いている場合は
 // 「No Image」等の共通プレースホルダとみなし、ヒーローから外して
@@ -1646,7 +1642,9 @@ const DISPLAY = {
     title: "名前",
     date: "📅",
     game: "🎮",
-    members: "👥 メンバー",
+    camera: "📷",
+    recordIds: " ",
+    members: " 👥 メンバー",
   },
   supplements: {
     title: "名前",
