@@ -98,11 +98,11 @@ const SESSIONS_DIR = join(__dirname, "..", "site", "images", "sessions");
 const MEMOS_DIR = join(__dirname, "..", "site", "images", "memos");
 const TALK_DIR = join(__dirname, "..", "site", "images", "talk");
 const QUOTE_ICONS_DIR = join(__dirname, "..", "site", "images", "quote-icons");
-const HERO_DIR = join(__dirname, "..", "site", "images", "hero");
-const PC_TOP_DIR = join(__dirname, "..", "site", "images", "top");
-const PC_ICONS_DIR = join(__dirname, "..", "site", "images", "pc-icons");
-const PC_FACE_ICONS_DIR = join(__dirname, "..", "site", "images", "pc-face-icons");
-const PC_ILLUST_DIR = join(__dirname, "..", "site", "images", "illustrations");
+const HERO_DIR = join(__dirname, "..", "site", "images", "sessions", "hero");
+const PC_TOP_DIR = join(__dirname, "..", "site", "images", "sessions", "top");
+const PC_ICONS_DIR = join(__dirname, "..", "site", "images", "sessions", "pc-icons");
+const PC_FACE_ICONS_DIR = join(__dirname, "..", "site", "images", "sessions", "pc-face-icons");
+const PC_ILLUST_DIR = join(__dirname, "..", "site", "images", "sessions", "illustrations");
 const SESSION_IMAGE_MANIFEST = join(DATA_DIR, "session-images.json");
 const SESSION_IMAGE_NEW_PER_SYNC = 100;
 const SESSION_IMAGE_NONE_RECHECK_DAYS = 30;
@@ -1319,7 +1319,7 @@ async function heroIllustrationLocal(pcId, src) {
     if (!resized || resized.length >= buf.length) return src;
     await mkdir(HERO_DIR, { recursive: true });
     await writeFile(join(HERO_DIR, `${pcId}.jpg`), resized);
-    return `images/hero/${pcId}.jpg`;
+    return `images/sessions/hero/${pcId}.jpg`;
   } catch {
     return src;
   }
@@ -1336,7 +1336,7 @@ async function applyStandingIllustrations(pcItems, candidates) {
     const locals = [];
     for (const [i, url] of urls.entries()) {
       try {
-        const local = await downloadImageTo(url, PC_ILLUST_DIR, `${item.id}-${i + 1}`, "images/illustrations");
+        const local = await downloadImageTo(url, PC_ILLUST_DIR, `${item.id}-${i + 1}`, "images/sessions/illustrations");
         if (local) locals.push(local);
       } catch (err) {
         console.warn(`  ⚠ 立ち絵用 画像取得に失敗しました: ${item.id} ${err.message}`);
@@ -1361,7 +1361,7 @@ async function applyPcFaceIcons(pcItems, candidates) {
     const url = candidates?.get(item.id)?.icon ?? null;
     if (!url) { none += 1; continue; }
     try {
-      const local = await downloadImageTo(url, PC_FACE_ICONS_DIR, item.id, "images/pc-face-icons", { maxDim: 320, quality: 82 });
+      const local = await downloadImageTo(url, PC_FACE_ICONS_DIR, item.id, "images/sessions/pc-face-icons", { maxDim: 320, quality: 82 });
       if (local) { item.display.iconImage = local; done += 1; } else none += 1;
     } catch (err) {
       none += 1;
@@ -1370,6 +1370,43 @@ async function applyPcFaceIcons(pcItems, candidates) {
   }
   console.log(`  → PC アイコン画像：${done} 件、アイコン無し ${none} 件`);
   return { done, none };
+}
+
+
+// 同じ画像ファイル（同一ハッシュ）が多数の PC に付いている場合は
+// 「No Image」等の共通プレースホルダとみなし、ヒーローから外して
+// アイコン／カバーへ代替する（無ければヒーロー対象から外す）。
+async function dropPlaceholderHeroImages(pcItems) {
+  const hashOf = async (rel) => {
+    try {
+      const buf = await readFile(join(__dirname, "..", "site", rel));
+      return createHash("sha256").update(buf).digest("hex");
+    } catch { return ""; }
+  };
+  const groups = new Map();
+  for (const item of pcItems ?? []) {
+    const rel = item.display?.heroImage;
+    if (!rel) continue;
+    const h = await hashOf(rel);
+    if (!h) continue;
+    if (!groups.has(h)) groups.set(h, []);
+    groups.get(h).push(item);
+  }
+  let dropped = 0;
+  for (const items of groups.values()) {
+    if (items.length < 4) continue;
+    for (const item of items) {
+      const d = item.display;
+      const fallback = [d.iconImage, d.coverLocal].find((x) => x && x !== d.heroImage) ?? "";
+      if (Array.isArray(d.standingImages))
+        d.standingImages = d.standingImages.filter((x) => x !== d.heroImage);
+      if (fallback) { d.heroImage = fallback; d.heroSource = "icon"; }
+      else { delete d.heroImage; delete d.heroSource; }
+      dropped += 1;
+    }
+  }
+  if (dropped) console.log(`  → 共通プレースホルダ画像をヒーローから除外：${dropped} 件`);
+  return dropped;
 }
 
 async function applyHeroImages(pcItems, candidates, detailDir = DETAIL_DIR) {
@@ -1383,7 +1420,7 @@ async function applyHeroImages(pcItems, candidates, detailDir = DETAIL_DIR) {
     const hasFace = String(item.display.face ?? "").startsWith("顔ある");
     if (cand.top) {
       try {
-        const local = await downloadImageTo(cand.top, PC_TOP_DIR, item.id, "images/top", { maxDim: 800, quality: 82 });
+        const local = await downloadImageTo(cand.top, PC_TOP_DIR, item.id, "images/sessions/top", { maxDim: 800, quality: 82 });
         if (local) {
           item.display.heroImage = local;
           item.display.heroSource = "top";
@@ -1416,7 +1453,7 @@ async function applyHeroImages(pcItems, candidates, detailDir = DETAIL_DIR) {
     const url = cand.icon ?? null;
     if (url) {
       try {
-        const local = await downloadImageTo(url, PC_ICONS_DIR, item.id, "images/pc-icons", { maxDim: 800, quality: 82 });
+        const local = await downloadImageTo(url, PC_ICONS_DIR, item.id, "images/sessions/pc-icons", { maxDim: 800, quality: 82 });
         if (local) {
           item.display.heroImage = local;
           item.display.heroSource = "icon";
@@ -1429,6 +1466,7 @@ async function applyHeroImages(pcItems, candidates, detailDir = DETAIL_DIR) {
     }
     none += 1;
   }
+  await dropPlaceholderHeroImages(pcItems);
   console.log(`  → TOP ヒーロー画像：TOP用 ${top} 件、立ち絵用 ${standingCount} 件、立ち絵 ${illustration} 件、アイコン代替 ${icon} 件、画像なし ${none} 件`);
   return { top, standing: standingCount, illustration, icon, none };
 }
