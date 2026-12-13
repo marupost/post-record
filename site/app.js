@@ -631,7 +631,10 @@ function birthdayItems(pcList, today) {
         || `${String(md.m).padStart(2, "0")}/${String(md.d).padStart(2, "0")}`;
       return {
         id: p.id, title: p.title, label, isToday: diff === 0, m: md.m, d: md.d, diff,
-        cover: asString(d.coverLocal), systems: asArray(d.system), intro: asString(d.intro),
+        cover: asString(d.coverLocal),
+        coverFallbacks: [...new Set([d.iconImage, d.heroImage, ...(d.standingImages ?? [])]
+          .map(asString).filter((x) => x && x !== asString(d.coverLocal)))],
+        systems: asArray(d.system), intro: asString(d.intro),
         color: pcColor(p),
       };
     })
@@ -668,7 +671,7 @@ function topImageCard(opts) {
     <article class="update-pc-card${opts.extraClass ? ` ${opts.extraClass}` : ""}" tabindex="0"${style}${detail}>
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
-        ${opts.cover ? `<img class="update-pc-cover-img" src="${esc(opts.cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+        ${opts.cover ? `<img class="update-pc-cover-img" src="${esc(opts.cover)}" alt="" loading="lazy" decoding="async" data-fallbacks="${esc((opts.coverFallbacks ?? []).join("|"))}" onerror="const f=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(f.length){this.dataset.fallbacks=f.slice(1).join('|');this.src=f[0];}else{this.remove();}">` : ""}
         ${opts.todayBadge ? `<span class="update-pc-today">今日！</span>` : ""}
         <span class="update-pc-date">${esc(opts.chip || "")}</span>
         <span class="update-pc-name">${richTextHtml(opts.name)}</span>
@@ -1401,6 +1404,7 @@ function renderBirthdays(data, today = jstTodayParts()) {
   grid.innerHTML = items.map((item) => topImageCard({
     detailDb: "pc", detailId: item.id,
     cover: item.cover,
+    coverFallbacks: item.coverFallbacks,
     name: item.title,
     chip: item.label,
     todayBadge: item.isToday,
