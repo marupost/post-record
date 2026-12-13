@@ -563,7 +563,7 @@ function moreButton(listEl, shown, total, onMore) {
   listEl.after(btn);
 }
 
-const shown = { pc: 100, records: 30, others: 200, talk: 30 };
+const shown = { pc: 100, records: 30, others: 200, talk: 30, memo: 60 };
 
 // ---- TOPタブの日付ロジック（ここが重要）----
 function jstTodayParts(now = new Date()) {
@@ -1189,9 +1189,9 @@ function renderMemos(data) {
     }
     const items = memos.filter((m) => (memoSubTab === "illust" ? isIllust(m) : isMovie(m)));
     if (count) count.textContent = `${items.length} 件`;
-    list.innerHTML = items.map((m) => memoImageCardHtml(m, memoSubTab === "illust")).join("") || `<p>該当する投稿がありません。</p>`;
-    const old = list.parentElement.querySelector(".more-btn");
-    if (old) old.remove();
+    const visible = items.slice(0, shown.memo);
+    list.innerHTML = visible.map((m) => memoImageCardHtml(m, memoSubTab === "illust")).join("") || `<p>該当する投稿がありません。</p>`;
+    moreButton(list, visible.length, items.length, () => { shown.memo += 60; renderMemos(data); });
     return;
   }
 
@@ -1203,9 +1203,9 @@ function renderMemos(data) {
   }
   const items = memos.filter((m) => !isIllust(m) && !isMovie(m));
   if (count) count.textContent = `${items.length} 件`;
-  list.innerHTML = items.map(memoTextCardHtml).join("") || `<p>感想・絵・動画がありません。</p>`;
-  const old = list.parentElement.querySelector(".more-btn");
-  if (old) old.remove();
+  const visible = items.slice(0, shown.memo);
+  list.innerHTML = visible.map(memoTextCardHtml).join("") || `<p>感想・絵・動画がありません。</p>`;
+  moreButton(list, visible.length, items.length, () => { shown.memo += 60; renderMemos(data); });
 }
 
 function renderTags(data) {
@@ -1848,7 +1848,7 @@ function pcDetailHeadHtml(data, item, parts) {
       <h3 class="pc-card-title">NOTES</h3>
       <p class="pc-intro">${richTextHtml(asString(d.intro))}</p>
     </section>` : ""}
-    ${pcHistoryHtml(data, item)}
+    <span id="pc-history-slot">${pcHistoryHtml(data, item)}</span>
     </div>
     <div class="pc-stage">
       ${illustHtml}
@@ -2366,11 +2366,40 @@ function renderTab(tab) {
   }
 }
 
+// TOP は全データ（記録だけで1MB超）を待たず、届いた部分から描く。
+// ヒーロー／誕生日は pc.json だけで出せるので、記録・ゲームの
+// 読み込みに引きずられない。
+const topPartsDone = new Set();
+function renderTopPart(part) {
+  if (topPartsDone.has(part)) return;
+  topPartsDone.add(part);
+  if (part === "pc") { renderTopHero(data); renderBirthdays(data); }
+  else if (part === "records") renderAnniversaries(data);
+  else if (part === "games") { renderGamesCalendar(data); bindCalendar(data); }
+  else if (part === "quotes") renderQuotes(data);
+  else if (part === "summary") renderTopSummary(data);
+}
+function requestTopRender() {
+  if (renderedTabs.has("top")) { renderTopSummary(data); return; }
+  if (pendingTabs.has("top")) return;
+  pendingTabs.add("top");
+  renderTopSummary(data);
+  const jobs = [
+    ensureData(["pc"]).then(() => renderTopPart("pc")),
+    ensureData(["records"]).then(() => renderTopPart("records")),
+    ensureData(["games"]).then(() => renderTopPart("games")),
+    ensureData(["misc-quotes", "pc"]).then(() => renderTopPart("quotes")),
+    ensureSummary().then(() => renderTopPart("summary")),
+  ];
+  Promise.all(jobs).then(() => {
+    renderedTabs.add("top");
+    pendingTabs.delete("top");
+  });
+}
+
 function requestTabRender(tab) {
-  if (renderedTabs.has(tab)) {
-    if (tab === "top") renderTopSummary(data);
-    return;
-  }
+  if (tab === "top") { requestTopRender(); return; }
+  if (renderedTabs.has(tab)) return;
   if (pendingTabs.has(tab)) return;
   pendingTabs.add(tab);
   const waits = [ensureData(TAB_KEYS[tab])];
@@ -2409,6 +2438,21 @@ function activateRoute() {
   const detail = parseDetailHash(location.hash || "");
   if (detail) {
     showDetailShell(detail.db);
+    if (detail.db === "pc") {
+      // PC詳細は pc.json だけで先に出し、記録（1MB超）は
+      // 「最近のシナリオ」だけ後から差し込む。
+      ensureData(["pc"]).then(() => {
+        if (seq !== routeSeq) return;
+        showDetail(data, detail.db, detail.id);
+        ensureData(["records"]).then(() => {
+          if (seq !== routeSeq) return;
+          const slot = document.getElementById("pc-history-slot");
+          const item = (data.pc ?? []).find((i) => i.id === detail.id);
+          if (slot && item) slot.innerHTML = pcHistoryHtml(data, item);
+        });
+      });
+      return;
+    }
     ensureData(DETAIL_KEYS[detail.db]).then(() => {
       if (seq !== routeSeq) return; // 別のページへ移動済み
       showDetail(data, detail.db, detail.id);
@@ -2580,7 +2624,11 @@ function main() {
   const rerenderPc = () => {
     if (renderedTabs.has("pc")) renderPc(data, search.value, select.value);
   };
-  search.addEventListener("input", rerenderPc);
+  let searchTimer = null;
+  search.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(rerenderPc, 120);
+  });
   select.addEventListener("change", rerenderPc);
   bindPcSystemDropdown(select);
 
@@ -2598,6 +2646,7 @@ function main() {
       memoSubTab = btn.dataset.memoTab || "memo";
       document.querySelectorAll(".sub-tab[data-memo-tab]").forEach((b) => b.classList.toggle("active", b === btn));
       shown.talk = 30;
+      shown.memo = 60;
       if (renderedTabs.has("memo")) renderMemos(data);
     });
   });
