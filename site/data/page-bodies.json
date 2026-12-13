@@ -13593,7 +13593,7 @@
     "43397533-5d7b-80ef-b6c9-e0fd7719cd00": {
       "db": "memos",
       "lastEdited": "2026-12-13T17:02:00.000Z",
-      "fetchedAt": "2026-12-13T19:32:00.359Z",
+      "fetchedAt": "2026-12-13T20:25:29.912Z",
       "flowVersion": 2,
       "images": [],
       "encrypted": true
@@ -13781,12 +13781,10 @@
     },
     "41e97533-5d7b-807c-906d-e56b4f0d19a1": {
       "db": "memos",
-      "lastEdited": "2026-11-20T23:32:00.000Z",
-      "fetchedAt": "2026-12-12T23:08:46.413Z",
+      "lastEdited": "2026-12-13T20:08:00.000Z",
+      "fetchedAt": "2026-12-13T20:25:28.516Z",
       "flowVersion": 2,
-      "images": [
-        "images/sessions/detail/41e97533-5d7b-807c-906d-e56b4f0d19a1-f401b8306b24b561.png"
-      ]
+      "images": []
     },
     "41e97533-5d7b-809c-9e28-f62bb9db8ff4": {
       "db": "memos",
