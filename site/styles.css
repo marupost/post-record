@@ -2423,3 +2423,11 @@ body.tag-popup-open { overflow: hidden; }
   .tag-popup-backdrop { padding: 10px; align-items: flex-end; }
   .tag-popup { max-height: calc(100dvh - 20px); padding: 18px 16px 14px; }
 }
+
+/* 軽量化: 画面外カードの描画をブラウザに後回しさせる（見た目は不変）。
+   大量カード（PCアイコン343・SESSION・ILLUST等）の初期描画を軽くする。 */
+.pc-icon, .tag-card, .session-card, .update-pc-card, .card, .talk-item, .you-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
+.pc-icon { contain-intrinsic-size: auto 110px; }
