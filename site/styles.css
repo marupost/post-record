@@ -1020,6 +1020,74 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   color: var(--accent-dim);
 }
 
+
+/* TOP：BIRTHDAY はシンプルな行リスト（小さいアイコン・名前・日付）。 */
+.birthday-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.birthday-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 12px 7px 8px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  cursor: pointer; transition: border-color .15s, box-shadow .15s;
+}
+.birthday-row:hover, .birthday-row:focus-visible {
+  border-color: var(--pc-color, var(--accent));
+  box-shadow: 0 0 0 1px var(--pc-color, var(--accent)), 0 0 10px var(--accent-glow);
+  outline: none;
+}
+.birthday-row--today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 12px var(--accent-glow); }
+.birthday-icon {
+  flex: none; width: 36px; height: 36px; border-radius: 50%;
+  object-fit: cover; object-position: 50% 0; background: var(--bg-panel); display: block;
+}
+.birthday-name { font-family: var(--display); font-size: 16px; color: #fff; overflow-wrap: anywhere; }
+.birthday-today {
+  flex: none; font-family: var(--mono); font-size: 10px; font-weight: 700;
+  color: #1e1e22; background: var(--accent); padding: 1px 6px; border-radius: 3px;
+}
+.birthday-date { margin-left: auto; flex: none; font-family: var(--mono); font-size: 13px; color: var(--accent-dim); }
+
+/* TOP：ON THIS DAY は横5列（新しい日付が左）。 */
+.anniversary-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 900px) { .anniversary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .anniversary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* TOP：PLAY LOG と THIS YEAR を 3:1 で横並び。 */
+.play-row {
+  display: grid; grid-template-columns: 3fr 1fr; gap: 44px; align-items: start;
+}
+@media (max-width: 900px) { .play-row { grid-template-columns: 1fr; gap: 8px; } }
+
+/* PLAY LOG：タイトルは枠付きボタン。押すと詳細ポップアップ。 */
+button.cal-entry {
+  width: 100%; text-align: left; font: inherit; font-size: 11.5px; line-height: 1.5;
+  margin-top: 4px; padding: 2px 6px;
+  background: var(--bg-panel); border: 1px solid var(--line-strong); border-radius: 4px;
+  color: var(--ink); cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;
+}
+button.cal-entry:hover, button.cal-entry:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+.cal-entry--more { background: transparent; border-color: transparent; cursor: default; padding-left: 0; }
+.cal-entry--more:hover { color: var(--accent-dim); }
+.play-popup { max-width: 720px; text-align: left; }
+.play-popup-title {
+  margin: 0; padding-right: 36px;
+  font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1.4; color: #fff;
+}
+.play-popup-rows { margin-top: 14px; }
+.play-popup-flow { margin-top: 18px; }
+.play-popup-flow:empty { margin-top: 0; }
+
+/* TOP：THIS YEAR（今年のシステム別 横棒グラフ）。 */
+.this-year-chart { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+.this-year-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 72px 28px;
+  align-items: center; gap: 8px; font-size: 12.5px;
+}
+.this-year-system { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.this-year-bar { height: 10px; background: var(--bg-panel); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.this-year-fill { display: block; height: 100%; background: linear-gradient(90deg, var(--green), var(--accent)); }
+.this-year-count { font-family: var(--mono); font-weight: 700; color: var(--accent); text-align: right; }
+
 /* TOPタブ：遊びの記録カレンダー */
 .cal-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 .cal-nav .lock-btn { margin-top: 0; }
@@ -1118,7 +1186,21 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 /* カードを押すと開く本文ページ。見出し・プロパティ・本文の流れ。 */
 [data-detail-id] { cursor: pointer; }
 [data-detail-id]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.detail { max-width: 860px; }
+/* 詳細の本文カラム自体は画面中央に置き、中の文章は左揃えにする。
+ * MEMO（980px）・PC（1160px）も同じく margin-inline: auto で中央寄せ。
+ * 画像は各所の margin: 0 auto / text-align: center のまま中央表示。 */
+.detail { max-width: 860px; margin-inline: auto; text-align: left; }
+.detail .detail-title,
+.detail .detail-sub,
+.detail .detail-body,
+.detail .memo-body-card,
+.detail .detail-rows { text-align: left; }
+.detail .badge-row,
+.detail .memo-linked-row { justify-content: flex-start; }
+.detail .talk-figure { text-align: center; }
+.detail .talk-img,
+.detail .detail-cover img,
+.detail .memo-hero img { margin-left: auto; margin-right: auto; }
 .detail-back { margin: 0 0 14px; }
 .detail-back .lock-btn { margin-top: 0; }
 .detail-cover {
