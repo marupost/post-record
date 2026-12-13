@@ -296,7 +296,8 @@ function childDbListHtml(rows, limit = 8) {
     : ""}</div>`;
 }
 // 絵・記録のグリッドカード（ILLUST グリッドの小さい版）。
-// 記録はオンマウスで名前・日付・システム・立場を小さく出す。
+// 記録はオンマウスで日付・システム・立場を小さく出す
+// （タイトルはカード下部に常時あるのでホバーには出さない）。
 function childDbGridCardHtml(r, label) {
   const meta = label === "記録"
     ? [r.d ? String(r.d).replace(/-/g, "/") : "", r.sys || "", r.role || ""].filter(Boolean)
@@ -305,8 +306,8 @@ function childDbGridCardHtml(r, label) {
   if (label === "記録" && !r.sys && !r.role && r.sub) {
     meta.push(...String(r.sub).split(" / ").filter(Boolean).reverse());
   }
-  const hover = label === "記録"
-    ? `<div class="childdb-grid-hover"><span class="childdb-grid-hover-title">${lockedTitleHtml(r.t || "", r.locked)}</span>${meta.map((m) => `<span class="childdb-grid-meta">${richTextHtml(m)}</span>`).join("")}</div>`
+  const hover = label === "記録" && meta.length
+    ? `<div class="childdb-grid-hover">${meta.map((m) => `<span class="childdb-grid-meta">${richTextHtml(m)}</span>`).join("")}</div>`
     : "";
   const badge = label === "絵" && r.sub && !r.locked ? `<span class="memo-count-badge">${esc(r.sub)}</span>` : "";
   const warnBadge = r.cushion && !r.locked ? `<span class="cushion-card-badge">${esc(r.warn || "ネタバレ")}・閲覧注意</span>` : "";
