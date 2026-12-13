@@ -605,22 +605,38 @@ function compareUpdatePc(a, b) {
   return String(a.display?.title ?? "").localeCompare(String(b.display?.title ?? ""), "ja");
 }
 
+// 誕生日（月日）が今日から何日ずれているか。年またぎも見る。
+// 2/29 はうるう年でない年は 2/28 として扱う。
+function birthdayDiffDays(md, today) {
+  const base = Date.UTC(today.y, today.m - 1, today.d);
+  let best = null;
+  for (const y of [today.y - 1, today.y, today.y + 1]) {
+    let d = md.d;
+    if (md.m === 2 && d === 29 && new Date(Date.UTC(y, 1, 29)).getUTCMonth() !== 1) d = 28;
+    const diff = Math.round((Date.UTC(y, md.m - 1, d) - base) / 86400000);
+    if (best === null || Math.abs(diff) < Math.abs(best)) best = diff;
+  }
+  return best;
+}
+
 function birthdayItems(pcList, today) {
   return (pcList ?? [])
     .map((p) => {
       const d = p.display ?? {};
       const md = monthDay(d.birthday);
-      if (!md || md.m !== today.m) return null;
+      if (!md) return null;
+      const diff = birthdayDiffDays(md, today);
+      if (diff === null || Math.abs(diff) > 7) return null;
       const label = asString(d.birthdayLabel) || asString(d.birthdayFree)
         || `${String(md.m).padStart(2, "0")}/${String(md.d).padStart(2, "0")}`;
       return {
-        id: p.id, title: p.title, label, isToday: md.d === today.d, m: md.m, d: md.d,
+        id: p.id, title: p.title, label, isToday: diff === 0, m: md.m, d: md.d, diff,
         cover: asString(d.coverLocal), systems: asArray(d.system), intro: asString(d.intro),
         color: pcColor(p),
       };
     })
     .filter(Boolean)
-    .sort((a, b) => a.d - b.d || a.title.localeCompare(b.title, "ja"));
+    .sort((a, b) => a.diff - b.diff || a.title.localeCompare(b.title, "ja"));
 }
 
 function anniversaryItems(records, today) {
@@ -1393,7 +1409,7 @@ function renderBirthdays(data, today = jstTodayParts()) {
     hoverHtml: `
       ${item.systems.length ? `<div class="badge-row">${item.systems.map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("")}</div>` : ""}
       ${item.intro ? `<p class="update-pc-intro">${esc(item.intro)}</p>` : ""}`,
-  })).join("") || `<p class="hint">今月の誕生日はありません。</p>`;
+  })).join("") || `<p class="hint">前後1週間の誕生日はありません。</p>`;
   bindCardTap(grid);
 }
 
