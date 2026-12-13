@@ -295,7 +295,7 @@ function childDbLabel(rows, label) {
 }
 function childDbRowHtml(r) {
   const cls = /^(default|gray|brown|orange|yellow|green|blue|purple|pink|red)$/.test(r.c || "") ? ` notion-color--${r.c}` : "";
-  const inner = `${r.img ? `<img class="childdb-thumb" src="${esc(r.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<span class="childdb-main"><span class="childdb-title">${richTextHtml(r.t || "")}</span>${r.sub ? `<span class="childdb-sub">${richTextHtml(r.sub)}</span>` : ""}</span>${r.d ? `<time class="childdb-date">${esc(String(r.d).replace(/-/g, "/"))}</time>` : ""}`;
+  const inner = `${r.img ? `<img class="childdb-thumb" src="${esc(r.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<span class="childdb-main"><span class="childdb-title">${lockedTitleHtml(r.t || "", r.locked)}</span>${r.sub ? `<span class="childdb-sub">${richTextHtml(r.sub)}</span>` : ""}</span>${r.d ? `<time class="childdb-date">${esc(String(r.d).replace(/-/g, "/"))}</time>` : ""}`;
   return r.href
     ? `<a class="childdb-row${cls}" href="${esc(r.href)}">${inner}</a>`
     : `<div class="childdb-row${cls}">${inner}</div>`;
@@ -320,19 +320,18 @@ function childDbGridCardHtml(r, label) {
     meta.push(...String(r.sub).split(" / ").filter(Boolean).reverse());
   }
   const hover = label === "記録"
-    ? `<div class="childdb-grid-hover"><span class="childdb-grid-hover-title">${richTextHtml(r.t || "")}</span>${meta.map((m) => `<span class="childdb-grid-meta">${richTextHtml(m)}</span>`).join("")}</div>`
+    ? `<div class="childdb-grid-hover"><span class="childdb-grid-hover-title">${lockedTitleHtml(r.t || "", r.locked)}</span>${meta.map((m) => `<span class="childdb-grid-meta">${richTextHtml(m)}</span>`).join("")}</div>`
     : "";
   const badge = label === "絵" && r.sub && !r.locked ? `<span class="memo-count-badge">${esc(r.sub)}</span>` : "";
-  const warnBadge = r.cushion ? `<span class="cushion-card-badge">${esc(r.warn || "ネタバレ")}・閲覧注意</span>` : "";
-  const lockBadgeHtml = r.locked ? `<span class="cushion-card-badge cushion-card-badge--lock">🔒 パスワード付き</span>` : "";
+  const warnBadge = r.cushion && !r.locked ? `<span class="cushion-card-badge">${esc(r.warn || "ネタバレ")}・閲覧注意</span>` : "";
   // MEMO は画像エリアなしのテキストのみ（タイトル＋最終更新表示＋TYPE）。
   const inner = label === "MEMO"
-    ? `<div class="childdb-memo-body"><span class="childdb-memo-title">${richTextHtml(r.t || "")}</span>${warnBadge}${lockBadgeHtml}${memoGridMetaHtml(r)}</div>`
+    ? `<div class="childdb-memo-body"><span class="childdb-memo-title">${lockedTitleHtml(r.t || "", r.locked)}</span>${warnBadge}${memoGridMetaHtml(r)}</div>`
     : `<div class="childdb-grid-cover">
       <div class="update-pc-cover--none"><span>NO COVER</span></div>
       ${r.img && !r.locked ? `<img class="update-pc-cover-img${r.cushion ? " cushion-img" : ""}" src="${esc(r.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
-      ${warnBadge}${lockBadgeHtml}${badge}
-      <span class="childdb-grid-name">${richTextHtml(r.t || "")}</span>
+      ${warnBadge}${badge}
+      <span class="childdb-grid-name">${lockedTitleHtml(r.t || "", r.locked)}</span>
       ${hover}
     </div>`;
   return r.href
@@ -391,7 +390,7 @@ function pcSplitTabsWithMemo(tabs) {
 // TALK カードの見出し（TALK タブと PC 詳細「文」パネルで共通）。
 // 種別ラベル＋日付に、Notion プロパティ ᴘᴄ（名前、押すと PC 詳細へ）と
 // ᴍᴇᴍᴏʀʏ（数式の結果）を添える。値が無い項目は出さない。
-function talkHeadHtml({ genre, genreColor, date, pcNames, pcIds, pcIcons, pcColors, memory }) {
+function talkHeadHtml({ genre, genreColor, date, pcNames, pcIds, pcIcons, pcColors, memory, locked }) {
   const g = genre || "Talk";
   const labelClass = notionColorClass(genreColor) || (g === "Daily" ? "talk-label--daily" : "talk-label--talk");
   // PC は名前ではなくアイコンで出す（押すと PC 詳細へ。名前は
@@ -415,7 +414,7 @@ function talkHeadHtml({ genre, genreColor, date, pcNames, pcIds, pcIcons, pcColo
   const mem = memory !== "" && memory != null
     ? `<span class="talk-memory">ᴍᴇᴍᴏʀʏ ${richTextHtml(String(memory))}</span>` : "";
   const d = date ? `<time>${esc(String(date).replace(/-/g, "/"))}</time>` : "";
-  return `<p class="talk-head"><span class="memo-label ${labelClass}">${esc(g)}</span>${d}${pc}${mem}</p>`;
+  return `<p class="talk-head">${locked ? lockIcon() : ""}<span class="memo-label ${labelClass}">${esc(g)}</span>${d}${pc}${mem}</p>`;
 }
 // PC 詳細「文」パネルの TALK 1件分。TALK タブと同じカード表示で、
 // 本文は flow そのまま（区切り線・コールアウト・画像・伏せタブも同じ）。
@@ -428,6 +427,7 @@ function childDbTalkCardHtml(r) {
   const head = talkHeadHtml({
     genre: r.sub, genreColor: r.gc, date: r.d,
     pcNames: r.pcn, pcIds: r.pci, pcIcons: r.picon, pcColors: r.pccol, memory: r.mem,
+    locked: r.locked,
   });
   let body = r.locked
     ? lockBoxHtml("talk", r.id, `${r.sub || "Talk"} ${r.d || ""}`)
@@ -435,8 +435,8 @@ function childDbTalkCardHtml(r) {
       ? talkFlowHtml(r.flow)
       : (r.t ? `<p class="talk-text">${richTextHtml(r.t)}</p>` : "");
   if (r.cushion && !r.locked && body) body = cushionGateHtml(body, r.warn);
-  const badges = (r.cushion || r.locked)
-    ? `<div class="badge-row">${r.cushion ? `<span class="badge spoiler">${esc(r.warn || "ネタバレ")}・閲覧注意</span>` : ""}${r.locked ? lockBadge() : ""}</div>` : "";
+  const badges = r.cushion && !r.locked
+    ? `<div class="badge-row"><span class="badge spoiler">${esc(r.warn || "ネタバレ")}・閲覧注意</span></div>` : "";
   return `<article class="talk-item talk-item--panel">${head}${badges}${body}</article>`;
 }
 function childDbTalkListHtml(rows, limit = 8) {
@@ -516,7 +516,7 @@ function tagPopupHtml(t) {
     const src = p.locked ? "" : pcIconSrc(p);
     const color = pcColor(p);
     const style = color ? ` style="--pc-color:${esc(color)}"` : "";
-    const inner = `${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="pc-icon-none">?</span>`}<span class="pc-icon-name">${richTextHtml(p.title)}</span>`;
+    const inner = `${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="pc-icon-none">?</span>`}<span class="pc-icon-name">${lockedTitleHtml(p.title, p.locked)}</span>`;
     return p.locked
       ? `<span class="tag-pc-card"${style} title="${esc(latexPlainText(p.title))}">${inner}</span>`
       : `<a class="tag-pc-card"${style} href="#pc/${esc(p.id)}" data-tag-popup-close title="${esc(latexPlainText(p.title))}">${inner}</a>`;
@@ -659,13 +659,12 @@ function pcPreviewHtml(p) {
     <div class="pc-preview-head"><span class="pc-preview-selected">選択中 / SELECTED</span>${Number.isNaN(num) ? "" : `<span class="pc-preview-no">No. ${num}</span>`}</div>
     ${illust}
     ${reading ? `<p class="pc-preview-reading">${richTextHtml(reading)}</p>` : ""}
-    <h3 class="pc-preview-name">${richTextHtml(p.title)}</h3>
+    <h3 class="pc-preview-name">${lockedTitleHtml(p.title, p.locked)}</h3>
     ${badges ? `<div class="badge-row pc-preview-badges">${badges}</div>` : ""}
     ${meta.length ? `<dl class="pc-preview-meta">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${richTextHtml(v)}</dd></div>`).join("")}</dl>` : ""}
     ${tags.length ? `<div class="badge-row pc-preview-tags">${colorBadges(tags, (d.attributeTagColors ?? []).slice(0, 8))}</div>` : ""}
     ${p.locked
-      ? `<p class="pc-preview-intro">このページはパスワードで保護されています。</p>
-         <div class="pc-card-lock">${lockBadge()}<button type="button" class="lock-btn" data-title="${esc(latexPlainText(p.title))}">🔒 パスワードを入力して開く</button></div>`
+      ? `<div class="pc-card-lock"><button type="button" class="lock-btn" data-title="${esc(latexPlainText(p.title))}" aria-label="パスワードを入力して開く">開く</button></div>`
       : `${asString(d.intro) ? `<p class="pc-preview-intro">${richTextHtml(d.intro)}</p>` : ""}
          <a class="pc-preview-btn" href="#pc/${esc(p.id)}">詳細プロフィール</a>`}`;
 }
@@ -676,7 +675,7 @@ function pcIconHtml(p, selected) {
   return `<button type="button" class="pc-icon${selected ? " pc-icon--selected" : ""}" data-pc-icon="${esc(p.id)}"${style}
       aria-pressed="${selected ? "true" : "false"}" title="${esc(latexPlainText(p.title))}">
     ${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="pc-icon-none">?</span>`}
-    <span class="pc-icon-name">${richTextHtml(p.title)}</span>
+    <span class="pc-icon-name">${lockedTitleHtml(p.title, p.locked)}</span>
   </button>`;
 }
 // groups: [{ label|null, items }]。番号タブは 50 区切りラベル付き、
@@ -814,7 +813,7 @@ function tagPreviewHtml(t) {
     const color = pcColor(p);
     const style = color ? ` style="--pc-color:${esc(color)}"` : "";
     const inner = `${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="pc-icon-none">?</span>`}
-      <span class="pc-icon-name">${richTextHtml(p.title)}</span>`;
+      <span class="pc-icon-name">${lockedTitleHtml(p.title, p.locked)}</span>`;
     return p.locked
       ? `<span class="tag-pc-card"${style} title="${esc(latexPlainText(p.title))}">${inner}</span>`
       : `<a class="tag-pc-card"${style} href="#pc/${esc(p.id)}" title="${esc(latexPlainText(p.title))}">${inner}</a>`;
