@@ -632,6 +632,7 @@ function birthdayItems(pcList, today) {
       return {
         id: p.id, title: p.title, label, isToday: diff === 0, m: md.m, d: md.d, diff,
         cover: asString(d.coverLocal),
+        icon: asString(d.iconImage) || asString(d.faceIcon) || asString(d.coverLocal),
         coverFallbacks: [...new Set([d.iconImage, d.heroImage, ...(d.standingImages ?? [])]
           .map(asString).filter((x) => x && x !== asString(d.coverLocal)))],
         systems: asArray(d.system), intro: asString(d.intro),
@@ -660,7 +661,7 @@ function anniversaryItems(records, today) {
       };
     })
     .filter(Boolean)
-    .sort((a, b) => b.yearsAgo - a.yearsAgo || String(b.sort).localeCompare(String(a.sort)));
+    .sort((a, b) => a.yearsAgo - b.yearsAgo || String(b.date).localeCompare(String(a.date)) || String(b.sort).localeCompare(String(a.sort)));
 }
 
 function topImageCard(opts) {
@@ -1431,22 +1432,6 @@ function renderUpdates(data) {
     () => { shown.update += 60; renderUpdates(data); });
 }
 
-function renderTopSummary(data) {
-  const el = document.getElementById("top-counts");
-  if (!el) return;
-  const cells = [
-    ["PC", "pc"],
-    ["記録", "records"],
-    ["感想・絵・動画", "memos"],
-    ["tag", "tags"],
-    ["一緒に遊んだ人", "people"],
-    ["よその子", "others-children"],
-  ];
-  el.innerHTML = cells.map(([label, key]) =>
-    `<div class="count-cell"><span class="num">${esc(countText(key))}</span><span class="label">${esc(label)}</span></div>`
-  ).join("");
-}
-
 // ---- TOPタブの4つのセクション ----
 
 function renderBirthdays(data, today = jstTodayParts()) {
@@ -1457,20 +1442,16 @@ function renderBirthdays(data, today = jstTodayParts()) {
     return;
   }
   const items = birthdayItems(data.pc, today);
-  grid.innerHTML = items.map((item) => topImageCard({
-    detailDb: "pc", detailId: item.id,
-    cover: item.cover,
-    coverFallbacks: item.coverFallbacks,
-    name: item.title,
-    chip: item.label,
-    todayBadge: item.isToday,
-    color: item.color,
-    extraClass: item.isToday ? "update-pc-card--today" : "",
-    hoverHtml: `
-      ${item.systems.length ? `<div class="badge-row">${item.systems.map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("")}</div>` : ""}
-      ${item.intro ? `<p class="update-pc-intro">${esc(item.intro)}</p>` : ""}`,
-  })).join("") || `<p class="hint">前後1週間の誕生日はありません。</p>`;
-  bindCardTap(grid);
+  grid.innerHTML = items.map((item) => {
+    const style = item.color ? ` style="--pc-color:${esc(item.color)}"` : "";
+    const icon = item.icon || item.cover || item.coverFallbacks[0] || "";
+    return `<article class="birthday-row${item.isToday ? " birthday-row--today" : ""}" tabindex="0"${style} data-detail-db="pc" data-detail-id="${esc(item.id)}">
+      ${icon ? `<img class="birthday-icon" src="${esc(icon)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="birthday-icon birthday-icon--none" aria-hidden="true"></span>`}
+      <span class="birthday-name">${richTextHtml(item.title)}</span>
+      ${item.isToday ? `<span class="birthday-today">今日！</span>` : ""}
+      <time class="birthday-date">${esc(item.label)}</time>
+    </article>`;
+  }).join("") || `<p class="hint">前後1週間の誕生日はありません。</p>`;
 }
 
 function renderAnniversaries(data, today = jstTodayParts()) {
@@ -1514,8 +1495,8 @@ function renderGamesCalendar(data) {
     const d = g.display ?? {};
     const date = asString(d.date).slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
-    const label = asString(d.game) || g.title;
-    (byDate[date] ??= []).push(label);
+    const label = g.title || asString(d.game);
+    (byDate[date] ??= []).push({ id: g.id, label, game: asString(d.game) });
   }
   const { weeks } = buildCalendar(calState.y, calState.m, byDate);
   if (titleEl) titleEl.textContent = `${calState.y}年${calState.m}月`;
@@ -1530,12 +1511,107 @@ function renderGamesCalendar(data) {
         const extra = cell.entries.length - shownEntries.length;
         return `<div class="cal-day${isToday ? " cal-day--today" : ""}${cell.entries.length ? " cal-day--has" : ""}">
           <span class="cal-num">${cell.day}</span>
-          ${shownEntries.map((e) => `<span class="cal-entry">${richTextHtml(e)}</span>`).join("")}
+          ${shownEntries.map((e) => `<button type="button" class="cal-entry" data-play-popup="${esc(e.id)}" title="${esc(latexPlainText(e.label))}">${richTextHtml(e.label)}</button>`).join("")}
           ${extra > 0 ? `<span class="cal-entry cal-entry--more">他 ${extra} 件</span>` : ""}
         </div>`;
       }).join("")}
     </div>`;
 }
+
+
+// 今年（JST）の記録をシステムごとに数える。終了日（無ければ開始日）が
+// 今年で、今日以前のものだけ。未来の予定は数えない。
+function thisYearSystemCounts(records, today = jstTodayParts()) {
+  const counts = new Map();
+  const todayStr = `${today.y}-${String(today.m).padStart(2, "0")}-${String(today.d).padStart(2, "0")}`;
+  for (const r of records ?? []) {
+    const d = r.display ?? {};
+    const date = (asString(d.endDate) || asString(d.date)).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    if (Number(date.slice(0, 4)) !== today.y || date > todayStr) continue;
+    for (const system of asArray(d.system).map(asString).filter(Boolean)) {
+      counts.set(system, (counts.get(system) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .map(([system, count]) => ({ system, count }))
+    .sort((a, b) => b.count - a.count || a.system.localeCompare(b.system, "ja"));
+}
+
+function renderThisYear(data, today = jstTodayParts()) {
+  const el = document.getElementById("this-year-chart");
+  if (!el) return;
+  if (data.failed.has("records")) {
+    el.innerHTML = `<p class="hint">データを読み込めませんでした。</p>`;
+    return;
+  }
+  const rows = thisYearSystemCounts(data.records, today);
+  if (!rows.length) {
+    el.innerHTML = `<p class="hint">今年の記録はまだありません。</p>`;
+    return;
+  }
+  const max = rows[0].count;
+  el.innerHTML = rows.map(({ system, count }) => `
+    <div class="this-year-row">
+      <span class="this-year-system" title="${esc(latexPlainText(system))}">${richTextHtml(system)}</span>
+      <span class="this-year-bar"><span class="this-year-fill" style="width:${Math.max(4, Math.round(count / max * 100))}%"></span></span>
+      <span class="this-year-count">${count}</span>
+    </div>`).join("");
+}
+
+// PLAY LOG のタイトルを押すと、そのページの詳細をポップアップで出す。
+// 本文は同期で取得済みなら data/detail/games/<id>.json から読み、
+// まだ無ければプロパティだけ出す。
+let playPopupReturnFocus = null;
+function closePlayPopup() {
+  document.querySelector(".play-popup-backdrop")?.remove();
+  document.body.classList.remove("tag-popup-open");
+  playPopupReturnFocus?.focus?.();
+  playPopupReturnFocus = null;
+}
+async function openPlayPopup(id, trigger) {
+  const item = (data.games ?? []).find((g) => g.id === id);
+  if (!item) return;
+  closePlayPopup();
+  playPopupReturnFocus = trigger ?? null;
+  const d = item.display ?? {};
+  const rows = [
+    ["日付", asString(d.date).slice(0, 10).replaceAll("-", "/")],
+    ["ゲーム", asString(d.game)],
+    ["メンバー", asArray(d.members).join("・") || asString(d.members)],
+  ].filter(([, v]) => v);
+  const backdrop = document.createElement("div");
+  backdrop.className = "tag-popup-backdrop play-popup-backdrop";
+  backdrop.innerHTML = `<div class="tag-popup play-popup" role="dialog" aria-modal="true" aria-label="${esc(latexPlainText(item.title))}">
+    <button type="button" class="tag-popup-close" aria-label="閉じる">×</button>
+    <div class="tag-popup-body">
+      <h3 class="play-popup-title">${richTextHtml(item.title)}</h3>
+      ${rows.length ? `<div class="detail-rows play-popup-rows">${rows.map(([label, v]) =>
+        `<div class="detail-row"><span class="detail-row-label">${esc(label)}</span><span>${richTextHtml(v)}</span></div>`).join("")}</div>` : ""}
+      <div class="play-popup-flow detail-body"></div>
+    </div></div>`;
+  document.body.appendChild(backdrop);
+  document.body.classList.add("tag-popup-open");
+  backdrop.querySelector(".tag-popup-close").focus();
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop || e.target.closest?.(".tag-popup-close")) closePlayPopup();
+  });
+  try {
+    const r = await fetch(`data/detail/games/${id}.json`);
+    if (!r.ok || !backdrop.isConnected) return;
+    const detail = await r.json();
+    const flow = Array.isArray(detail?.flow) ? detail.flow : [];
+    if (flow.length && backdrop.isConnected)
+      backdrop.querySelector(".play-popup-flow").innerHTML = talkFlowHtml(flow);
+  } catch { /* 本文未取得ならプロパティだけ */ }
+}
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest?.("[data-play-popup]");
+  if (btn) openPlayPopup(btn.dataset.playPopup, btn);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.querySelector(".play-popup-backdrop")) closePlayPopup();
+});
 
 let calendarBound = false;
 
@@ -2392,9 +2468,9 @@ function renderTab(tab) {
   switch (tab) {
     case "top":
       renderTopHero(data);
-      renderTopSummary(data);
       renderBirthdays(data);
       renderAnniversaries(data);
+      renderThisYear(data);
       renderGamesCalendar(data);
       bindCalendar(data);
       renderQuotes(data);
@@ -2430,22 +2506,19 @@ function renderTopPart(part) {
   if (topPartsDone.has(part)) return;
   topPartsDone.add(part);
   if (part === "pc") { renderTopHero(data); renderBirthdays(data); }
-  else if (part === "records") renderAnniversaries(data);
+  else if (part === "records") { renderAnniversaries(data); renderThisYear(data); }
   else if (part === "games") { renderGamesCalendar(data); bindCalendar(data); }
   else if (part === "quotes") renderQuotes(data);
-  else if (part === "summary") renderTopSummary(data);
 }
 function requestTopRender() {
-  if (renderedTabs.has("top")) { renderTopSummary(data); return; }
+  if (renderedTabs.has("top")) return;
   if (pendingTabs.has("top")) return;
   pendingTabs.add("top");
-  renderTopSummary(data);
   const jobs = [
     ensureData(["pc"]).then(() => renderTopPart("pc")),
     ensureData(["records"]).then(() => renderTopPart("records")),
     ensureData(["games"]).then(() => renderTopPart("games")),
     ensureData(["misc-quotes", "pc"]).then(() => renderTopPart("quotes")),
-    ensureSummary().then(() => renderTopPart("summary")),
   ];
   Promise.all(jobs).then(() => {
     renderedTabs.add("top");
@@ -2672,7 +2745,6 @@ function main() {
   onKeyLoaded = (key) => {
     if (key === "pc") buildPcSystemOptions();
     if (key === "records") buildSessionStatusOptions();
-    if (renderedTabs.has("top")) renderTopSummary(data);
   };
 
   const search = document.getElementById("pc-search");
