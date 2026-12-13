@@ -523,9 +523,15 @@ function cushionGateHtml(inner, warning = "") {
     <div class="cushion-body" hidden>${inner}</div>
   </div>`;
 }
-function lockBoxHtml(db, id, title) {
+function lockHintHtml(hint) {
+  const text = String(hint ?? "");
+  if (!text.trim()) return "";
+  return `<p class="lock-hint">${esc(text)}</p>`;
+}
+function lockBoxHtml(db, id, title, hint = "") {
+  const hintAttr = String(hint ?? "").trim() ? ` data-hint="${esc(hint)}"` : "";
   return `<div class="lock-box">
-    <button type="button" class="lock-btn" data-lock-db="${esc(db)}" data-lock-id="${esc(id)}" data-title="${esc(title || "鍵付きページ")}" aria-label="パスワードを入力して開く">開く</button>
+    <button type="button" class="lock-btn" data-lock-db="${esc(db)}" data-lock-id="${esc(id)}" data-title="${esc(title || "鍵付きページ")}"${hintAttr} aria-label="パスワードを入力して開く">開く</button>
     <div class="lock-body-target"></div>
   </div>`;
 }
@@ -1108,7 +1114,7 @@ function talkItemHtml(t) {
   });
   let body = "";
   if (t.locked) {
-    body = lockBoxHtml("talk", t.id, latexPlainText(t.title) || `${asString(d.genre)} ${asString(d.date)}`);
+    body = lockBoxHtml("talk", t.id, latexPlainText(t.title) || `${asString(d.genre)} ${asString(d.date)}`, d.hint);
   } else if (Array.isArray(d.flow) && d.flow.length) {
     body = talkFlowHtml(d.flow);
   } else if (Array.isArray(d.sections) && d.sections.length) {
@@ -2052,6 +2058,7 @@ async function showDetail(data, db, id) {
       if (detail?.encrypted) {
         bodyBox.innerHTML = `<form class="lock-form" id="memo-lock-form">
           <label>パスワード <input type="password" autocomplete="off" required></label>
+          ${lockHintHtml(item.display?.hint)}
           <button type="submit" class="lock-btn">開く</button>
           <p class="lock-error" hidden>パスワードが違います。もう一度お試しください。</p>
         </form>`;
@@ -2480,6 +2487,7 @@ function bindLocks() {
   const dialog = document.getElementById("lock-dialog");
   const titleEl = document.getElementById("lock-title");
   const errorEl = document.getElementById("lock-error");
+  const hintEl = document.getElementById("lock-hint");
   const bodyEl = document.getElementById("lock-body");
   const input = document.getElementById("lock-password");
 
@@ -2490,6 +2498,10 @@ function bindLocks() {
     dialog.dataset.lockId = btn.dataset.lockId || "";
     dialog._lockTarget = btn.closest("article")?.querySelector(".lock-body-target") ?? null;
     titleEl.textContent = `🔒 ${btn.dataset.title || "鍵付きページ"}`;
+    if (hintEl) {
+      hintEl.textContent = btn.dataset.hint || "";
+      hintEl.hidden = !hintEl.textContent.trim();
+    }
     errorEl.hidden = true;
     bodyEl.hidden = true;
     bodyEl.textContent = "";
