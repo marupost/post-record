@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>𝗣𝗼𝘀𝘁 𝗥𝗲𝗰𝗼𝗿𝗱 — まる｜ポスト</title>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261214-pc-filters" />
-  <link rel="preload" href="panels.js?v=20261214-pc-filters" as="script" />
-  <link rel="preload" href="app.js?v=20261214-pc-filters" as="script" />
+  <link rel="stylesheet" href="styles.css?v=20261214-pc-chips" />
+  <link rel="preload" href="panels.js?v=20261214-pc-chips" as="script" />
+  <link rel="preload" href="app.js?v=20261214-pc-chips" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -121,19 +121,10 @@
             <span class="sr-only">PC を検索</span>
             <input id="pc-search" type="search" placeholder="PC名・読みで検索" autocomplete="off" />
           </label>
-          <div id="pc-filter-selects" class="pc-filter-selects"></div>
           <button type="button" class="pc-filter-reset" id="pc-filter-reset">リセット</button>
         </div>
+        <div id="pc-chip-panels" class="pc-chip-panels"></div>
         <p class="count" id="pc-count"></p>
-        <div class="sub-tabs" role="tablist" aria-label="PC の並び順">
-          <button type="button" class="sub-tab active" data-pc-sort="lastPlayed">直近稼働</button>
-          <button type="button" class="sub-tab" data-pc-sort="updated">更新</button>
-          <button type="button" class="sub-tab" data-pc-sort="number">番号</button>
-          <button type="button" class="sub-tab" data-pc-sort="name">名前</button>
-          <button type="button" class="sub-tab" data-pc-sort="birthday">誕生日</button>
-          <button type="button" class="sub-tab" data-pc-sort="age">年齢</button>
-          <button type="button" class="sub-tab" data-pc-sort="height">身長</button>
-        </div>
         <div id="pc-list"></div>
       </section>
     </div>
@@ -196,7 +187,7 @@
     <div class="lock-body" id="lock-body" hidden></div>
   </dialog>
 
-  <script src="panels.js?v=20261214-pc-filters"></script>
-  <script src="app.js?v=20261214-pc-filters"></script>
+  <script src="panels.js?v=20261214-pc-chips"></script>
+  <script src="app.js?v=20261214-pc-chips"></script>
 </body>
 </html>

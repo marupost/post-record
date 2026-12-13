@@ -732,7 +732,8 @@ function quoteItems(quotes, pcList) {
 // ---- PCタブのサブタブ ----
 let pcSubTab = "lastPlayed";
 
-// PC絞り込み（検索と組み合わせ可能、全てAND条件）。
+// PC絞り込み（検索と組み合わせ可能）。
+// チップの複数選択式：同じ絞り込み内はOR、絞り込み同士・検索とはAND。
 // field は display のキー。値は配列／文字列どちらでも拾う。
 const PC_FILTERS = [
   { key: "system", label: "システム", field: "system" },
@@ -742,14 +743,25 @@ const PC_FILTERS = [
   { key: "tag", label: "タグ", field: "attributeTags" },
 ];
 
+const PC_SORTS = [
+  { key: "lastPlayed", label: "直近稼働" },
+  { key: "updated", label: "更新" },
+  { key: "number", label: "番号" },
+  { key: "name", label: "名前" },
+  { key: "birthday", label: "誕生日" },
+  { key: "age", label: "年齢" },
+  { key: "height", label: "身長" },
+];
+
+// 絞り込みごとの選択中チップ（値の集合）。空＝その絞り込みは無条件。
+const pcFilterSelections = Object.fromEntries(PC_FILTERS.map((f) => [f.key, new Set()]));
+
 function pcFilterValues(item, field) {
   return asArray(item.display?.[field]).map((v) => String(v).trim()).filter(Boolean);
 }
 
 function currentPcFilters() {
-  const out = {};
-  for (const f of PC_FILTERS) out[f.key] = document.getElementById(`pc-${f.key}`)?.value ?? "";
-  return out;
+  return pcFilterSelections;
 }
 
 function pcLastPlayed(item) {
@@ -862,11 +874,17 @@ function renderPc(data, query, filters) {
     return;
   }
   const q = (query || "").trim().toLowerCase();
-  const active = typeof filters === "string" ? { system: filters } : (filters ?? {});
+  const active = typeof filters === "string" ? { system: [filters] } : (filters ?? {});
   const filtered = data.pc.filter((p) => {
     const d = p.display;
     if (q && !`${p.title} ${d.reading} ${d.intro}`.toLowerCase().includes(q)) return false;
-    return PC_FILTERS.every((f) => !active[f.key] || pcFilterValues(p, f.field).includes(active[f.key]));
+    // 絞り込み内はOR（どれか1つに当てはまればよい）、絞り込み同士はAND。
+    return PC_FILTERS.every((f) => {
+      const sel = active[f.key];
+      const wanted = sel instanceof Set ? sel : new Set(asArray(sel).filter(Boolean));
+      if (!wanted.size) return true;
+      return pcFilterValues(p, f.field).some((v) => wanted.has(v));
+    });
   });
   document.getElementById("pc-count").textContent = `${filtered.length} 件 / 全 ${data.pc.length} 件`;
   const old = list.parentElement.querySelector(".more-btn");
@@ -2536,62 +2554,142 @@ function bindTalkTabs(el) {
 
 // ---- 選択肢づくり（データが届いたときに1回だけ）----
 
-// 絞り込みドロップダウンの器（ボタン＋リスト＋隠しselect）を作る。
-function buildPcFilterControls() {
-  const host = document.getElementById("pc-filter-selects");
-  if (!host || host.childElementCount) return;
+// 絞り込み・並び順のチップパネル。
+// 見出し行（＋／−）で展開し、チップを押して選ぶ形。
+// 絞り込みは複数選択（全＝全部選ぶ／解＝全部外す）、並び順は1つだけ。
+function pcChipPanelShell(id, label) {
+  const sec = document.createElement("section");
+  sec.className = "pc-chip-panel";
+  sec.id = id;
+  sec.innerHTML = `
+    <button type="button" class="pc-chip-head" aria-expanded="false">
+      <span class="pc-chip-toggle" aria-hidden="true">＋</span>
+      <span class="pc-chip-head-label">${label}</span>
+      <span class="pc-chip-head-state"></span>
+    </button>
+    <div class="pc-chip-body" hidden>
+      <div class="pc-chips"></div>
+    </div>`;
+  const head = sec.querySelector(".pc-chip-head");
+  const body = sec.querySelector(".pc-chip-body");
+  head.addEventListener("click", () => {
+    const open = body.hidden;
+    body.hidden = !open;
+    head.setAttribute("aria-expanded", open ? "true" : "false");
+    sec.querySelector(".pc-chip-toggle").textContent = open ? "−" : "＋";
+  });
+  return sec;
+}
+
+function pcChipButton(text, pressed) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "pc-chip";
+  b.textContent = text;
+  b.setAttribute("aria-pressed", pressed ? "true" : "false");
+  b.classList.toggle("selected", Boolean(pressed));
+  return b;
+}
+
+function syncPcFilterPanel(f) {
+  const sec = document.getElementById(`pc-panel-${f.key}`);
+  if (!sec) return;
+  const sel = pcFilterSelections[f.key];
+  sec.querySelectorAll(".pc-chip[data-value]").forEach((chip) => {
+    const on = sel.has(chip.dataset.value);
+    chip.classList.toggle("selected", on);
+    chip.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  sec.querySelector(".pc-chip-head-state").textContent = sel.size ? `${sel.size}件選択中` : "";
+  sec.classList.toggle("has-selection", sel.size > 0);
+}
+
+function syncPcSortPanel() {
+  const sec = document.getElementById("pc-panel-sort");
+  if (!sec) return;
+  sec.querySelectorAll(".pc-chip[data-sort]").forEach((chip) => {
+    const on = chip.dataset.sort === pcSubTab;
+    chip.classList.toggle("selected", on);
+    chip.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const cur = PC_SORTS.find((s) => s.key === pcSubTab);
+  sec.querySelector(".pc-chip-head-state").textContent = cur ? cur.label : "";
+}
+
+let pcChipPanelsBuilt = false;
+function buildPcChipPanels() {
+  const host = document.getElementById("pc-chip-panels");
+  if (!host || pcChipPanelsBuilt) return;
+  pcChipPanelsBuilt = true;
   for (const f of PC_FILTERS) {
-    const wrap = document.createElement("div");
-    wrap.className = "custom-select";
-    wrap.id = `pc-${f.key}-wrap`;
-    wrap.innerHTML = `
-      <button type="button" class="custom-select-btn" id="pc-${f.key}-btn"
-        aria-haspopup="listbox" aria-expanded="false" aria-label="${f.label}で絞り込み">
-        <span id="pc-${f.key}-label">${f.label}：すべて</span>
-        <span class="custom-select-arrow" aria-hidden="true">▾</span>
-      </button>
-      <ul class="custom-select-list" id="pc-${f.key}-list" role="listbox" aria-label="${f.label}で絞り込み" hidden>
-        <li class="custom-select-option selected" role="option" data-value="" aria-selected="true" tabindex="-1">${f.label}：すべて</li>
-      </ul>
-      <select id="pc-${f.key}" class="sr-only" aria-hidden="true" tabindex="-1">
-        <option value="">${f.label}：すべて</option>
-      </select>`;
-    host.appendChild(wrap);
+    const sec = pcChipPanelShell(`pc-panel-${f.key}`, f.label);
+    const chips = sec.querySelector(".pc-chips");
+    // 全＝この絞り込みのチップを全部選ぶ、解＝全部外す。
+    for (const [text, all] of [["全", true], ["解", false]]) {
+      const b = pcChipButton(text, false);
+      b.classList.add("pc-chip--allclear");
+      b.setAttribute("aria-label", all ? `${f.label}を全部選ぶ` : `${f.label}の選択を全部外す`);
+      b.removeAttribute("aria-pressed");
+      b.addEventListener("click", () => {
+        pcFilterSelections[f.key] = all
+          ? new Set([...chips.querySelectorAll(".pc-chip[data-value]")].map((c) => c.dataset.value))
+          : new Set();
+        syncPcFilterPanel(f);
+        document.dispatchEvent(new CustomEvent("pc-filters-changed"));
+      });
+      chips.appendChild(b);
+    }
+    host.appendChild(sec);
   }
+  const sortSec = pcChipPanelShell("pc-panel-sort", "並び順");
+  const sortChips = sortSec.querySelector(".pc-chips");
+  for (const s of PC_SORTS) {
+    const chip = pcChipButton(s.label, s.key === pcSubTab);
+    chip.dataset.sort = s.key;
+    chip.addEventListener("click", () => {
+      if (pcSubTab === s.key) return;
+      pcSubTab = s.key;
+      shown.pc = 100;
+      syncPcSortPanel();
+      document.dispatchEvent(new CustomEvent("pc-filters-changed"));
+    });
+    sortChips.appendChild(chip);
+  }
+  host.appendChild(sortSec);
+  syncPcSortPanel();
 }
 
 let pcFilterOptionsBuilt = false;
 function buildPcFilterOptions() {
   if (pcFilterOptionsBuilt || !loadedKeys.has("pc")) return;
   pcFilterOptionsBuilt = true;
+  buildPcChipPanels();
   for (const f of PC_FILTERS) {
-    const select = document.getElementById(`pc-${f.key}`);
-    const list = document.getElementById(`pc-${f.key}-list`);
-    if (!select) continue;
+    const sec = document.getElementById(`pc-panel-${f.key}`);
+    if (!sec) continue;
+    const chips = sec.querySelector(".pc-chips");
     const counts = new Map();
     for (const p of data.pc) {
       for (const v of new Set(pcFilterValues(p, f.field))) counts.set(v, (counts.get(v) ?? 0) + 1);
     }
-    // システムは従来通り五十音順、他は件数の多い順（同数は五十音順）。
+    // システムは五十音順、他は件数の多い順（同数は五十音順）。
     const values = [...counts.keys()].sort((a, b) =>
       (f.key === "system" ? 0 : counts.get(b) - counts.get(a)) || a.localeCompare(b, "ja"));
+    const frag = document.createDocumentFragment();
     for (const v of values) {
-      const text = `${v}（${counts.get(v)}）`;
-      const opt = document.createElement("option");
-      opt.value = v;
-      opt.textContent = text;
-      select.appendChild(opt);
-      if (list) {
-        const li = document.createElement("li");
-        li.className = "custom-select-option";
-        li.setAttribute("role", "option");
-        li.dataset.value = v;
-        li.setAttribute("aria-selected", "false");
-        li.tabIndex = -1;
-        li.textContent = text;
-        list.appendChild(li);
-      }
+      const chip = pcChipButton(`${v}（${counts.get(v)}）`, pcFilterSelections[f.key].has(v));
+      chip.dataset.value = v;
+      chip.addEventListener("click", () => {
+        const sel = pcFilterSelections[f.key];
+        if (sel.has(v)) sel.delete(v); else sel.add(v);
+        syncPcFilterPanel(f);
+        document.dispatchEvent(new CustomEvent("pc-filters-changed"));
+      });
+      frag.appendChild(chip);
     }
+    // 全／解ボタンは末尾に残す。
+    chips.insertBefore(frag, chips.querySelector(".pc-chip--allclear"));
+    syncPcFilterPanel(f);
   }
 }
 
@@ -2746,86 +2844,6 @@ function activateRoute() {
   requestTabRender(tab);
 }
 
-function bindPcDropdown(key, select) {
-  const wrap = document.getElementById(`pc-${key}-wrap`);
-  const btn = document.getElementById(`pc-${key}-btn`);
-  const label = document.getElementById(`pc-${key}-label`);
-  const list = document.getElementById(`pc-${key}-list`);
-  if (!wrap || !btn || !label || !list || !select) return;
-  const options = () => [...list.querySelectorAll(".custom-select-option")];
-  const isOpen = () => !list.hidden;
-  const close = (focusBtn) => {
-    list.hidden = true;
-    btn.setAttribute("aria-expanded", "false");
-    if (focusBtn) btn.focus();
-  };
-  const open = (focusSelected) => {
-    // 他の絞り込みリストは閉じる
-    document.querySelectorAll(".custom-select-list").forEach((l) => { if (l !== list) l.hidden = true; });
-    document.querySelectorAll(".custom-select-btn").forEach((b) => {
-      if (b !== btn) b.setAttribute("aria-expanded", "false");
-    });
-    list.hidden = false;
-    btn.setAttribute("aria-expanded", "true");
-    if (focusSelected) {
-      const cur = options().find((o) => o.dataset.value === select.value) || options()[0];
-      cur?.focus();
-      cur?.scrollIntoView({ block: "nearest" });
-    }
-  };
-  const choose = (opt) => {
-    if (!opt) return;
-    select.value = opt.dataset.value;
-    label.textContent = opt.dataset.value
-      ? `${PC_FILTERS.find((f) => f.key === key)?.label ?? ""}：${opt.textContent}`
-      : opt.textContent;
-    btn.classList.toggle("has-value", Boolean(opt.dataset.value));
-    options().forEach((o) => {
-      const on = o === opt;
-      o.classList.toggle("selected", on);
-      o.setAttribute("aria-selected", on ? "true" : "false");
-    });
-    close(true);
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  };
-  btn.addEventListener("click", () => (isOpen() ? close(false) : open(false)));
-  btn.addEventListener("keydown", (e) => {
-    if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
-      e.preventDefault();
-      open(true);
-    }
-  });
-  list.addEventListener("click", (e) => choose(e.target.closest(".custom-select-option")));
-  list.addEventListener("keydown", (e) => {
-    const opts = options();
-    const i = opts.indexOf(document.activeElement);
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      const next = opts[Math.min(opts.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))];
-      next?.focus();
-      next?.scrollIntoView({ block: "nearest" });
-    } else if (e.key === "Home" || e.key === "End") {
-      e.preventDefault();
-      (e.key === "Home" ? opts[0] : opts[opts.length - 1])?.focus();
-    } else if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      choose(document.activeElement.closest(".custom-select-option"));
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      close(true);
-    } else if (e.key === "Tab") {
-      close(false);
-    } else if (e.key.length === 1) {
-      const hit = opts.find((o) => o.textContent.toLowerCase().startsWith(e.key.toLowerCase()));
-      hit?.focus();
-      hit?.scrollIntoView({ block: "nearest" });
-    }
-  });
-  document.addEventListener("click", (e) => {
-    if (isOpen() && !wrap.contains(e.target)) close(false);
-  });
-}
-
 function bindTabs() {
   document.querySelectorAll(".nav a, .side-nav a").forEach((a) => {
     a.addEventListener("click", (e) => {
@@ -2967,7 +2985,7 @@ function main() {
     if (key === "records") buildSessionStatusOptions();
   };
 
-  buildPcFilterControls();
+  buildPcChipPanels();
   const search = document.getElementById("pc-search");
   const rerenderPc = () => {
     if (renderedTabs.has("pc")) renderPc(data, search.value, currentPcFilters());
@@ -2977,35 +2995,14 @@ function main() {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(rerenderPc, 120);
   });
-  for (const f of PC_FILTERS) {
-    const select = document.getElementById(`pc-${f.key}`);
-    select?.addEventListener("change", rerenderPc);
-    bindPcDropdown(f.key, select);
-  }
+  document.addEventListener("pc-filters-changed", rerenderPc);
   document.getElementById("pc-filter-reset")?.addEventListener("click", () => {
     search.value = "";
     for (const f of PC_FILTERS) {
-      const select = document.getElementById(`pc-${f.key}`);
-      if (select) select.value = "";
-      const label = document.getElementById(`pc-${f.key}-label`);
-      if (label) label.textContent = `${f.label}：すべて`;
-      document.getElementById(`pc-${f.key}-btn`)?.classList.remove("has-value");
-      document.querySelectorAll(`#pc-${f.key}-list .custom-select-option`).forEach((o) => {
-        const on = o.dataset.value === "";
-        o.classList.toggle("selected", on);
-        o.setAttribute("aria-selected", on ? "true" : "false");
-      });
+      pcFilterSelections[f.key] = new Set();
+      syncPcFilterPanel(f);
     }
     rerenderPc();
-  });
-
-  document.querySelectorAll(".sub-tab[data-pc-sort]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      pcSubTab = btn.dataset.pcSort || "lastPlayed";
-      document.querySelectorAll(".sub-tab[data-pc-sort]").forEach((b) => b.classList.toggle("active", b === btn));
-      shown.pc = 100;
-      rerenderPc();
-    });
   });
 
   document.querySelectorAll(".sub-tab[data-memo-tab]").forEach((btn) => {
