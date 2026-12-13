@@ -1626,62 +1626,26 @@ body.lightbox-open { overflow: hidden; }
   font-family: var(--mono); font-size: 12px;
   pointer-events: none;
 }
-/* 立ち絵切り替え：扇みたいに開く。
- * 中心の絵が下端を軸に少し傾いた状態から開いて収まり、
- * 複製4枚が左右へ扇状に広がって消える。約0.7秒。
- * まるの明示希望により、OSの動きを減らす設定でも出す
- * （下の reduced-motion 指定はこのアニメーションを止めない）。 */
-.pc-illust-stack.illust-switching .illust-card[data-offset="0"] .vcard-img:not(.illust-fan-layer) {
-  transform-origin: 50% 94%;
-  animation: illust-fan-main .7s cubic-bezier(.2, .8, .25, 1);
+/* 立ち絵切り替え：ぼかしからピントが合う。約0.6秒。
+ * まるの明示希望により、OSの動きを減らす設定でも出す。 */
+.pc-illust-stack.illust-switching .illust-card[data-offset="0"] .vcard-img {
+  animation: illust-blur-in .6s cubic-bezier(.2, .8, .25, 1);
   transition: none;
 }
-@keyframes illust-fan-main {
+@keyframes illust-blur-in {
   0% {
     opacity: .25;
-    transform: rotate(calc(var(--fan-dir, 1) * -8deg)) scale(.93);
-    filter: brightness(1.25) drop-shadow(0 12px 26px rgb(0 0 0 / .5));
+    transform: scale(1.05);
+    filter: blur(18px) brightness(1.2) drop-shadow(0 12px 26px rgb(0 0 0 / .5));
   }
-  55% {
-    opacity: 1;
-    transform: rotate(calc(var(--fan-dir, 1) * 2deg)) scale(1.01);
-    filter: drop-shadow(0 12px 26px rgb(0 0 0 / .5));
-  }
-  100% {
-    opacity: 1;
-    transform: rotate(0deg) scale(1);
-    filter: drop-shadow(0 12px 26px rgb(0 0 0 / .5));
-  }
-}
-/* 扇の羽根：中心の絵の複製を下端軸で左右へ開く。 */
-.pc-illust-stack .illust-fan-layer {
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0;
-  transform-origin: 50% 94%;
-  filter: brightness(.85) saturate(.85) drop-shadow(0 10px 22px rgb(0 0 0 / .45));
-}
-.pc-illust-stack .illust-fan-layer--a { --fan-angle: -21deg; }
-.pc-illust-stack .illust-fan-layer--b { --fan-angle: -10.5deg; }
-.pc-illust-stack .illust-fan-layer--c { --fan-angle: 10.5deg; }
-.pc-illust-stack .illust-fan-layer--d { --fan-angle: 21deg; }
-.pc-illust-stack.illust-switching .illust-card[data-offset="0"] .illust-fan-layer {
-  animation: illust-fan-layer .7s cubic-bezier(.2, .8, .25, 1);
-  transition: none;
-}
-@keyframes illust-fan-layer {
-  0% {
-    opacity: 0;
-    transform: rotate(0deg) scale(.96);
-  }
-  20% { opacity: .55; }
   60% {
-    opacity: .42;
-    transform: rotate(calc(var(--fan-angle) * var(--fan-dir, 1))) scale(1);
+    opacity: .9;
+    filter: blur(4px) drop-shadow(0 12px 26px rgb(0 0 0 / .5));
   }
   100% {
-    opacity: 0;
-    transform: rotate(calc(var(--fan-angle) * var(--fan-dir, 1) * 1.18)) scale(1.01);
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0) drop-shadow(0 12px 26px rgb(0 0 0 / .5));
   }
 }
 /* 台詞は真ん中の立ち絵の両脇に縦書きで置く（右が先、左が後）。
