@@ -319,7 +319,14 @@ async function downloadBirthdayCovers(items, candidates, today = jstTodayPartsSy
   const targets = [...items].filter((item) => {
     if (item.locked) return false;
     const md = monthDaySync(item.display?.birthday);
-    return md && md.m === today.m;
+    if (!md) return false;
+    // TOP の BIRTHDAY 表示（今日の前後1週間、年またぎ含む）に合わせて画像を用意する。
+    const base = Date.UTC(today.y, today.m - 1, today.d);
+    return [today.y - 1, today.y, today.y + 1].some((y) => {
+      let d = md.d;
+      if (md.m === 2 && d === 29 && new Date(Date.UTC(y, 1, 29)).getUTCMonth() !== 1) d = 28;
+      return Math.abs(Math.round((Date.UTC(y, md.m - 1, d) - base) / 86400000)) <= 7;
+    });
   });
   let downloaded = 0;
   for (const item of targets) {
