@@ -333,16 +333,29 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
  * ネイティブ select のリスト（スクロールバー含む）は装飾できないため、
  * ボタン＋リストで置き換え、上のカスタムスクロールバーを効かせる。
  * 値の保持は隠した select が担う（app.js）。 */
+.pc-filter-selects { display: contents; }
+.pc-filter-reset {
+  padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: transparent; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+.pc-filter-reset:hover, .pc-filter-reset:focus-visible {
+  border-color: var(--accent); color: var(--accent); outline: none;
+}
 .custom-select { position: relative; }
 .custom-select-btn {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  min-width: 200px; padding: 10px 12px;
+  min-width: 168px; padding: 10px 12px;
   border: 1px solid var(--line-strong); border-radius: var(--radius);
   background: var(--card); color: var(--ink);
   font: inherit; font-size: 14px; cursor: pointer; text-align: left;
   transition: border-color .15s, box-shadow .15s;
 }
 .custom-select-btn:hover { border-color: var(--accent); }
+.custom-select-btn.has-value { border-color: var(--accent); color: var(--accent); }
+#pc-tag-wrap .custom-select-btn { min-width: 200px; }
+#pc-tag-wrap .custom-select-list { max-width: min(340px, 90vw); }
+#pc-tag-wrap .custom-select-option { white-space: normal; overflow-wrap: anywhere; }
 .custom-select-btn:focus-visible, .custom-select-btn[aria-expanded="true"] {
   outline: none; border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent), 0 0 6px var(--accent-glow);

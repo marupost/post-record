@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>𝗣𝗼𝘀𝘁 𝗥𝗲𝗰𝗼𝗿𝗱 — まる｜ポスト</title>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261214-illust-noise" />
-  <link rel="preload" href="panels.js?v=20261214-illust-noise" as="script" />
-  <link rel="preload" href="app.js?v=20261214-illust-noise" as="script" />
+  <link rel="stylesheet" href="styles.css?v=20261214-pc-filters" />
+  <link rel="preload" href="panels.js?v=20261214-pc-filters" as="script" />
+  <link rel="preload" href="app.js?v=20261214-pc-filters" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -121,26 +121,18 @@
             <span class="sr-only">PC を検索</span>
             <input id="pc-search" type="search" placeholder="PC名・読みで検索" autocomplete="off" />
           </label>
-          <div class="custom-select" id="pc-system-wrap">
-            <span class="sr-only" id="pc-system-label-text">システムで絞り込み</span>
-            <button type="button" class="custom-select-btn" id="pc-system-btn"
-              aria-haspopup="listbox" aria-expanded="false" aria-labelledby="pc-system-label-text pc-system-label">
-              <span id="pc-system-label">すべてのシステム</span>
-              <span class="custom-select-arrow" aria-hidden="true">▾</span>
-            </button>
-            <ul class="custom-select-list" id="pc-system-list" role="listbox" aria-labelledby="pc-system-label-text" hidden>
-              <li class="custom-select-option selected" role="option" data-value="" aria-selected="true" tabindex="-1">すべてのシステム</li>
-            </ul>
-            <select id="pc-system" class="sr-only" aria-hidden="true" tabindex="-1">
-              <option value="">すべてのシステム</option>
-            </select>
-          </div>
+          <div id="pc-filter-selects" class="pc-filter-selects"></div>
+          <button type="button" class="pc-filter-reset" id="pc-filter-reset">リセット</button>
         </div>
         <p class="count" id="pc-count"></p>
         <div class="sub-tabs" role="tablist" aria-label="PC の並び順">
           <button type="button" class="sub-tab active" data-pc-sort="lastPlayed">直近稼働</button>
           <button type="button" class="sub-tab" data-pc-sort="updated">更新</button>
           <button type="button" class="sub-tab" data-pc-sort="number">番号</button>
+          <button type="button" class="sub-tab" data-pc-sort="name">名前</button>
+          <button type="button" class="sub-tab" data-pc-sort="birthday">誕生日</button>
+          <button type="button" class="sub-tab" data-pc-sort="age">年齢</button>
+          <button type="button" class="sub-tab" data-pc-sort="height">身長</button>
         </div>
         <div id="pc-list"></div>
       </section>
@@ -204,7 +196,7 @@
     <div class="lock-body" id="lock-body" hidden></div>
   </dialog>
 
-  <script src="panels.js?v=20261214-illust-noise"></script>
-  <script src="app.js?v=20261214-illust-noise"></script>
+  <script src="panels.js?v=20261214-pc-filters"></script>
+  <script src="app.js?v=20261214-pc-filters"></script>
 </body>
 </html>

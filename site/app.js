@@ -732,6 +732,26 @@ function quoteItems(quotes, pcList) {
 // ---- PCタブのサブタブ ----
 let pcSubTab = "lastPlayed";
 
+// PC絞り込み（検索と組み合わせ可能、全てAND条件）。
+// field は display のキー。値は配列／文字列どちらでも拾う。
+const PC_FILTERS = [
+  { key: "system", label: "システム", field: "system" },
+  { key: "species", label: "種族", field: "species" },
+  { key: "gender", label: "性別", field: "gender" },
+  { key: "status", label: "状態", field: "status" },
+  { key: "tag", label: "タグ", field: "attributeTags" },
+];
+
+function pcFilterValues(item, field) {
+  return asArray(item.display?.[field]).map((v) => String(v).trim()).filter(Boolean);
+}
+
+function currentPcFilters() {
+  const out = {};
+  for (const f of PC_FILTERS) out[f.key] = document.getElementById(`pc-${f.key}`)?.value ?? "";
+  return out;
+}
+
 function pcLastPlayed(item) {
   const d = item.display ?? {};
   return asString(d.lastPlayed) || asString(item.properties?.["直近稼働"]) || "";
@@ -769,6 +789,57 @@ function comparePcNumber(a, b) {
   return String(a.display?.title ?? "").localeCompare(String(b.display?.title ?? ""), "ja");
 }
 
+function comparePcName(a, b) {
+  const ka = asString(a.display?.reading).trim() || a.title || "";
+  const kb = asString(b.display?.reading).trim() || b.title || "";
+  return ka.localeCompare(kb, "ja")
+    || String(a.title ?? "").localeCompare(String(b.title ?? ""), "ja");
+}
+
+function pcBirthdayKey(item) {
+  const d = item.display ?? {};
+  const md = monthDay(d.birthday);
+  if (md) return md.m * 100 + md.d;
+  const m = asString(d.birthdayLabel).match(/(\d{1,2})\/(\d{1,2})/);
+  return m ? Number(m[1]) * 100 + Number(m[2]) : null;
+}
+
+function comparePcBirthday(a, b) {
+  const ka = pcBirthdayKey(a);
+  const kb = pcBirthdayKey(b);
+  if (ka === null || kb === null) {
+    if (ka !== kb) return ka === null ? 1 : -1;
+  } else if (ka !== kb) return ka - kb; // 1月から順、未登録は最後
+  return comparePcName(a, b);
+}
+
+// 「24歳」「享年15歳」「170cm」等から最初の数値を拾う。
+// 「製造***年」「可変」など数値が無いものは最後に回す。
+function pcNumericField(item, field) {
+  const m = asString(item.display?.[field]).match(/\d+(?:\.\d+)?/);
+  return m ? Number(m[0]) : null;
+}
+
+function comparePcNumeric(field) {
+  return (a, b) => {
+    const ka = pcNumericField(a, field);
+    const kb = pcNumericField(b, field);
+    if (ka === null || kb === null) {
+      if (ka !== kb) return ka === null ? 1 : -1;
+    } else if (ka !== kb) return ka - kb; // 若い順／低い順
+    return comparePcName(a, b);
+  };
+}
+
+const PC_SORTERS = {
+  lastPlayed: comparePcLastPlayed,
+  updated: compareUpdatePc,
+  name: comparePcName,
+  birthday: comparePcBirthday,
+  age: comparePcNumeric("age"),
+  height: comparePcNumeric("height"),
+};
+
 function pcNumberGroups(items) {
   const groups = new Map(); // base（数値）または "other" -> items
   for (const item of items) {
@@ -783,20 +854,19 @@ function pcNumberGroups(items) {
   return ordered;
 }
 
-function renderPc(data, query, system) {
+function renderPc(data, query, filters) {
   const list = document.getElementById("pc-list");
   if (data.failed.has("pc")) {
     document.getElementById("pc-count").textContent = "";
     list.innerHTML = loadErrorHtml();
     return;
   }
-  const q = (query || "").trim();
+  const q = (query || "").trim().toLowerCase();
+  const active = typeof filters === "string" ? { system: filters } : (filters ?? {});
   const filtered = data.pc.filter((p) => {
     const d = p.display;
-    const hay = `${p.title} ${d.reading} ${d.intro}`.toLowerCase();
-    const okQ = !q || hay.includes(q.toLowerCase());
-    const okS = !system || asArray(d.system).includes(system);
-    return okQ && okS;
+    if (q && !`${p.title} ${d.reading} ${d.intro}`.toLowerCase().includes(q)) return false;
+    return PC_FILTERS.every((f) => !active[f.key] || pcFilterValues(p, f.field).includes(active[f.key]));
   });
   document.getElementById("pc-count").textContent = `${filtered.length} 件 / 全 ${data.pc.length} 件`;
   const old = list.parentElement.querySelector(".more-btn");
@@ -806,7 +876,7 @@ function renderPc(data, query, system) {
     renderPcSelect(list, groups);
     return;
   }
-  const sorted = [...filtered].sort(pcSubTab === "updated" ? compareUpdatePc : comparePcLastPlayed);
+  const sorted = [...filtered].sort(PC_SORTERS[pcSubTab] ?? comparePcLastPlayed);
   renderPcSelect(list, [{ label: null, items: sorted }]);
 }
 
@@ -2466,30 +2536,63 @@ function bindTalkTabs(el) {
 
 // ---- 選択肢づくり（データが届いたときに1回だけ）----
 
-let pcSystemOptionsBuilt = false;
-function buildPcSystemOptions() {
-  if (pcSystemOptionsBuilt || !loadedKeys.has("pc")) return;
-  pcSystemOptionsBuilt = true;
-  const select = document.getElementById("pc-system");
-  if (!select) return;
-  const systems = [...new Set(data.pc.flatMap((p) => asArray(p.display.system)))].sort((a, b) => a.localeCompare(b, "ja"));
-  const list = document.getElementById("pc-system-list");
-  systems.forEach((s) => {
-    const opt = document.createElement("option");
-    opt.value = s;
-    opt.textContent = s;
-    select.appendChild(opt);
-    if (list) {
-      const li = document.createElement("li");
-      li.className = "custom-select-option";
-      li.setAttribute("role", "option");
-      li.dataset.value = s;
-      li.setAttribute("aria-selected", "false");
-      li.tabIndex = -1;
-      li.textContent = s;
-      list.appendChild(li);
+// 絞り込みドロップダウンの器（ボタン＋リスト＋隠しselect）を作る。
+function buildPcFilterControls() {
+  const host = document.getElementById("pc-filter-selects");
+  if (!host || host.childElementCount) return;
+  for (const f of PC_FILTERS) {
+    const wrap = document.createElement("div");
+    wrap.className = "custom-select";
+    wrap.id = `pc-${f.key}-wrap`;
+    wrap.innerHTML = `
+      <button type="button" class="custom-select-btn" id="pc-${f.key}-btn"
+        aria-haspopup="listbox" aria-expanded="false" aria-label="${f.label}で絞り込み">
+        <span id="pc-${f.key}-label">${f.label}：すべて</span>
+        <span class="custom-select-arrow" aria-hidden="true">▾</span>
+      </button>
+      <ul class="custom-select-list" id="pc-${f.key}-list" role="listbox" aria-label="${f.label}で絞り込み" hidden>
+        <li class="custom-select-option selected" role="option" data-value="" aria-selected="true" tabindex="-1">${f.label}：すべて</li>
+      </ul>
+      <select id="pc-${f.key}" class="sr-only" aria-hidden="true" tabindex="-1">
+        <option value="">${f.label}：すべて</option>
+      </select>`;
+    host.appendChild(wrap);
+  }
+}
+
+let pcFilterOptionsBuilt = false;
+function buildPcFilterOptions() {
+  if (pcFilterOptionsBuilt || !loadedKeys.has("pc")) return;
+  pcFilterOptionsBuilt = true;
+  for (const f of PC_FILTERS) {
+    const select = document.getElementById(`pc-${f.key}`);
+    const list = document.getElementById(`pc-${f.key}-list`);
+    if (!select) continue;
+    const counts = new Map();
+    for (const p of data.pc) {
+      for (const v of new Set(pcFilterValues(p, f.field))) counts.set(v, (counts.get(v) ?? 0) + 1);
     }
-  });
+    // システムは従来通り五十音順、他は件数の多い順（同数は五十音順）。
+    const values = [...counts.keys()].sort((a, b) =>
+      (f.key === "system" ? 0 : counts.get(b) - counts.get(a)) || a.localeCompare(b, "ja"));
+    for (const v of values) {
+      const text = `${v}（${counts.get(v)}）`;
+      const opt = document.createElement("option");
+      opt.value = v;
+      opt.textContent = text;
+      select.appendChild(opt);
+      if (list) {
+        const li = document.createElement("li");
+        li.className = "custom-select-option";
+        li.setAttribute("role", "option");
+        li.dataset.value = v;
+        li.setAttribute("aria-selected", "false");
+        li.tabIndex = -1;
+        li.textContent = text;
+        list.appendChild(li);
+      }
+    }
+  }
 }
 
 let sessionStatusOptionsBuilt = false;
@@ -2534,9 +2637,7 @@ function renderTab(tab) {
       renderSessions(data, document.getElementById("session-status")?.value ?? "");
       break;
     case "pc":
-      renderPc(data,
-        document.getElementById("pc-search")?.value ?? "",
-        document.getElementById("pc-system")?.value ?? "");
+      renderPc(data, document.getElementById("pc-search")?.value ?? "", currentPcFilters());
       break;
     case "tag":
       renderTags(data);
@@ -2645,11 +2746,11 @@ function activateRoute() {
   requestTabRender(tab);
 }
 
-function bindPcSystemDropdown(select) {
-  const wrap = document.getElementById("pc-system-wrap");
-  const btn = document.getElementById("pc-system-btn");
-  const label = document.getElementById("pc-system-label");
-  const list = document.getElementById("pc-system-list");
+function bindPcDropdown(key, select) {
+  const wrap = document.getElementById(`pc-${key}-wrap`);
+  const btn = document.getElementById(`pc-${key}-btn`);
+  const label = document.getElementById(`pc-${key}-label`);
+  const list = document.getElementById(`pc-${key}-list`);
   if (!wrap || !btn || !label || !list || !select) return;
   const options = () => [...list.querySelectorAll(".custom-select-option")];
   const isOpen = () => !list.hidden;
@@ -2659,6 +2760,11 @@ function bindPcSystemDropdown(select) {
     if (focusBtn) btn.focus();
   };
   const open = (focusSelected) => {
+    // 他の絞り込みリストは閉じる
+    document.querySelectorAll(".custom-select-list").forEach((l) => { if (l !== list) l.hidden = true; });
+    document.querySelectorAll(".custom-select-btn").forEach((b) => {
+      if (b !== btn) b.setAttribute("aria-expanded", "false");
+    });
     list.hidden = false;
     btn.setAttribute("aria-expanded", "true");
     if (focusSelected) {
@@ -2670,7 +2776,10 @@ function bindPcSystemDropdown(select) {
   const choose = (opt) => {
     if (!opt) return;
     select.value = opt.dataset.value;
-    label.textContent = opt.textContent;
+    label.textContent = opt.dataset.value
+      ? `${PC_FILTERS.find((f) => f.key === key)?.label ?? ""}：${opt.textContent}`
+      : opt.textContent;
+    btn.classList.toggle("has-value", Boolean(opt.dataset.value));
     options().forEach((o) => {
       const on = o === opt;
       o.classList.toggle("selected", on);
@@ -2854,22 +2963,41 @@ function bindSiteTooltip() {
 
 function main() {
   onKeyLoaded = (key) => {
-    if (key === "pc") buildPcSystemOptions();
+    if (key === "pc") buildPcFilterOptions();
     if (key === "records") buildSessionStatusOptions();
   };
 
+  buildPcFilterControls();
   const search = document.getElementById("pc-search");
-  const select = document.getElementById("pc-system");
   const rerenderPc = () => {
-    if (renderedTabs.has("pc")) renderPc(data, search.value, select.value);
+    if (renderedTabs.has("pc")) renderPc(data, search.value, currentPcFilters());
   };
   let searchTimer = null;
   search.addEventListener("input", () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(rerenderPc, 120);
   });
-  select.addEventListener("change", rerenderPc);
-  bindPcSystemDropdown(select);
+  for (const f of PC_FILTERS) {
+    const select = document.getElementById(`pc-${f.key}`);
+    select?.addEventListener("change", rerenderPc);
+    bindPcDropdown(f.key, select);
+  }
+  document.getElementById("pc-filter-reset")?.addEventListener("click", () => {
+    search.value = "";
+    for (const f of PC_FILTERS) {
+      const select = document.getElementById(`pc-${f.key}`);
+      if (select) select.value = "";
+      const label = document.getElementById(`pc-${f.key}-label`);
+      if (label) label.textContent = `${f.label}：すべて`;
+      document.getElementById(`pc-${f.key}-btn`)?.classList.remove("has-value");
+      document.querySelectorAll(`#pc-${f.key}-list .custom-select-option`).forEach((o) => {
+        const on = o.dataset.value === "";
+        o.classList.toggle("selected", on);
+        o.setAttribute("aria-selected", on ? "true" : "false");
+      });
+    }
+    rerenderPc();
+  });
 
   document.querySelectorAll(".sub-tab[data-pc-sort]").forEach((btn) => {
     btn.addEventListener("click", () => {
