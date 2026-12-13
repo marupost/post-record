@@ -75,20 +75,12 @@ function vcardNavHtml(label) {
     + `<button type="button" class="vcard-nav vcard-nav--next" data-carousel-step="1" aria-label="次の${label}">›</button>`;
 }
 
-// TOP ヒーローの抽選対象：プロパティ「TOP用」の画像が登録されている
-// PC（顔ないでも含める）と、顔がある PC のうち立ち絵（無ければ
-// アイコン）の画像 heroImage があるもの。カバー画像は大きな
-// 数字・タイトル絵でキャラが見えにくいため使わない。
-// heroImage が誰にも無い古い JSON のときだけ、移行措置として
-// カバー画像で代替する（同期が1回回れば heroImage が入る）。
+// TOP ヒーローの抽選対象：プロパティ「TOP用」の画像、無ければ
+// プロパティ「アイコン」の画像だけを使う（立ち絵・カバーは使わない）。
 function heroPool(pcList) {
-  const face = (pcList ?? []).filter((p) => !p.locked
-    && asString(p.display?.face).startsWith("顔ある"));
-  const withHero = (pcList ?? []).filter((p) => !p.locked
+  return (pcList ?? []).filter((p) => !p.locked
     && asString(p.display?.heroImage)
-    && (asString(p.display?.face).startsWith("顔ある") || (p.display?.heroSource === "top" || p.display?.heroSource === "standing")));
-  if (withHero.length) return withHero;
-  return face.filter((p) => asString(p.display?.coverLocal));
+    && (p.display?.heroSource === "top" || p.display?.heroSource === "icon"));
 }
 // 重複なしで count 人をランダムに選ぶ（ページ更新のたびに変わる）。
 function pickRandomPcs(pcList, count, rng = Math.random) {
@@ -108,14 +100,11 @@ function heroCardHtml(p, i, total) {
   const enterDelay = Math.abs(offset) <= 3 ? (offset + 3) * 140 : 0;
   const style = ` style="${color ? `--pc-color:${esc(color)};` : ""}--enter-delay:${enterDelay}ms"`;
   const reading = asString(d.reading);
-  // 立ち絵は全体が見えるよう contain。TOP用は TOP カード用に用意
-  // された絵なので枠いっぱいの cover、アイコン代替も顔が大きく
-  // 見えるよう cover（上寄せ）。古い JSON のカバー代替も cover。
-  const isIllust = d.heroSource === "illustration" || d.heroSource === "standing";
-  const src = asString(p._heroSrc) || asString(d.heroImage) || asString(d.coverLocal);
-  const fallbacks = [d.iconImage, d.coverLocal].map(asString).filter((x) => x && x !== src);
+  // TOP用もアイコン代替も、枠いっぱいに拡大して表示する（cover）。
+  const src = asString(p._heroSrc) || asString(d.heroImage);
+  const fallbacks = [d.iconImage].map(asString).filter((x) => x && x !== src);
   return `<article class="vcard hero-card" data-offset="${offset}" tabindex="${i === 0 ? 0 : -1}"${style} data-detail-db="pc" data-detail-id="${esc(p.id)}">
-    <img class="vcard-img${isIllust ? " vcard-img--contain" : ""}" src="${esc(src)}" alt="" loading="${Math.abs(offset) <= 3 ? "eager" : "lazy"}"${Math.abs(offset) <= 3 ? ' fetchpriority="high"' : ""} decoding="async" data-fallbacks="${esc(fallbacks.join("|"))}" onerror="const f=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(f.length){this.dataset.fallbacks=f.slice(1).join('|');this.src=f[0];}else{this.closest('.hero-card')?.remove();}">
+    <img class="vcard-img" src="${esc(src)}" alt="" loading="${Math.abs(offset) <= 3 ? "eager" : "lazy"}"${Math.abs(offset) <= 3 ? ' fetchpriority="high"' : ""} decoding="async" data-fallbacks="${esc(fallbacks.join("|"))}" onerror="const f=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(f.length){this.dataset.fallbacks=f.slice(1).join('|');this.src=f[0];}else{this.closest('.hero-card')?.remove();}">
     <div class="vcard-plate">
       ${reading ? `<span class="vcard-reading">${richTextHtml(reading)}</span>` : ""}
       <span class="vcard-name">${richTextHtml(p.title)}</span>
@@ -127,8 +116,7 @@ function heroCardHtml(p, i, total) {
 let heroRendered = false;
 function heroImageCandidates(p) {
   const d = p?.display ?? {};
-  return [...new Set([d.heroImage, ...(d.standingImages ?? []), d.iconImage, d.coverLocal]
-    .map(asString).filter(Boolean))];
+  return [...new Set([d.heroImage, d.iconImage].map(asString).filter(Boolean))];
 }
 function probeImage(src) {
   return new Promise((resolve) => {
@@ -140,7 +128,7 @@ function probeImage(src) {
   });
 }
 // 画像が実際に読める PC だけを count 人そろえる。読めない候補は
-// アイコン／カバーへ代替し、それも駄目なら別の PC に差し替える。
+// アイコンへ代替し、それも駄目なら別の PC に差し替える。
 // これで「No Image」枠や空カードが TOP に出ない。
 async function pickVerifiedHeroPcs(pcList, count) {
   const pool = [...heroPool(pcList)];
@@ -645,14 +633,11 @@ function pcIconSrc(p) {
   const d = p.display ?? {};
   return asString(d.iconImage) || asString(d.heroImage) || asString(d.coverLocal);
 }
-// プレビューの大きい絵：立ち絵用 → TOP用／立ち絵（heroImage）→ カバー。
-// heroSource が icon 代替のときはカバーを優先する。
+// プレビューの大きい絵：各詳細ページのページカバー。
+// カバーが無い／共通プレースホルダのときだけアイコンで代替する。
 function pcPreviewSrc(p) {
   const d = p.display ?? {};
-  const standing = Array.isArray(d.standingImages) ? asString(d.standingImages[0]) : "";
-  if (standing) return standing;
-  if (d.heroImage && d.heroSource !== "icon") return asString(d.heroImage);
-  return asString(d.coverLocal) || asString(d.heroImage) || asString(d.iconImage);
+  return asString(d.pageCoverLocal) || asString(d.iconImage);
 }
 function pcSelectPick(items) {
   const found = (items ?? []).find((p) => p.id === pcSelectId);
