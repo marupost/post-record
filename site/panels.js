@@ -35,36 +35,22 @@ function carouselApply(root) {
   const count = root.querySelector(".vcard-count");
   if (count) count.textContent = `${index + 1} / ${cards.length}`;
 }
-// PC 詳細の立ち絵切り替えだけ、扇みたいに開くアニメーションを付ける
-// （TOP ヒーローは従来のスライドのまま）。
-// 中心の絵の複製を4枚重ね、下端を軸に左右へ扇状に開いて消す。
-// 複製はクリックを通すので拡大（ライトボックス）は邪魔しない。
+// PC 詳細の立ち絵切り替えだけ、ぼかしからピントが合う
+// アニメーションを付ける（TOP ヒーローは従来のスライドのまま）。
 function illustSwitchFx(root, direction) {
   if (!root.classList.contains("pc-illust-stack")) return;
   const center = root.querySelector('.illust-card[data-offset="0"]');
   const img = center?.querySelector(".vcard-img");
   if (!center || !img) return;
-  root.querySelectorAll(".illust-fan-layer").forEach((el) => el.remove());
   root.classList.remove("illust-switching");
   if (root._illustFxTimer) clearTimeout(root._illustFxTimer);
   // まるの明示希望により、OSの「動きを減らす」設定でも
-  // アニメーションは出す（短時間だけ。以前はここでほぼ見えない
-  // フェードに差し替えていたため、PCで見えなかった）。
-  root.style.setProperty("--fan-dir", direction < 0 ? "-1" : "1");
-  for (const side of ["a", "b", "c", "d"]) {
-    const layer = img.cloneNode(false);
-    layer.classList.remove("zoomable");
-    layer.classList.add("illust-fan-layer", `illust-fan-layer--${side}`);
-    layer.removeAttribute("title");
-    layer.setAttribute("aria-hidden", "true");
-    center.appendChild(layer);
-  }
+  // アニメーションは出す（短時間だけ）。
   void root.offsetWidth;
   root.classList.add("illust-switching");
   root._illustFxTimer = setTimeout(() => {
     root.classList.remove("illust-switching");
-    root.querySelectorAll(".illust-fan-layer").forEach((el) => el.remove());
-  }, 800);
+  }, 700);
 }
 function carouselStep(root, delta) {
   const cards = root.querySelectorAll(".vcard");
