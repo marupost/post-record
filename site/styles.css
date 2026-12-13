@@ -989,21 +989,21 @@ h1 { margin: 4px 0 0; font-size: 13px; line-height: 1.2; letter-spacing: .28em; 
 .count-cell .label { font-size: 13px; color: var(--muted); }
 
 /* TOPタブ：BIRTHDAY と雑一言紹介を横並びにする2列レイアウト。
- * BIRTHDAY を広く（4列分）、雑一言紹介を狭くする。
+ * BIRTHDAY を広く（3列分）、雑一言紹介を狭くし、間隔をあける。
  * 幅が狭い画面（900px以下）では縦に積む。 */
 .top-row {
   display: grid;
-  grid-template-columns: 1.7fr 1fr;
-  gap: 24px;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 44px;
   align-items: start;
 }
 
-/* TOPタブ：BIRTHDAY のカードを一回り小さく、横4列で表示する。
+/* TOPタブ：BIRTHDAY のカードを一回り小さく、横3列で表示する。
  * UPDATE の PC カードと同じ見た目で、名前・日付チップ・
  * 「今日！」バッジ・オーバーレイを少しずつ小さくする。 */
 .update-pc-grid--small {
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
 }
 .update-pc-grid--small .update-pc-name { font-size: 14px; left: 8px; bottom: 6px; }
 .update-pc-grid--small .update-pc-date { font-size: 10px; top: 6px; right: 6px; padding: 1px 5px; }
@@ -1393,7 +1393,7 @@ body.lightbox-open { overflow: hidden; }
 .pc-hero {
   position: relative;
   display: grid;
-  grid-template-columns: 228px minmax(0, 1fr) 280px;
+  grid-template-columns: 254px minmax(0, 1fr) 254px; /* 左右のカード列は同じ幅 */
   grid-template-areas: "left stage right";
   gap: 0 14px;
   align-items: stretch;
@@ -2267,8 +2267,11 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
 .pc-preview-reading { margin: 14px 0 0; text-align: center; font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .pc-preview-name { margin: 2px 0 0; text-align: center; font-family: var(--display); font-weight: 400; font-size: 30px; letter-spacing: .03em; }
 .pc-preview-badges, .pc-preview-tags { justify-content: center; margin-top: 10px; }
-.pc-preview-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 0; }
-.pc-preview-meta div { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 7px 10px; text-align: center; }
+/* 6項目は角丸の箱にせず、薄い区切り線だけにする。 */
+.pc-preview-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 14px 0 0; }
+.pc-preview-meta div { padding: 8px 10px; text-align: center; }
+.pc-preview-meta div:not(:nth-child(3n+1)) { border-left: 1px solid var(--line); }
+.pc-preview-meta div:nth-child(n+4) { border-top: 1px solid var(--line); }
 .pc-preview-meta dt { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; color: var(--muted); }
 .pc-preview-meta dd { margin: 2px 0 0; font-size: 13px; font-weight: 700; }
 .pc-preview-intro {
