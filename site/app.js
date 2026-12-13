@@ -2809,7 +2809,7 @@ function bindSiteTooltip() {
   const clean = (v) => String(v ?? "").replace(/🔒/g, "").trim().replace(/\s+/g, " ");
   const textFor = (el) => {
     if (!el) return "";
-    const title = clean(el.getAttribute("title"));
+    const title = clean(el.dataset.tooltip || el.getAttribute("title"));
     if (title && title !== "詳細プロフィールを開く") return title;
     const nameEl = el.querySelector?.(".session-title, .pc-icon-name, .vcard-name, .birthday-name, .memo-linked-pc-name, .update-tl-title");
     if (nameEl) return clean(nameEl.textContent);
@@ -2818,7 +2818,7 @@ function bindSiteTooltip() {
     return clean(el.textContent);
   };
   document.addEventListener("mouseover", (e) => {
-    const el = e.target.closest?.(".cal-entry, .session-card[data-detail-db='records'], .pc-icon, a[href^='#pc/'], [data-detail-db='pc']");
+    const el = e.target.closest?.(".talk-pc-link, .cal-entry, .session-card[data-detail-db='records'], .pc-icon, a[href^='#pc/'], [data-detail-db='pc']");
     if (!el || el === current) return;
     const text = textFor(el);
     if (!text) { hide(); return; }

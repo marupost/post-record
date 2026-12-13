@@ -1996,7 +1996,7 @@ async function main() {
           if (db.key === "talk") {
             display.genreColor = props["ɢᴇɴʀᴇ"]?.select?.color ?? null;
             const pcIds = Array.isArray(display.pc) ? display.pc : [];
-            display.pcNames = pcIds.map((id) => pcById.get(id)).filter(Boolean);
+            display.pcNames = pcIds.map((id) => pcById.get(id) ?? "");
             delete display.memory; // 本文寄りの情報は暗号文側にも入れず伏せる
             delete display.text;
           }
@@ -2034,7 +2034,7 @@ async function main() {
             if (db.key === "talk") {
               d.genreColor = props["ɢᴇɴʀᴇ"]?.select?.color ?? null;
               const pcIds = Array.isArray(d.pc) ? d.pc : [];
-              d.pcNames = pcIds.map((id) => pcById.get(id)).filter(Boolean);
+              d.pcNames = pcIds.map((id) => pcById.get(id) ?? "");
             }
             if (db.key === "memos") {
               d.genreColors = optionColorNames(props["ɢᴇɴʀᴇ"]);

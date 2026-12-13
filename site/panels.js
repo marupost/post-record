@@ -378,7 +378,7 @@ function talkHeadHtml({ genre, genreColor, date, pcNames, pcIds, pcIcons, pcColo
           ? `<img class="talk-pc-icon" src="${esc(e.icon)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`
           : richTextHtml(e.name);
         return e.id
-          ? `<a class="talk-pc-link${e.icon ? " talk-pc-link--icon" : ""}" href="#pc/${esc(e.id)}" aria-label="${esc(label)}" title="${esc(e.name)}"${style}>${inner}</a>`
+          ? `<a class="talk-pc-link${e.icon ? " talk-pc-link--icon" : ""}" href="#pc/${esc(e.id)}" aria-label="${esc(label)}" title="${esc(e.name)}" data-tooltip="${esc(e.name)}"${style}>${inner}</a>`
           : `<span${style}>${inner}</span>`;
       }).join("")}</span>`
     : "";
