@@ -1054,6 +1054,77 @@ function renderSessions(data, status) {
 // ---- MEMO・ILLUSTタブのサブタブ ----
 let memoSubTab = "memo";
 
+// MEMO・ILLUST・MOVIE絞り込み（TALKは対象外）。PCタブと同じチップ複数選択式：
+// 同じ絞り込み内はOR、絞り込み同士・検索とはAND。3つのサブタブで共通。
+const MEMO_FILTERS = [
+  { key: "genre", label: "ジャンル" },
+  { key: "type", label: "タイプ" },
+  { key: "pc", label: "PC" },
+  { key: "year", label: "年" },
+];
+const MEMO_SORTS = [
+  { key: "date", label: "最終更新", dir: "desc" },
+  { key: "title", label: "タイトル", dir: "asc" },
+];
+const memoFilterSelections = Object.fromEntries(MEMO_FILTERS.map((f) => [f.key, new Set()]));
+let memoSort = "date";
+let memoSortDir = "desc";
+
+function memoFilterValues(m, key) {
+  const d = m.display ?? {};
+  if (key === "genre" || key === "type") {
+    return asArray(d[key]).map((v) => String(v).trim()).filter(Boolean);
+  }
+  if (key === "pc") {
+    const names = asArray(d.pcNames).map((v) => String(v).trim()).filter(Boolean);
+    if (names.length) return names;
+    // pcNames が無い古いJSON向け：IDからPC名を引く（PC読み込み済みの場合のみ）。
+    const ids = Array.isArray(d.pcIds) ? d.pcIds
+      : Array.isArray(m.properties?.["ᴘᴄ"]) ? m.properties["ᴘᴄ"] : [];
+    if (!ids.length || !data.pc?.length) return [];
+    const byId = new Map(data.pc.map((x) => [x.id, x.title]));
+    return ids.map((id) => byId.get(id) ?? "").filter(Boolean);
+  }
+  if (key === "year") {
+    const y = asString(d.date).match(/(\d{4})/);
+    return y ? [y[1]] : [];
+  }
+  return [];
+}
+
+function memoSearchQuery() {
+  return (document.getElementById("memo-search")?.value ?? "").trim().toLowerCase();
+}
+
+function applyMemoFilters(items) {
+  const q = memoSearchQuery();
+  return items.filter((m) => {
+    if (q && !String(m.title ?? "").toLowerCase().includes(q)) return false;
+    return MEMO_FILTERS.every((f) => {
+      const sel = memoFilterSelections[f.key];
+      if (!sel.size) return true;
+      return memoFilterValues(m, f.key).some((v) => sel.has(v));
+    });
+  });
+}
+
+function sortMemoItems(items) {
+  const sign = memoSortDir === "asc" ? 1 : -1;
+  return [...items].sort((a, b) => {
+    if (memoSort === "title") {
+      const c = String(a.title ?? "").localeCompare(String(b.title ?? ""), "ja");
+      if (c) return sign * c;
+    } else {
+      const ka = asString(a.display?.date);
+      const kb = asString(b.display?.date);
+      if (!ka || !kb) { if (ka !== kb) return ka ? -1 : 1; }
+      else if (ka !== kb) return sign * ka.localeCompare(kb);
+    }
+    return String(b.lastEdited || "").localeCompare(String(a.lastEdited || ""))
+      || String(a.title ?? "").localeCompare(String(b.title ?? ""), "ja");
+  });
+}
+
 function memoTextCardHtml(m) {
   const d = m.display;
   return `
@@ -1300,6 +1371,9 @@ function renderMemos(data) {
   const isIllust = (m) => Boolean(m.display?.isImage);
   const isMovie = (m) => Boolean(m.display?.isVideo);
 
+  const controls = document.getElementById("memo-controls");
+  if (controls) controls.hidden = memoSubTab === "talk";
+
   if (memoSubTab === "talk") {
     list.className = "talk-list";
     if (count) count.textContent = "";
@@ -1328,8 +1402,9 @@ function renderMemos(data) {
       list.innerHTML = loadErrorHtml();
       return;
     }
-    const items = memos.filter((m) => (memoSubTab === "illust" ? isIllust(m) : isMovie(m)));
-    if (count) count.textContent = `${items.length} 件`;
+    const pool = memos.filter((m) => (memoSubTab === "illust" ? isIllust(m) : isMovie(m)));
+    const items = sortMemoItems(applyMemoFilters(pool));
+    if (count) count.textContent = `${items.length} 件 / 全 ${pool.length} 件`;
     const visible = items.slice(0, shown.memo);
     list.innerHTML = visible.map((m) => memoImageCardHtml(m, memoSubTab === "illust")).join("") || `<p>該当する投稿がありません。</p>`;
     moreButton(list, visible.length, items.length, () => { shown.memo += 60; renderMemos(data); });
@@ -1342,8 +1417,9 @@ function renderMemos(data) {
     list.innerHTML = loadErrorHtml();
     return;
   }
-  const items = memos.filter((m) => !isIllust(m) && !isMovie(m));
-  if (count) count.textContent = `${items.length} 件`;
+  const pool = memos.filter((m) => !isIllust(m) && !isMovie(m));
+  const items = sortMemoItems(applyMemoFilters(pool));
+  if (count) count.textContent = `${items.length} 件 / 全 ${pool.length} 件`;
   const visible = items.slice(0, shown.memo);
   list.innerHTML = visible.map(memoTextCardHtml).join("") || `<p>感想・絵・動画がありません。</p>`;
   moreButton(list, visible.length, items.length, () => { shown.memo += 60; renderMemos(data); });
@@ -2771,6 +2847,26 @@ function buildPcFilterOptions() {
   if (pcFilterOptionsBuilt || !loadedKeys.has("pc") || !loadedKeys.has("tags")) return;
   pcFilterOptionsBuilt = true;
   buildPcChipPanels();
+  buildMemoChipPanels();
+  const memoSearch = document.getElementById("memo-search");
+  const rerenderMemo = () => {
+    if (renderedTabs.has("memo")) renderMemos(data);
+  };
+  let memoSearchTimer = null;
+  memoSearch?.addEventListener("input", () => {
+    clearTimeout(memoSearchTimer);
+    memoSearchTimer = setTimeout(() => { shown.memo = 60; rerenderMemo(); }, 120);
+  });
+  document.addEventListener("memo-filters-changed", () => { shown.memo = 60; rerenderMemo(); });
+  document.getElementById("memo-filter-reset")?.addEventListener("click", () => {
+    if (memoSearch) memoSearch.value = "";
+    for (const f of MEMO_FILTERS) {
+      memoFilterSelections[f.key] = new Set();
+      syncMemoFilterPanel(f);
+    }
+    shown.memo = 60;
+    rerenderMemo();
+  });
   for (const f of PC_FILTERS) {
     const sec = document.getElementById(`pc-panel-${f.key}`);
     if (!sec) continue;
@@ -2827,6 +2923,202 @@ function buildPcFilterOptions() {
     // 全／解ボタンは末尾に残す。
     chips.insertBefore(frag, chips.querySelector(".pc-chip--allclear"));
     syncPcFilterPanel(f);
+  }
+}
+
+
+// ---- MEMO・ILLUST・MOVIE絞り込みパネル（PCタブと同じ見た目・操作）----
+let memoOpenFilter = null;
+
+function setMemoOpenFilter(key) {
+  memoOpenFilter = key;
+  document.querySelectorAll("[data-memo-filter-tab]").forEach((tab) => {
+    const open = tab.dataset.memoFilterTab === key;
+    tab.classList.toggle("active", open);
+    tab.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  for (const f of MEMO_FILTERS) {
+    const sec = document.getElementById(`memo-panel-${f.key}`);
+    if (sec) sec.hidden = f.key !== key;
+  }
+}
+
+function syncMemoFilterPanel(f) {
+  const sec = document.getElementById(`memo-panel-${f.key}`);
+  if (!sec) return;
+  const sel = memoFilterSelections[f.key];
+  sec.querySelectorAll(".pc-chip[data-value]").forEach((chip) => {
+    const on = sel.has(chip.dataset.value);
+    chip.classList.toggle("selected", on);
+    chip.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const tab = document.querySelector(`[data-memo-filter-tab="${f.key}"]`);
+  if (tab) {
+    tab.classList.toggle("has-selection", sel.size > 0);
+    const badge = tab.querySelector(".pc-filter-tab-badge");
+    if (badge) {
+      badge.textContent = sel.size ? String(sel.size) : "";
+      badge.hidden = !sel.size;
+    }
+    tab.setAttribute("aria-label",
+      sel.size ? `${f.label}（${sel.size}件選択中）` : f.label);
+  }
+}
+
+function syncMemoSortPanel() {
+  const sec = document.getElementById("memo-panel-sort");
+  if (!sec) return;
+  sec.querySelectorAll(".pc-chip[data-sort]").forEach((chip) => {
+    const on = chip.dataset.sort === memoSort;
+    chip.classList.toggle("selected", on);
+    chip.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const dirBtn = sec.querySelector(".pc-sort-dir-toggle");
+  if (dirBtn) {
+    const desc = memoSortDir === "desc";
+    dirBtn.textContent = desc ? "↓" : "↑";
+    dirBtn.title = desc ? "降順（押すと昇順）" : "昇順（押すと降順）";
+    dirBtn.setAttribute("aria-label", dirBtn.title);
+  }
+}
+
+let memoChipPanelsBuilt = false;
+function buildMemoChipPanels() {
+  const host = document.getElementById("memo-chip-panels");
+  if (!host || memoChipPanelsBuilt) return;
+  memoChipPanelsBuilt = true;
+
+  const tabs = document.createElement("div");
+  tabs.className = "pc-filter-tabs";
+  const bodies = document.createElement("div");
+  bodies.className = "pc-filter-bodies";
+  for (const f of MEMO_FILTERS) {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = "pc-filter-tab";
+    tab.dataset.memoFilterTab = f.key;
+    tab.setAttribute("aria-expanded", "false");
+    tab.setAttribute("aria-controls", `memo-panel-${f.key}`);
+    tab.setAttribute("aria-label", f.label);
+    tab.innerHTML = `<span class="pc-filter-tab-label"></span>`
+      + `<span class="pc-filter-tab-badge" hidden></span>`
+      + `<span class="pc-filter-tab-caret" aria-hidden="true">▾</span>`;
+    tab.querySelector(".pc-filter-tab-label").textContent = f.label;
+    tab.addEventListener("click", () => {
+      setMemoOpenFilter(memoOpenFilter === f.key ? null : f.key);
+    });
+    tabs.appendChild(tab);
+
+    const sec = document.createElement("section");
+    sec.className = "pc-chip-panel";
+    sec.id = `memo-panel-${f.key}`;
+    sec.hidden = true;
+    sec.innerHTML = `<div class="pc-chips"></div>`;
+    const chips = sec.querySelector(".pc-chips");
+    if (f.key === "pc") {
+      // PCは人数が多いので、チップ自体を名前で絞れる小さい検索を付ける。
+      const input = document.createElement("input");
+      input.type = "search";
+      input.className = "memo-chip-search";
+      input.placeholder = "PC名で絞る";
+      input.setAttribute("aria-label", "PC名で絞る");
+      input.autocomplete = "off";
+      input.addEventListener("input", () => {
+        const q = input.value.trim().toLowerCase();
+        chips.querySelectorAll(".pc-chip[data-value]").forEach((chip) => {
+          chip.hidden = Boolean(q) && !chip.dataset.value.toLowerCase().includes(q)
+            && !memoFilterSelections.pc.has(chip.dataset.value);
+        });
+      });
+      chips.appendChild(input);
+    }
+    for (const [text, all] of [["全", true], ["解", false]]) {
+      const b = pcChipButton(text, false);
+      b.classList.add("pc-chip--allclear");
+      b.setAttribute("aria-label", all ? `${f.label}を全部選ぶ` : `${f.label}の選択を全部外す`);
+      b.removeAttribute("aria-pressed");
+      b.addEventListener("click", () => {
+        memoFilterSelections[f.key] = all
+          ? new Set([...chips.querySelectorAll(".pc-chip[data-value]")].map((c) => c.dataset.value))
+          : new Set();
+        syncMemoFilterPanel(f);
+        document.dispatchEvent(new CustomEvent("memo-filters-changed"));
+      });
+      chips.appendChild(b);
+    }
+    bodies.appendChild(sec);
+  }
+  host.append(tabs, bodies);
+
+  // 並び順（常時表示）＋降順／昇順の矢印トグル。
+  const sortSec = document.createElement("section");
+  sortSec.className = "pc-sort-panel";
+  sortSec.id = "memo-panel-sort";
+  sortSec.innerHTML = `
+    <span class="pc-sort-label">並び順</span>
+    <div class="pc-chips pc-sort-chips"></div>
+    <div class="pc-chips pc-sort-dir"></div>`;
+  const sortChips = sortSec.querySelector(".pc-sort-chips");
+  for (const srt of MEMO_SORTS) {
+    const chip = pcChipButton(srt.label, srt.key === memoSort);
+    chip.dataset.sort = srt.key;
+    chip.addEventListener("click", () => {
+      if (memoSort === srt.key) return;
+      memoSort = srt.key;
+      memoSortDir = srt.dir;
+      shown.memo = 60;
+      syncMemoSortPanel();
+      document.dispatchEvent(new CustomEvent("memo-filters-changed"));
+    });
+    sortChips.appendChild(chip);
+  }
+  const dirBtn = pcChipButton(memoSortDir === "desc" ? "↓" : "↑", true);
+  dirBtn.classList.add("pc-sort-dir-toggle");
+  dirBtn.removeAttribute("aria-pressed");
+  dirBtn.addEventListener("click", () => {
+    memoSortDir = memoSortDir === "desc" ? "asc" : "desc";
+    shown.memo = 60;
+    syncMemoSortPanel();
+    document.dispatchEvent(new CustomEvent("memo-filters-changed"));
+  });
+  sortSec.querySelector(".pc-sort-dir").appendChild(dirBtn);
+  host.appendChild(sortSec);
+  syncMemoSortPanel();
+}
+
+const memoFilterOptionsBuilt = new Set();
+function buildMemoFilterOptions() {
+  if (!loadedKeys.has("memos")) return;
+  buildMemoChipPanels();
+  for (const f of MEMO_FILTERS) {
+    if (memoFilterOptionsBuilt.has(f.key)) continue;
+    const sec = document.getElementById(`memo-panel-${f.key}`);
+    if (!sec) continue;
+    const counts = new Map();
+    for (const m of data.memos) {
+      for (const v of new Set(memoFilterValues(m, f.key))) counts.set(v, (counts.get(v) ?? 0) + 1);
+    }
+    // PC名がまだ引けない（pcNames無し＋PC未読込）ときは、PCが届いてから作り直す。
+    if (f.key === "pc" && !counts.size && !loadedKeys.has("pc")) continue;
+    memoFilterOptionsBuilt.add(f.key);
+    const values = [...counts.keys()].sort((a, b) =>
+      f.key === "year" ? b.localeCompare(a)
+        : (counts.get(b) - counts.get(a)) || a.localeCompare(b, "ja"));
+    const chips = sec.querySelector(".pc-chips");
+    const frag = document.createDocumentFragment();
+    for (const v of values) {
+      const chip = pcChipButton(f.key === "year" ? `${v}年` : v, memoFilterSelections[f.key].has(v));
+      chip.dataset.value = v;
+      chip.addEventListener("click", () => {
+        const sel = memoFilterSelections[f.key];
+        if (sel.has(v)) sel.delete(v); else sel.add(v);
+        syncMemoFilterPanel(f);
+        document.dispatchEvent(new CustomEvent("memo-filters-changed"));
+      });
+      frag.appendChild(chip);
+    }
+    chips.insertBefore(frag, chips.querySelector(".pc-chip--allclear"));
+    syncMemoFilterPanel(f);
   }
 }
 
@@ -3185,6 +3477,7 @@ function main() {
   bindThemeToggle();
   onKeyLoaded = (key) => {
     if (key === "pc" || key === "tags") buildPcFilterOptions();
+    if (key === "memos" || key === "pc") buildMemoFilterOptions();
     if (key === "records") buildSessionStatusOptions();
   };
 

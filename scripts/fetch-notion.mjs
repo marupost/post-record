@@ -2103,6 +2103,9 @@ async function main() {
           if (db.key === "memos") {
             display.genreColors = optionColorNames(props["ɢᴇɴʀᴇ"]);
             display.typeColors = optionColorNames(props["ᴛʏᴘᴇ"]);
+            // PC絞り込み用に紐づくPC名を埋め込む（IDは既に公開JSONにある）。
+            const memoPcIds = Array.isArray(display.pcIds) ? display.pcIds : [];
+            if (memoPcIds.length) display.pcNames = memoPcIds.map((id) => pcById.get(id) ?? "");
             delete display.externalUrl; // PS付きでは外部URLを公開JSONへ出さない
           }
           const title = plainText(props["タイトル"] ?? props["名前"])
@@ -2141,6 +2144,8 @@ async function main() {
             if (db.key === "memos") {
               d.genreColors = optionColorNames(props["ɢᴇɴʀᴇ"]);
               d.typeColors = optionColorNames(props["ᴛʏᴘᴇ"]);
+              const memoPcIds = Array.isArray(d.pcIds) ? d.pcIds : [];
+              if (memoPcIds.length) d.pcNames = memoPcIds.map((id) => pcById.get(id) ?? "");
               if (externalUrl) {
                 d.externalUrl = externalUrl;
                 const hint = getHint(props);

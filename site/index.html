@@ -9,9 +9,9 @@
     try { if (localStorage.getItem("post-record-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}
   </script>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261214-light-toy-top-pc-hide" />
-  <link rel="preload" href="panels.js?v=20261214-light-toy-top-pc-hide" as="script" />
-  <link rel="preload" href="app.js?v=20261214-light-toy-top-pc-hide" as="script" />
+  <link rel="stylesheet" href="styles.css?v=20261214-memo-filters" />
+  <link rel="preload" href="panels.js?v=20261214-memo-filters" as="script" />
+  <link rel="preload" href="app.js?v=20261214-memo-filters" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -150,6 +150,16 @@
           <button type="button" class="sub-tab" data-memo-tab="illust">ILLUST</button>
           <button type="button" class="sub-tab" data-memo-tab="movie">MOVIE</button>
         </div>
+        <div id="memo-controls">
+          <div class="controls">
+            <label class="search">
+              <span class="sr-only">MEMO・ILLUST・MOVIE を検索</span>
+              <input id="memo-search" type="search" placeholder="タイトルで検索" autocomplete="off" />
+            </label>
+            <button type="button" class="pc-filter-reset" id="memo-filter-reset">リセット</button>
+          </div>
+          <div id="memo-chip-panels" class="pc-chip-panels"></div>
+        </div>
         <p class="count" id="memo-count"></p>
         <div class="cards" id="memo-list"></div>
       </section>
@@ -193,7 +203,7 @@
     <div class="lock-body" id="lock-body" hidden></div>
   </dialog>
 
-  <script src="panels.js?v=20261214-light-toy-top-pc-hide"></script>
-  <script src="app.js?v=20261214-light-toy-top-pc-hide"></script>
+  <script src="panels.js?v=20261214-memo-filters"></script>
+  <script src="app.js?v=20261214-memo-filters"></script>
 </body>
 </html>
