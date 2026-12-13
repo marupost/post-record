@@ -143,12 +143,24 @@ function sessionDateKey(display) {
   return "";
 }
 
+function isPlaceholderImageUrl(url) {
+  if (!url) return false;
+  let name = String(url);
+  try { name = decodeURIComponent(new URL(name).pathname); } catch { /* URLでなければそのまま見る */ }
+  const base = name.split("/").filter(Boolean).pop() ?? "";
+  return COVER_PLACEHOLDER_NAMES.some((x) => base.includes(x))
+    || /^00\.(png|jpe?g|webp|gif)$/i.test(base)
+    || /no[\s_-]?image/i.test(base);
+}
+
 function coverUrlOf(page) {
   const c = page?.cover;
   if (!c) return null;
-  if (c.type === "external") return c.external?.url ?? null;
-  if (c.type === "file") return c.file?.url ?? null;
-  return null;
+  const url = c.type === "external" ? (c.external?.url ?? null)
+    : c.type === "file" ? (c.file?.url ?? null) : null;
+  // カバー自体が「NO IMAGE」等の共通絵なら使わず、呼び出し側で
+  // アイコン等へ代替させる。
+  return isPlaceholderImageUrl(url) ? null : url;
 }
 
 function firstFileUrl(prop, extraSkipNames = []) {
@@ -1409,6 +1421,47 @@ async function dropPlaceholderHeroImages(pcItems) {
   return dropped;
 }
 
+// BIRTHDAY / UPDATE カードのカバーも、同一ハッシュが多数の PC に
+// 付いていれば「NO IMAGE」等の共通プレースホルダとみなし、
+// アイコン／ヒーロー／立ち絵へ差し替える（無ければカバー無し）。
+async function dropPlaceholderPcCovers(pcItems) {
+  const hashOf = async (rel) => {
+    try {
+      const buf = await readFile(join(__dirname, "..", "site", rel));
+      return createHash("sha256").update(buf).digest("hex");
+    } catch { return ""; }
+  };
+  const groups = new Map();
+  for (const item of pcItems ?? []) {
+    const rel = item.display?.coverLocal;
+    if (!rel) continue;
+    const h = await hashOf(rel);
+    if (!h) continue;
+    if (!groups.has(h)) groups.set(h, []);
+    groups.get(h).push(item);
+  }
+  let dropped = 0;
+  for (const [placeholderHash, items] of groups) {
+    if (items.length < 4) continue;
+    for (const item of items) {
+      const d = item.display;
+      const candidates = [
+        [d.iconImage, "icon"], [d.heroImage, "hero"],
+        ...(d.standingImages ?? []).map((x) => [x, "standing"]),
+      ].filter(([x]) => x && x !== d.coverLocal);
+      let fallback = null;
+      for (const [src, source] of candidates) {
+        if ((await hashOf(src)) !== placeholderHash) { fallback = [src, source]; break; }
+      }
+      if (fallback) { d.coverLocal = fallback[0]; d.coverSource = fallback[1]; }
+      else { d.coverLocal = null; d.coverSource = null; }
+      dropped += 1;
+    }
+  }
+  if (dropped) console.log(`  → 共通プレースホルダ画像をPCカバーから除外：${dropped} 件`);
+  return dropped;
+}
+
 async function applyHeroImages(pcItems, candidates, detailDir = DETAIL_DIR) {
   let top = 0, standingCount = 0, illustration = 0, icon = 0, none = 0;
   for (const item of pcItems ?? []) {
@@ -2096,6 +2149,7 @@ async function main() {
     summary.standing = await applyStandingIllustrations(itemsByDb.pc, pcCoverCandidates);
     summary.hero = await applyHeroImages(itemsByDb.pc, pcCoverCandidates);
     summary.pcIcons = await applyPcFaceIcons(itemsByDb.pc, pcCoverCandidates);
+    summary.placeholderCovers = await dropPlaceholderPcCovers(itemsByDb.pc);
     await writeFile(join(DATA_DIR, "pc.json"), JSON.stringify(itemsByDb.pc.map((item) => trimItemForWrite("pc", item))), "utf-8");
     if (itemsByDb.talk) {
       const pcDisp = new Map(itemsByDb.pc.map((i) => [i.id, i.display ?? {}]));
@@ -2114,7 +2168,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyStandingIllustrations, applyPcFaceIcons, firstFileUrl, topFileUrl, standingFileUrls };
+export { encryptPayload, getHint, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, firstFileUrl, topFileUrl, standingFileUrls };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
