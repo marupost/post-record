@@ -1925,7 +1925,8 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
 
 /* ---- 縦長カードのカルーセル（TOP ヒーロー / PC 詳細の立ち絵）----
  * 真ん中が一番大きく、両側は小さく・暗く、両端はぼけて背景に溶ける。 */
-.hero { position: relative; margin: 18px 0 2px; }
+.hero { position: relative; margin: 18px 0 2px; min-height: 460px; }
+#top-hero-cards { height: 460px; }
 .hero-notice {
   position: absolute; top: 8px; left: 4px; z-index: 9;
   max-width: calc(100% - 8px);
@@ -2066,11 +2067,15 @@ a.childdb-row:hover .childdb-title { color: var(--accent); }
 .vcard-nav--next { right: 6px; }
 @media (max-width: 900px) {
   .vcarousel { height: 470px; }
+  .hero { min-height: 410px; }
+  #top-hero-cards { height: 410px; }
   .hero-carousel { height: 410px; --enter-y: -90px; }
   .hero-card { width: 185px; }
 }
 @media (max-width: 640px) {
   .vcarousel { height: 420px; }
+  .hero { min-height: 370px; }
+  #top-hero-cards { height: 370px; }
   .hero-carousel { height: 370px; --enter-y: -72px; }
   .hero-card { width: 150px; }
   .hero-card[data-offset="1"] { --x: 80%; }
