@@ -2789,9 +2789,8 @@ function bindLocks() {
   });
 }
 
-// サイト全体のホバーツールチップ（黄色背景・黒文字）。
-// title 属性がある要素と、リンク／ボタンで行き先が分かる要素に出す。
-// カード内にタイトルが見えている場合は重複するので出さない。
+// ホバーツールチップ（#b7d94a背景・黒文字）。
+// 対象は PLAY LOG、SESSION詳細リンク、PCアイコン、PC詳細へのリンクだけ。
 function bindSiteTooltip() {
   const tip = document.createElement("div");
   tip.className = "site-tooltip";
@@ -2807,16 +2806,19 @@ function bindSiteTooltip() {
     }
     current = null;
   };
+  const clean = (v) => String(v ?? "").replace(/🔒/g, "").trim().replace(/\s+/g, " ");
   const textFor = (el) => {
     if (!el) return "";
-    const explicit = el.getAttribute("title") || el.dataset.tooltip || "";
-    if (explicit) return explicit.trim();
-    if (el.matches("a[href]")) return (el.getAttribute("aria-label") || el.textContent || "").trim().replace(/\s+/g, " ");
-    if (el.matches("button") && el.dataset.title) return el.dataset.title.trim();
-    return "";
+    const title = clean(el.getAttribute("title"));
+    if (title && title !== "詳細プロフィールを開く") return title;
+    const nameEl = el.querySelector?.(".session-title, .pc-icon-name, .vcard-name, .birthday-name, .memo-linked-pc-name, .update-tl-title");
+    if (nameEl) return clean(nameEl.textContent);
+    const aria = clean(el.getAttribute("aria-label")).replace(/の詳細プロフィールを開く$/, "");
+    if (aria) return aria;
+    return clean(el.textContent);
   };
   document.addEventListener("mouseover", (e) => {
-    const el = e.target.closest?.("[title], a[href], button[data-title]");
+    const el = e.target.closest?.(".cal-entry, .session-card[data-detail-db='records'], .pc-icon, a[href^='#pc/'], [data-detail-db='pc']");
     if (!el || el === current) return;
     const text = textFor(el);
     if (!text) { hide(); return; }
