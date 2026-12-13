@@ -920,9 +920,18 @@ function renderPc(data, query, filters) {
   // （「顔あるけど…」はその場合も出さない）。検索や他の絞り込みでは出てこない。
   const tagSel = active.tag instanceof Set ? active.tag : new Set(asArray(active.tag).filter(Boolean));
   const showFoundation = tagSel.has("財団職員");
+  // 「財団職員」は属性タグ表示だけでなく、tag DB の PCリスト（tag リレーション）でも判定する。
+  // 同名の通常版PC（財団職員タグなし）は別エントリなので既定でも出る。
+  const foundationIds = new Set();
+  for (const t of data.tags ?? []) {
+    if (asString(t.display?.title).trim() !== "財団職員") continue;
+    for (const id of asArray(t.display?.pcIds)) foundationIds.add(id);
+  }
   const pool = data.pc.filter((p) => {
-    if (asString(p.display?.face).trim() === "顔あるけど…") return false;
-    if (!showFoundation && pcFilterValues(p, "attributeTags").includes("財団職員")) return false;
+    const face = asString(p.display?.face).trim().replace(/[…‥.]+$/, "…");
+    if (face === "顔あるけど…") return false;
+    if (!showFoundation
+      && (foundationIds.has(p.id) || pcFilterValues(p, "attributeTags").includes("財団職員"))) return false;
     return true;
   });
   const filtered = pool.filter((p) => {
@@ -2896,26 +2905,6 @@ function buildPcFilterOptions() {
   if (pcFilterOptionsBuilt || !loadedKeys.has("pc") || !loadedKeys.has("tags")) return;
   pcFilterOptionsBuilt = true;
   buildPcChipPanels();
-  buildMemoChipPanels();
-  const memoSearch = document.getElementById("memo-search");
-  const rerenderMemo = () => {
-    if (renderedTabs.has("memo")) renderMemos(data);
-  };
-  let memoSearchTimer = null;
-  memoSearch?.addEventListener("input", () => {
-    clearTimeout(memoSearchTimer);
-    memoSearchTimer = setTimeout(() => { shown.memo = 60; rerenderMemo(); }, 120);
-  });
-  document.addEventListener("memo-filters-changed", () => { shown.memo = 60; rerenderMemo(); });
-  document.getElementById("memo-filter-reset")?.addEventListener("click", () => {
-    if (memoSearch) memoSearch.value = "";
-    for (const f of MEMO_FILTERS) {
-      memoFilterSelections[f.key] = new Set();
-      syncMemoFilterPanel(f);
-    }
-    shown.memo = 60;
-    rerenderMemo();
-  });
   for (const f of PC_FILTERS) {
     const sec = document.getElementById(`pc-panel-${f.key}`);
     if (!sec) continue;
@@ -3551,6 +3540,29 @@ function main() {
       syncPcFilterPanel(f);
     }
     rerenderPc();
+  });
+
+  // MEMO絞り込みの再描画は PC/tags の到着に依存させない。
+  // （MEMOタブへ直接来るとチップだけ出て、押しても一覧が変わらなかった）
+  buildMemoChipPanels();
+  const memoSearch = document.getElementById("memo-search");
+  const rerenderMemo = () => {
+    if (renderedTabs.has("memo")) renderMemos(data);
+  };
+  let memoSearchTimer = null;
+  memoSearch?.addEventListener("input", () => {
+    clearTimeout(memoSearchTimer);
+    memoSearchTimer = setTimeout(() => { shown.memo = 60; rerenderMemo(); }, 120);
+  });
+  document.addEventListener("memo-filters-changed", () => { shown.memo = 60; rerenderMemo(); });
+  document.getElementById("memo-filter-reset")?.addEventListener("click", () => {
+    if (memoSearch) memoSearch.value = "";
+    for (const f of MEMO_FILTERS) {
+      memoFilterSelections[f.key] = new Set();
+      syncMemoFilterPanel(f);
+    }
+    shown.memo = 60;
+    rerenderMemo();
   });
 
   document.querySelectorAll(".sub-tab[data-memo-tab]").forEach((btn) => {
