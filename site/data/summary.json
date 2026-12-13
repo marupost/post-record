@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T00:40:25.648Z",
+  "generatedAt": "2026-12-13T01:29:27.858Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -99,22 +99,22 @@
     "total": 2141,
     "fetched": 150,
     "refetched": 0,
-    "kept": 1594,
-    "pending": 397,
+    "kept": 1710,
+    "pending": 281,
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
     "encrypted": 1,
-    "stored": 1745
+    "stored": 1861
   },
   "standing": {
-    "pcs": 25,
-    "images": 46
+    "pcs": 55,
+    "images": 99
   },
   "hero": {
-    "top": 71,
-    "standing": 0,
-    "illustration": 192,
+    "top": 72,
+    "standing": 3,
+    "illustration": 188,
     "icon": 0,
     "none": 1
   },
