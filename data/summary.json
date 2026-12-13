@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T17:11:47.392Z",
+  "generatedAt": "2026-12-13T17:57:55.290Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -54,7 +54,7 @@
       "name": "感想・絵・動画",
       "count": 281,
       "locked": 1,
-      "cushion": 125,
+      "cushion": 124,
       "hiddenWithoutPassword": 0,
       "hiddenNegative": 3,
       "hiddenNoLastUpdated": 7
@@ -100,13 +100,13 @@
     "total": 2994,
     "fetched": 150,
     "refetched": 0,
-    "kept": 2632,
-    "pending": 212,
+    "kept": 2774,
+    "pending": 70,
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
     "encrypted": 1,
-    "stored": 2783
+    "stored": 2925
   },
   "standing": {
     "pcs": 113,
