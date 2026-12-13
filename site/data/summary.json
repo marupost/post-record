@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T15:55:58.956Z",
+  "generatedAt": "2026-12-13T16:23:28.988Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -52,11 +52,12 @@
     },
     "memos": {
       "name": "感想・絵・動画",
-      "count": 288,
+      "count": 281,
       "locked": 1,
       "cushion": 125,
       "hiddenWithoutPassword": 0,
-      "hiddenNegative": 3
+      "hiddenNegative": 3,
+      "hiddenNoLastUpdated": 7
     },
     "supplements": {
       "name": "補足所",
@@ -96,16 +97,16 @@
     }
   },
   "bodies": {
-    "total": 3001,
+    "total": 2994,
     "fetched": 150,
     "refetched": 0,
-    "kept": 2291,
-    "pending": 560,
+    "kept": 2434,
+    "pending": 410,
     "refetchPending": 0,
     "failed": 0,
-    "pruned": 0,
+    "pruned": 17,
     "encrypted": 1,
-    "stored": 2442
+    "stored": 2585
   },
   "standing": {
     "pcs": 113,
@@ -127,6 +128,6 @@
   },
   "pcPanels": {
     "files": 343,
-    "rows": 4462
+    "rows": 4456
   }
 }
