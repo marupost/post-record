@@ -254,9 +254,16 @@ function latexParse(src, { plain }) {
     if (!text) return "";
     if (plain) return text;
     const html = esc(text);
-    const effective = style.onBox ? style : { ...style, color: latexReadableColor(style.color) };
-    return effective.color || effective.fontSize || effective.decls?.length
-      ? `<span${latexStyleAttr(effective)}>${html}</span>` : html;
+    if (style.color && !style.onBox) {
+      // 色付き文字はテーマで読み替えられるよう元の色も持たせる
+      // （ダークは従来の読みやすい色、ライトは CSS で黒寄りに寄せる）。
+      const dark = latexReadableColor(style.color);
+      const rest = latexStyleAttr({ ...style, color: "" }).replace(/^ style="/, "").replace(/"$/, "");
+      const decls = `--latex-color:${style.color};color:${dark}${rest ? `;${rest}` : ""}`;
+      return `<span class="latex-color" style="${esc(decls)}">${html}</span>`;
+    }
+    return style.color || style.fontSize || style.decls?.length
+      ? `<span${latexStyleAttr(style)}>${html}</span>` : html;
   };
 
   const readGroup = () => {
@@ -3090,7 +3097,30 @@ function bindSiteTooltip() {
   window.addEventListener("scroll", hide, { passive: true });
 }
 
+// ライト／ダーク切り替え。既定はダーク、選択は localStorage に保存する。
+// 描画前の反映は index.html の head の小さなスクリプトが行う。
+function bindThemeToggle() {
+  const btn = document.getElementById("theme-toggle");
+  if (!btn) return;
+  const sync = () => {
+    const light = document.documentElement.dataset.theme === "light";
+    const label = light ? "ダークモードに切り替え" : "ライトモードに切り替え";
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+    btn.setAttribute("aria-pressed", String(light));
+  };
+  sync();
+  btn.addEventListener("click", () => {
+    const light = document.documentElement.dataset.theme !== "light";
+    if (light) document.documentElement.dataset.theme = "light";
+    else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem("post-record-theme", light ? "light" : "dark"); } catch (e) {}
+    sync();
+  });
+}
+
 function main() {
+  bindThemeToggle();
   onKeyLoaded = (key) => {
     if (key === "pc") buildPcFilterOptions();
     if (key === "records") buildSessionStatusOptions();
