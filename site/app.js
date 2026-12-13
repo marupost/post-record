@@ -604,13 +604,17 @@ function pcUpdateDate(item) {
   return asString(d.lastUpdated) || asString(item.properties?.["最終更新日時"]) || "";
 }
 
-function compareUpdatePc(a, b) {
+function compareUpdatePc(a, b, dir = "desc") {
+  const sign = dir === "asc" ? 1 : -1;
   const pa = pcUpdateDate(a);
   const pb = pcUpdateDate(b);
-  if (pa !== pb) return pb.localeCompare(pa);
+  // 未登録は昇順・降順どちらでも最後。
+  if (!pa || !pb) { if (pa !== pb) return pa ? -1 : 1; }
+  else if (pa !== pb) return sign * pa.localeCompare(pb);
   const ea = String(a.lastEdited ?? "");
   const eb = String(b.lastEdited ?? "");
-  if (ea !== eb) return eb.localeCompare(ea);
+  if (!ea || !eb) { if (ea !== eb) return ea ? -1 : 1; }
+  else if (ea !== eb) return sign * ea.localeCompare(eb);
   return String(a.display?.title ?? "").localeCompare(String(b.display?.title ?? ""), "ja");
 }
 
@@ -737,6 +741,8 @@ function quoteItems(quotes, pcList) {
 
 // ---- PCタブのサブタブ ----
 let pcSubTab = "lastPlayed";
+// 並び順の向き。並び順を切り替えると、その並び順の既定の向きに戻る。
+let pcSortDir = "desc";
 
 // PC絞り込み（検索と組み合わせ可能）。
 // チップの複数選択式：同じ絞り込み内はOR、絞り込み同士・検索とはAND。
@@ -749,14 +755,15 @@ const PC_FILTERS = [
   { key: "tag", label: "タグ", field: "attributeTags" },
 ];
 
+// dir はその並び順の既定の向き（従来の並び）。
 const PC_SORTS = [
-  { key: "lastPlayed", label: "直近稼働" },
-  { key: "updated", label: "更新" },
-  { key: "number", label: "番号" },
-  { key: "name", label: "名前" },
-  { key: "birthday", label: "誕生日" },
-  { key: "age", label: "年齢" },
-  { key: "height", label: "身長" },
+  { key: "lastPlayed", label: "直近稼働", dir: "desc" },
+  { key: "updated", label: "更新", dir: "desc" },
+  { key: "number", label: "番号", dir: "desc" },
+  { key: "name", label: "名前", dir: "asc" },
+  { key: "birthday", label: "誕生日", dir: "asc" },
+  { key: "age", label: "年齢", dir: "asc" },
+  { key: "height", label: "身長", dir: "asc" },
 ];
 
 // 絞り込みごとの選択中チップ（値の集合）。空＝その絞り込みは無条件。
@@ -782,36 +789,39 @@ function pcSortValue(item) {
   return Number.isFinite(v) ? v : NaN;
 }
 
-function comparePcLastPlayed(a, b) {
+function comparePcLastPlayed(a, b, dir = "desc") {
+  const sign = dir === "asc" ? 1 : -1;
   const pa = pcLastPlayed(a);
   const pb = pcLastPlayed(b);
-  if (pa !== pb) return pb.localeCompare(pa);
+  if (!pa || !pb) { if (pa !== pb) return pa ? -1 : 1; }
+  else if (pa !== pb) return sign * pa.localeCompare(pb);
   const sa = pcSortValue(a);
   const sb = pcSortValue(b);
   if (sa !== sb) {
     if (Number.isNaN(sa)) return 1;
     if (Number.isNaN(sb)) return -1;
-    return sb - sa;
+    return sign * (sa - sb);
   }
   return String(a.display?.title ?? "").localeCompare(String(b.display?.title ?? ""), "ja");
 }
 
-function comparePcNumber(a, b) {
+function comparePcNumber(a, b, dir = "desc") {
   const sa = pcSortValue(a);
   const sb = pcSortValue(b);
   if (sa !== sb) {
     if (Number.isNaN(sa)) return 1;
     if (Number.isNaN(sb)) return -1;
-    return sb - sa;
+    return (dir === "asc" ? 1 : -1) * (sa - sb);
   }
   return String(a.display?.title ?? "").localeCompare(String(b.display?.title ?? ""), "ja");
 }
 
-function comparePcName(a, b) {
+function comparePcName(a, b, dir = "asc") {
   const ka = asString(a.display?.reading).trim() || a.title || "";
   const kb = asString(b.display?.reading).trim() || b.title || "";
-  return ka.localeCompare(kb, "ja")
-    || String(a.title ?? "").localeCompare(String(b.title ?? ""), "ja");
+  const sign = dir === "desc" ? -1 : 1;
+  return sign * (ka.localeCompare(kb, "ja")
+    || String(a.title ?? "").localeCompare(String(b.title ?? ""), "ja"));
 }
 
 function pcBirthdayKey(item) {
@@ -822,12 +832,12 @@ function pcBirthdayKey(item) {
   return m ? Number(m[1]) * 100 + Number(m[2]) : null;
 }
 
-function comparePcBirthday(a, b) {
+function comparePcBirthday(a, b, dir = "asc") {
   const ka = pcBirthdayKey(a);
   const kb = pcBirthdayKey(b);
   if (ka === null || kb === null) {
-    if (ka !== kb) return ka === null ? 1 : -1;
-  } else if (ka !== kb) return ka - kb; // 1月から順、未登録は最後
+    if (ka !== kb) return ka === null ? 1 : -1; // 未登録はどちらでも最後
+  } else if (ka !== kb) return (dir === "desc" ? -1 : 1) * (ka - kb);
   return comparePcName(a, b);
 }
 
@@ -839,12 +849,12 @@ function pcNumericField(item, field) {
 }
 
 function comparePcNumeric(field) {
-  return (a, b) => {
+  return (a, b, dir = "asc") => {
     const ka = pcNumericField(a, field);
     const kb = pcNumericField(b, field);
     if (ka === null || kb === null) {
-      if (ka !== kb) return ka === null ? 1 : -1;
-    } else if (ka !== kb) return ka - kb; // 若い順／低い順
+      if (ka !== kb) return ka === null ? 1 : -1; // 数値なしはどちらでも最後
+    } else if (ka !== kb) return (dir === "desc" ? -1 : 1) * (ka - kb);
     return comparePcName(a, b);
   };
 }
@@ -858,7 +868,7 @@ const PC_SORTERS = {
   height: comparePcNumeric("height"),
 };
 
-function pcNumberGroups(items) {
+function pcNumberGroups(items, dir = "desc") {
   const groups = new Map(); // base（数値）または "other" -> items
   for (const item of items) {
     const v = pcSortValue(item);
@@ -866,7 +876,8 @@ function pcNumberGroups(items) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(item);
   }
-  const numeric = [...groups.keys()].filter((k) => k !== "other").sort((a, b) => b - a);
+  const numeric = [...groups.keys()].filter((k) => k !== "other")
+    .sort((a, b) => (dir === "asc" ? a - b : b - a));
   const ordered = numeric.map((base) => ({ label: `${base}–${base + 49}`, items: groups.get(base) }));
   if (groups.has("other")) ordered.push({ label: "その他", items: groups.get("other") });
   return ordered;
@@ -896,11 +907,13 @@ function renderPc(data, query, filters) {
   const old = list.parentElement.querySelector(".more-btn");
   if (old) old.remove();
   if (pcSubTab === "number") {
-    const groups = pcNumberGroups([...filtered].sort(comparePcNumber));
+    const groups = pcNumberGroups(
+      [...filtered].sort((a, b) => comparePcNumber(a, b, pcSortDir)), pcSortDir);
     renderPcSelect(list, groups);
     return;
   }
-  const sorted = [...filtered].sort(PC_SORTERS[pcSubTab] ?? comparePcLastPlayed);
+  const sorter = PC_SORTERS[pcSubTab] ?? comparePcLastPlayed;
+  const sorted = [...filtered].sort((a, b) => sorter(a, b, pcSortDir));
   renderPcSelect(list, [{ label: null, items: sorted }]);
 }
 
@@ -2558,31 +2571,10 @@ function bindTalkTabs(el) {
 // ---- 選択肢づくり（データが届いたときに1回だけ）----
 
 // 絞り込み・並び順のチップパネル。
-// 見出し行（＋／−）で展開し、チップを押して選ぶ形。
-// 絞り込みは複数選択（全＝全部選ぶ／解＝全部外す）、並び順は1つだけ。
-function pcChipPanelShell(id, label) {
-  const sec = document.createElement("section");
-  sec.className = "pc-chip-panel";
-  sec.id = id;
-  sec.innerHTML = `
-    <button type="button" class="pc-chip-head" aria-expanded="false">
-      <span class="pc-chip-toggle" aria-hidden="true">＋</span>
-      <span class="pc-chip-head-label">${label}</span>
-      <span class="pc-chip-head-state"></span>
-    </button>
-    <div class="pc-chip-body" hidden>
-      <div class="pc-chips"></div>
-    </div>`;
-  const head = sec.querySelector(".pc-chip-head");
-  const body = sec.querySelector(".pc-chip-body");
-  head.addEventListener("click", () => {
-    const open = body.hidden;
-    body.hidden = !open;
-    head.setAttribute("aria-expanded", open ? "true" : "false");
-    sec.querySelector(".pc-chip-toggle").textContent = open ? "−" : "＋";
-  });
-  return sec;
-}
+// 絞り込みはタブのように横に並べ、押したものだけ下に展開する（もう一度押すと閉じる）。
+// 絞り込みは複数選択（全＝全部選ぶ／解＝全部外す）。
+// 並び順は折りたたまず常に出し、降順／昇順も切り替えられる。
+let pcOpenFilter = null;
 
 function pcChipButton(text, pressed) {
   const b = document.createElement("button");
@@ -2594,6 +2586,19 @@ function pcChipButton(text, pressed) {
   return b;
 }
 
+function setPcOpenFilter(key) {
+  pcOpenFilter = key;
+  document.querySelectorAll(".pc-filter-tab").forEach((tab) => {
+    const open = tab.dataset.filterTab === key;
+    tab.classList.toggle("active", open);
+    tab.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  for (const f of PC_FILTERS) {
+    const sec = document.getElementById(`pc-panel-${f.key}`);
+    if (sec) sec.hidden = f.key !== key;
+  }
+}
+
 function syncPcFilterPanel(f) {
   const sec = document.getElementById(`pc-panel-${f.key}`);
   if (!sec) return;
@@ -2603,8 +2608,17 @@ function syncPcFilterPanel(f) {
     chip.classList.toggle("selected", on);
     chip.setAttribute("aria-pressed", on ? "true" : "false");
   });
-  sec.querySelector(".pc-chip-head-state").textContent = sel.size ? `${sel.size}件選択中` : "";
-  sec.classList.toggle("has-selection", sel.size > 0);
+  const tab = document.querySelector(`.pc-filter-tab[data-filter-tab="${f.key}"]`);
+  if (tab) {
+    tab.classList.toggle("has-selection", sel.size > 0);
+    const badge = tab.querySelector(".pc-filter-tab-badge");
+    if (badge) {
+      badge.textContent = sel.size ? String(sel.size) : "";
+      badge.hidden = !sel.size;
+    }
+    tab.setAttribute("aria-label",
+      sel.size ? `${f.label}（${sel.size}件選択中）` : f.label);
+  }
 }
 
 function syncPcSortPanel() {
@@ -2615,8 +2629,11 @@ function syncPcSortPanel() {
     chip.classList.toggle("selected", on);
     chip.setAttribute("aria-pressed", on ? "true" : "false");
   });
-  const cur = PC_SORTS.find((s) => s.key === pcSubTab);
-  sec.querySelector(".pc-chip-head-state").textContent = cur ? cur.label : "";
+  sec.querySelectorAll(".pc-chip[data-sort-dir]").forEach((chip) => {
+    const on = chip.dataset.sortDir === pcSortDir;
+    chip.classList.toggle("selected", on);
+    chip.setAttribute("aria-pressed", on ? "true" : "false");
+  });
 }
 
 let pcChipPanelsBuilt = false;
@@ -2624,8 +2641,34 @@ function buildPcChipPanels() {
   const host = document.getElementById("pc-chip-panels");
   if (!host || pcChipPanelsBuilt) return;
   pcChipPanelsBuilt = true;
+
+  // 絞り込みタブ（横並び）。
+  const tabs = document.createElement("div");
+  tabs.className = "pc-filter-tabs";
+  const bodies = document.createElement("div");
+  bodies.className = "pc-filter-bodies";
   for (const f of PC_FILTERS) {
-    const sec = pcChipPanelShell(`pc-panel-${f.key}`, f.label);
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = "pc-filter-tab";
+    tab.dataset.filterTab = f.key;
+    tab.setAttribute("aria-expanded", "false");
+    tab.setAttribute("aria-controls", `pc-panel-${f.key}`);
+    tab.setAttribute("aria-label", f.label);
+    tab.innerHTML = `<span class="pc-filter-tab-label"></span>`
+      + `<span class="pc-filter-tab-badge" hidden></span>`
+      + `<span class="pc-filter-tab-caret" aria-hidden="true">▾</span>`;
+    tab.querySelector(".pc-filter-tab-label").textContent = f.label;
+    tab.addEventListener("click", () => {
+      setPcOpenFilter(pcOpenFilter === f.key ? null : f.key);
+    });
+    tabs.appendChild(tab);
+
+    const sec = document.createElement("section");
+    sec.className = "pc-chip-panel";
+    sec.id = `pc-panel-${f.key}`;
+    sec.hidden = true;
+    sec.innerHTML = `<div class="pc-chips"></div>`;
     const chips = sec.querySelector(".pc-chips");
     // 全＝この絞り込みのチップを全部選ぶ、解＝全部外す。
     for (const [text, all] of [["全", true], ["解", false]]) {
@@ -2642,21 +2685,44 @@ function buildPcChipPanels() {
       });
       chips.appendChild(b);
     }
-    host.appendChild(sec);
+    bodies.appendChild(sec);
   }
-  const sortSec = pcChipPanelShell("pc-panel-sort", "並び順");
-  const sortChips = sortSec.querySelector(".pc-chips");
+  host.append(tabs, bodies);
+
+  // 並び順（常時表示）＋降順／昇順。
+  const sortSec = document.createElement("section");
+  sortSec.className = "pc-sort-panel";
+  sortSec.id = "pc-panel-sort";
+  sortSec.innerHTML = `
+    <span class="pc-sort-label">並び順</span>
+    <div class="pc-chips pc-sort-chips"></div>
+    <div class="pc-chips pc-sort-dir" role="group" aria-label="降順・昇順"></div>`;
+  const sortChips = sortSec.querySelector(".pc-sort-chips");
   for (const s of PC_SORTS) {
     const chip = pcChipButton(s.label, s.key === pcSubTab);
     chip.dataset.sort = s.key;
     chip.addEventListener("click", () => {
       if (pcSubTab === s.key) return;
       pcSubTab = s.key;
+      pcSortDir = s.dir; // 切り替えたら、その並び順の既定の向きに戻す
       shown.pc = 100;
       syncPcSortPanel();
       document.dispatchEvent(new CustomEvent("pc-filters-changed"));
     });
     sortChips.appendChild(chip);
+  }
+  const dirChips = sortSec.querySelector(".pc-sort-dir");
+  for (const [dir, label] of [["desc", "降順"], ["asc", "昇順"]]) {
+    const chip = pcChipButton(label, dir === pcSortDir);
+    chip.dataset.sortDir = dir;
+    chip.addEventListener("click", () => {
+      if (pcSortDir === dir) return;
+      pcSortDir = dir;
+      shown.pc = 100;
+      syncPcSortPanel();
+      document.dispatchEvent(new CustomEvent("pc-filters-changed"));
+    });
+    dirChips.appendChild(chip);
   }
   host.appendChild(sortSec);
   syncPcSortPanel();
@@ -2675,12 +2741,12 @@ function buildPcFilterOptions() {
     for (const p of data.pc) {
       for (const v of new Set(pcFilterValues(p, f.field))) counts.set(v, (counts.get(v) ?? 0) + 1);
     }
-    // システムは五十音順、他は件数の多い順（同数は五十音順）。
+    // システムは五十音順、他は件数の多い順（同数は五十音順）。件数は表示しない。
     const values = [...counts.keys()].sort((a, b) =>
       (f.key === "system" ? 0 : counts.get(b) - counts.get(a)) || a.localeCompare(b, "ja"));
     const frag = document.createDocumentFragment();
     for (const v of values) {
-      const chip = pcChipButton(`${v}（${counts.get(v)}）`, pcFilterSelections[f.key].has(v));
+      const chip = pcChipButton(v, pcFilterSelections[f.key].has(v));
       chip.dataset.value = v;
       chip.addEventListener("click", () => {
         const sel = pcFilterSelections[f.key];

@@ -329,46 +329,101 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   box-shadow: 0 0 0 1px var(--accent), 0 0 6px var(--accent-glow);
 }
 
-/* PC絞り込み・並び順のチップパネル。
- * 見出し行（＋／−）で展開し、チップを押して選ぶ。
- * 選ばれているチップはアクセント地に暗い文字、未選択は控えめなグレー。 */
-.pc-chip-panels { margin-bottom: 14px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-.pc-chip-panel + .pc-chip-panel { border-top: 1px solid var(--line); }
-.pc-chip-head {
-  display: flex; align-items: center; gap: 10px; width: 100%;
-  padding: 8px 12px; border: 0; background: var(--bg-panel);
-  color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; text-align: left;
+/* PC絞り込み・並び順。
+ * 絞り込みはサブタブと同じ調子で横に並べ、押したものだけ下に展開する。
+ * 並び順は折りたたまず常に出す。選ばれているチップはアクセント地に暗い文字。 */
+.pc-chip-panels { margin-bottom: 14px; }
+.pc-filter-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-filter-tab {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s, box-shadow .15s;
 }
-.pc-chip-head:hover { background: var(--card-hover); }
-.pc-chip-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.pc-chip-toggle {
-  flex: none; width: 20px; height: 20px; display: grid; place-items: center;
-  border: 1px solid var(--line-strong); border-radius: 3px;
-  color: var(--accent); font-family: var(--mono); font-size: 14px; line-height: 1;
+.pc-filter-tab:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.pc-filter-tab.active {
+  background: var(--accent);
+  color: #1e1e22;
+  border-color: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
 }
-.pc-chip-head-label { font-weight: 700; letter-spacing: .06em; }
-.pc-chip-panel.has-selection .pc-chip-head-label { color: var(--accent); }
-.pc-chip-head-state { margin-left: auto; color: var(--muted); font-family: var(--mono); font-size: 12px; }
-.pc-chip-body { padding: 10px 12px 12px; background: var(--bg); }
-.pc-chip-body[hidden] { display: none; }
-.pc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.pc-chip {
+.pc-filter-tab.has-selection:not(.active) {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.pc-filter-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pc-filter-tab-badge {
+  min-width: 18px; padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent); color: #1e1e22;
+  font-size: 11px; line-height: 1.6; text-align: center;
+}
+.pc-filter-tab.active .pc-filter-tab-badge { background: #1e1e22; color: var(--accent); }
+.pc-filter-tab-badge[hidden] { display: none; }
+.pc-filter-tab-caret { font-size: 10px; line-height: 1; transition: transform .15s; }
+.pc-filter-tab.active .pc-filter-tab-caret { transform: rotate(180deg); }
+.pc-chip-panel {
+  margin-top: 8px; padding: 10px 12px 12px;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--bg-panel);
+}
+.pc-chip-panel[hidden] { display: none; }
+.pc-sort-panel {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  margin-top: 10px;
+}
+.pc-sort-label {
+  color: var(--muted);
+  font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: .08em;
+}
+.pc-sort-dir { padding-left: 10px; border-left: 1px solid var(--line); }
+.pc-chip-panels .pc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-chip-panels .pc-chip {
   padding: 4px 10px; border: 1px solid var(--line); border-radius: 3px;
   background: var(--card); color: var(--faint);
   font: inherit; font-size: 13px; line-height: 1.5; cursor: pointer;
   transition: border-color .15s, color .15s, background .15s;
 }
-.pc-chip:hover { border-color: var(--accent); color: var(--ink); }
-.pc-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.pc-chip.selected {
+.pc-chip-panels .pc-chip:hover { border-color: var(--accent); color: var(--ink); }
+.pc-chip-panels .pc-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pc-chip-panels .pc-chip.selected {
   background: var(--accent); border-color: var(--accent);
   color: #1e1e22; font-weight: 700;
 }
-.pc-chip--allclear {
+.pc-chip-panels .pc-chip--allclear {
   background: transparent; border-color: var(--line-strong); color: var(--ink);
   font-weight: 700; min-width: 34px;
 }
-.pc-chip--allclear:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.pc-chip-panels .pc-chip--allclear:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+/* 検索のリセット。サブタブ・フィルタータブと同じ色味と形にし、
+ * 高さは検索欄に合わせる。 */
+.controls .pc-filter-reset {
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s, box-shadow .15s;
+}
+.controls .pc-filter-reset:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.controls .pc-filter-reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* カード */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
