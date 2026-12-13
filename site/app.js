@@ -1170,13 +1170,16 @@ function youtubeEmbedUrl(url) {
   return m ? `https://www.youtube-nocookie.com/embed/${m[1]}` : "";
 }
 
-function isSpoilerTabBlock(tabs) {
-  return (tabs ?? []).some((t) => {
-    const label = String(t.label ?? "").normalize("NFKC").toLowerCase();
-    return label.includes("閲覧する") || label.includes("spoil")
-      || label.includes("nsfw") || label.includes("ネタバレ");
-  });
+function isSpoilerTabLabel(tab) {
+  const label = String(tab?.label ?? "").normalize("NFKC").toLowerCase();
+  return label.includes("閲覧する") || label.includes("spoil")
+    || label.includes("nsfw") || label.includes("ネタバレ");
 }
+function isSpoilerTabBlock(tabs) {
+  return (tabs ?? []).some(isSpoilerTabLabel);
+}
+// Notionタブブロックを実タブとして出すときの id 採番（入れ子でも衝突しない）。
+let flowTabSeq = 0;
 
 function flowTextLength(items) {
   let n = 0;
@@ -1255,12 +1258,16 @@ function talkFlowHtml(items, opts = {}) {
             : panelHtml(t, i)).join("")}
     </div>`;
         }
+        // 実タブとして出す。ネタバレ／NSFW／「閲覧する」タブは
+        // 最初から開かず、押すまで中身を隠す（先頭が伏せタブでも同じ）。
+        const activeIdx = tabs.findIndex((t) => !isSpoilerTabLabel(t));
+        const gid = ++flowTabSeq;
         return `<div class="talk-tabs-wrap">
       <div class="talk-tabs" role="tablist" aria-label="内容の切り替え">
-        ${tabs.map((t, i) => `<button type="button" class="talk-tab-btn${i === 0 ? " active" : ""}" data-sec="${i}" role="tab" aria-selected="${i === 0}">${esc(t.icon ? `${t.icon} ` : "")}${richTextHtml(t.label || `その${i + 1}`)}</button>`).join("")}
+        ${tabs.map((t, i) => `<button type="button" class="talk-tab-btn${i === activeIdx ? " active" : ""}${isSpoilerTabLabel(t) ? " talk-tab-btn--spoiler" : ""}" id="flow-tab-${gid}-${i}" data-sec="${i}" role="tab" aria-selected="${i === activeIdx}" aria-controls="flow-panel-${gid}-${i}" tabindex="${i === activeIdx || (activeIdx < 0 && i === 0) ? 0 : -1}">${esc(t.icon ? `${t.icon} ` : "")}${richTextHtml(t.label || `その${i + 1}`)}</button>`).join("")}
       </div>
       ${tabs.map((t, i) => `
-      <div class="talk-sec${i === 0 ? " active" : ""}" data-sec="${i}" role="tabpanel">
+      <div class="talk-sec${i === activeIdx ? " active" : ""}" id="flow-panel-${gid}-${i}" data-sec="${i}" role="tabpanel" aria-labelledby="flow-tab-${gid}-${i}"${i === activeIdx ? "" : " hidden"}>
         ${talkFlowHtml(t.items, opts)}
       </div>`).join("")}
     </div>`;
@@ -2303,19 +2310,15 @@ function memoDetailHeadHtml(data, item, heroSrc = "", opts = {}) {
 }
 
 function memoFlowGallery(flow) {
+  // 左カラムの代表画像と右カラム下の「他の画像」に回すのは、
+  // 本文トップレベルの画像だけ。タブ・トグル・コールアウトの中の画像は
+  // その中身として残す（抜き出すとタブが壊れ、伏せタブの絵も漏れる）。
   const images = [];
-  // タブ（例: ILLUST「嬉しそう」は tabs[01] 内に絵）・トグル・コールアウト等
-  // どこに埋まっていても本文画像を抜き出す。抜き出さないと、ヘッダー
-  // （カバー）と同じ絵が本文側にも残って二重表示になる。
-  const strip = (items) => (items ?? []).flatMap((it) => {
-    if (!it || typeof it !== "object") return [it];
-    if (it.type === "image" && it.src) { images.push(it); return []; }
-    if (it.type === "tabs")
-      return [{ ...it, tabs: (it.tabs ?? []).map((t) => ({ ...t, items: strip(t.items) })) }];
-    if (Array.isArray(it.items)) return [{ ...it, items: strip(it.items) }];
-    return [it];
-  });
-  const rest = strip(flow);
+  const rest = [];
+  for (const it of flow ?? []) {
+    if (it?.type === "image" && it.src) images.push(it);
+    else rest.push(it);
+  }
   const cleaned = rest.filter((it) => !(
     ((it.type === "callout" || it.type === "toggle") && !it.text && !(it.items ?? []).length)
     || (it.type === "tabs" && (it.tabs ?? []).every((t) => !(t.items ?? []).length))));
@@ -2349,20 +2352,28 @@ function normalizeImageSrc(src) {
 }
 function memoHeroPlan(d, cover, images, flow) {
   const coverKey = normalizeImageSrc(cover);
-  const exactDup = Boolean(cover) && flowImageSrcs(flow)
-    .some((src) => src === cover || (d.isImage && coverKey && normalizeImageSrc(src) === coverKey));
-  const firstDup = Boolean(cover && d.isImage && images.length);
-  if (exactDup || firstDup) {
-    // ヘッダーは出さず、本文側の同じ絵を大きく1枚だけ出す。
-    const dupIdx = exactDup
-      ? images.findIndex((im) => im.src === cover || normalizeImageSrc(im.src) === coverKey) : 0;
-    const bodyHero = dupIdx >= 0 ? images[dupIdx].src : cover;
-    const thumbs = dupIdx >= 0 ? images.filter((_, i) => i !== dupIdx) : images;
-    return { headHero: "", bodyHero, thumbs, duplicate: true };
+  const sameSrc = (src) => src === cover
+    || (d.isImage && coverKey && normalizeImageSrc(src) === coverKey);
+  const topDupIdx = cover ? images.findIndex((im) => sameSrc(im.src)) : -1;
+  // カバーと本文トップレベル1枚目は保存先が違い src で比べられない
+  // ILLUST では、従来通り1枚目＝カバーとみなす。
+  const dupIdx = topDupIdx >= 0 ? topDupIdx
+    : (cover && d.isImage && images.length ? 0 : -1);
+  if (dupIdx >= 0) {
+    return {
+      hero: images[dupIdx].src,
+      thumbs: images.filter((_, i) => i !== dupIdx),
+    };
   }
-  if (!cover && d.isImage && images.length)
-    return { headHero: images[0].src, bodyHero: "", thumbs: images.slice(1), duplicate: false };
-  return { headHero: cover || "", bodyHero: "", thumbs: images, duplicate: false };
+  if (cover) {
+    // 同じ絵がタブ／トグル等の内側にある場合は、左に重複表示せず
+    // 内側の絵だけを残す（伏せタブの絵を左へ漏らさないためでもある）。
+    const nestedDup = flowImageSrcs(flow).some(sameSrc);
+    return { hero: nestedDup ? "" : cover, thumbs: images };
+  }
+  if (d.isImage && images.length)
+    return { hero: images[0].src, thumbs: images.slice(1) };
+  return { hero: "", thumbs: images };
 }
 function memoHeroHtml(src) {
   return src ? `<div class="memo-hero"><img class="zoomable" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.memo-hero').remove()"></div>` : "";
@@ -2444,10 +2455,13 @@ async function showDetail(data, db, id) {
   if (db === "pc") {
     box.innerHTML = `${back}<div id="pc-head">${pcDetailHeadHtml(data, item, null)}</div><div class="detail-body" id="detail-body"></div>`;
   } else if (db === "memos") {
-    box.innerHTML = `${back}<div id="memo-head">${memoDetailHeadHtml(data, item, "", { hideHero: true })}</div><div class="detail-body" id="detail-body"></div>`;
-    // ヘッダー画像は本文取得後に重複判定してから出す（下の renderMemoBody）。
-    if (!item.cushion && !item.locked)
-      document.getElementById("memo-head").insertAdjacentHTML("afterbegin", `<div id="memo-hero-slot"></div>`);
+    // B案2カラム：左に画像・タイトル・情報、右に本文・他の画像。
+    // 左の画像枠は空で置き、本文取得後に重複判定してから入れる。
+    // ワンクッション／パスワード付きでは開くまで枠は空のまま。
+    box.innerHTML = `${back}<div class="memo-detail-layout">
+      <aside class="memo-detail-side"><div id="memo-head"><div id="memo-hero-slot"></div>${memoDetailHeadHtml(data, item, "", { hideHero: true })}</div></aside>
+      <div class="memo-detail-main detail-body" id="detail-body"></div>
+    </div>`;
   } else {
     box.innerHTML = `${back}${detailHeadHtml(data, db, item)}<div class="detail-body" id="detail-body"></div>`;
   }
@@ -2472,12 +2486,15 @@ async function showDetail(data, db, id) {
         const d = item.display ?? {};
         const cover = coverOverride || asString(d.coverLocal);
         const plan = memoHeroPlan(d, cover, images, flowArg);
-        const slot = document.getElementById("memo-hero-slot");
-        if (slot) slot.innerHTML = memoHeroHtml(plan.headHero);
-        // ワンクッション／復号後は slot が無いので、ヘッダー分も本文側に出す。
-        const heroHtml = memoHeroHtml(slot ? plan.bodyHero : (plan.bodyHero || plan.headHero));
         const bodyHtml = rest.length ? talkFlowHtml(rest) : "";
-        return `${externalLinkHtml(item)}${heroHtml}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}${memoThumbsHtml(plan.thumbs)}`;
+        return {
+          hero: memoHeroHtml(plan.hero),
+          main: `${externalLinkHtml(item)}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}${memoThumbsHtml(plan.thumbs)}`,
+        };
+      };
+      const putMemoHero = (hero) => {
+        const slot = document.getElementById("memo-hero-slot");
+        if (slot) slot.innerHTML = hero;
       };
       if (detail?.encrypted) {
         bodyBox.innerHTML = `${warningImageHtml(item.display?.warningImage)}<form class="lock-form" id="memo-lock-form">
@@ -2493,14 +2510,23 @@ async function showDetail(data, db, id) {
           try {
             const payload = await decryptPayload(detail.encrypted, input.value);
             if (seq !== detailRequestSeq) return;
-            bodyBox.innerHTML = renderMemoBody(payload.flow ?? [], payload.cover ?? "");
+            const rendered = renderMemoBody(payload.flow ?? [], payload.cover ?? "");
+            putMemoHero(rendered.hero);
+            bodyBox.innerHTML = rendered.main;
           } catch { err.hidden = false; }
         });
       } else if (item.locked) {
         bodyBox.innerHTML = "";
       } else {
-        const inner = renderMemoBody(flow);
-        bodyBox.innerHTML = item.cushion ? cushionGateHtml(inner, item.display?.warningImage) : inner;
+        const rendered = renderMemoBody(flow);
+        if (item.cushion) {
+          // 代表画像もワンクッションの中に入れ、開いたら左カラムへ移す。
+          const gated = `${rendered.hero ? `<div data-memo-hero>${rendered.hero}</div>` : ""}${rendered.main}`;
+          bodyBox.innerHTML = cushionGateHtml(gated, item.display?.warningImage);
+        } else {
+          putMemoHero(rendered.hero);
+          bodyBox.innerHTML = rendered.main;
+        }
       }
     } else {
       bodyBox.innerHTML = flow.length ? talkFlowHtml(flow) : "";
@@ -2508,7 +2534,8 @@ async function showDetail(data, db, id) {
   } catch {
     if (seq !== detailRequestSeq) return;
     const slot = document.getElementById("memo-hero-slot");
-    if (slot && db === "memos") slot.innerHTML = memoHeroHtml(asString(item.display?.coverLocal));
+    if (slot && db === "memos" && !item.cushion && !item.locked)
+      slot.innerHTML = memoHeroHtml(asString(item.display?.coverLocal));
     const externalHtml = db === "memos" ? externalLinkHtml(item) : "";
     bodyBox.innerHTML = externalHtml
       ? (item.cushion ? cushionGateHtml(externalHtml, item.display?.warningImage) : externalHtml)
@@ -2668,18 +2695,40 @@ function bindDetailLinks() {
 function bindTalkTabs(el) {
   if (!el || el.dataset.talkTabsBound) return;
   el.dataset.talkTabsBound = "1";
-  el.addEventListener("click", (e) => {
-    const btn = e.target.closest(".talk-tab-btn");
-    if (!btn) return;
-    const wrap = btn.closest(".talk-tabs-wrap") ?? btn.closest(".talk-item");
+  const activate = (btn, focus = false) => {
+    const wrap = btn.closest(".talk-tabs-wrap");
     if (!wrap) return;
     const idx = btn.dataset.sec;
-    wrap.querySelectorAll(".talk-tab-btn").forEach((b) => {
+    // 入れ子のタブを巻き込まないよう、直下のボタン／パネルだけ切り替える。
+    wrap.querySelectorAll(":scope > .talk-tabs > .talk-tab-btn").forEach((b) => {
       const on = b.dataset.sec === idx;
       b.classList.toggle("active", on);
       b.setAttribute("aria-selected", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
     });
-    wrap.querySelectorAll(".talk-sec").forEach((s) => s.classList.toggle("active", s.dataset.sec === idx));
+    wrap.querySelectorAll(":scope > .talk-sec").forEach((sec) => {
+      const on = sec.dataset.sec === idx;
+      sec.classList.toggle("active", on);
+      sec.hidden = !on;
+    });
+    if (focus) btn.focus();
+  };
+  el.addEventListener("click", (e) => {
+    const btn = e.target.closest(".talk-tab-btn");
+    if (btn && el.contains(btn)) activate(btn);
+  });
+  el.addEventListener("keydown", (e) => {
+    const btn = e.target.closest?.(".talk-tab-btn");
+    if (!btn || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    const wrap = btn.closest(".talk-tabs-wrap");
+    const btns = [...(wrap?.querySelectorAll(":scope > .talk-tabs > .talk-tab-btn") ?? [])];
+    if (!btns.length) return;
+    e.preventDefault();
+    const cur = btns.indexOf(btn);
+    const next = e.key === "Home" ? 0
+      : e.key === "End" ? btns.length - 1
+      : (cur + (e.key === "ArrowRight" ? 1 : -1) + btns.length) % btns.length;
+    activate(btns[next], true);
   });
 }
 
@@ -3297,6 +3346,9 @@ function bindLocks() {
     if (!btn) return;
     const gate = btn.closest(".cushion-gate");
     gate?.querySelector(".cushion-body")?.removeAttribute("hidden");
+    const heroBox = gate?.querySelector("[data-memo-hero]");
+    const slot = document.getElementById("memo-hero-slot");
+    if (heroBox && slot) { slot.innerHTML = heroBox.innerHTML; heroBox.remove(); }
     gate?.classList.add("cushion-gate--open");
     gate?.querySelector(".cushion-row")?.remove();
   });
@@ -3511,8 +3563,8 @@ function main() {
     });
   });
 
-  bindTalkTabs(document.getElementById("memo-list"));
-  bindTalkTabs(document.getElementById("detail"));
+  // 詳細・TALK一覧・ポップアップ内など、どこに出たタブでも効くよう全体で1回だけ。
+  bindTalkTabs(document.body);
 
   const status = document.getElementById("session-status");
   status.addEventListener("change", () => {
