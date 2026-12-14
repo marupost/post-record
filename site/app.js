@@ -3707,9 +3707,10 @@ async function showDetail(data, db, id) {
   if (db === "pc") {
     box.innerHTML = `${back}<div id="pc-head">${pcDetailHeadHtml(data, item, null)}</div><div class="detail-body" id="detail-body"></div>`;
   } else if (db === "memos") {
-    // B案2カラム：左に画像・タイトル・情報、右に本文・他の画像。
-    // 左の画像枠は空で置き、本文取得後に重複判定してから入れる。
-    // ワンクッション／パスワード付きでは開くまで枠は空のまま。
+    // B案2カラム：左にタイトル・情報、右に本文。
+    // MEMO・MOVIE は代表画像を左へ置くが、ILLUST の画像は本文の
+    // 順序のまま右側に出す。ワンクッション／パスワード付きでは
+    // 開くまで左の画像枠も本文も空のまま。
     box.innerHTML = `${back}<div class="memo-detail-layout">
       <aside class="memo-detail-side"><div id="memo-head"><div id="memo-hero-slot"></div>${memoDetailHeadHtml(data, item, "", { hideHero: true })}</div></aside>
       <div class="memo-detail-main detail-body" id="detail-body"></div>
@@ -3745,9 +3746,28 @@ async function showDetail(data, db, id) {
       bodyBox.innerHTML = parts.rest.length ? talkFlowHtml(parts.rest, { pcSplit: true }) : "";
     } else if (db === "memos") {
       const renderMemoBody = (flowArg, coverOverride = "") => {
-        const { images, rest } = memoFlowGallery(flowArg);
         const d = item.display ?? {};
         const cover = coverOverride || asString(d.coverLocal);
+        if (memoIsImage(item)) {
+          // ILLUST は1枚目を左カラムへ抜き出さず、本文の順序のまま
+          // 右側に出す。カバーが本文に無い絵のときだけ、失わないよう
+          // 右側本文の先頭へ入れる（照合済みで一致が無い場合と、
+          // 本文に画像が無い場合。旧データで本文画像があるときは
+          // 従来通りカバー＝本文の絵とみなして重複させない）。
+          const matched = Object.hasOwn(d, "coverBodySrc") ? asString(d.coverBodySrc) : "";
+          const coverInBody = matched
+            ? Boolean(findFlowImage(flowArg, matched))
+            : flowImageSrcs(flowArg).length > 0;
+          const flowForBody = cover && !coverInBody
+            ? [{ type: "image", src: cover }, ...(flowArg ?? [])]
+            : (flowArg ?? []);
+          const bodyHtml = flowForBody.length ? talkFlowHtml(flowForBody) : "";
+          return {
+            hero: "",
+            main: `${externalLinkHtml(item)}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}`,
+          };
+        }
+        const { images, rest } = memoFlowGallery(flowArg);
         const plan = memoHeroPlan(d, cover, images, flowArg);
         const bodyRest = plan.pruneSrc ? pruneFirstFlowImage(rest, plan.pruneSrc) : rest;
         const bodyHtml = bodyRest.length ? talkFlowHtml(bodyRest) : "";
@@ -3784,7 +3804,8 @@ async function showDetail(data, db, id) {
       } else {
         const rendered = renderMemoBody(flow);
         if (item.cushion) {
-          // 代表画像もワンクッションの中に入れ、開いたら左カラムへ移す。
+          // 代表画像もワンクッションの中に入れる。MEMO・MOVIE は
+          // 開いたら左カラムへ移し、ILLUST は右側本文に残る。
           const gated = `${rendered.hero ? `<div data-memo-hero>${rendered.hero}</div>` : ""}${rendered.main}`;
           bodyBox.innerHTML = cushionGateHtml(gated, item.display?.warningImage, { imageReveal: true });
         } else {
@@ -3808,12 +3829,16 @@ async function showDetail(data, db, id) {
   } catch {
     if (seq !== detailRequestSeq) return;
     const slot = document.getElementById("memo-hero-slot");
-    if (slot && db === "memos" && !item.cushion && !item.locked)
+    const isIllust = db === "memos" && memoIsImage(item);
+    if (slot && db === "memos" && !isIllust && !item.cushion && !item.locked)
       slot.innerHTML = memoHeroHtml(asString(item.display?.coverLocal));
     const externalHtml = db === "memos" ? externalLinkHtml(item) : "";
+    // ILLUST で本文が取れないときも、カバーは左でなく右側本文へ出す。
+    const illustCoverHtml = isIllust && !item.cushion && !item.locked && !externalHtml
+      ? memoHeroHtml(asString(item.display?.coverLocal)) : "";
     bodyBox.innerHTML = externalHtml
       ? (item.cushion ? cushionGateHtml(externalHtml, item.display?.warningImage, { imageReveal: true }) : externalHtml)
-      : `<p class="hint">本文はまだ取得されていません。</p>`;
+      : `${illustCoverHtml ? `<div class="memo-body-card">${illustCoverHtml}</div>` : ""}<p class="hint">本文はまだ取得されていません。</p>`;
   }
 }
 
