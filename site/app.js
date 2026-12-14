@@ -3,11 +3,11 @@ const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "ga
 
 const DISPLAY_FALLBACK = {
   pc: { title: "キャラ名", reading: "名前", intro: "一言紹介", system: "システム", status: "状態", species: "種族", gender: "性別", lastPlayed: "直近稼働", sort: "整列", birthday: "誕生日", birthdayLabel: "誕生日表示用", birthdayFree: "誕生日自由記入枠", lastUpdated: "最終更新日時", age: "年齢", height: "身長", weight: "体重", hair: "髪色", eye: "瞳色", attribute: "属性", alignment: "ｱﾗｲﾒﾝﾄ", attributeTags: "属性タグ", representative: "代表シナリオ", face: "見目ある？" },
-  records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", role: "立場", format: "形式", sort: "並び変えるよ！", gm: "ɢᴍ", pl: "ᴘʟ", pcNames: "ᴘᴄ", pcText: "PCテキスト用" },
-  memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新" },
+  records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", role: "立場", format: "形式", sort: "並び変えるよ！", gm: "ɢᴍ", pl: "ᴘʟ", pcNames: "ᴘᴄ", pcText: "PCテキスト用", gmIds: "GMLIST", plIds: "PLLIST", pcIds: "自PCLIST", otherIds: "よその子LIST" },
+  memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新", otherIds: "関係よそPC", recordIds: "関連卓", peopleIds: "関係者" },
   tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", description: "説明", count: "PCリスト" },
   people: { title: "名前", group: "集合", relation: "関係", count: "同卓回数", played: "遊んだ回数" },
-  "others-children": { title: "名前", note: "読み方", date: "数式" },
+  "others-children": { title: "名前", note: "読み方", date: "数式", plIds: "PL", recordIds: "通過済", relatedPcIds: "出力" },
   games: { title: "名前", date: "📅", game: "🎮", camera: "📷", recordIds: " ", members: " 👥 メンバー" },
   "misc-quotes": { title: "名前", text: "雑一言", pc: "PC", show: "表示する？", sort: "整列", pcName: "" },
   talk: { title: "名前", genre: "ɢᴇɴʀᴇ", date: "日付", text: "" },
@@ -83,12 +83,14 @@ const TAB_KEYS = {
   pc: ["pc", "tags"], // tags はタグ絞り込みの小分類グループ用
   tag: ["tags", "pc"], // pc は紐づく PC の顔アイコン・名前解決用
   memo: ["memos", "talk"],
-  you: ["people", "others-children"],
+  you: ["people"], // よその子は一覧を出さず、人物詳細からだけ開く
 };
 const DETAIL_KEYS = {
   pc: ["pc", "records"],
   records: ["records", "pc", "people"],
   memos: ["memos", "pc"], // pc は紐づく PC のアイコン・名前解決用
+  people: ["people", "others-children", "records", "memos"],
+  "others-children": ["others-children", "people", "records", "memos", "pc"],
 };
 const SUMMARY_TABS = new Set(["top", "memo"]);
 
@@ -1642,7 +1644,7 @@ function youCardHtml(p, opts = {}) {
   const initial = [...String(p.title ?? "").trim()][0] ?? "?";
   const avatarTone = [...String(p.title ?? "")].reduce((sum, c) => sum + c.codePointAt(0), 0) % 3;
   return `
-    <article class="you-card">
+    <article class="you-card"${opts.linkDetail ? ` tabindex="0" data-detail-db="people" data-detail-id="${esc(p.id)}"` : ""}>
       <div class="you-card-head">
         <span class="you-avatar you-avatar--${avatarTone}" aria-hidden="true">${esc(initial)}</span>
         <h3 class="you-name">${richTextHtml(p.title)}</h3>
@@ -1658,45 +1660,22 @@ function youCardHtml(p, opts = {}) {
 
 function renderPeople(data) {
   const list = document.getElementById("people-list");
-  if (data.failed.has("people") && data.failed.has("others-children")) {
+  if (data.failed.has("people")) {
     list.innerHTML = loadErrorHtml();
     return;
   }
   // 集合ごとの折りたたみ（基本は閉じた状態）。再描画時は開いていた集合を保つ。
+  // よその子の一覧は出さない（人物詳細の「よその子」タブからだけ開く）。
   const openGroups = new Set(
     [...list.querySelectorAll(".you-group[open]")].map((el) => el.dataset.group));
-  const peopleHtml = data.failed.has("people")
-    ? loadErrorHtml()
-    : groupPeople(data.people).map((g) => `
+  list.innerHTML = groupPeople(data.people).map((g) => `
     <details class="you-group" data-group="${esc(g.label)}"${openGroups.has(g.label) ? " open" : ""}>
       <summary class="you-group-head"><span class="you-group-chip">${richTextHtml(g.label)}</span><span class="you-group-count">${g.items.length}人</span></summary>
-      <div class="you-card-grid">${g.items.map((p) => youCardHtml(p)).join("")}</div>
+      <div class="you-card-grid">${g.items.map((p) => youCardHtml(p, { linkDetail: true })).join("")}</div>
     </details>`).join("") || `<p>一緒に遊んだ人がいません。</p>`;
-  const visible = data["others-children"].slice(0, shown.others);
-  const othersHtml = data.failed.has("others-children")
-    ? loadErrorHtml()
-    : `<p class="hint">よその子（全 ${data["others-children"].length} 件）</p>
-    <ul class="people-list">${visible.map((o) => {
-      const note = asString(o.display.note);
-      return `<li><span>${richTextHtml(o.title)}</span>${note ? `<span>${richTextHtml(note)}</span>` : ""}</li>`;
-    }).join("") || `<li>よその子がいません。</li>`}</ul>`;
-  list.innerHTML = peopleHtml;
-  const old = list.parentElement.querySelector(".others-wrap");
-  if (old) old.remove();
-  const wrap = document.createElement("div");
-  wrap.className = "others-wrap";
-  wrap.innerHTML = othersHtml;
-  list.after(wrap);
-  const moreOld = list.parentElement.querySelector(".more-btn");
-  if (moreOld) moreOld.remove();
-  if (visible.length < data["others-children"].length) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "lock-btn more-btn";
-    btn.textContent = `もっと見る（残り ${data["others-children"].length - visible.length} 件）`;
-    btn.addEventListener("click", () => { shown.others += 200; renderPeople(data); });
-    wrap.after(btn);
-  }
+  // 旧表示のよその子一覧が残っていたら消す。
+  list.parentElement.querySelector(".others-wrap")?.remove();
+  list.parentElement.querySelector(".more-btn")?.remove();
 }
 
 // ---- UPDATEタブ ----
@@ -2170,6 +2149,8 @@ const ANALYTICS_TITLES = {
   "/pc/detail": "PC detail",
   "/session/detail": "SESSION detail",
   "/memo/detail": "MEMO・ILLUST detail",
+  "/you/detail": "YOU detail",
+  "/others/detail": "よその子 detail",
 };
 let analyticsLastKey = "";
 const analyticsQueue = [];
@@ -2220,7 +2201,7 @@ function trackTab(tab) {
 }
 
 function trackDetail(db, id) {
-  const path = { pc: "/pc/detail", records: "/session/detail", memos: "/memo/detail" }[db];
+  const path = { pc: "/pc/detail", records: "/session/detail", memos: "/memo/detail", people: "/you/detail", "others-children": "/others/detail" }[db];
   if (path) trackPageView(path, `${db}/${id}`);
 }
 // ---- アクセス解析ここまで ----
@@ -2244,12 +2225,12 @@ function showTab(name) {
 }
 
 // ---- 各ページ詳細 ----
-const DETAIL_PARENT_TAB = { pc: "pc", records: "session", memos: "memo" };
+const DETAIL_PARENT_TAB = { pc: "pc", records: "session", memos: "memo", people: "you", "others-children": "you" };
 const SITE_TITLE = "Post Record — まる｜ポスト";
 let detailRequestSeq = 0;
 
 function parseDetailHash(hash) {
-  const m = String(hash ?? "").replace(/^#/, "").match(/^(pc|records|memos)\/([0-9a-f-]{36})$/i);
+  const m = String(hash ?? "").replace(/^#/, "").match(/^(pc|records|memos|people|others-children)\/([0-9a-f-]{36})$/i);
   return m ? { db: m[1], id: m[2] } : null;
 }
 
@@ -2908,7 +2889,7 @@ function sessionPopupHtml(kind, item) {
     <h3 class="tag-preview-name">${richTextHtml(item.title)}</h3>
     ${chips ? `<div class="badge-row">${chips}</div>` : ""}
     ${youCardHtml(item, { hideRelation: true })}
-    <p class="tag-popup-foot"><a href="#you" data-session-popup-close>YOUタブで見る →</a></p>`;
+    <p class="tag-popup-foot"><a href="#people/${esc(item.id)}" data-session-popup-close>詳細を見る →</a></p>`;
 }
 async function openSessionPopup(kind, id, trigger) {
   closeSessionPopup();
@@ -2942,6 +2923,190 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && document.querySelector(".session-popup-backdrop")) closeSessionPopup();
 });
+
+// ---- 人物詳細（D案タブ）／よその子詳細（詳細のみ・一覧なし）----
+// 人物: 概要 / よその子 / 記録。よその子: 記録 / 絵 / メモ / 関係PC。
+// 関係PCはよその子のプロパティ「出力」に入っているPC。
+function relationIds(item, displayField, propNames = []) {
+  const vals = [item?.display?.[displayField],
+    ...propNames.map((n) => item?.properties?.[n])];
+  for (const v of vals) {
+    const ids = asArray(v).map((x) => asString(x).trim()).filter(Boolean);
+    if (ids.length) return [...new Set(ids)];
+  }
+  return [];
+}
+function itemsByIds(items, ids) {
+  const map = new Map((items ?? []).map((x) => [x.id, x]));
+  return ids.map((id) => map.get(id)).filter(Boolean);
+}
+function sortRecordsDesc(items) {
+  return [...items].filter((r) => !isHiddenSession(r)).sort((a, b) =>
+    sessionDateKey(b.display).localeCompare(sessionDateKey(a.display))
+    || String(b.lastEdited || "").localeCompare(String(a.lastEdited || ""))
+    || String(a.title || "").localeCompare(String(b.title || ""), "ja"));
+}
+function sortMemosDesc(items) {
+  return [...items].sort((a, b) =>
+    asString(b.display?.date).localeCompare(asString(a.display?.date))
+    || String(b.lastEdited || "").localeCompare(String(a.lastEdited || ""))
+    || String(a.title || "").localeCompare(String(b.title || ""), "ja"));
+}
+function othersForPerson(data, person) {
+  return (data["others-children"] ?? [])
+    .filter((o) => relationIds(o, "plIds", ["PL"]).includes(person.id))
+    .sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "ja"));
+}
+function recordsForPerson(data, person) {
+  return sortRecordsDesc((data.records ?? []).filter((r) =>
+    relationIds(r, "gmIds", ["GMLIST"]).includes(person.id)
+    || relationIds(r, "plIds", ["PLLIST"]).includes(person.id)));
+}
+function recordsForOther(data, other) {
+  const byId = new Map();
+  for (const r of itemsByIds(data.records, relationIds(other, "recordIds", ["通過済"]))) byId.set(r.id, r);
+  for (const r of data.records ?? []) {
+    if (relationIds(r, "otherIds", ["よその子LIST"]).includes(other.id)) byId.set(r.id, r);
+  }
+  return sortRecordsDesc([...byId.values()]);
+}
+function memosForOther(data, other) {
+  return sortMemosDesc((data.memos ?? []).filter((m) =>
+    relationIds(m, "otherIds", ["関係よそPC"]).includes(other.id)));
+}
+function relatedPcsForOther(data, other) {
+  const raw = relationIds(other, "relatedPcIds", ["出力"]);
+  const found = itemsByIds(data.pc, raw);
+  if (found.length) return found;
+  // 「出力」がリレーションでなく名前テキストの場合の代替解決。
+  const byName = new Map();
+  for (const pc of data.pc ?? []) {
+    for (const key of [pc.title, latexPlainText(pc.title)]) {
+      const k = String(key ?? "").trim();
+      if (k && !byName.has(k)) byName.set(k, pc);
+    }
+  }
+  const out = [];
+  for (const token of raw.flatMap((v) => v.split(/\s*(?:、|\/|・|,|，)\s*/)).map((v) => v.trim()).filter(Boolean)) {
+    const pc = byName.get(token) ?? byName.get(latexPlainText(token));
+    if (pc && !out.includes(pc)) out.push(pc);
+  }
+  return out;
+}
+function plForOther(data, other) {
+  return itemsByIds(data.people, relationIds(other, "plIds", ["PL"]));
+}
+function detailTabsHtml(tabs) {
+  // tabs: [{label, html}]。既存の talk タブ切り替え（bindTalkTabs）を流用する。
+  const btns = tabs.map((t, i) =>
+    `<button type="button" class="talk-tab-btn${i === 0 ? " active" : ""}" data-sec="${i}" role="tab" aria-selected="${i === 0 ? "true" : "false"}" tabindex="${i === 0 ? 0 : -1}">${esc(t.label)}${typeof t.count === "number" ? ` <span class="detail-tab-count">${t.count}</span>` : ""}</button>`).join("");
+  const secs = tabs.map((t, i) =>
+    `<section class="talk-sec${i === 0 ? " active" : ""}" data-sec="${i}" role="tabpanel"${i === 0 ? "" : " hidden"}>${t.html}</section>`).join("");
+  return `<div class="talk-tabs-wrap detail-tabs-wrap"><div class="talk-tabs detail-tabs" role="tablist">${btns}</div>${secs}</div>`;
+}
+function recordTimelineHtml(records, emptyText) {
+  if (!records.length) return `<p class="hint">${esc(emptyText)}</p>`;
+  return `<div class="session-timeline person-record-timeline">${records.map((r, i) => {
+    const d = r.display ?? {};
+    const date = sessionCoverDate(d);
+    const tags = sessionTagsHtml(d, { hideStatus: true });
+    return `<article class="session-timeline-entry person-record-entry" tabindex="0" data-detail-db="records" data-detail-id="${esc(r.id)}">
+      <span class="session-timeline-dot session-timeline-dot--${i % 3}" aria-hidden="true"></span>
+      ${date ? `<p class="person-record-date">${esc(date)}</p>` : ""}
+      <h3 class="session-timeline-head">${richTextHtml(r.title)}</h3>
+      ${tags ? `<div class="session-tags">${tags}</div>` : ""}
+    </article>`;
+  }).join("")}</div>`;
+}
+function otherCardHtml(o) {
+  const d = o.display ?? {};
+  const note = asString(d.note);
+  return topImageCard({
+    cover: asString(d.coverLocal), name: o.title, chip: "",
+    detailDb: "others-children", detailId: o.id,
+    hoverHtml: note ? `<p class="update-pc-reading">${richTextHtml(note)}</p>` : "",
+  });
+}
+function pcCardHtml(pc) {
+  const d = pc.display ?? {};
+  return topImageCard({
+    cover: asString(d.coverLocal) || asString(d.iconImage) || asString(d.heroImage),
+    coverFallbacks: [d.iconImage, d.heroImage, ...(d.standingImages ?? [])].map(asString).filter(Boolean),
+    name: pc.title, chip: asArray(d.system).map(asString).filter(Boolean).join("・"),
+    color: pcColor(pc), detailDb: "pc", detailId: pc.id,
+    hoverHtml: asString(d.intro) ? `<p class="update-pc-reading">${richTextHtml(asString(d.intro))}</p>` : "",
+  });
+}
+function personDetailHtml(data, person) {
+  const d = person.display ?? {};
+  const others = othersForPerson(data, person);
+  const records = recordsForPerson(data, person);
+  const chips = [asString(d.group), ...asArray(d.relation).map(asString)].filter(Boolean)
+    .map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("");
+  const cover = asString(d.coverLocal);
+  const initial = [...String(person.title ?? "").trim()][0] ?? "?";
+  const overview = `${youCardHtml(person, { hideRelation: true })}
+    <div class="detail-body-slot" id="detail-body"><p class="hint">本文を読み込んでいます…</p></div>`;
+  const tabs = detailTabsHtml([
+    { label: "概要", html: overview },
+    { label: "よその子", count: others.length, html: others.length
+      ? `<div class="update-pc-grid person-other-grid">${others.map(otherCardHtml).join("")}</div>`
+      : `<p class="hint">よその子がいません。</p>` },
+    { label: "記録", count: records.length, html: recordTimelineHtml(records, "記録がありません。") },
+  ]);
+  return `<div class="person-detail-layout">
+    <aside class="person-detail-side">
+      ${cover
+        ? `<div class="person-detail-cover"><img class="zoomable" src="${esc(cover)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.person-detail-cover').remove()"></div>`
+        : `<div class="person-detail-avatar" aria-hidden="true">${esc(initial)}</div>`}
+      <h2 class="detail-title person-detail-title">${richTextHtml(person.title)}</h2>
+      ${chips ? `<div class="badge-row">${chips}</div>` : ""}
+    </aside>
+    <div class="person-detail-main">${tabs}</div>
+  </div>`;
+}
+function otherDetailHtml(data, other) {
+  const d = other.display ?? {};
+  const records = recordsForOther(data, other);
+  const memos = memosForOther(data, other);
+  const illusts = memos.filter((m) => m.display?.isImage);
+  const memoItems = memos.filter((m) => !m.display?.isImage);
+  const relatedPcs = relatedPcsForOther(data, other);
+  const pls = plForOther(data, other);
+  const cover = asString(d.coverLocal);
+  const initial = [...String(other.title ?? "").trim()][0] ?? "?";
+  const rows = [
+    ["PL", pls.length
+      ? pls.map((p) => `<a class="person-pl-link" href="#people/${esc(p.id)}">${richTextHtml(p.title)}</a>`).join('<span class="session-name-sep">、</span>')
+      : ""],
+    ["記録", records.length ? `${records.length} 件` : ""],
+  ].filter(([, v]) => v).map(([label, v]) =>
+    `<div class="session-detail-row"><span class="session-detail-row-label">${esc(label)}</span><span class="session-detail-row-value">${v}</span></div>`).join("");
+  const memoHtml = `${memoItems.length
+      ? `<div class="person-memo-list">${memoItems.map((m) => memoTextCardHtml(m)).join("")}</div>` : ""}
+    <div class="detail-body-slot" id="detail-body"><p class="hint">本文を読み込んでいます…</p></div>`;
+  const tabs = detailTabsHtml([
+    { label: "記録", count: records.length, html: recordTimelineHtml(records, "記録がありません。") },
+    { label: "絵", count: illusts.length, html: illusts.length
+      ? `<div class="update-pc-grid person-illust-grid">${illusts.map((m) => memoImageCardHtml(m, true)).join("")}</div>`
+      : `<p class="hint">絵がありません。</p>` },
+    { label: "メモ", count: memoItems.length, html: memoHtml },
+    { label: "関係PC", count: relatedPcs.length, html: relatedPcs.length
+      ? `<div class="update-pc-grid person-related-pc-grid">${relatedPcs.map(pcCardHtml).join("")}</div>`
+      : `<p class="hint">関係PCがいません。</p>` },
+  ]);
+  return `<div class="person-detail-layout">
+    <aside class="person-detail-side">
+      ${cover
+        ? `<div class="person-detail-cover person-detail-cover--other"><img class="zoomable" src="${esc(cover)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.person-detail-cover').remove()"></div>`
+        : `<div class="person-detail-avatar" aria-hidden="true">${esc(initial)}</div>`}
+      <h2 class="detail-title person-detail-title">${richTextHtml(other.title)}</h2>
+      ${asString(d.note) ? `<p class="detail-sub">${richTextHtml(asString(d.note))}</p>` : ""}
+      ${rows ? `<div class="session-detail-rows">${rows}</div>` : ""}
+    </aside>
+    <div class="person-detail-main">${tabs}</div>
+  </div>`;
+}
 
 function detailHeadHtml(data, db, item) {
   const d = item.display ?? {};
@@ -3008,7 +3173,7 @@ async function showDetail(data, db, id) {
   const back = `<p class="detail-back"><button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button></p>`;
   if (!item || (item.locked && db !== "memos")) {
     document.title = SITE_TITLE;
-    box.classList.remove("pc-detail", "memo-detail", "session-detail");
+    box.classList.remove("pc-detail", "memo-detail", "session-detail", "person-detail");
     box.innerHTML = `${back}<p class="hint">このページは表示できません。</p>`;
     return;
   }
@@ -3016,6 +3181,7 @@ async function showDetail(data, db, id) {
   box.classList.toggle("pc-detail", db === "pc");
   box.classList.toggle("memo-detail", db === "memos");
   box.classList.toggle("session-detail", db === "records");
+  box.classList.toggle("person-detail", db === "people" || db === "others-children");
   if (db === "pc") {
     box.innerHTML = `${back}<div id="pc-head">${pcDetailHeadHtml(data, item, null)}</div><div class="detail-body" id="detail-body"></div>`;
   } else if (db === "memos") {
@@ -3033,6 +3199,10 @@ async function showDetail(data, db, id) {
       <aside class="session-detail-side">${sessionDetailHeadHtml(data, item)}</aside>
       <div class="session-detail-main detail-body" id="detail-body"></div>
     </div>`;
+  } else if (db === "people") {
+    box.innerHTML = `${back}${personDetailHtml(data, item)}`;
+  } else if (db === "others-children") {
+    box.innerHTML = `${back}${otherDetailHtml(data, item)}`;
   } else {
     box.innerHTML = `${back}${detailHeadHtml(data, db, item)}<div class="detail-body" id="detail-body"></div>`;
   }
@@ -3102,6 +3272,10 @@ async function showDetail(data, db, id) {
       }
     } else if (db === "records") {
       bodyBox.innerHTML = sessionDetailBodyHtml(flow);
+    } else if (db === "people" || db === "others-children") {
+      // 本文は人物の「概要」／よその子の「メモ」タブ内に入れる。
+      if (bodyBox) bodyBox.innerHTML = flow.length
+        ? `<div class="memo-body-card">${talkFlowHtml(flow)}</div>` : "";
     } else {
       bodyBox.innerHTML = flow.length ? talkFlowHtml(flow) : "";
     }

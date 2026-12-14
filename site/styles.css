@@ -3319,3 +3319,110 @@ body.tag-popup-open { overflow: hidden; }
   box-shadow: 0 4px 14px rgb(0 0 0 / .45);
   overflow-wrap: anywhere;
 }
+
+/* 人物詳細（D案タブ：概要／よその子／記録）と
+ * よその子詳細（詳細のみ：記録／絵／メモ／関係PC）。
+ * 左にカバー・名前・情報、右にタブ。狭い画面では縦積み。 */
+.detail.person-detail { max-width: 1120px; }
+.person-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.person-detail-side {
+  position: sticky;
+  top: 18px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  padding: 16px;
+}
+.person-detail-cover {
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-panel);
+  margin: 0 0 16px;
+}
+.person-detail-cover img {
+  display: block;
+  width: 100%;
+  max-height: 52vh;
+  object-fit: contain;
+  margin: 0 auto;
+}
+.person-detail-avatar {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin: 0 0 16px;
+  border-radius: 50%;
+  background: var(--you-avatar-0);
+  color: #ffffff;
+  font-family: var(--display);
+  font-size: 36px;
+}
+.person-detail-title { font-size: clamp(26px, 3.4vw, 38px); overflow-wrap: anywhere; }
+.person-detail-main { min-width: 0; }
+.detail-tabs-wrap { margin: 0; }
+.detail-tabs { gap: 8px; margin-bottom: 16px; }
+.detail-tabs .talk-tab-btn {
+  font-family: var(--display);
+  font-size: 15px;
+  padding: 7px 18px;
+  border-width: 2px;
+  color: var(--ink);
+  background: var(--card);
+}
+.detail-tabs .talk-tab-btn:nth-child(4n+1).active { background: #f03228; border-color: #f03228; color: #ffffff; }
+.detail-tabs .talk-tab-btn:nth-child(4n+2).active { background: #0066ff; border-color: #0066ff; color: #ffffff; }
+.detail-tabs .talk-tab-btn:nth-child(4n+3).active { background: #f2b705; border-color: #f2b705; color: #ffffff; }
+.detail-tabs .talk-tab-btn:nth-child(4n).active { background: #0099e6; border-color: #0099e6; color: #ffffff; }
+.detail-tab-count { font-family: var(--mono); font-size: 12px; opacity: .85; }
+.person-detail-main .you-card { margin-bottom: 16px; }
+.detail-body-slot { margin-top: 16px; }
+.detail-body-slot:empty { display: none; }
+.person-other-grid, .person-illust-grid, .person-related-pc-grid { margin-top: 0; }
+.person-memo-list { display: grid; gap: 10px; }
+.person-record-timeline {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  padding: 22px 24px;
+}
+.person-record-entry { cursor: pointer; border-radius: 8px; }
+.person-record-entry:hover .session-timeline-head,
+.person-record-entry:focus-visible .session-timeline-head { color: var(--accent-text); }
+.person-record-entry:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.person-record-date {
+  margin: 0 0 2px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.person-pl-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.person-pl-link:hover, .person-pl-link:focus-visible { color: var(--accent-text); }
+.you-card[data-detail-id] { cursor: pointer; }
+.you-card[data-detail-id]:hover, .you-card[data-detail-id]:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+@media (max-width: 860px) {
+  .person-detail-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .person-detail-side { position: static; }
+}
+@media (max-width: 640px) {
+  .person-detail-side { padding: 14px; }
+  .person-record-timeline { padding: 16px 14px; }
+  .detail-tabs .talk-tab-btn { font-size: 14px; padding: 6px 13px; }
+}

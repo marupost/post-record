@@ -110,6 +110,8 @@ const PC_FACE_ICONS_DIR = join(__dirname, "..", "site", "images", "sessions", "p
 const PC_ILLUST_DIR = join(__dirname, "..", "site", "images", "sessions", "illustrations");
 // 同期コミット対象（site/images/sessions 配下）に置く。
 const WARNING_DIR = join(SESSIONS_DIR, "warning");
+const PEOPLE_COVERS_DIR = join(SESSIONS_DIR, "people");
+const OTHERS_COVERS_DIR = join(SESSIONS_DIR, "others");
 const SESSION_IMAGE_MANIFEST = join(DATA_DIR, "session-images.json");
 const SESSION_IMAGE_NEW_PER_SYNC = 100;
 const SESSION_IMAGE_NONE_RECHECK_DAYS = 30;
@@ -118,7 +120,7 @@ const DETAIL_IMAGES_DIR = join(SESSIONS_DIR, "detail");
 const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 const FLOW_VERSION = 2;
 const BODY_NEW_PER_SYNC = 150;
-const DETAIL_DBS = ["pc", "records", "memos", "games"];
+const DETAIL_DBS = ["pc", "records", "memos", "games", "people", "others-children"];
 
 const COVER_PLACEHOLDER_NAMES = ["画像なし"];
 
@@ -612,6 +614,39 @@ async function downloadMemoCovers(items, candidates) {
     }
   }
   console.log(`  → 感想のカバー画像を ${downloaded} / ${targets.length} 件ダウンロードしました`);
+}
+
+// 人物／よその子詳細のカバー。よその子は1,076件と多いので、
+// 新規ダウンロードは1回の同期で上限を付け、既存分は使い回して段階的に揃える。
+const DETAIL_COVER_NEW_PER_SYNC = 150;
+async function downloadDetailCovers(items, candidates, dir, relPrefix, label, opts = {}) {
+  const download = opts.download ?? ((url, id) =>
+    downloadImageTo(url, dir, id, relPrefix, { maxDim: 800, quality: 80, keepAlpha: true }));
+  const cap = opts.cap ?? DETAIL_COVER_NEW_PER_SYNC;
+  await mkdir(dir, { recursive: true });
+  let existing = new Set();
+  try { existing = new Set(await readdir(dir)); } catch { /* 無ければ空 */ }
+  let done = 0, reused = 0, pending = 0, none = 0;
+  for (const item of items ?? []) {
+    item.display = item.display ?? {};
+    delete item.display.coverLocal;
+    const url = candidates?.get(item.id) ?? null;
+    if (!url) { none += 1; continue; }
+    const hasExisting = [...existing].some((f) => f.startsWith(`${item.id}.`));
+    if (!hasExisting && done >= cap) { pending += 1; continue; }
+    try {
+      const local = await download(url, item.id);
+      if (local) {
+        item.display.coverLocal = local;
+        if (hasExisting) reused += 1; else done += 1;
+      } else none += 1;
+    } catch (err) {
+      none += 1;
+      console.warn(`  ⚠ ${label}カバー画像の取得に失敗しました: ${item.id} ${err.message}`);
+    }
+  }
+  console.log(`  → ${label}カバー画像：新規 ${done} 件、既存使い回し ${reused} 件、次回以降 ${pending} 件、カバー無し ${none} 件`);
+  return { done, reused, pending, none };
 }
 
 function warningImageUrl(properties) {
@@ -1544,7 +1579,7 @@ function buildPcChildRows(itemsByDb) {
   for (const [key, n] of coCount) {
     const [pcId, oid] = key.split("\n");
     const name = otherName.get(oid);
-    if (name) bucket(pcId)["同卓者"].push({ t: name, sub: n > 1 ? `${n}回` : "", _n: n });
+    if (name) bucket(pcId)["同卓者"].push({ t: name, sub: n > 1 ? `${n}回` : "", href: `#others-children/${oid}`, _n: n });
   }
   for (const it of visible("parodies")) {
     const d = it.display ?? {};
@@ -1904,6 +1939,10 @@ const DISPLAY = {
     pl: "ᴘʟ",
     pcNames: "ᴘᴄ",
     pcText: "PCテキスト用",
+    gmIds: "GMLIST",
+    plIds: "PLLIST",
+    pcIds: "自PCLIST",
+    otherIds: "よその子LIST",
   },
   memos: {
     title: "タイトル",
@@ -1915,6 +1954,9 @@ const DISPLAY = {
     date: "最終更新",
     updatedLabel: "最終更新表示",
     externalUrl: "外部URL",
+    otherIds: "関係よそPC",
+    recordIds: "関連卓",
+    peopleIds: "関係者",
   },
   tags: {
     title: "名前",
@@ -1935,6 +1977,9 @@ const DISPLAY = {
     title: "名前",
     note: "読み方",
     date: "数式",
+    plIds: "PL",
+    recordIds: "通過済",
+    relatedPcIds: "出力",
   },
   works: {
     title: "名前",
@@ -2215,11 +2260,11 @@ async function fetchEncryptedFlow(pageId, opts = {}) {
 // 自PCLIST（PC詳細の記録履歴）と ᴘᴄ（MEMO詳細のLinked PCs）だけが必須。
 const PROPERTY_WHITELIST = {
   pc: [],
-  records: ["自PCLIST"],
-  memos: ["ᴘᴄ"],
+  records: ["自PCLIST", "GMLIST", "PLLIST", "よその子LIST"],
+  memos: ["ᴘᴄ", "関係よそPC", "関連卓", "関係者"],
   tags: [],
-  people: [],
-  "others-children": [],
+  people: ["PLリスト", "GMリスト"],
+  "others-children": ["PL", "通過済", "出力"],
   games: [],
   "misc-quotes": [],
   talk: [],
@@ -2287,6 +2332,8 @@ async function main() {
   const recordCoverCandidates = new Map();
   const memoCoverCandidates = new Map();
   const warningCandidates = new Map();
+  const peopleCoverCandidates = new Map();
+  const othersCoverCandidates = new Map();
   let miscFilteredOut = 0;
   const detailCandidates = [];
   const pagePasswords = new Map();
@@ -2330,6 +2377,12 @@ async function main() {
         }
         if (db.key === "records") {
           recordCoverCandidates.set(page.id, coverUrlOf(page));
+        }
+        if (db.key === "people") {
+          peopleCoverCandidates.set(page.id, coverUrlOf(page));
+        }
+        if (db.key === "others-children") {
+          othersCoverCandidates.set(page.id, coverUrlOf(page));
         }
         if (db.key === "memos" && !externalUrl) {
           memoCoverCandidates.set(page.id, coverUrlOf(page));
@@ -2485,6 +2538,12 @@ async function main() {
       await downloadAnniversaryImages(items, recordCoverCandidates);
       await downloadSessionImages(items, recordCoverCandidates);
     }
+    if (db.key === "people") {
+      await downloadDetailCovers(items, peopleCoverCandidates, PEOPLE_COVERS_DIR, "images/sessions/people", "人物");
+    }
+    if (db.key === "others-children") {
+      await downloadDetailCovers(items, othersCoverCandidates, OTHERS_COVERS_DIR, "images/sessions/others", "よその子");
+    }
     if (db.key === "misc-quotes" && miscFilteredOut > 0) {
       console.log(`  → 表示する？ が no のため伏せた ${miscFilteredOut} 件`);
     }
@@ -2594,7 +2653,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
