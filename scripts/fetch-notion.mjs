@@ -111,6 +111,7 @@ const PC_ILLUST_DIR = join(__dirname, "..", "site", "images", "sessions", "illus
 // 同期コミット対象（site/images/sessions 配下）に置く。
 const WARNING_DIR = join(SESSIONS_DIR, "warning");
 const PEOPLE_COVERS_DIR = join(SESSIONS_DIR, "people");
+const PEOPLE_ICONS_DIR = join(SESSIONS_DIR, "people-icons");
 const OTHERS_COVERS_DIR = join(SESSIONS_DIR, "others");
 const SESSION_IMAGE_MANIFEST = join(DATA_DIR, "session-images.json");
 const SESSION_IMAGE_NEW_PER_SYNC = 100;
@@ -119,7 +120,9 @@ const DETAIL_DIR = join(__dirname, "..", "site", "data", "detail");
 const DETAIL_IMAGES_DIR = join(SESSIONS_DIR, "detail");
 const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 const FLOW_VERSION = 2;
-const BODY_NEW_PER_SYNC = 150;
+// 人物・よその子を詳細対象に加えた際、未取得が680件残り、150件/同期では
+// 5回かかった。本文が空のページも1回の取得で確定できるよう300件にする。
+const BODY_NEW_PER_SYNC = 300;
 const DETAIL_DBS = ["pc", "records", "memos", "games", "people", "others-children"];
 
 const COVER_PLACEHOLDER_NAMES = ["画像なし"];
@@ -170,6 +173,61 @@ function coverUrlOf(page) {
   // カバー自体が「NO IMAGE」等の共通絵なら使わず、呼び出し側で
   // アイコン等へ代替させる。
   return isPlaceholderImageUrl(url) ? null : url;
+}
+
+// Notionページアイコン。絵文字／画像（file・external・custom_emoji）／
+// 内蔵アイコン（名前＋色）の3種。人物詳細では登録があればこれを出し、
+// 無ければ頭文字にする。
+function pageIconOf(page) {
+  const icon = page?.icon;
+  if (!icon || typeof icon !== "object") return null;
+  if (icon.type === "emoji" && icon.emoji) return { emoji: String(icon.emoji) };
+  const url = icon.type === "external" ? (icon.external?.url ?? null)
+    : icon.type === "file" ? (icon.file?.url ?? null)
+    : icon.type === "custom_emoji" ? (icon.custom_emoji?.url ?? null)
+    : null;
+  if (url) return { url };
+  if (icon.type === "icon") {
+    return { name: String(icon.icon?.name ?? ""), color: icon.icon?.color ?? null };
+  }
+  return null;
+}
+
+async function downloadPeopleIcons(items, candidates, opts = {}) {
+  const dir = opts.dir ?? PEOPLE_ICONS_DIR;
+  const download = opts.download ?? ((url, id) =>
+    downloadImageTo(url, dir, id, "images/sessions/people-icons",
+      { maxDim: 256, quality: 85, keepAlpha: true }));
+  await mkdir(dir, { recursive: true });
+  let done = 0, emoji = 0, builtin = 0, none = 0;
+  for (const item of items ?? []) {
+    item.display = item.display ?? {};
+    delete item.display.pageIconLocal;
+    delete item.display.pageIconEmoji;
+    delete item.display.pageIconName;
+    delete item.display.pageIconColor;
+    const icon = candidates?.get(item.id) ?? null;
+    if (!icon) { none += 1; continue; }
+    if (icon.emoji) { item.display.pageIconEmoji = icon.emoji; emoji += 1; continue; }
+    if (icon.name) {
+      item.display.pageIconName = icon.name;
+      if (icon.color) item.display.pageIconColor = icon.color;
+      builtin += 1;
+      continue;
+    }
+    if (icon.url) {
+      try {
+        const local = await download(icon.url, item.id);
+        if (local) { item.display.pageIconLocal = local; done += 1; }
+        else none += 1;
+      } catch (err) {
+        none += 1;
+        console.warn(`  ⚠ 人物ページアイコン取得に失敗しました: ${item.id} ${err.message}`);
+      }
+    }
+  }
+  console.log(`  → 人物ページアイコン：画像 ${done} 件、絵文字 ${emoji} 件、内蔵 ${builtin} 件、無し ${none} 件`);
+  return { done, emoji, builtin, none };
 }
 
 function firstFileUrl(prop, extraSkipNames = []) {
@@ -1269,14 +1327,51 @@ function planBodyFetches(candidates, manifest, cap = BODY_NEW_PER_SYNC) {
   edited.sort(byExternalThenNewest);
   stale.sort(byExternalThenNewest);
   fresh.sort(byExternalThenNewest);
-  const need = [...edited, ...stale, ...fresh]
+  // 未取得（fresh）はDBごとにラウンドロビンする。従来は全DB混ぜて
+  // 新しい順だったため、よその子のような件数の多いDBの古いページや、
+  // 人物の残りがいつまでも後回しになった。残りの少ないDBから回すと
+  // 人物のような小さいDBは先に揃い、大きいDBも毎回進む。
+  const freshByDb = new Map();
+  for (const c of fresh) {
+    const db = c.db ?? "";
+    if (!freshByDb.has(db)) freshByDb.set(db, []);
+    freshByDb.get(db).push(c);
+  }
+  const freshQueues = [...freshByDb.values()]
+    .sort((a, b) => a.length - b.length);
+  const freshOrdered = [];
+  for (let i = 0; freshOrdered.length < fresh.length; i += 1) {
+    for (const q of freshQueues) if (q[i]) freshOrdered.push(q[i]);
+  }
+  // 外部URL化したページは旧本文画像を早く消すため、freshでも最優先。
+  const freshSorted = [
+    ...freshOrdered.filter((c) => c.externalUrl),
+    ...freshOrdered.filter((c) => !c.externalUrl),
+  ];
+  const priority = [...edited, ...stale]
     .sort((a, b) => Number(Boolean(b.externalUrl)) - Number(Boolean(a.externalUrl)));
-  const fetch = need.slice(0, cap);
+  const need = [...priority, ...freshSorted];
+  // 編集済み・形式取り直しが枠を全部使うと未取得が永遠に進まないため、
+  // 未取得にも枠の半分を保証する（余れば互いに融通する）。
+  const freshReserve = freshSorted.length && priority.length
+    ? Math.min(freshSorted.length, Math.ceil(cap / 2)) : 0;
+  const fetchPriority = priority.slice(0, Math.max(0, cap - freshReserve));
+  const fetchFresh = freshSorted.slice(0, Math.max(0, cap - fetchPriority.length));
+  const fetch = [...fetchPriority, ...fetchFresh,
+    ...priority.slice(fetchPriority.length)].slice(0, cap);
+  const fetchIds = new Set(fetch.map((c) => c.id));
+  const countByDb = (list) => {
+    const out = {};
+    for (const c of list) out[c.db ?? ""] = (out[c.db ?? ""] ?? 0) + 1;
+    return out;
+  };
   return {
     fetch, kept,
-    pending: Math.max(0, need.length - cap),
+    pending: Math.max(0, need.length - fetch.length),
+    pendingByDb: countByDb(need.filter((c) => !fetchIds.has(c.id))),
+    fetchByDb: countByDb(fetch),
     refetch: fetch.filter((c) => c.refetch).length,
-    refetchPending: need.slice(cap).filter((c) => c.refetch).length,
+    refetchPending: need.filter((c) => c.refetch && !fetchIds.has(c.id)).length,
     total: visible.length,
   };
 }
@@ -1488,7 +1583,8 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
   await writeFile(BODY_MANIFEST, JSON.stringify(manifest, null, 2), "utf-8");
   const stats = {
     total: plan.total, fetched, refetched, kept: plan.kept,
-    pending: plan.pending, refetchPending: plan.refetchPending,
+    pending: plan.pending, pendingByDb: plan.pendingByDb,
+    fetchByDb: plan.fetchByDb, refetchPending: plan.refetchPending,
     failed, pruned, encrypted: encryptedDone,
     stored: Object.keys(manifest.pages).length,
   };
@@ -2333,6 +2429,7 @@ async function main() {
   const memoCoverCandidates = new Map();
   const warningCandidates = new Map();
   const peopleCoverCandidates = new Map();
+  const peopleIconCandidates = new Map();
   const othersCoverCandidates = new Map();
   let miscFilteredOut = 0;
   const detailCandidates = [];
@@ -2380,6 +2477,7 @@ async function main() {
         }
         if (db.key === "people") {
           peopleCoverCandidates.set(page.id, coverUrlOf(page));
+          peopleIconCandidates.set(page.id, pageIconOf(page));
         }
         if (db.key === "others-children") {
           othersCoverCandidates.set(page.id, coverUrlOf(page));
@@ -2540,6 +2638,7 @@ async function main() {
     }
     if (db.key === "people") {
       await downloadDetailCovers(items, peopleCoverCandidates, PEOPLE_COVERS_DIR, "images/sessions/people", "人物");
+      await downloadPeopleIcons(items, peopleIconCandidates);
     }
     if (db.key === "others-children") {
       await downloadDetailCovers(items, othersCoverCandidates, OTHERS_COVERS_DIR, "images/sessions/others", "よその子");
@@ -2653,7 +2752,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, pageIconOf, downloadPeopleIcons };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
