@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T01:28:50.071Z",
+  "generatedAt": "2026-12-14T01:56:02.699Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -10,10 +10,11 @@
     },
     "records": {
       "name": "記録",
-      "count": 1511,
+      "count": 1509,
       "locked": 0,
       "cushion": 0,
-      "hiddenWithoutPassword": 0
+      "hiddenWithoutPassword": 0,
+      "hiddenSessionStatus": 2
     },
     "tags": {
       "name": "tag",
@@ -97,16 +98,21 @@
     }
   },
   "bodies": {
-    "total": 2994,
+    "total": 2992,
     "fetched": 0,
     "refetched": 0,
-    "kept": 2994,
+    "kept": 2992,
     "pending": 0,
     "refetchPending": 0,
     "failed": 0,
-    "pruned": 0,
+    "pruned": 6,
     "encrypted": 1,
-    "stored": 2995
+    "stored": 2993
+  },
+  "coverBodyMatch": {
+    "checked": 86,
+    "matched": 76,
+    "targets": 86
   },
   "standing": {
     "pcs": 113,
@@ -121,24 +127,24 @@
     "icon": 192,
     "none": 80
   },
-  "placeholderCovers": 19,
+  "placeholderCovers": 0,
   "pageCovers": {
-    "done": 338,
-    "none": 5
+    "done": 343,
+    "none": 0
   },
   "pcPanels": {
     "files": 343,
     "rows": 4456
   },
   "imageMigration": {
-    "scanned": 7066,
-    "totalBytes": 798652920,
-    "candidates": 3629,
-    "converted": 1200,
-    "savedBytes": 364105850,
-    "skipped": 0,
-    "remaining": 2429,
-    "remainingBytes": 196010232,
-    "refsUpdated": 564
+    "scanned": 7064,
+    "totalBytes": 434443902,
+    "candidates": 2427,
+    "converted": 1199,
+    "savedBytes": 101078981,
+    "skipped": 1,
+    "remaining": 1227,
+    "remainingBytes": 63260521,
+    "refsUpdated": 710
   }
 }
