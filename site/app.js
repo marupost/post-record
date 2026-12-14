@@ -2369,25 +2369,88 @@ function parsePcQuote(text) {
   return bubbles;
 }
 
+// 数字ラベルだけのタブ（1 / 00 / 1〜5 など、各タブ画像1枚）は
+// 中央の立ち絵表示に使うもの。本文冒頭に残すと立ち絵が二重になる。
+function isPcNumericStandingTabs(it) {
+  return it?.type === "tabs"
+    && (it.tabs ?? []).length >= 1
+    && it.tabs.every((t) => /^[0-9]+$/.test(String(t.label ?? "").trim().normalize("NFKC"))
+      && (t.items ?? []).filter((x) => x.type === "image" && x.src).length === 1
+      && (t.items ?? []).every((x) => x.type === "image" || x.type === "spacer" || x.type === "divider"));
+}
+
 function pcBodyParts(flow) {
-  const items = Array.isArray(flow) ? flow : [];
+  let items = Array.isArray(flow) ? [...flow] : [];
   const remove = new Set();
   let quote = [];
   let illustration = "";
   let illustrations = [];
-  let hidData = false;
+  const hidData = false;
 
+  // 本文冒頭のカラム（左：立ち絵／右：DATA）対策。カラム保持が入って
+  // 以降、数字タブの立ち絵と DATA がそのまま本文にも出て中央の立ち絵と
+  // 二重になっていた。立ち絵側だけを取り除いて中央表示に回し、DATA 側
+  // （職業・出身・一人称など左の個人データに無い項目を含む）は残りの
+  // カラムを全幅に展開してそのまま読めるようにする。Notion 側の変更は不要。
+  // 冒頭とみなすのは、先行が区切り・台詞・冒頭画像だけのカラムまで。
+  // それ以外の場所のカラム（小さいアイコン左・文章右など）は触らない。
+  const openingColIdx = items.findIndex((it, i) => {
+    if (i >= 8 || it.type !== "columns") return false;
+    const beforeOk = items.slice(0, i).every((x) => x.type === "divider" || x.type === "spacer"
+      || x.type === "image" || (x.type === "text" && x.style === "equation"));
+    if (!beforeOk) return false;
+    return (it.columns ?? []).some((c) => (c.items ?? []).some((x) => isPcNumericStandingTabs(x)))
+      || ((it.columns ?? []).length >= 2
+        && (it.columns ?? []).some((c) => {
+          const meaningful = (c.items ?? []).filter((x) => x.type !== "spacer" && x.type !== "divider");
+          return meaningful.length === 1 && meaningful[0].type === "image" && meaningful[0].src;
+        })
+        && (it.columns ?? []).some((c) => (c.items ?? []).some((x) => x.type !== "image"
+          && x.type !== "spacer" && x.type !== "divider")));
+  });
+  if (openingColIdx >= 0) {
+    const cols = items[openingColIdx].columns ?? [];
+    const keptCols = [];
+    for (const col of cols) {
+      const meaningful = (col.items ?? []).filter((x) => x.type !== "spacer" && x.type !== "divider");
+      const numeric = meaningful.find((x) => isPcNumericStandingTabs(x));
+      if (numeric && !illustrations.length) {
+        illustrations = numeric.tabs.map((t) => t.items.find((x) => x.type === "image").src);
+        illustration = illustrations[0] ?? "";
+      }
+      // 立ち絵だけのカラム（数字タブのみ／画像1枚のみ）は丸ごと外す。
+      // 画像1枚のみは、他カラムに DATA 等の中身がある旧形式の場合だけ
+      // ここに来る（上の openingColIdx 判定で担保）。
+      if (meaningful.length === 1 && (isPcNumericStandingTabs(meaningful[0])
+        || (meaningful[0].type === "image" && meaningful[0].src))) {
+        if (!illustrations.length && meaningful[0].type === "image") {
+          illustration = meaningful[0].src;
+          illustrations = [illustration];
+        }
+        continue;
+      }
+      const kept = (col.items ?? []).filter((x) => !isPcNumericStandingTabs(x));
+      if (kept.some((x) => x.type !== "spacer" && x.type !== "divider")) {
+        keptCols.push({ ...col, items: kept });
+      }
+    }
+    if (keptCols.length === 1) {
+      // 空の左カラムを残さず、DATA を全幅で出す。
+      items.splice(openingColIdx, 1, ...keptCols[0].items);
+    } else if (keptCols.length > 1) {
+      items[openingColIdx] = { ...items[openingColIdx], columns: keptCols };
+    } else {
+      items.splice(openingColIdx, 1);
+    }
+  }
+
+  // DATA（情報／嗜好／他）は消さない。職業・出身・一人称・好き嫌いなど
+  // 左の個人データに無い項目が入っているため、本文に残して読めるように
+  // する（年齢・性別など重なる項目も原文のまま。まるは DATA が取れて
+  // いること自体を歓迎している）。
   const dataIdx = items.findIndex((it) => it.type === "tabs"
     && (it.tabs ?? []).some((t) => t.label === "情報")
     && (it.tabs ?? []).some((t) => t.label === "嗜好" || t.label === "他"));
-  if (dataIdx >= 0) {
-    remove.add(dataIdx);
-    hidData = true;
-    const prev = items[dataIdx - 1];
-    if (prev?.type === "text" && /DATA/.test(String(prev.text ?? "").normalize("NFKC").replace(/[\s　]/gu, ""))) {
-      remove.add(dataIdx - 1);
-    }
-  }
 
   const eqIdx = items.findIndex((it, i) => i < 8 && it.type === "text" && it.style === "equation"
     && (/\\colorbox/.test(it.text ?? "") || /「/.test(it.text ?? "")));
@@ -2397,11 +2460,8 @@ function pcBodyParts(flow) {
   }
 
   const limit = dataIdx >= 0 ? dataIdx : Math.min(items.length, 8);
-  const numTabIdx = items.findIndex((it, i) => i > eqIdx && i < limit && it.type === "tabs"
-    && (it.tabs ?? []).length >= 1
-    && it.tabs.every((t) => /^[0-9]+$/.test(String(t.label ?? "").trim().normalize("NFKC"))
-      && (t.items ?? []).filter((x) => x.type === "image" && x.src).length === 1
-      && (t.items ?? []).every((x) => x.type === "image" || x.type === "spacer" || x.type === "divider")));
+  const numTabIdx = illustrations.length ? -1
+    : items.findIndex((it, i) => i > eqIdx && i < limit && isPcNumericStandingTabs(it));
   if (numTabIdx >= 0) {
     illustrations = items[numTabIdx].tabs.map((t) => t.items.find((x) => x.type === "image").src);
     illustration = illustrations[0] ?? "";
@@ -2430,6 +2490,12 @@ function pcBodyParts(flow) {
   if (headLimit > 0 && (eqIdx >= 0 || illustration || illustrations.length)) {
     for (let i = 0; i < headLimit; i += 1) {
       if (items[i].type === "image" && items[i].src) remove.add(i);
+    }
+  } else if (illustration || illustrations.length) {
+    // 台詞も DATA タブも無い旧形式：冒頭の単独画像だけ外す。
+    for (let i = 0; i < items.length; i += 1) {
+      if (items[i].type === "image" && items[i].src) { remove.add(i); continue; }
+      if (items[i].type !== "divider" && items[i].type !== "spacer") break;
     }
   }
 
