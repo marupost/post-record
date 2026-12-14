@@ -718,31 +718,8 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .you-part--played { color: var(--you-played); }
 
 /* SESSIONタブ：B案ギャラリーグリッド。3列で大きなカバーを主役にし、
- * カバー左下に日付、タイトルの下にベタ塗りタグ（システムは赤・青・黄を
- * 繰り返し、状態はグレー）、その下に GM / PL / PC の行。 */
-.session-status-chips {
-  display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px;
-}
-.session-status-chip {
-  padding: 6px 14px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--card);
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: .03em;
-  cursor: pointer;
-  transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
-}
-.session-status-chip:hover { border-color: var(--accent); }
-.session-status-chip.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-  box-shadow: 0 0 8px var(--accent-glow);
-}
+ * カバー左下に日付、タイトルの下にベタ塗りタグ（システム／立場／形式は
+ * 値ごとに固定色、状態はグレー）、その下に GM / PL / PC の行。 */
 .session-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -820,11 +797,19 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   letter-spacing: .03em;
   line-height: 1.5;
 }
-.session-tag--0 { background: #f03228; }
-.session-tag--1 { background: #0066ff; }
-.session-tag--2 { background: #f2b705; }
 .session-tag--status { background: #737373; }
-.session-tag--sub { background: #5b7a99; }
+/* システム／立場／形式は値ごとに固定色。Notion の選択肢色に対応させ、
+ * ライトでもダークでも同じベタ塗り＋白文字にする。 */
+.session-tag.notion-color--default { background: #8a8a8a; }
+.session-tag.notion-color--gray { background: #737373; }
+.session-tag.notion-color--brown { background: #9c5a2e; }
+.session-tag.notion-color--orange { background: #e66a00; }
+.session-tag.notion-color--yellow { background: #f2b705; }
+.session-tag.notion-color--green { background: #00a651; }
+.session-tag.notion-color--blue { background: #0066ff; }
+.session-tag.notion-color--purple { background: #7c3aed; }
+.session-tag.notion-color--pink { background: #ec407a; }
+.session-tag.notion-color--red { background: #f03228; }
 .session-rows { margin-top: 10px; border-top: 1px solid var(--line); }
 .session-row { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
 .session-row:last-child { border-bottom: none; }

@@ -2035,6 +2035,16 @@ function hasMemoLastUpdated(properties) {
   return String(v ?? "").trim() !== "";
 }
 
+// 記録（SESSION）は状態がこれらのものを表示しない。
+// records.json 自体から除外するので、一覧・詳細・PC詳細の記録・TOP の
+// どこにも出ず、本文・カバー画像の取得対象にもならない。
+const SESSION_HIDDEN_STATUSES = new Set(["未着手", "進行中", "見なったことにしよう…", "……"]);
+function isHiddenSessionStatus(properties) {
+  const v = plainText(properties?.["状態"]);
+  const list = Array.isArray(v) ? v : [v];
+  return list.some((t) => SESSION_HIDDEN_STATUSES.has(String(t ?? "").trim()));
+}
+
 function getPassword(properties) {
   for (const name of PASSWORD_PROPS) {
     const value = plainText(properties?.[name]);
@@ -2221,9 +2231,14 @@ async function main() {
     let hiddenWithoutPassword = 0;
     let hiddenNegative = 0;
     let hiddenNoLastUpdated = 0;
+    let hiddenSessionStatus = 0;
     const items = rows
       .map((page) => {
         const props = page.properties ?? {};
+        if (db.key === "records" && isHiddenSessionStatus(props)) {
+          hiddenSessionStatus += 1;
+          return null;
+        }
         const externalUrl = db.key === "memos" ? getExternalUrl(props) : "";
         if (db.key === "pc") {
           pcCoverCandidates.set(page.id, {
@@ -2328,6 +2343,13 @@ async function main() {
                 delete d.externalUrl;
               }
             }
+            if (db.key === "records") {
+              // システム／立場／形式のラベル色を値ごとに固定するため、
+              // Notion の選択肢色をそのまま持ち回る。
+              d.systemColors = optionColorNames(props["システム"]);
+              d.roleColors = optionColorNames(props["立場"]);
+              d.formatColors = optionColorNames(props["形式"]);
+            }
             if (db.key === "pc") {
               d.systemColors = optionColorNames(props["システム"]);
               d.statusColors = optionColorNames(props["状態"]);
@@ -2424,6 +2446,9 @@ async function main() {
       }
       console.log(`  → 壁打ちの本文を ${done} / ${visible.length} 件取得しました（区切り線あり ${withDividers} 件、タブ付き ${withTabs} 件、画像付き ${withImages} 件）`);
     }
+    if (db.key === "records" && hiddenSessionStatus > 0) {
+      console.log(`  → 状態（未着手／進行中 等）のため伏せた ${hiddenSessionStatus} 件`);
+    }
     if (db.key === "memos" && hiddenNegative > 0) {
       console.log(`  → ⚠️ネガ寄り のため伏せた ${hiddenNegative} 件`);
     }
@@ -2439,6 +2464,7 @@ async function main() {
       cushion: items.filter((i) => i.cushion && !i.locked).length,
       hiddenWithoutPassword,
       ...(db.key === "memos" ? { hiddenNegative, hiddenNoLastUpdated } : {}),
+      ...(db.key === "records" ? { hiddenSessionStatus } : {}),
       ...(db.key === "talk" ? { shared: talkShared } : {}),
     };
     console.log(`  → ${items.length} 件（うちパスワード付き ${summary.databases[db.key].locked} 件、ワンクッション ${summary.databases[db.key].cushion} 件）を data/${db.key}.json に保存`);
@@ -2483,7 +2509,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

@@ -66,6 +66,16 @@ function normalize(key, item) {
   return { ...item, display, title };
 }
 
+// 状態がこれらの卓は表示しない（SESSION一覧・詳細・フィルター・TOP等すべて）。
+// 同期側でも records.json から除外するが、古い JSON でも出ないよう二重に防ぐ。
+const SESSION_HIDDEN_STATUSES = new Set(["未着手", "進行中", "見なったことにしよう…", "……"]);
+function sessionStatusOf(item) {
+  return asString(item?.display?.status ?? item?.properties?.["状態"]).trim();
+}
+function isHiddenSession(item) {
+  return SESSION_HIDDEN_STATUSES.has(sessionStatusOf(item));
+}
+
 const TAB_KEYS = {
   top: ["pc", "records", "games", "misc-quotes"],
   update: ["pc", "memos"],
@@ -103,6 +113,9 @@ function loadKey(key) {
       // 同期側でも除外するが、古い JSON が残っていても一覧・UPDATE・詳細に出ないよう二重に防ぐ。
       if (key === "memos") {
         data[key] = data[key].filter((item) => asString(item.display?.date).trim() !== "");
+      }
+      if (key === "records") {
+        data[key] = data[key].filter((item) => !isHiddenSession(item));
       }
     } catch {
       data[key] = [];
@@ -694,6 +707,7 @@ function anniversaryItems(records, today) {
         firstImage: asString(d.firstImageLocal),
         system: asString(d.system), status: asString(d.status),
         role: asString(d.role), format: asString(d.format),
+        systemColors: d.systemColors, roleColors: d.roleColors, formatColors: d.formatColors,
       };
     })
     .filter(Boolean)
@@ -960,6 +974,37 @@ function renderPc(data, query, filters) {
 }
 
 // ---- SESSIONタブ ----
+// システム／立場／形式のラベル色は値ごとに固定する。
+// 同期で Notion の選択肢色（systemColors 等）が届けばそれを使い、
+// 無い古い JSON では値のハッシュで決定的に色を割り当てるので、
+// 同じ値は一覧でも詳細でもいつも同じ色になる。
+const SESSION_TAG_COLORS = ["red", "blue", "yellow", "green", "purple", "pink", "orange", "brown"];
+function sessionTagColorName(kind, value, notionColor) {
+  if (typeof notionColor === "string" && NOTION_COLOR_NAMES.has(notionColor)
+      && notionColor !== "default" && notionColor !== "gray") return notionColor;
+  const text = `${kind}:${String(value ?? "").trim()}`;
+  let h = 0;
+  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0;
+  return SESSION_TAG_COLORS[h % SESSION_TAG_COLORS.length];
+}
+function sessionTagHtml(kind, value, notionColor) {
+  const v = asString(value).trim();
+  if (!v) return "";
+  if (kind === "status") return `<span class="session-tag session-tag--status">${richTextHtml(v)}</span>`;
+  const color = sessionTagColorName(kind, v, notionColor);
+  return `<span class="session-tag notion-color--${color}">${richTextHtml(v)}</span>`;
+}
+function sessionTagsHtml(display) {
+  const d = display ?? {};
+  const firstColor = (colors) => (Array.isArray(colors) ? colors[0] : colors);
+  return [
+    sessionTagHtml("system", d.system, firstColor(d.systemColors)),
+    sessionTagHtml("status", d.status),
+    sessionTagHtml("role", d.role, firstColor(d.roleColors)),
+    sessionTagHtml("format", d.format, firstColor(d.formatColors)),
+  ].filter(Boolean).join("");
+}
+
 function sessionDateKey(display) {
   const end = String(display?.endDate || "").slice(0, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(end)) return end;
@@ -1017,18 +1062,99 @@ function sessionPeople(item, pcById, peopleById) {
   return { gm, pl, pc: pc.join("、") };
 }
 
-function renderSessions(data, status) {
+// SESSION絞り込み（MEMO・ILLUSTと同じチップ複数選択式）：
+// 状態／システム／立場／年。同じ絞り込み内はOR、絞り込み同士・検索とはAND。
+// 年は「並び変えるよ！」（display.sort）から取り、取れなければ日付の年を使う。
+// 既定は従来通り「終幕」のみ（状態フィルターで終幕を選択済みにしておく）。
+const SESSION_FILTERS = [
+  { key: "status", label: "状態" },
+  { key: "system", label: "システム" },
+  { key: "role", label: "立場" },
+  { key: "year", label: "年" },
+];
+const SESSION_SORTS = [
+  { key: "date", label: "日付", dir: "desc" },
+  { key: "title", label: "タイトル", dir: "asc" },
+];
+const sessionFilterSelections = Object.fromEntries(
+  SESSION_FILTERS.map((f) => [f.key, new Set(f.key === "status" ? ["終幕"] : [])]));
+let sessionFilterTouched = false;
+let sessionSort = "date";
+let sessionSortDir = "desc";
+
+function sessionYearOf(item) {
+  const d = item.display ?? {};
+  const sortText = String(asString(d.sort ?? item.properties?.["並び変えるよ！"]
+    ?? item.properties?.["並び替えるよ！"]) ?? "");
+  const fromSort = sortText.match(/(?:19|20)\d{2}/);
+  if (fromSort) return fromSort[0];
+  const key = sessionDateKey(d);
+  return key ? key.slice(0, 4) : "";
+}
+
+function sessionFilterValues(item, key) {
+  const d = item.display ?? {};
+  if (key === "year") {
+    const y = sessionYearOf(item);
+    return y ? [y] : [];
+  }
+  const propName = { status: "状態", system: "システム", role: "立場" }[key];
+  return asArray(d[key] ?? item.properties?.[propName])
+    .map((v) => String(v).trim()).filter(Boolean)
+    .filter((v) => !(key === "status" && SESSION_HIDDEN_STATUSES.has(v)));
+}
+
+function sessionSearchQuery() {
+  return (document.getElementById("session-search")?.value ?? "").trim().toLowerCase();
+}
+
+function applySessionFilters(items) {
+  const q = sessionSearchQuery();
+  return items.filter((r) => {
+    if (isHiddenSession(r)) return false;
+    if (q && !String(r.title ?? "").toLowerCase().includes(q)) return false;
+    return SESSION_FILTERS.every((f) => {
+      const sel = sessionFilterSelections[f.key];
+      if (!sel.size) return true;
+      return sessionFilterValues(r, f.key).some((v) => sel.has(v));
+    });
+  });
+}
+
+function sortSessionItems(items) {
+  const sign = sessionSortDir === "asc" ? 1 : -1;
+  return [...items].sort((a, b) => {
+    if (sessionSort === "title") {
+      const c = String(a.title ?? "").localeCompare(String(b.title ?? ""), "ja");
+      if (c) return sign * c;
+      return compareSessions(a, b);
+    }
+    const ka = sessionDateKey(a.display);
+    const kb = sessionDateKey(b.display);
+    if (!ka || !kb) { if (ka !== kb) return ka ? -1 : 1; }
+    else if (ka !== kb) return sign * ka.localeCompare(kb);
+    const ea = String(a.lastEdited || "");
+    const eb = String(b.lastEdited || "");
+    if (ea !== eb) return sign * ea.localeCompare(eb);
+    return String(a.title ?? "").localeCompare(String(b.title ?? ""), "ja");
+  });
+}
+
+function renderSessions(data) {
   const list = document.getElementById("session-list");
+  const count = document.getElementById("session-count");
   if (data.failed.has("records")) {
+    if (count) count.textContent = "";
     list.innerHTML = loadErrorHtml();
     return;
   }
-  const filtered = data.records.filter((r) => !status || asString(r.display.status) === status);
-  filtered.sort(compareSessions);
+  const pool = data.records.filter((r) => !isHiddenSession(r));
+  const filtered = sortSessionItems(applySessionFilters(pool));
+  if (count) count.textContent = `${filtered.length} 件 / 全 ${pool.length} 件`;
   const visible = filtered.slice(0, shown.records);
   const pcById = new Map(data.pc.map((p) => [p.id, p.title]));
   const peopleById = new Map(data.people.map((p) => [p.id, p.title]));
-  list.innerHTML = visible.map((r, i) => {
+  list.innerHTML = visible.map((r) => {
     const d = r.display;
     if (r.locked) {
       return `
@@ -1044,14 +1170,9 @@ function renderSessions(data, status) {
     }
     const img = asString(d.firstImageLocal);
     const coverDate = sessionCoverDate(d);
-    // B案ギャラリー：システムは赤・青・黄を繰り返すベタ塗り、状態はグレー、
-    // 立場・形式は控えめなベタ塗りタグにする。
-    const tags = [
-      asString(d.system) ? `<span class="session-tag session-tag--${i % 3}">${esc(asString(d.system))}</span>` : "",
-      asString(d.status) ? `<span class="session-tag session-tag--status">${esc(asString(d.status))}</span>` : "",
-      asString(d.role) ? `<span class="session-tag session-tag--sub">${esc(asString(d.role))}</span>` : "",
-      asString(d.format) ? `<span class="session-tag session-tag--sub">${esc(asString(d.format))}</span>` : "",
-    ].filter(Boolean).join("");
+    // B案ギャラリー：システム／立場／形式は値ごとに固定色のベタ塗り、
+    // 状態はグレーのベタ塗りタグにする。
+    const tags = sessionTagsHtml(d);
     const { gm, pl, pc } = sessionPeople(r, pcById, peopleById);
     const rows = [["GM", gm], ["PL", pl], ["PC", pc]]
       .filter(([, value]) => value)
@@ -1071,7 +1192,7 @@ function renderSessions(data, status) {
       </div>
     </article>`;
   }).join("") || `<p>該当する卓がありません。</p>`;
-  moreButton(list, visible.length, filtered.length, () => { shown.records += 30; renderSessions(data, status); });
+  moreButton(list, visible.length, filtered.length, () => { shown.records += 30; renderSessions(data); });
 }
 
 // ---- MEMO・ILLUSTタブのサブタブ ----
@@ -1711,7 +1832,7 @@ function renderAnniversaries(data, today = jstTodayParts()) {
   }
   const items = anniversaryItems(data.records, today);
   grid.innerHTML = items.map((item) => {
-    const badges = [item.system, item.status, item.role, item.format].filter(Boolean);
+    const badges = sessionTagsHtml(item);
     return topImageCard({
       detailDb: "records", detailId: item.id,
       cover: item.firstImage,
@@ -1719,7 +1840,7 @@ function renderAnniversaries(data, today = jstTodayParts()) {
       chip: `${item.yearsAgo}年前`,
       hoverHtml: `
         <p class="update-pc-date-line">${esc(item.date)}</p>
-        ${badges.length ? `<div class="badge-row">${badges.map((b) => `<span class="badge">${esc(b)}</span>`).join("")}</div>` : ""}`,
+        ${badges ? `<div class="badge-row session-tags">${badges}</div>` : ""}`,
     });
   }).join("") || `<p class="hint">今日が記念日の卓はありません。</p>`;
   bindCardTap(grid);
@@ -2542,12 +2663,7 @@ function sessionDetailHeadHtml(data, item) {
   const d = item.display ?? {};
   const cover = asString(d.firstImageLocal);
   const coverDate = sessionCoverDate(d);
-  const tags = [
-    asString(d.system) ? `<span class="session-tag session-tag--0">${richTextHtml(asString(d.system))}</span>` : "",
-    asString(d.status) ? `<span class="session-tag session-tag--status">${richTextHtml(asString(d.status))}</span>` : "",
-    asString(d.role) ? `<span class="session-tag session-tag--1">${richTextHtml(asString(d.role))}</span>` : "",
-    asString(d.format) ? `<span class="session-tag session-tag--2">${richTextHtml(asString(d.format))}</span>` : "",
-  ].filter(Boolean).join("");
+  const tags = sessionTagsHtml(d);
   const names = sessionLinkedNames(data, item);
   const rows = [
     ["GM", names.gm.length ? sessionNameListHtml(names.gm) : ""],
@@ -2710,8 +2826,7 @@ function detailHeadHtml(data, db, item) {
     ];
   } else if (db === "records") {
     cover = asString(d.firstImageLocal);
-    badges = [d.system, d.role, d.format, d.status].map(asString).filter(Boolean)
-      .map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("");
+    badges = sessionTagsHtml(d);
     sub = formatSessionDate(d);
     const pcById = new Map((data.pc ?? []).map((p) => [p.id, p.title]));
     const peopleById = new Map((data.people ?? []).map((p) => [p.id, p.title]));
@@ -3471,35 +3586,199 @@ function buildMemoFilterOptions() {
   }
 }
 
-let sessionStatusOptionsBuilt = false;
-let sessionStatusTouched = false;
-let sessionStatusValue = "終幕";
-function syncSessionStatusChips() {
-  document.querySelectorAll("#session-status-chips .session-status-chip").forEach((chip) => {
-    const active = chip.dataset.sessionStatus === sessionStatusValue;
-    chip.classList.toggle("active", active);
-    chip.setAttribute("aria-pressed", String(active));
+// ---- SESSION絞り込みパネル（MEMO・ILLUSTと同じ見た目・操作）----
+let sessionOpenFilter = null;
+
+function setSessionOpenFilter(key) {
+  sessionOpenFilter = key;
+  document.querySelectorAll("[data-session-filter-tab]").forEach((tab) => {
+    const open = tab.dataset.sessionFilterTab === key;
+    tab.classList.toggle("active", open);
+    tab.setAttribute("aria-expanded", open ? "true" : "false");
   });
+  for (const f of SESSION_FILTERS) {
+    const sec = document.getElementById(`session-panel-${f.key}`);
+    if (sec) sec.hidden = f.key !== key;
+  }
 }
-function buildSessionStatusOptions() {
-  if (sessionStatusOptionsBuilt || !loadedKeys.has("records")) return;
-  sessionStatusOptionsBuilt = true;
-  const wrap = document.getElementById("session-status-chips");
-  if (!wrap) return;
-  const statuses = [...new Set(data.records.map((r) => asString(r.display.status)).filter(Boolean))];
-  for (const s of statuses) {
-    if (wrap.querySelector(`[data-session-status="${CSS.escape(s)}"]`)) continue;
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "session-status-chip";
-    chip.dataset.sessionStatus = s;
-    chip.textContent = s;
-    wrap.appendChild(chip);
+
+function syncSessionFilterPanel(f) {
+  const sec = document.getElementById(`session-panel-${f.key}`);
+  if (!sec) return;
+  const sel = sessionFilterSelections[f.key];
+  sec.querySelectorAll(".pc-chip[data-value]").forEach((chip) => {
+    const on = sel.has(chip.dataset.value);
+    chip.classList.toggle("selected", on);
+    chip.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const tab = document.querySelector(`[data-session-filter-tab="${f.key}"]`);
+  if (tab) {
+    tab.classList.toggle("has-selection", sel.size > 0);
+    const badge = tab.querySelector(".pc-filter-tab-badge");
+    if (badge) {
+      badge.textContent = sel.size ? String(sel.size) : "";
+      badge.hidden = !sel.size;
+    }
+    tab.setAttribute("aria-label",
+      sel.size ? `${f.label}（${sel.size}件選択中）` : f.label);
   }
-  if (!sessionStatusTouched && !statuses.includes(sessionStatusValue)) {
-    sessionStatusValue = "";
+}
+
+function syncSessionSortPanel() {
+  const sec = document.getElementById("session-panel-sort");
+  if (!sec) return;
+  sec.querySelectorAll(".pc-chip[data-sort]").forEach((chip) => {
+    const on = chip.dataset.sort === sessionSort;
+    chip.classList.toggle("selected", on);
+    chip.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const dirBtn = sec.querySelector(".pc-sort-dir-toggle");
+  if (dirBtn) {
+    const desc = sessionSortDir === "desc";
+    dirBtn.textContent = desc ? "↓" : "↑";
+    dirBtn.title = desc ? "降順（押すと昇順）" : "昇順（押すと降順）";
+    dirBtn.setAttribute("aria-label", dirBtn.title);
   }
-  syncSessionStatusChips();
+}
+
+let sessionChipPanelsBuilt = false;
+function buildSessionChipPanels() {
+  const host = document.getElementById("session-chip-panels");
+  if (!host || sessionChipPanelsBuilt) return;
+  sessionChipPanelsBuilt = true;
+
+  const tabs = document.createElement("div");
+  tabs.className = "pc-filter-tabs";
+  const bodies = document.createElement("div");
+  bodies.className = "pc-filter-bodies";
+  for (const f of SESSION_FILTERS) {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = "pc-filter-tab";
+    tab.dataset.sessionFilterTab = f.key;
+    tab.setAttribute("aria-expanded", "false");
+    tab.setAttribute("aria-controls", `session-panel-${f.key}`);
+    tab.setAttribute("aria-label", f.label);
+    tab.innerHTML = `<span class="pc-filter-tab-label"></span>`
+      + `<span class="pc-filter-tab-badge" hidden></span>`
+      + `<span class="pc-filter-tab-caret" aria-hidden="true">▾</span>`;
+    tab.querySelector(".pc-filter-tab-label").textContent = f.label;
+    tab.addEventListener("click", () => {
+      setSessionOpenFilter(sessionOpenFilter === f.key ? null : f.key);
+    });
+    tabs.appendChild(tab);
+
+    const sec = document.createElement("section");
+    sec.className = "pc-chip-panel";
+    sec.id = `session-panel-${f.key}`;
+    sec.hidden = true;
+    sec.innerHTML = `<div class="pc-chips"></div>`;
+    const chips = sec.querySelector(".pc-chips");
+    for (const [text, all] of [["全", true], ["解", false]]) {
+      const b = pcChipButton(text, false);
+      b.classList.add("pc-chip--allclear");
+      b.setAttribute("aria-label", all ? `${f.label}を全部選ぶ` : `${f.label}の選択を全部外す`);
+      b.removeAttribute("aria-pressed");
+      b.addEventListener("click", () => {
+        sessionFilterTouched = true;
+        sessionFilterSelections[f.key] = all
+          ? new Set([...chips.querySelectorAll(".pc-chip[data-value]")].map((c) => c.dataset.value))
+          : new Set();
+        syncSessionFilterPanel(f);
+        document.dispatchEvent(new CustomEvent("session-filters-changed"));
+      });
+      chips.appendChild(b);
+    }
+    bodies.appendChild(sec);
+  }
+  host.append(tabs, bodies);
+
+  // 並び順（常時表示）＋降順／昇順の矢印トグル。
+  const sortSec = document.createElement("section");
+  sortSec.className = "pc-sort-panel";
+  sortSec.id = "session-panel-sort";
+  sortSec.innerHTML = `
+    <span class="pc-sort-label">並び順</span>
+    <div class="pc-chips pc-sort-chips"></div>
+    <div class="pc-chips pc-sort-dir"></div>`;
+  const sortChips = sortSec.querySelector(".pc-sort-chips");
+  for (const srt of SESSION_SORTS) {
+    const chip = pcChipButton(srt.label, srt.key === sessionSort);
+    chip.dataset.sort = srt.key;
+    chip.addEventListener("click", () => {
+      if (sessionSort === srt.key) return;
+      sessionSort = srt.key;
+      sessionSortDir = srt.dir;
+      shown.records = 30;
+      syncSessionSortPanel();
+      document.dispatchEvent(new CustomEvent("session-filters-changed"));
+    });
+    sortChips.appendChild(chip);
+  }
+  const dirBtn = pcChipButton(sessionSortDir === "desc" ? "↓" : "↑", true);
+  dirBtn.classList.add("pc-sort-dir-toggle");
+  dirBtn.removeAttribute("aria-pressed");
+  dirBtn.addEventListener("click", () => {
+    sessionSortDir = sessionSortDir === "desc" ? "asc" : "desc";
+    shown.records = 30;
+    syncSessionSortPanel();
+    document.dispatchEvent(new CustomEvent("session-filters-changed"));
+  });
+  sortSec.querySelector(".pc-sort-dir").appendChild(dirBtn);
+  host.appendChild(sortSec);
+  for (const f of SESSION_FILTERS) syncSessionFilterPanel(f);
+  syncSessionSortPanel();
+}
+
+let sessionFilterOptionsBuilt = false;
+function buildSessionFilterOptions() {
+  if (sessionFilterOptionsBuilt || !loadedKeys.has("records")) return;
+  sessionFilterOptionsBuilt = true;
+  buildSessionChipPanels();
+  const pool = data.records.filter((r) => !isHiddenSession(r));
+  // 既定の「終幕」が実データに無ければ、絞り込みなしに戻す。
+  if (!sessionFilterTouched
+      && !pool.some((r) => sessionFilterValues(r, "status").includes("終幕"))) {
+    sessionFilterSelections.status = new Set();
+  }
+  const statusOrder = ["終幕", "現行", "予定確定"];
+  for (const f of SESSION_FILTERS) {
+    const sec = document.getElementById(`session-panel-${f.key}`);
+    if (!sec) continue;
+    const counts = new Map();
+    for (const r of pool) {
+      for (const v of new Set(sessionFilterValues(r, f.key))) {
+        if (f.key === "status" && SESSION_HIDDEN_STATUSES.has(v)) continue;
+        counts.set(v, (counts.get(v) ?? 0) + 1);
+      }
+    }
+    const values = [...counts.keys()].sort((a, b) => {
+      if (f.key === "year") return b.localeCompare(a);
+      if (f.key === "status") {
+        const ia = statusOrder.indexOf(a), ib = statusOrder.indexOf(b);
+        if (ia >= 0 || ib >= 0) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+      }
+      return (counts.get(b) - counts.get(a)) || a.localeCompare(b, "ja");
+    });
+    const chips = sec.querySelector(".pc-chips");
+    const frag = document.createDocumentFragment();
+    for (const v of values) {
+      const chip = pcChipButton(f.key === "year" ? `${v}年` : v, sessionFilterSelections[f.key].has(v));
+      chip.dataset.value = v;
+      chip.addEventListener("click", () => {
+        sessionFilterTouched = true;
+        const sel = sessionFilterSelections[f.key];
+        if (sel.has(v)) sel.delete(v); else sel.add(v);
+        syncSessionFilterPanel(f);
+        document.dispatchEvent(new CustomEvent("session-filters-changed"));
+      });
+      frag.appendChild(chip);
+    }
+    chips.insertBefore(frag, chips.querySelector(".pc-chip--allclear"));
+    syncSessionFilterPanel(f);
+  }
+  // 既定選択の調整（終幕が無い等）で表示が変わる場合は描き直す。
+  if (renderedTabs.has("session")) renderSessions(data);
 }
 
 // ---- タブの遅延描画 ----
@@ -3521,7 +3800,7 @@ function renderTab(tab) {
       renderUpdates(data);
       break;
     case "session":
-      renderSessions(data, sessionStatusValue);
+      renderSessions(data);
       break;
     case "pc":
       renderPc(data, document.getElementById("pc-search")?.value ?? "", currentPcFilters());
@@ -3841,7 +4120,7 @@ function main() {
   onKeyLoaded = (key) => {
     if (key === "pc" || key === "tags") buildPcFilterOptions();
     if (key === "memos" || key === "pc") buildMemoFilterOptions();
-    if (key === "records") buildSessionStatusOptions();
+    if (key === "records") buildSessionFilterOptions();
   };
 
   buildPcChipPanels();
@@ -3900,15 +4179,27 @@ function main() {
   // 詳細・TALK一覧・ポップアップ内など、どこに出たタブでも効くよう全体で1回だけ。
   bindTalkTabs(document.body);
 
-  const statusChips = document.getElementById("session-status-chips");
-  statusChips?.addEventListener("click", (e) => {
-    const chip = e.target.closest?.(".session-status-chip");
-    if (!chip) return;
-    sessionStatusTouched = true;
-    sessionStatusValue = chip.dataset.sessionStatus ?? "";
-    syncSessionStatusChips();
+  // SESSION絞り込みの再描画は他データの到着に依存させない（MEMOと同じ）。
+  buildSessionChipPanels();
+  const sessionSearch = document.getElementById("session-search");
+  const rerenderSession = () => {
+    if (renderedTabs.has("session")) renderSessions(data);
+  };
+  let sessionSearchTimer = null;
+  sessionSearch?.addEventListener("input", () => {
+    clearTimeout(sessionSearchTimer);
+    sessionSearchTimer = setTimeout(() => { shown.records = 30; rerenderSession(); }, 120);
+  });
+  document.addEventListener("session-filters-changed", () => { shown.records = 30; rerenderSession(); });
+  document.getElementById("session-filter-reset")?.addEventListener("click", () => {
+    sessionFilterTouched = true;
+    if (sessionSearch) sessionSearch.value = "";
+    for (const f of SESSION_FILTERS) {
+      sessionFilterSelections[f.key] = new Set();
+      syncSessionFilterPanel(f);
+    }
     shown.records = 30;
-    if (renderedTabs.has("session")) renderSessions(data, sessionStatusValue);
+    rerenderSession();
   });
 
   bindSiteTooltip();
