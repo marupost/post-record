@@ -10,9 +10,9 @@
     try { if (localStorage.getItem("post-record-theme") !== "dark") document.documentElement.dataset.theme = "light"; } catch (e) { document.documentElement.dataset.theme = "light"; }
   </script>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261214-illust-cover-match-session-card-status" />
-  <link rel="preload" href="panels.js?v=20261214-illust-cover-match-session-card-status" as="script" />
-  <link rel="preload" href="app.js?v=20261214-illust-cover-match-session-card-status" as="script" />
+  <link rel="stylesheet" href="styles.css?v=20261214-goatcounter" />
+  <link rel="preload" href="panels.js?v=20261214-goatcounter" as="script" />
+  <link rel="preload" href="app.js?v=20261214-goatcounter" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -202,7 +202,13 @@
     <div class="lock-body" id="lock-body" hidden></div>
   </dialog>
 
-  <script src="panels.js?v=20261214-illust-cover-match-session-card-status"></script>
-  <script src="app.js?v=20261214-illust-cover-match-session-card-status"></script>
+  <!-- アクセス解析（GoatCounter）。SPA のため自動計測は止め（no_onload）、
+       app.js がタブ・詳細の「種類だけ」を仮想ページビューとして送る。
+       個別ページ名や鍵付きページのタイトルは送らない。 -->
+  <script data-goatcounter="https://marupost.goatcounter.com/count"
+          data-goatcounter-settings='{"no_onload":true}'
+          async src="//gc.zgo.at/count.js"></script>
+  <script src="panels.js?v=20261214-goatcounter"></script>
+  <script src="app.js?v=20261214-goatcounter"></script>
 </body>
 </html>

@@ -2129,6 +2129,81 @@ function renderQuotes(data) {
   nextQuote();
 }
 
+// ---- アクセス解析（GoatCounter）----
+// タブ切り替え型 SPA のため、index.html 側で自動計測を止め（no_onload）、
+// ここから仮想ページビューを送る。送るのはタブ・詳細の「種類だけ」で、
+// path も title も固定値のみ。個別ページ名・鍵付きページのタイトル・
+// ページ ID は解析サービスへ送らない（ID は同じ画面の二重計測を
+// 防ぐための内部キーにだけ使う）。
+const ANALYTICS_TITLES = {
+  "/top": "TOP",
+  "/update": "UPDATE",
+  "/session": "SESSION",
+  "/pc": "PC",
+  "/tag": "TAG",
+  "/memo/memo": "MEMO",
+  "/memo/talk": "TALK",
+  "/memo/illust": "ILLUST",
+  "/memo/movie": "MOVIE",
+  "/you": "YOU",
+  "/pc/detail": "PC detail",
+  "/session/detail": "SESSION detail",
+  "/memo/detail": "MEMO・ILLUST detail",
+};
+let analyticsLastKey = "";
+const analyticsQueue = [];
+let analyticsTimer = null;
+let analyticsWaited = 0;
+
+function flushAnalytics() {
+  const gc = typeof window !== "undefined" ? window.goatcounter : null;
+  if (gc && typeof gc.count === "function") {
+    while (analyticsQueue.length) {
+      const path = analyticsQueue.shift();
+      try { gc.count({ path, title: `${ANALYTICS_TITLES[path]} — Post Record` }); } catch (e) { /* 解析失敗で画面を止めない */ }
+    }
+    if (analyticsTimer) { clearInterval(analyticsTimer); analyticsTimer = null; }
+    analyticsWaited = 0;
+    return;
+  }
+  // count.js は async 読み込み。届くまで少しだけ待って送り、
+  // ブロッカー等で来なければ静かに諦める。
+  if (analyticsTimer) return;
+  analyticsTimer = setInterval(() => {
+    analyticsWaited += 1;
+    if (analyticsWaited > 120) {
+      clearInterval(analyticsTimer);
+      analyticsTimer = null;
+      analyticsQueue.length = 0;
+      analyticsWaited = 0;
+      return;
+    }
+    flushAnalytics();
+  }, 250);
+}
+
+function trackPageView(path, dedupeKey = path) {
+  if (!ANALYTICS_TITLES[path] || dedupeKey === analyticsLastKey) return;
+  analyticsLastKey = dedupeKey;
+  analyticsQueue.push(path);
+  flushAnalytics();
+}
+
+function trackTab(tab) {
+  if (tab === "memo") {
+    const sub = ["memo", "talk", "illust", "movie"].includes(memoSubTab) ? memoSubTab : "memo";
+    trackPageView(`/memo/${sub}`);
+  } else {
+    trackPageView(`/${tab}`);
+  }
+}
+
+function trackDetail(db, id) {
+  const path = { pc: "/pc/detail", records: "/session/detail", memos: "/memo/detail" }[db];
+  if (path) trackPageView(path, `${db}/${id}`);
+}
+// ---- アクセス解析ここまで ----
+
 const TABS = ["top", "update", "session", "pc", "tag", "memo", "you"];
 
 function showTab(name) {
@@ -3928,6 +4003,7 @@ function activateRoute() {
   const seq = ++routeSeq;
   const detail = parseDetailHash(location.hash || "");
   if (detail) {
+    trackDetail(detail.db, detail.id);
     showDetailShell(detail.db);
     if (detail.db === "pc") {
       // PC詳細は pc.json だけで先に出し、記録（1MB超）は
@@ -3952,6 +4028,7 @@ function activateRoute() {
   }
   const hash = (location.hash || "").replace(/^#/, "");
   const tab = showTab(hash);
+  trackTab(tab);
   requestTabRender(tab);
 }
 
@@ -4212,6 +4289,7 @@ function main() {
   document.querySelectorAll(".sub-tab[data-memo-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       memoSubTab = btn.dataset.memoTab || "memo";
+      trackTab("memo");
       document.querySelectorAll(".sub-tab[data-memo-tab]").forEach((b) => b.classList.toggle("active", b === btn));
       shown.talk = 30;
       shown.memo = 60;
