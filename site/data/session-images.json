@@ -2,7 +2,7 @@
   "version": 1,
   "images": {
     "43297533-5d7b-80ee-b66f-e6b0339f74b2": {
-      "local": "images/sessions/43297533-5d7b-80ee-b66f-e6b0339f74b2.png",
+      "local": "images/sessions/43297533-5d7b-80ee-b66f-e6b0339f74b2.webp",
       "source": "body",
       "sourceHash": "41845549446fdf65",
       "lastEdited": "2026-12-11T02:12:00.000Z",
@@ -65,7 +65,7 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "3e697533-5d7b-8072-bc36-cbb33e2104ce": {
-      "local": "images/sessions/3e697533-5d7b-8072-bc36-cbb33e2104ce.png",
+      "local": "images/sessions/3e697533-5d7b-8072-bc36-cbb33e2104ce.webp",
       "source": "body",
       "sourceHash": "a6ef6438c5cb6fe1",
       "lastEdited": "2026-09-25T09:21:00.000Z",
@@ -86,7 +86,7 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "2ca97533-5d7b-801b-a7ad-d4c2d1eeae88": {
-      "local": "images/sessions/2ca97533-5d7b-801b-a7ad-d4c2d1eeae88.png",
+      "local": "images/sessions/2ca97533-5d7b-801b-a7ad-d4c2d1eeae88.webp",
       "source": "body",
       "sourceHash": "9dc1a8631fc54380",
       "lastEdited": "2026-11-14T05:11:00.000Z",
@@ -128,7 +128,7 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "31d97533-5d7b-80e1-a3bc-c3a90ba71582": {
-      "local": "images/sessions/31d97533-5d7b-80e1-a3bc-c3a90ba71582.png",
+      "local": "images/sessions/31d97533-5d7b-80e1-a3bc-c3a90ba71582.webp",
       "source": "body",
       "sourceHash": "1071f9adba367391",
       "lastEdited": "2026-12-06T15:18:00.000Z",
@@ -156,7 +156,7 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "38f97533-5d7b-80fe-a670-e99256017a1e": {
-      "local": "images/sessions/38f97533-5d7b-80fe-a670-e99256017a1e.png",
+      "local": "images/sessions/38f97533-5d7b-80fe-a670-e99256017a1e.webp",
       "source": "body",
       "sourceHash": "47e8f74933d68781",
       "lastEdited": "2026-07-04T19:31:00.000Z",
@@ -212,7 +212,7 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "27f97533-5d7b-8046-a141-fd2bde68c77d": {
-      "local": "images/sessions/27f97533-5d7b-8046-a141-fd2bde68c77d.png",
+      "local": "images/sessions/27f97533-5d7b-8046-a141-fd2bde68c77d.webp",
       "source": "body",
       "sourceHash": "8b7f7fbfebe9b75a",
       "lastEdited": "2026-11-04T23:30:00.000Z",
@@ -254,14 +254,14 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "31097533-5d7b-80d9-86b8-ed5a822a3cd3": {
-      "local": "images/sessions/31097533-5d7b-80d9-86b8-ed5a822a3cd3.png",
+      "local": "images/sessions/31097533-5d7b-80d9-86b8-ed5a822a3cd3.webp",
       "source": "body",
       "sourceHash": "c1947bd5714c9f58",
       "lastEdited": "2026-11-22T13:11:00.000Z",
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "29c97533-5d7b-8031-b9e4-c4a2a1772ec7": {
-      "local": "images/sessions/29c97533-5d7b-8031-b9e4-c4a2a1772ec7.png",
+      "local": "images/sessions/29c97533-5d7b-8031-b9e4-c4a2a1772ec7.webp",
       "source": "body",
       "sourceHash": "6229ef028d64f996",
       "lastEdited": "2026-10-10T00:46:00.000Z",
@@ -289,21 +289,21 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "34797533-5d7b-8063-8806-e4f7d08bcc18": {
-      "local": "images/sessions/34797533-5d7b-8063-8806-e4f7d08bcc18.png",
+      "local": "images/sessions/34797533-5d7b-8063-8806-e4f7d08bcc18.webp",
       "source": "body",
       "sourceHash": "74d8b4dc3ebfd7e6",
       "lastEdited": "2026-11-14T05:33:00.000Z",
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "31097533-5d7b-8043-830a-c003650198f4": {
-      "local": "images/sessions/31097533-5d7b-8043-830a-c003650198f4.png",
+      "local": "images/sessions/31097533-5d7b-8043-830a-c003650198f4.webp",
       "source": "body",
       "sourceHash": "b0272e96e3e2e51a",
       "lastEdited": "2026-11-14T05:33:00.000Z",
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "33d97533-5d7b-807b-9357-d34615619f82": {
-      "local": "images/sessions/33d97533-5d7b-807b-9357-d34615619f82.png",
+      "local": "images/sessions/33d97533-5d7b-807b-9357-d34615619f82.webp",
       "source": "body",
       "sourceHash": "a858130637d856ef",
       "lastEdited": "2026-11-14T05:33:00.000Z",
@@ -345,7 +345,7 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "2fa97533-5d7b-809c-af79-f1d30dc030f7": {
-      "local": "images/sessions/2fa97533-5d7b-809c-af79-f1d30dc030f7.png",
+      "local": "images/sessions/2fa97533-5d7b-809c-af79-f1d30dc030f7.webp",
       "source": "body",
       "sourceHash": "9214b33deb240c8a",
       "lastEdited": "2026-03-08T20:04:00.000Z",
@@ -373,21 +373,21 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "30097533-5d7b-80b9-90ab-cf6f2215cd21": {
-      "local": "images/sessions/30097533-5d7b-80b9-90ab-cf6f2215cd21.png",
+      "local": "images/sessions/30097533-5d7b-80b9-90ab-cf6f2215cd21.webp",
       "source": "body",
       "sourceHash": "2c1a5590ef0139d3",
       "lastEdited": "2026-02-09T15:56:00.000Z",
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "2cf97533-5d7b-8026-818b-e2b969ed186c": {
-      "local": "images/sessions/2cf97533-5d7b-8026-818b-e2b969ed186c.png",
+      "local": "images/sessions/2cf97533-5d7b-8026-818b-e2b969ed186c.webp",
       "source": "body",
       "sourceHash": "7d93a778ae9d93b4",
       "lastEdited": "2026-01-31T17:05:00.000Z",
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "2e397533-5d7b-8033-b788-d3baddf509c1": {
-      "local": "images/sessions/2e397533-5d7b-8033-b788-d3baddf509c1.png",
+      "local": "images/sessions/2e397533-5d7b-8033-b788-d3baddf509c1.webp",
       "source": "body",
       "sourceHash": "e523b74c2670ffe5",
       "lastEdited": "2026-11-14T05:32:00.000Z",
@@ -401,7 +401,7 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "2c897533-5d7b-800c-a686-f4856c2b883d": {
-      "local": "images/sessions/2c897533-5d7b-800c-a686-f4856c2b883d.png",
+      "local": "images/sessions/2c897533-5d7b-800c-a686-f4856c2b883d.webp",
       "source": "body",
       "sourceHash": "bfc271d743e328cd",
       "lastEdited": "2026-11-14T05:32:00.000Z",
@@ -415,7 +415,7 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "2e397533-5d7b-80e1-a992-d3fb9ab18027": {
-      "local": "images/sessions/2e397533-5d7b-80e1-a992-d3fb9ab18027.png",
+      "local": "images/sessions/2e397533-5d7b-80e1-a992-d3fb9ab18027.webp",
       "source": "body",
       "sourceHash": "11a4473e1dd79b79",
       "lastEdited": "2026-01-11T08:19:00.000Z",
@@ -443,7 +443,7 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "2ad97533-5d7b-802f-b241-daa54dbefbe4": {
-      "local": "images/sessions/2ad97533-5d7b-802f-b241-daa54dbefbe4.png",
+      "local": "images/sessions/2ad97533-5d7b-802f-b241-daa54dbefbe4.webp",
       "source": "body",
       "sourceHash": "672f6eb20852fa8c",
       "lastEdited": "2026-11-15T21:44:00.000Z",
@@ -457,7 +457,7 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "2a597533-5d7b-80e5-828b-f2e0039f1119": {
-      "local": "images/sessions/2a597533-5d7b-80e5-828b-f2e0039f1119.png",
+      "local": "images/sessions/2a597533-5d7b-80e5-828b-f2e0039f1119.webp",
       "source": "body",
       "sourceHash": "4e9945e6925c6f33",
       "lastEdited": "2026-11-23T19:46:00.000Z",
@@ -499,35 +499,35 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "29097533-5d7b-800b-abef-f9756e04c3e3": {
-      "local": "images/sessions/29097533-5d7b-800b-abef-f9756e04c3e3.png",
+      "local": "images/sessions/29097533-5d7b-800b-abef-f9756e04c3e3.webp",
       "source": "body",
       "sourceHash": "cee9427c1154a012",
       "lastEdited": "2026-11-23T19:46:00.000Z",
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "28997533-5d7b-8080-a788-f7a17a0fda0d": {
-      "local": "images/sessions/28997533-5d7b-8080-a788-f7a17a0fda0d.png",
+      "local": "images/sessions/28997533-5d7b-8080-a788-f7a17a0fda0d.webp",
       "source": "body",
       "sourceHash": "9ea6e931ebf953d7",
       "lastEdited": "2026-11-23T19:46:00.000Z",
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "28997533-5d7b-80fd-8497-e692acb427ab": {
-      "local": "images/sessions/28997533-5d7b-80fd-8497-e692acb427ab.png",
+      "local": "images/sessions/28997533-5d7b-80fd-8497-e692acb427ab.webp",
       "source": "body",
       "sourceHash": "ae0f5bd4c3d33ffa",
       "lastEdited": "2026-11-23T19:46:00.000Z",
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "28297533-5d7b-80e1-9c3e-ecddd5e2e9fa": {
-      "local": "images/sessions/28297533-5d7b-80e1-9c3e-ecddd5e2e9fa.png",
+      "local": "images/sessions/28297533-5d7b-80e1-9c3e-ecddd5e2e9fa.webp",
       "source": "body",
       "sourceHash": "8fe43c3ae6320751",
       "lastEdited": "2026-11-23T19:46:00.000Z",
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "e805c079-507c-41d7-acdc-49f595820765": {
-      "local": "images/sessions/e805c079-507c-41d7-acdc-49f595820765.png",
+      "local": "images/sessions/e805c079-507c-41d7-acdc-49f595820765.webp",
       "source": "body",
       "sourceHash": "79feee9c4f1ef55a",
       "lastEdited": "2025-11-06T19:27:00.000Z",
@@ -541,14 +541,14 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "27d97533-5d7b-8005-94b8-e86935ec5656": {
-      "local": "images/sessions/27d97533-5d7b-8005-94b8-e86935ec5656.png",
+      "local": "images/sessions/27d97533-5d7b-8005-94b8-e86935ec5656.webp",
       "source": "body",
       "sourceHash": "db307d6baa40adc4",
       "lastEdited": "2026-11-23T19:46:00.000Z",
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "21497533-5d7b-808c-821a-d58fa699dd18": {
-      "local": "images/sessions/21497533-5d7b-808c-821a-d58fa699dd18.png",
+      "local": "images/sessions/21497533-5d7b-808c-821a-d58fa699dd18.webp",
       "source": "body",
       "sourceHash": "1bba3442cf9c163b",
       "lastEdited": "2026-11-23T19:52:00.000Z",
@@ -569,7 +569,7 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "24e97533-5d7b-80a0-ada6-e42b94958d6e": {
-      "local": "images/sessions/24e97533-5d7b-80a0-ada6-e42b94958d6e.png",
+      "local": "images/sessions/24e97533-5d7b-80a0-ada6-e42b94958d6e.webp",
       "source": "body",
       "sourceHash": "b5b3bf259e439eb9",
       "lastEdited": "2026-11-14T05:05:00.000Z",
@@ -583,7 +583,7 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "27497533-5d7b-8021-a4a5-e771fcda816d": {
-      "local": "images/sessions/27497533-5d7b-8021-a4a5-e771fcda816d.png",
+      "local": "images/sessions/27497533-5d7b-8021-a4a5-e771fcda816d.webp",
       "source": "body",
       "sourceHash": "cce130ab40b48596",
       "lastEdited": "2026-11-23T19:47:00.000Z",
@@ -597,7 +597,7 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "26697533-5d7b-800c-805b-e3e9932b3fb1": {
-      "local": "images/sessions/26697533-5d7b-800c-805b-e3e9932b3fb1.png",
+      "local": "images/sessions/26697533-5d7b-800c-805b-e3e9932b3fb1.webp",
       "source": "body",
       "sourceHash": "ce225fafac7bae46",
       "lastEdited": "2026-11-23T19:47:00.000Z",
@@ -660,7 +660,7 @@
       "updatedAt": "2026-12-11T23:31:07.089Z"
     },
     "24797533-5d7b-8071-bc60-fadbfe4e86b1": {
-      "local": "images/sessions/24797533-5d7b-8071-bc60-fadbfe4e86b1.png",
+      "local": "images/sessions/24797533-5d7b-8071-bc60-fadbfe4e86b1.webp",
       "source": "body",
       "sourceHash": "8230a1bfd52940e8",
       "lastEdited": "2026-11-14T05:05:00.000Z",
@@ -751,7 +751,7 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "17597533-5d7b-80f6-b44b-e9df4e0bca66": {
-      "local": "images/sessions/17597533-5d7b-80f6-b44b-e9df4e0bca66.png",
+      "local": "images/sessions/17597533-5d7b-80f6-b44b-e9df4e0bca66.webp",
       "source": "body",
       "sourceHash": "bac14e0821d5f3ac",
       "lastEdited": "2025-10-09T21:40:00.000Z",
@@ -772,14 +772,14 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "22e97533-5d7b-800b-b78e-debc3981ad29": {
-      "local": "images/sessions/22e97533-5d7b-800b-b78e-debc3981ad29.png",
+      "local": "images/sessions/22e97533-5d7b-800b-b78e-debc3981ad29.webp",
       "source": "body",
       "sourceHash": "a98f654ec4003f7b",
       "lastEdited": "2026-11-23T19:47:00.000Z",
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "20b97533-5d7b-8025-83a0-f7e202ca27df": {
-      "local": "images/sessions/20b97533-5d7b-8025-83a0-f7e202ca27df.png",
+      "local": "images/sessions/20b97533-5d7b-8025-83a0-f7e202ca27df.webp",
       "source": "body",
       "sourceHash": "8c9622efb790af5d",
       "lastEdited": "2026-11-23T19:45:00.000Z",
@@ -835,7 +835,7 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "1ce97533-5d7b-8050-b518-e834f646b1df": {
-      "local": "images/sessions/1ce97533-5d7b-8050-b518-e834f646b1df.png",
+      "local": "images/sessions/1ce97533-5d7b-8050-b518-e834f646b1df.webp",
       "source": "body",
       "sourceHash": "8c424e6b5dfba8a1",
       "lastEdited": "2025-11-03T18:45:00.000Z",
@@ -863,14 +863,14 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "1b097533-5d7b-8097-a1a2-edb4c43dec6e": {
-      "local": "images/sessions/1b097533-5d7b-8097-a1a2-edb4c43dec6e.png",
+      "local": "images/sessions/1b097533-5d7b-8097-a1a2-edb4c43dec6e.webp",
       "source": "body",
       "sourceHash": "2e2326b5bde39582",
       "lastEdited": "2026-01-27T20:14:00.000Z",
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "19597533-5d7b-80c5-bfde-c875ce048097": {
-      "local": "images/sessions/19597533-5d7b-80c5-bfde-c875ce048097.png",
+      "local": "images/sessions/19597533-5d7b-80c5-bfde-c875ce048097.webp",
       "source": "body",
       "sourceHash": "7e4028c06870a72b",
       "lastEdited": "2025-11-03T18:46:00.000Z",
@@ -884,7 +884,7 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "19197533-5d7b-80c5-b260-e9e34632a691": {
-      "local": "images/sessions/19197533-5d7b-80c5-b260-e9e34632a691.png",
+      "local": "images/sessions/19197533-5d7b-80c5-b260-e9e34632a691.webp",
       "source": "body",
       "sourceHash": "dfe7a14e5d01451e",
       "lastEdited": "2025-11-03T18:46:00.000Z",
@@ -933,7 +933,7 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "14a97533-5d7b-80e4-b313-e3969c4de769": {
-      "local": "images/sessions/14a97533-5d7b-80e4-b313-e3969c4de769.png",
+      "local": "images/sessions/14a97533-5d7b-80e4-b313-e3969c4de769.webp",
       "source": "body",
       "sourceHash": "8d0f68a78ff9060f",
       "lastEdited": "2025-11-03T18:50:00.000Z",
@@ -947,7 +947,7 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "14497533-5d7b-80fe-bb0c-d517ef4450da": {
-      "local": "images/sessions/14497533-5d7b-80fe-bb0c-d517ef4450da.png",
+      "local": "images/sessions/14497533-5d7b-80fe-bb0c-d517ef4450da.webp",
       "source": "body",
       "sourceHash": "8f7a7b1149e2d245",
       "lastEdited": "2025-11-03T18:50:00.000Z",
@@ -975,7 +975,7 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "13a97533-5d7b-8032-9d61-f37c33633358": {
-      "local": "images/sessions/13a97533-5d7b-8032-9d61-f37c33633358.png",
+      "local": "images/sessions/13a97533-5d7b-8032-9d61-f37c33633358.webp",
       "source": "body",
       "sourceHash": "e144982abf690eb6",
       "lastEdited": "2026-11-09T18:02:00.000Z",
@@ -1094,21 +1094,21 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "b618cc02-b9e2-4c65-a5dd-9dcb1e16c3f4": {
-      "local": "images/sessions/b618cc02-b9e2-4c65-a5dd-9dcb1e16c3f4.png",
+      "local": "images/sessions/b618cc02-b9e2-4c65-a5dd-9dcb1e16c3f4.webp",
       "source": "body",
       "sourceHash": "5fb43c5f99f2bb86",
       "lastEdited": "2026-11-14T05:06:00.000Z",
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "3824d84d-6927-4d72-a3f9-c71979bfc945": {
-      "local": "images/sessions/3824d84d-6927-4d72-a3f9-c71979bfc945.png",
+      "local": "images/sessions/3824d84d-6927-4d72-a3f9-c71979bfc945.webp",
       "source": "body",
       "sourceHash": "ddd0dcd688c18e0a",
       "lastEdited": "2025-11-03T18:57:00.000Z",
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "10097533-5d7b-80b3-8dea-eff99ea03ba9": {
-      "local": "images/sessions/10097533-5d7b-80b3-8dea-eff99ea03ba9.png",
+      "local": "images/sessions/10097533-5d7b-80b3-8dea-eff99ea03ba9.webp",
       "source": "body",
       "sourceHash": "6708d1ac44fbcc48",
       "lastEdited": "2026-11-14T05:06:00.000Z",
@@ -1122,7 +1122,7 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "10397533-5d7b-803b-86ec-e8388cb3a1cd": {
-      "local": "images/sessions/10397533-5d7b-803b-86ec-e8388cb3a1cd.png",
+      "local": "images/sessions/10397533-5d7b-803b-86ec-e8388cb3a1cd.webp",
       "source": "body",
       "sourceHash": "3a9ff4a0366a5b32",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -1136,7 +1136,7 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "a35b7493-a50a-41c9-add5-b6b74aa79d75": {
-      "local": "images/sessions/a35b7493-a50a-41c9-add5-b6b74aa79d75.png",
+      "local": "images/sessions/a35b7493-a50a-41c9-add5-b6b74aa79d75.webp",
       "source": "body",
       "sourceHash": "7ccc1f3010836eab",
       "lastEdited": "2026-11-14T05:06:00.000Z",
@@ -1185,7 +1185,7 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "10097533-5d7b-80bb-9650-e11760657974": {
-      "local": "images/sessions/10097533-5d7b-80bb-9650-e11760657974.png",
+      "local": "images/sessions/10097533-5d7b-80bb-9650-e11760657974.webp",
       "source": "body",
       "sourceHash": "3d4c8bff41567f93",
       "lastEdited": "2026-11-14T05:06:00.000Z",
@@ -1213,7 +1213,7 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "9910f69a-9f6f-4399-acf1-5b4afb0a3a51": {
-      "local": "images/sessions/9910f69a-9f6f-4399-acf1-5b4afb0a3a51.png",
+      "local": "images/sessions/9910f69a-9f6f-4399-acf1-5b4afb0a3a51.webp",
       "source": "body",
       "sourceHash": "17f19eade875cd30",
       "lastEdited": "2026-11-14T05:06:00.000Z",
@@ -1234,14 +1234,14 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "9705f6da-f974-4200-a014-fa79ff90c152": {
-      "local": "images/sessions/9705f6da-f974-4200-a014-fa79ff90c152.png",
+      "local": "images/sessions/9705f6da-f974-4200-a014-fa79ff90c152.webp",
       "source": "body",
       "sourceHash": "2f6c37b50ce13922",
       "lastEdited": "2026-11-14T05:11:00.000Z",
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "216f4862-c020-4735-8156-5d326e14222f": {
-      "local": "images/sessions/216f4862-c020-4735-8156-5d326e14222f.png",
+      "local": "images/sessions/216f4862-c020-4735-8156-5d326e14222f.webp",
       "source": "body",
       "sourceHash": "88e01899bff1d65d",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -1276,14 +1276,14 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "70c6bddc-a0e8-471b-b3a6-f92da311fb10": {
-      "local": "images/sessions/70c6bddc-a0e8-471b-b3a6-f92da311fb10.png",
+      "local": "images/sessions/70c6bddc-a0e8-471b-b3a6-f92da311fb10.webp",
       "source": "body",
       "sourceHash": "ebf594008396e2f2",
       "lastEdited": "2025-07-10T21:55:00.000Z",
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "83cf0a77-067a-49dc-b59c-771d72c0f0f8": {
-      "local": "images/sessions/83cf0a77-067a-49dc-b59c-771d72c0f0f8.png",
+      "local": "images/sessions/83cf0a77-067a-49dc-b59c-771d72c0f0f8.webp",
       "source": "body",
       "sourceHash": "ec94a644b28dac38",
       "lastEdited": "2026-11-23T19:54:00.000Z",
@@ -1311,7 +1311,7 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "28997533-5d7b-8054-9ab2-f51b728a3a33": {
-      "local": "images/sessions/28997533-5d7b-8054-9ab2-f51b728a3a33.png",
+      "local": "images/sessions/28997533-5d7b-8054-9ab2-f51b728a3a33.webp",
       "source": "body",
       "sourceHash": "36cd6032056d08f6",
       "lastEdited": "2026-11-23T20:13:00.000Z",
@@ -1367,7 +1367,7 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "6bb70039-3422-416e-a792-78cf158023ad": {
-      "local": "images/sessions/6bb70039-3422-416e-a792-78cf158023ad.png",
+      "local": "images/sessions/6bb70039-3422-416e-a792-78cf158023ad.webp",
       "source": "body",
       "sourceHash": "a53f31755258fcb5",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -1381,14 +1381,14 @@
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "854bf0e3-d4a5-4851-ad98-9a660724b439": {
-      "local": "images/sessions/854bf0e3-d4a5-4851-ad98-9a660724b439.png",
+      "local": "images/sessions/854bf0e3-d4a5-4851-ad98-9a660724b439.webp",
       "source": "body",
       "sourceHash": "1d4114d53639f280",
       "lastEdited": "2025-07-10T21:55:00.000Z",
       "updatedAt": "2026-12-11T23:36:30.503Z"
     },
     "032a0993-c830-420a-812e-2944d9d0443f": {
-      "local": "images/sessions/032a0993-c830-420a-812e-2944d9d0443f.png",
+      "local": "images/sessions/032a0993-c830-420a-812e-2944d9d0443f.webp",
       "source": "body",
       "sourceHash": "6b2a6aedd63fcfb2",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -1430,14 +1430,14 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "6d1f623b-3a89-4ee8-a4af-9cc8552ba623": {
-      "local": "images/sessions/6d1f623b-3a89-4ee8-a4af-9cc8552ba623.png",
+      "local": "images/sessions/6d1f623b-3a89-4ee8-a4af-9cc8552ba623.webp",
       "source": "body",
       "sourceHash": "7ff425a6bedb014e",
       "lastEdited": "2025-07-10T21:55:00.000Z",
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "28997533-5d7b-80c9-908d-f4ce245d38b4": {
-      "local": "images/sessions/28997533-5d7b-80c9-908d-f4ce245d38b4.png",
+      "local": "images/sessions/28997533-5d7b-80c9-908d-f4ce245d38b4.webp",
       "source": "body",
       "sourceHash": "2aa410fe998cd601",
       "lastEdited": "2026-03-22T09:43:00.000Z",
@@ -1458,21 +1458,21 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "407643bb-eac9-4f15-8a46-5622707c57d6": {
-      "local": "images/sessions/407643bb-eac9-4f15-8a46-5622707c57d6.png",
+      "local": "images/sessions/407643bb-eac9-4f15-8a46-5622707c57d6.webp",
       "source": "body",
       "sourceHash": "a46f34cdd4162e7e",
       "lastEdited": "2025-07-10T21:55:00.000Z",
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "e2e9f5b7-d6d7-4bbe-97d7-46e154da4f0d": {
-      "local": "images/sessions/e2e9f5b7-d6d7-4bbe-97d7-46e154da4f0d.png",
+      "local": "images/sessions/e2e9f5b7-d6d7-4bbe-97d7-46e154da4f0d.webp",
       "source": "body",
       "sourceHash": "fa79c75222975e23",
       "lastEdited": "2026-03-02T18:45:00.000Z",
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "bf03d8ef-1d94-40c1-8c62-5b526a8762e1": {
-      "local": "images/sessions/bf03d8ef-1d94-40c1-8c62-5b526a8762e1.png",
+      "local": "images/sessions/bf03d8ef-1d94-40c1-8c62-5b526a8762e1.webp",
       "source": "body",
       "sourceHash": "8e21230ee34cfcbf",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -1486,7 +1486,7 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "eea4cd14-e349-48d3-be69-9be5f85b635b": {
-      "local": "images/sessions/eea4cd14-e349-48d3-be69-9be5f85b635b.png",
+      "local": "images/sessions/eea4cd14-e349-48d3-be69-9be5f85b635b.webp",
       "source": "body",
       "sourceHash": "e002be7e7b1d30ae",
       "lastEdited": "2026-02-22T21:40:00.000Z",
@@ -1528,7 +1528,7 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "d44fae71-6c87-47a6-a2e1-a9026b440bd6": {
-      "local": "images/sessions/d44fae71-6c87-47a6-a2e1-a9026b440bd6.png",
+      "local": "images/sessions/d44fae71-6c87-47a6-a2e1-a9026b440bd6.webp",
       "source": "body",
       "sourceHash": "ad3ba7a2ed08617a",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -1570,21 +1570,21 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "d0d32666-ed15-48f0-9970-2efb3ae370a8": {
-      "local": "images/sessions/d0d32666-ed15-48f0-9970-2efb3ae370a8.png",
+      "local": "images/sessions/d0d32666-ed15-48f0-9970-2efb3ae370a8.webp",
       "source": "body",
       "sourceHash": "31af2f54416708b3",
       "lastEdited": "2026-01-07T18:00:00.000Z",
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "6aa5d464-d51c-4290-abb2-49bcd763e38f": {
-      "local": "images/sessions/6aa5d464-d51c-4290-abb2-49bcd763e38f.png",
+      "local": "images/sessions/6aa5d464-d51c-4290-abb2-49bcd763e38f.webp",
       "source": "body",
       "sourceHash": "7635506336808442",
       "lastEdited": "2025-08-02T17:26:00.000Z",
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "93810309-d526-44e8-ae1d-5cc358674b77": {
-      "local": "images/sessions/93810309-d526-44e8-ae1d-5cc358674b77.png",
+      "local": "images/sessions/93810309-d526-44e8-ae1d-5cc358674b77.webp",
       "source": "body",
       "sourceHash": "c4b035abfef850ba",
       "lastEdited": "2025-08-02T17:26:00.000Z",
@@ -1598,7 +1598,7 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "a7e82ba5-710e-4461-b259-9248cb4744d1": {
-      "local": "images/sessions/a7e82ba5-710e-4461-b259-9248cb4744d1.jpg",
+      "local": "images/sessions/a7e82ba5-710e-4461-b259-9248cb4744d1.webp",
       "source": "body",
       "sourceHash": "9aeb569b862064a1",
       "lastEdited": "2025-08-02T17:27:00.000Z",
@@ -1640,7 +1640,7 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "91ce187f-66a4-44d6-aac1-1015cb5663ee": {
-      "local": "images/sessions/91ce187f-66a4-44d6-aac1-1015cb5663ee.png",
+      "local": "images/sessions/91ce187f-66a4-44d6-aac1-1015cb5663ee.webp",
       "source": "body",
       "sourceHash": "1f328d7d2e6f2302",
       "lastEdited": "2025-08-02T17:31:00.000Z",
@@ -1682,7 +1682,7 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "d44f15a9-7052-470e-99fd-8971a5460ebc": {
-      "local": "images/sessions/d44f15a9-7052-470e-99fd-8971a5460ebc.png",
+      "local": "images/sessions/d44f15a9-7052-470e-99fd-8971a5460ebc.webp",
       "source": "body",
       "sourceHash": "ef5de173958d1458",
       "lastEdited": "2026-11-14T05:02:00.000Z",
@@ -1710,7 +1710,7 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "203e9f6f-1f62-4092-95de-84e3e8b4d6f3": {
-      "local": "images/sessions/203e9f6f-1f62-4092-95de-84e3e8b4d6f3.png",
+      "local": "images/sessions/203e9f6f-1f62-4092-95de-84e3e8b4d6f3.webp",
       "source": "body",
       "sourceHash": "192ae83f73db54e9",
       "lastEdited": "2025-08-15T06:15:00.000Z",
@@ -1731,7 +1731,7 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "d7cdd380-e146-4ce4-8e2b-f2e64b4b2e92": {
-      "local": "images/sessions/d7cdd380-e146-4ce4-8e2b-f2e64b4b2e92.png",
+      "local": "images/sessions/d7cdd380-e146-4ce4-8e2b-f2e64b4b2e92.webp",
       "source": "body",
       "sourceHash": "6ec1e6e1590264f1",
       "lastEdited": "2025-08-02T17:40:00.000Z",
@@ -1759,7 +1759,7 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "648d7fbc-d7f3-45df-aa64-d9792e4fc364": {
-      "local": "images/sessions/648d7fbc-d7f3-45df-aa64-d9792e4fc364.png",
+      "local": "images/sessions/648d7fbc-d7f3-45df-aa64-d9792e4fc364.webp",
       "source": "body",
       "sourceHash": "b8c8b7012b9e0862",
       "lastEdited": "2025-08-02T17:42:00.000Z",
@@ -1836,14 +1836,14 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "e23467af-819e-4fc2-9548-c123ed5da4c3": {
-      "local": "images/sessions/e23467af-819e-4fc2-9548-c123ed5da4c3.png",
+      "local": "images/sessions/e23467af-819e-4fc2-9548-c123ed5da4c3.webp",
       "source": "body",
       "sourceHash": "34a6e47bb84de51e",
       "lastEdited": "2025-08-02T17:48:00.000Z",
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "f8df5e30-be27-4c94-b669-10c406ea4d67": {
-      "local": "images/sessions/f8df5e30-be27-4c94-b669-10c406ea4d67.png",
+      "local": "images/sessions/f8df5e30-be27-4c94-b669-10c406ea4d67.webp",
       "source": "body",
       "sourceHash": "900fc03e8d42f03a",
       "lastEdited": "2026-11-14T04:38:00.000Z",
@@ -1857,7 +1857,7 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "098ea8fa-6788-4492-b881-3c5184dfeceb": {
-      "local": "images/sessions/098ea8fa-6788-4492-b881-3c5184dfeceb.png",
+      "local": "images/sessions/098ea8fa-6788-4492-b881-3c5184dfeceb.webp",
       "source": "body",
       "sourceHash": "1a3a422b600d0b2d",
       "lastEdited": "2026-11-14T04:38:00.000Z",
@@ -1871,28 +1871,28 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "18b3a041-db37-4c2d-864b-0e28e3badff1": {
-      "local": "images/sessions/18b3a041-db37-4c2d-864b-0e28e3badff1.png",
+      "local": "images/sessions/18b3a041-db37-4c2d-864b-0e28e3badff1.webp",
       "source": "body",
       "sourceHash": "bdb10bb1886f713a",
       "lastEdited": "2026-11-14T04:38:00.000Z",
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "b0e7a878-b713-41bc-961e-d066b9c4c79c": {
-      "local": "images/sessions/b0e7a878-b713-41bc-961e-d066b9c4c79c.png",
+      "local": "images/sessions/b0e7a878-b713-41bc-961e-d066b9c4c79c.webp",
       "source": "body",
       "sourceHash": "d94e452aa30b8d96",
       "lastEdited": "2026-01-06T20:25:00.000Z",
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "a84ed6e9-6fef-4f0f-8b8b-2b5ada3fb8a2": {
-      "local": "images/sessions/a84ed6e9-6fef-4f0f-8b8b-2b5ada3fb8a2.png",
+      "local": "images/sessions/a84ed6e9-6fef-4f0f-8b8b-2b5ada3fb8a2.webp",
       "source": "body",
       "sourceHash": "728121c418106ad5",
       "lastEdited": "2026-10-21T15:54:00.000Z",
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "508feaa9-b839-4779-98d6-8c222d2fa236": {
-      "local": "images/sessions/508feaa9-b839-4779-98d6-8c222d2fa236.png",
+      "local": "images/sessions/508feaa9-b839-4779-98d6-8c222d2fa236.webp",
       "source": "body",
       "sourceHash": "ea690ce19b857da0",
       "lastEdited": "2026-10-21T15:54:00.000Z",
@@ -1913,7 +1913,7 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "f45d4459-52de-462c-b3e5-b9c42abb9651": {
-      "local": "images/sessions/f45d4459-52de-462c-b3e5-b9c42abb9651.png",
+      "local": "images/sessions/f45d4459-52de-462c-b3e5-b9c42abb9651.webp",
       "source": "body",
       "sourceHash": "d32f2fcdde559ba4",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -1927,7 +1927,7 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "8e7be3be-1ca5-4c9a-8722-814630d9e4bf": {
-      "local": "images/sessions/8e7be3be-1ca5-4c9a-8722-814630d9e4bf.png",
+      "local": "images/sessions/8e7be3be-1ca5-4c9a-8722-814630d9e4bf.webp",
       "source": "body",
       "sourceHash": "20b7ae9e1fb84b76",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -1941,21 +1941,21 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "4f9e2cf5-5278-435d-a74c-4f14b40543fd": {
-      "local": "images/sessions/4f9e2cf5-5278-435d-a74c-4f14b40543fd.png",
+      "local": "images/sessions/4f9e2cf5-5278-435d-a74c-4f14b40543fd.webp",
       "source": "body",
       "sourceHash": "30d1396e6731ed79",
       "lastEdited": "2026-11-14T05:10:00.000Z",
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "a37733ad-ebec-4ff8-91c6-91c21e1387ff": {
-      "local": "images/sessions/a37733ad-ebec-4ff8-91c6-91c21e1387ff.png",
+      "local": "images/sessions/a37733ad-ebec-4ff8-91c6-91c21e1387ff.webp",
       "source": "body",
       "sourceHash": "f7543357ef5a1bdd",
       "lastEdited": "2026-11-14T05:11:00.000Z",
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "5bdbd56b-478d-418e-9a3f-3ddd2a638c86": {
-      "local": "images/sessions/5bdbd56b-478d-418e-9a3f-3ddd2a638c86.png",
+      "local": "images/sessions/5bdbd56b-478d-418e-9a3f-3ddd2a638c86.webp",
       "source": "body",
       "sourceHash": "426999e062007de0",
       "lastEdited": "2026-11-14T05:11:00.000Z",
@@ -1983,7 +1983,7 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "9316d2ca-8a37-4d5c-b02b-df46b8452cef": {
-      "local": "images/sessions/9316d2ca-8a37-4d5c-b02b-df46b8452cef.png",
+      "local": "images/sessions/9316d2ca-8a37-4d5c-b02b-df46b8452cef.webp",
       "source": "body",
       "sourceHash": "891047ae49794538",
       "lastEdited": "2026-11-14T05:09:00.000Z",
@@ -2032,14 +2032,14 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "6b478adb-68e9-4676-9bef-40322f6e2efe": {
-      "local": "images/sessions/6b478adb-68e9-4676-9bef-40322f6e2efe.png",
+      "local": "images/sessions/6b478adb-68e9-4676-9bef-40322f6e2efe.webp",
       "source": "body",
       "sourceHash": "4d33be4f4e9bf4e5",
       "lastEdited": "2026-02-24T19:47:00.000Z",
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "6f5a5235-7f5a-4379-bd34-c411a1c027c5": {
-      "local": "images/sessions/6f5a5235-7f5a-4379-bd34-c411a1c027c5.png",
+      "local": "images/sessions/6f5a5235-7f5a-4379-bd34-c411a1c027c5.webp",
       "source": "body",
       "sourceHash": "7a474c772f3c7c42",
       "lastEdited": "2026-11-14T05:09:00.000Z",
@@ -2053,7 +2053,7 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "1295608d-b5b2-416d-a181-3b0d2afa297a": {
-      "local": "images/sessions/1295608d-b5b2-416d-a181-3b0d2afa297a.png",
+      "local": "images/sessions/1295608d-b5b2-416d-a181-3b0d2afa297a.webp",
       "source": "body",
       "sourceHash": "d4faba79c11c5638",
       "lastEdited": "2026-01-30T20:03:00.000Z",
@@ -2088,14 +2088,14 @@
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "feaebb3b-410d-4f1e-b8c6-243a460f24ec": {
-      "local": "images/sessions/feaebb3b-410d-4f1e-b8c6-243a460f24ec.png",
+      "local": "images/sessions/feaebb3b-410d-4f1e-b8c6-243a460f24ec.webp",
       "source": "body",
       "sourceHash": "b63b4074ca0eb5b2",
       "lastEdited": "2026-11-14T05:10:00.000Z",
       "updatedAt": "2026-12-11T23:47:19.144Z"
     },
     "fece2017-f197-4b5c-8eba-2a2cc81b245a": {
-      "local": "images/sessions/fece2017-f197-4b5c-8eba-2a2cc81b245a.png",
+      "local": "images/sessions/fece2017-f197-4b5c-8eba-2a2cc81b245a.webp",
       "source": "body",
       "sourceHash": "736193efca0e1b2d",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -2116,7 +2116,7 @@
       "updatedAt": "2026-12-12T00:23:52.195Z"
     },
     "81129b3a-77fe-4d55-aa4d-f6772d0dc8a2": {
-      "local": "images/sessions/81129b3a-77fe-4d55-aa4d-f6772d0dc8a2.png",
+      "local": "images/sessions/81129b3a-77fe-4d55-aa4d-f6772d0dc8a2.webp",
       "source": "body",
       "sourceHash": "c02c473cfaed5c88",
       "lastEdited": "2025-12-20T19:48:00.000Z",
@@ -2151,7 +2151,7 @@
       "updatedAt": "2026-12-12T00:23:52.195Z"
     },
     "e3e98532-c1e8-462d-beba-ca23a091dc06": {
-      "local": "images/sessions/e3e98532-c1e8-462d-beba-ca23a091dc06.png",
+      "local": "images/sessions/e3e98532-c1e8-462d-beba-ca23a091dc06.webp",
       "source": "body",
       "sourceHash": "c01040683499303d",
       "lastEdited": "2026-11-14T05:02:00.000Z",
@@ -2165,7 +2165,7 @@
       "updatedAt": "2026-12-12T00:23:52.195Z"
     },
     "0c031aee-774b-4a10-91da-54efa7708701": {
-      "local": "images/sessions/0c031aee-774b-4a10-91da-54efa7708701.png",
+      "local": "images/sessions/0c031aee-774b-4a10-91da-54efa7708701.webp",
       "source": "body",
       "sourceHash": "4d711e565eab2af5",
       "lastEdited": "2026-11-14T05:02:00.000Z",
@@ -2242,7 +2242,7 @@
       "updatedAt": "2026-12-12T00:23:52.195Z"
     },
     "9d5bdc7d-cfe4-4d56-bab4-6bb854b2abfb": {
-      "local": "images/sessions/9d5bdc7d-cfe4-4d56-bab4-6bb854b2abfb.png",
+      "local": "images/sessions/9d5bdc7d-cfe4-4d56-bab4-6bb854b2abfb.webp",
       "source": "body",
       "sourceHash": "8098637306473ccc",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -2445,7 +2445,7 @@
       "updatedAt": "2026-12-12T00:23:52.195Z"
     },
     "d4aff52e-26c5-42c0-86ad-2e189f5c283d": {
-      "local": "images/sessions/d4aff52e-26c5-42c0-86ad-2e189f5c283d.png",
+      "local": "images/sessions/d4aff52e-26c5-42c0-86ad-2e189f5c283d.webp",
       "source": "body",
       "sourceHash": "2f51ebb8796750f4",
       "lastEdited": "2026-11-14T05:26:00.000Z",
@@ -2557,7 +2557,7 @@
       "updatedAt": "2026-12-12T00:23:52.195Z"
     },
     "48a47e80-ecb3-4d98-ae90-7715be741f32": {
-      "local": "images/sessions/48a47e80-ecb3-4d98-ae90-7715be741f32.png",
+      "local": "images/sessions/48a47e80-ecb3-4d98-ae90-7715be741f32.webp",
       "source": "body",
       "sourceHash": "40972bb09be47307",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -2648,7 +2648,7 @@
       "updatedAt": "2026-12-12T00:23:52.195Z"
     },
     "e0066df3-722e-497d-b645-5c9c74a4ea8c": {
-      "local": "images/sessions/e0066df3-722e-497d-b645-5c9c74a4ea8c.png",
+      "local": "images/sessions/e0066df3-722e-497d-b645-5c9c74a4ea8c.webp",
       "source": "body",
       "sourceHash": "c564049a3f76ad61",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -2669,7 +2669,7 @@
       "updatedAt": "2026-12-12T00:23:52.195Z"
     },
     "953b49bf-a388-41de-a52c-e98017ef3380": {
-      "local": "images/sessions/953b49bf-a388-41de-a52c-e98017ef3380.png",
+      "local": "images/sessions/953b49bf-a388-41de-a52c-e98017ef3380.webp",
       "source": "body",
       "sourceHash": "7e15d2023f17929c",
       "lastEdited": "2026-11-14T05:26:00.000Z",
@@ -2732,7 +2732,7 @@
       "updatedAt": "2026-12-12T00:23:52.195Z"
     },
     "e2c0c14b-19d3-4726-b4bf-195d01d68593": {
-      "local": "images/sessions/e2c0c14b-19d3-4726-b4bf-195d01d68593.png",
+      "local": "images/sessions/e2c0c14b-19d3-4726-b4bf-195d01d68593.webp",
       "source": "body",
       "sourceHash": "eff873aff5e99c7d",
       "lastEdited": "2026-10-21T15:50:00.000Z",
@@ -2746,14 +2746,14 @@
       "updatedAt": "2026-12-12T00:23:52.195Z"
     },
     "5e580202-7a9c-45d9-924c-83f240a50b5a": {
-      "local": "images/sessions/5e580202-7a9c-45d9-924c-83f240a50b5a.png",
+      "local": "images/sessions/5e580202-7a9c-45d9-924c-83f240a50b5a.webp",
       "source": "body",
       "sourceHash": "f99f5d2ea97663a6",
       "lastEdited": "2025-07-10T21:55:00.000Z",
       "updatedAt": "2026-12-12T00:23:52.195Z"
     },
     "feb5ca1a-bf6a-4122-a086-61888a11fdd6": {
-      "local": "images/sessions/feb5ca1a-bf6a-4122-a086-61888a11fdd6.png",
+      "local": "images/sessions/feb5ca1a-bf6a-4122-a086-61888a11fdd6.webp",
       "source": "body",
       "sourceHash": "a163946a469e4b75",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -2795,7 +2795,7 @@
       "updatedAt": "2026-12-12T00:23:52.195Z"
     },
     "eeecaca7-536a-4798-a01a-4a74737f2380": {
-      "local": "images/sessions/eeecaca7-536a-4798-a01a-4a74737f2380.png",
+      "local": "images/sessions/eeecaca7-536a-4798-a01a-4a74737f2380.webp",
       "source": "body",
       "sourceHash": "86d38ba13d38cbe1",
       "lastEdited": "2026-11-14T05:19:00.000Z",
@@ -2816,7 +2816,7 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "88ce3d06-0cb3-4e58-a3ad-8dda7f865e6d": {
-      "local": "images/sessions/88ce3d06-0cb3-4e58-a3ad-8dda7f865e6d.png",
+      "local": "images/sessions/88ce3d06-0cb3-4e58-a3ad-8dda7f865e6d.webp",
       "source": "body",
       "sourceHash": "fe8e3d28f15d29ca",
       "lastEdited": "2025-08-02T17:55:00.000Z",
@@ -2907,14 +2907,14 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "cc6d6052-85d6-422a-b4c7-275c0ce43054": {
-      "local": "images/sessions/cc6d6052-85d6-422a-b4c7-275c0ce43054.png",
+      "local": "images/sessions/cc6d6052-85d6-422a-b4c7-275c0ce43054.webp",
       "source": "body",
       "sourceHash": "f37df326a9df51da",
       "lastEdited": "2025-07-10T21:55:00.000Z",
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "2135777e-95ea-4812-98ed-b8c1fd452daa": {
-      "local": "images/sessions/2135777e-95ea-4812-98ed-b8c1fd452daa.png",
+      "local": "images/sessions/2135777e-95ea-4812-98ed-b8c1fd452daa.webp",
       "source": "body",
       "sourceHash": "82ffd792800acf09",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -2942,7 +2942,7 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "5cfe81e7-d478-4fc4-949f-29a32d2d964f": {
-      "local": "images/sessions/5cfe81e7-d478-4fc4-949f-29a32d2d964f.png",
+      "local": "images/sessions/5cfe81e7-d478-4fc4-949f-29a32d2d964f.webp",
       "source": "body",
       "sourceHash": "d637d8707073b9ef",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -2963,7 +2963,7 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "aa8a2a21-bab4-4157-a7d2-5bb29cb7747d": {
-      "local": "images/sessions/aa8a2a21-bab4-4157-a7d2-5bb29cb7747d.png",
+      "local": "images/sessions/aa8a2a21-bab4-4157-a7d2-5bb29cb7747d.webp",
       "source": "body",
       "sourceHash": "506a59689cc192a1",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -3005,7 +3005,7 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "317f1968-d717-4afe-978c-79eecd9e8df4": {
-      "local": "images/sessions/317f1968-d717-4afe-978c-79eecd9e8df4.png",
+      "local": "images/sessions/317f1968-d717-4afe-978c-79eecd9e8df4.webp",
       "source": "body",
       "sourceHash": "848a4e27c30a187a",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -3026,7 +3026,7 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "41e9393d-ebdc-4fd6-bd61-0692ed8c6082": {
-      "local": "images/sessions/41e9393d-ebdc-4fd6-bd61-0692ed8c6082.png",
+      "local": "images/sessions/41e9393d-ebdc-4fd6-bd61-0692ed8c6082.webp",
       "source": "body",
       "sourceHash": "69760721a0bda398",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -3040,14 +3040,14 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "abd0aae8-0e41-4f6f-b795-33a459176295": {
-      "local": "images/sessions/abd0aae8-0e41-4f6f-b795-33a459176295.png",
+      "local": "images/sessions/abd0aae8-0e41-4f6f-b795-33a459176295.webp",
       "source": "body",
       "sourceHash": "dbae6faf8fbd7412",
       "lastEdited": "2026-01-30T20:03:00.000Z",
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "7544956c-0e92-4fc8-8ceb-2e27d7065445": {
-      "local": "images/sessions/7544956c-0e92-4fc8-8ceb-2e27d7065445.png",
+      "local": "images/sessions/7544956c-0e92-4fc8-8ceb-2e27d7065445.webp",
       "source": "body",
       "sourceHash": "774eb70e619314f5",
       "lastEdited": "2026-01-29T15:02:00.000Z",
@@ -3061,7 +3061,7 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "400cda22-4259-4288-9ba5-5e38321deaa5": {
-      "local": "images/sessions/400cda22-4259-4288-9ba5-5e38321deaa5.png",
+      "local": "images/sessions/400cda22-4259-4288-9ba5-5e38321deaa5.webp",
       "source": "body",
       "sourceHash": "c7ac58705921e35c",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -3131,7 +3131,7 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "aca3fdfc-0447-4231-966e-85f79b8ac22e": {
-      "local": "images/sessions/aca3fdfc-0447-4231-966e-85f79b8ac22e.png",
+      "local": "images/sessions/aca3fdfc-0447-4231-966e-85f79b8ac22e.webp",
       "source": "body",
       "sourceHash": "0181e48af59a4e94",
       "lastEdited": "2026-11-14T05:01:00.000Z",
@@ -3236,7 +3236,7 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "8fdd5fae-4a3b-425d-8d88-8978d2e0227e": {
-      "local": "images/sessions/8fdd5fae-4a3b-425d-8d88-8978d2e0227e.png",
+      "local": "images/sessions/8fdd5fae-4a3b-425d-8d88-8978d2e0227e.webp",
       "source": "body",
       "sourceHash": "7b65cc146407953d",
       "lastEdited": "2025-08-02T18:02:00.000Z",
@@ -3257,35 +3257,35 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "93c6ed19-fc95-4502-8d25-d0c8a5f9acf3": {
-      "local": "images/sessions/93c6ed19-fc95-4502-8d25-d0c8a5f9acf3.png",
+      "local": "images/sessions/93c6ed19-fc95-4502-8d25-d0c8a5f9acf3.webp",
       "source": "body",
       "sourceHash": "3f208d4bfeaf7a24",
       "lastEdited": "2026-10-28T16:07:00.000Z",
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "7dfaaa54-9443-4855-a0a8-367e22e9fa42": {
-      "local": "images/sessions/7dfaaa54-9443-4855-a0a8-367e22e9fa42.png",
+      "local": "images/sessions/7dfaaa54-9443-4855-a0a8-367e22e9fa42.webp",
       "source": "body",
       "sourceHash": "47c18c7a4f963087",
       "lastEdited": "2026-10-19T09:08:00.000Z",
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "2377a603-9e98-4bd6-882f-52692e10e7ba": {
-      "local": "images/sessions/2377a603-9e98-4bd6-882f-52692e10e7ba.png",
+      "local": "images/sessions/2377a603-9e98-4bd6-882f-52692e10e7ba.webp",
       "source": "body",
       "sourceHash": "7e5ed078200dcd45",
       "lastEdited": "2025-08-02T18:09:00.000Z",
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "ce4f14b2-6661-4df7-a3d6-958adede0cf2": {
-      "local": "images/sessions/ce4f14b2-6661-4df7-a3d6-958adede0cf2.png",
+      "local": "images/sessions/ce4f14b2-6661-4df7-a3d6-958adede0cf2.webp",
       "source": "body",
       "sourceHash": "2d66f7ea129d370a",
       "lastEdited": "2025-08-02T18:10:00.000Z",
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "b7976809-181a-45a5-ada9-3e01d8d4687c": {
-      "local": "images/sessions/b7976809-181a-45a5-ada9-3e01d8d4687c.png",
+      "local": "images/sessions/b7976809-181a-45a5-ada9-3e01d8d4687c.webp",
       "source": "body",
       "sourceHash": "1fe2a373ff88dc91",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -3341,14 +3341,14 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "26811a9b-1302-47c3-98c9-05e81be8ac04": {
-      "local": "images/sessions/26811a9b-1302-47c3-98c9-05e81be8ac04.png",
+      "local": "images/sessions/26811a9b-1302-47c3-98c9-05e81be8ac04.webp",
       "source": "body",
       "sourceHash": "bac30892bad6f0b4",
       "lastEdited": "2026-11-14T05:01:00.000Z",
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "3771ecae-04b1-499d-9b10-071567a513e7": {
-      "local": "images/sessions/3771ecae-04b1-499d-9b10-071567a513e7.png",
+      "local": "images/sessions/3771ecae-04b1-499d-9b10-071567a513e7.webp",
       "source": "body",
       "sourceHash": "0d4f7ef9207fc723",
       "lastEdited": "2026-01-19T17:15:00.000Z",
@@ -3376,7 +3376,7 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "129abe98-d863-4d09-8fce-7995748d7c1c": {
-      "local": "images/sessions/129abe98-d863-4d09-8fce-7995748d7c1c.png",
+      "local": "images/sessions/129abe98-d863-4d09-8fce-7995748d7c1c.webp",
       "source": "body",
       "sourceHash": "32f80e6dc2d28d28",
       "lastEdited": "2025-08-02T18:12:00.000Z",
@@ -3390,14 +3390,14 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "97e87a20-a5a5-4620-a4d9-e4350ee2da22": {
-      "local": "images/sessions/97e87a20-a5a5-4620-a4d9-e4350ee2da22.png",
+      "local": "images/sessions/97e87a20-a5a5-4620-a4d9-e4350ee2da22.webp",
       "source": "body",
       "sourceHash": "71e7522f2baf509b",
       "lastEdited": "2026-01-19T17:25:00.000Z",
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "f596b67c-21b8-415b-b1b6-1c1d72f8fa4e": {
-      "local": "images/sessions/f596b67c-21b8-415b-b1b6-1c1d72f8fa4e.png",
+      "local": "images/sessions/f596b67c-21b8-415b-b1b6-1c1d72f8fa4e.webp",
       "source": "body",
       "sourceHash": "1c1916bd2af71acd",
       "lastEdited": "2026-11-14T05:01:00.000Z",
@@ -3411,7 +3411,7 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "74e4a9c5-3356-4c1e-a04d-7bfe5ec86cd3": {
-      "local": "images/sessions/74e4a9c5-3356-4c1e-a04d-7bfe5ec86cd3.png",
+      "local": "images/sessions/74e4a9c5-3356-4c1e-a04d-7bfe5ec86cd3.webp",
       "source": "body",
       "sourceHash": "fcfbb727359c1bf8",
       "lastEdited": "2026-01-19T17:28:00.000Z",
@@ -3453,7 +3453,7 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "ee5873d6-0410-478f-bf8e-207c8f587e3f": {
-      "local": "images/sessions/ee5873d6-0410-478f-bf8e-207c8f587e3f.png",
+      "local": "images/sessions/ee5873d6-0410-478f-bf8e-207c8f587e3f.webp",
       "source": "body",
       "sourceHash": "c80dca5b41c21893",
       "lastEdited": "2025-08-02T18:27:00.000Z",
@@ -3467,7 +3467,7 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "a3dd9505-adb9-4058-8662-4a38fd781ee6": {
-      "local": "images/sessions/a3dd9505-adb9-4058-8662-4a38fd781ee6.png",
+      "local": "images/sessions/a3dd9505-adb9-4058-8662-4a38fd781ee6.webp",
       "source": "body",
       "sourceHash": "da072ae36f9e9a79",
       "lastEdited": "2026-01-19T17:33:00.000Z",
@@ -3488,21 +3488,21 @@
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "1d4af357-9a1b-4b5f-bd50-044a2e36db72": {
-      "local": "images/sessions/1d4af357-9a1b-4b5f-bd50-044a2e36db72.png",
+      "local": "images/sessions/1d4af357-9a1b-4b5f-bd50-044a2e36db72.webp",
       "source": "body",
       "sourceHash": "8624b172f630b389",
       "lastEdited": "2025-08-02T18:30:00.000Z",
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "8c93a555-24ac-4291-97b0-3ca2c9dabb61": {
-      "local": "images/sessions/8c93a555-24ac-4291-97b0-3ca2c9dabb61.png",
+      "local": "images/sessions/8c93a555-24ac-4291-97b0-3ca2c9dabb61.webp",
       "source": "body",
       "sourceHash": "d79086c3d40d137f",
       "lastEdited": "2026-01-19T17:34:00.000Z",
       "updatedAt": "2026-12-12T00:45:49.122Z"
     },
     "b6a9e6bd-9910-4e66-9a96-fe7e3be4cc37": {
-      "local": "images/sessions/b6a9e6bd-9910-4e66-9a96-fe7e3be4cc37.png",
+      "local": "images/sessions/b6a9e6bd-9910-4e66-9a96-fe7e3be4cc37.webp",
       "source": "body",
       "sourceHash": "d47b2c0d0f746d58",
       "lastEdited": "2025-08-02T18:38:00.000Z",
@@ -3523,7 +3523,7 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "662e8eea-d465-4e8c-b02e-3ddce1319b47": {
-      "local": "images/sessions/662e8eea-d465-4e8c-b02e-3ddce1319b47.png",
+      "local": "images/sessions/662e8eea-d465-4e8c-b02e-3ddce1319b47.webp",
       "source": "body",
       "sourceHash": "140b52068fbe7159",
       "lastEdited": "2026-01-19T17:35:00.000Z",
@@ -3551,7 +3551,7 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "be94d721-309e-45fd-9112-4ce9f7c0584d": {
-      "local": "images/sessions/be94d721-309e-45fd-9112-4ce9f7c0584d.png",
+      "local": "images/sessions/be94d721-309e-45fd-9112-4ce9f7c0584d.webp",
       "source": "body",
       "sourceHash": "185c85178c156492",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -3586,14 +3586,14 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "9bcc8aa0-624f-40fb-9350-b112a4a3be96": {
-      "local": "images/sessions/9bcc8aa0-624f-40fb-9350-b112a4a3be96.png",
+      "local": "images/sessions/9bcc8aa0-624f-40fb-9350-b112a4a3be96.webp",
       "source": "body",
       "sourceHash": "7a82d02a159a1407",
       "lastEdited": "2026-01-19T17:41:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "63f22467-b3c3-4eaa-93b6-b7ce4ec5aad3": {
-      "local": "images/sessions/63f22467-b3c3-4eaa-93b6-b7ce4ec5aad3.png",
+      "local": "images/sessions/63f22467-b3c3-4eaa-93b6-b7ce4ec5aad3.webp",
       "source": "body",
       "sourceHash": "06a356fc982e0293",
       "lastEdited": "2026-01-19T18:52:00.000Z",
@@ -3628,7 +3628,7 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "ddf94a50-7fe8-4617-8d36-0c5f1be0178e": {
-      "local": "images/sessions/ddf94a50-7fe8-4617-8d36-0c5f1be0178e.png",
+      "local": "images/sessions/ddf94a50-7fe8-4617-8d36-0c5f1be0178e.webp",
       "source": "body",
       "sourceHash": "bdd754de96e0753c",
       "lastEdited": "2025-08-02T18:35:00.000Z",
@@ -3642,21 +3642,21 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "1ee2e71c-1fd3-4a76-b1b7-c5179ef50f5f": {
-      "local": "images/sessions/1ee2e71c-1fd3-4a76-b1b7-c5179ef50f5f.png",
+      "local": "images/sessions/1ee2e71c-1fd3-4a76-b1b7-c5179ef50f5f.webp",
       "source": "body",
       "sourceHash": "d260d280359147fe",
       "lastEdited": "2025-07-18T05:00:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "10f4c19b-407e-418a-b585-fb7b47c66f67": {
-      "local": "images/sessions/10f4c19b-407e-418a-b585-fb7b47c66f67.png",
+      "local": "images/sessions/10f4c19b-407e-418a-b585-fb7b47c66f67.webp",
       "source": "body",
       "sourceHash": "b2704626773d0c68",
       "lastEdited": "2026-11-14T05:29:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "e608da48-e777-4777-bdd9-0a57596b3254": {
-      "local": "images/sessions/e608da48-e777-4777-bdd9-0a57596b3254.png",
+      "local": "images/sessions/e608da48-e777-4777-bdd9-0a57596b3254.webp",
       "source": "body",
       "sourceHash": "577ccce99e399ad9",
       "lastEdited": "2026-01-19T19:04:00.000Z",
@@ -3670,35 +3670,35 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "2545b067-a54c-4e4c-89fb-d4ced2e1abb8": {
-      "local": "images/sessions/2545b067-a54c-4e4c-89fb-d4ced2e1abb8.png",
+      "local": "images/sessions/2545b067-a54c-4e4c-89fb-d4ced2e1abb8.webp",
       "source": "body",
       "sourceHash": "2598662cb4d749d4",
       "lastEdited": "2025-08-02T18:40:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "7079377a-58ba-48ae-87a5-0e62ab95288c": {
-      "local": "images/sessions/7079377a-58ba-48ae-87a5-0e62ab95288c.png",
+      "local": "images/sessions/7079377a-58ba-48ae-87a5-0e62ab95288c.webp",
       "source": "body",
       "sourceHash": "b09fabee760ef20c",
       "lastEdited": "2025-08-02T18:40:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "82ed0779-0c30-4b80-9aeb-d9ad31fa0a4c": {
-      "local": "images/sessions/82ed0779-0c30-4b80-9aeb-d9ad31fa0a4c.png",
+      "local": "images/sessions/82ed0779-0c30-4b80-9aeb-d9ad31fa0a4c.webp",
       "source": "body",
       "sourceHash": "59d6e65fdf79b26f",
       "lastEdited": "2025-08-02T18:39:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "98d7f01a-4389-4458-ac99-d77c915737af": {
-      "local": "images/sessions/98d7f01a-4389-4458-ac99-d77c915737af.png",
+      "local": "images/sessions/98d7f01a-4389-4458-ac99-d77c915737af.webp",
       "source": "body",
       "sourceHash": "b1d3d775c85098d9",
       "lastEdited": "2025-08-02T18:40:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "59f62ddd-571f-428a-90f3-65a966a36f61": {
-      "local": "images/sessions/59f62ddd-571f-428a-90f3-65a966a36f61.png",
+      "local": "images/sessions/59f62ddd-571f-428a-90f3-65a966a36f61.webp",
       "source": "body",
       "sourceHash": "4da8bdca1049eee1",
       "lastEdited": "2025-08-02T18:40:00.000Z",
@@ -3712,7 +3712,7 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "3bbc1e1f-707b-408e-ad13-3f2c3757bac7": {
-      "local": "images/sessions/3bbc1e1f-707b-408e-ad13-3f2c3757bac7.png",
+      "local": "images/sessions/3bbc1e1f-707b-408e-ad13-3f2c3757bac7.webp",
       "source": "body",
       "sourceHash": "5cafe2509e9ae9a1",
       "lastEdited": "2025-08-02T18:41:00.000Z",
@@ -3726,14 +3726,14 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "165e2266-cc02-4bb4-9873-53aa786f8f32": {
-      "local": "images/sessions/165e2266-cc02-4bb4-9873-53aa786f8f32.png",
+      "local": "images/sessions/165e2266-cc02-4bb4-9873-53aa786f8f32.webp",
       "source": "body",
       "sourceHash": "d2267bae3ec3be25",
       "lastEdited": "2026-11-14T05:31:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "dd3ed0c7-d0c4-4082-9452-238d8d6b0023": {
-      "local": "images/sessions/dd3ed0c7-d0c4-4082-9452-238d8d6b0023.png",
+      "local": "images/sessions/dd3ed0c7-d0c4-4082-9452-238d8d6b0023.webp",
       "source": "body",
       "sourceHash": "c2b882c7eca20744",
       "lastEdited": "2025-08-02T18:43:00.000Z",
@@ -3747,28 +3747,28 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "946c77f2-727b-4272-a4ad-d7ddf55045f4": {
-      "local": "images/sessions/946c77f2-727b-4272-a4ad-d7ddf55045f4.png",
+      "local": "images/sessions/946c77f2-727b-4272-a4ad-d7ddf55045f4.webp",
       "source": "body",
       "sourceHash": "5c6c9ce419cdfaf8",
       "lastEdited": "2025-08-02T18:43:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "973328b5-71d8-415e-88d2-fabb767fcb5f": {
-      "local": "images/sessions/973328b5-71d8-415e-88d2-fabb767fcb5f.png",
+      "local": "images/sessions/973328b5-71d8-415e-88d2-fabb767fcb5f.webp",
       "source": "body",
       "sourceHash": "49178bfd2c6f0740",
       "lastEdited": "2026-11-14T04:59:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "68d950e1-0123-4cb8-9048-cd444886e7ac": {
-      "local": "images/sessions/68d950e1-0123-4cb8-9048-cd444886e7ac.png",
+      "local": "images/sessions/68d950e1-0123-4cb8-9048-cd444886e7ac.webp",
       "source": "body",
       "sourceHash": "1f762a1b742feca7",
       "lastEdited": "2025-08-02T18:44:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "5bddaf4c-98e3-4942-8dfe-8e0c024a9b55": {
-      "local": "images/sessions/5bddaf4c-98e3-4942-8dfe-8e0c024a9b55.png",
+      "local": "images/sessions/5bddaf4c-98e3-4942-8dfe-8e0c024a9b55.webp",
       "source": "body",
       "sourceHash": "e7ff353e6e750213",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -3789,7 +3789,7 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "ce504474-b6f0-4135-8cbf-7995b57b433a": {
-      "local": "images/sessions/ce504474-b6f0-4135-8cbf-7995b57b433a.png",
+      "local": "images/sessions/ce504474-b6f0-4135-8cbf-7995b57b433a.webp",
       "source": "body",
       "sourceHash": "79e5e7af5724bfc2",
       "lastEdited": "2026-11-14T04:59:00.000Z",
@@ -3803,7 +3803,7 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "85a4484e-d73a-42f3-84e5-eba094b4fb01": {
-      "local": "images/sessions/85a4484e-d73a-42f3-84e5-eba094b4fb01.png",
+      "local": "images/sessions/85a4484e-d73a-42f3-84e5-eba094b4fb01.webp",
       "source": "body",
       "sourceHash": "1ddf62e7888dc878",
       "lastEdited": "2025-08-02T18:46:00.000Z",
@@ -3859,28 +3859,28 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "075daa57-01ee-4d81-9944-e3502a833a4e": {
-      "local": "images/sessions/075daa57-01ee-4d81-9944-e3502a833a4e.png",
+      "local": "images/sessions/075daa57-01ee-4d81-9944-e3502a833a4e.webp",
       "source": "body",
       "sourceHash": "f7a2965977d94a08",
       "lastEdited": "2025-07-10T21:55:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "4950b0f1-5b94-4244-a094-1e2f05ffff17": {
-      "local": "images/sessions/4950b0f1-5b94-4244-a094-1e2f05ffff17.png",
+      "local": "images/sessions/4950b0f1-5b94-4244-a094-1e2f05ffff17.webp",
       "source": "body",
       "sourceHash": "10e1fad5e74bc3b6",
       "lastEdited": "2026-11-14T05:28:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "b239e6b6-39a5-4054-b88e-c950b7f16a16": {
-      "local": "images/sessions/b239e6b6-39a5-4054-b88e-c950b7f16a16.png",
+      "local": "images/sessions/b239e6b6-39a5-4054-b88e-c950b7f16a16.webp",
       "source": "body",
       "sourceHash": "1557ff29eeaf77aa",
       "lastEdited": "2025-08-02T18:49:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "a939ca29-e425-4aaa-85e7-6f5e513bec38": {
-      "local": "images/sessions/a939ca29-e425-4aaa-85e7-6f5e513bec38.png",
+      "local": "images/sessions/a939ca29-e425-4aaa-85e7-6f5e513bec38.webp",
       "source": "body",
       "sourceHash": "85f5dc6c12faea9d",
       "lastEdited": "2026-05-17T12:07:00.000Z",
@@ -3894,14 +3894,14 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "203ee0d6-a005-4cdb-911b-7cfd11e79bd2": {
-      "local": "images/sessions/203ee0d6-a005-4cdb-911b-7cfd11e79bd2.png",
+      "local": "images/sessions/203ee0d6-a005-4cdb-911b-7cfd11e79bd2.webp",
       "source": "body",
       "sourceHash": "aa8bde5bb1b0fac8",
       "lastEdited": "2025-08-15T06:15:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "eeab474f-146a-40fe-a571-47b3e50395f4": {
-      "local": "images/sessions/eeab474f-146a-40fe-a571-47b3e50395f4.png",
+      "local": "images/sessions/eeab474f-146a-40fe-a571-47b3e50395f4.webp",
       "source": "body",
       "sourceHash": "d344ca4c5ee1a477",
       "lastEdited": "2025-08-02T18:52:00.000Z",
@@ -3915,7 +3915,7 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "436be078-edb8-465e-80d8-e35e68b76d4e": {
-      "local": "images/sessions/436be078-edb8-465e-80d8-e35e68b76d4e.png",
+      "local": "images/sessions/436be078-edb8-465e-80d8-e35e68b76d4e.webp",
       "source": "body",
       "sourceHash": "27d83964390dcc7d",
       "lastEdited": "2025-08-02T18:53:00.000Z",
@@ -3936,7 +3936,7 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "3cf4eb1c-08e4-42c9-89b6-0eb6886df023": {
-      "local": "images/sessions/3cf4eb1c-08e4-42c9-89b6-0eb6886df023.png",
+      "local": "images/sessions/3cf4eb1c-08e4-42c9-89b6-0eb6886df023.webp",
       "source": "body",
       "sourceHash": "ae93c78d21dec057",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -3957,7 +3957,7 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "80126a75-f31d-4f4d-a9b6-25232d324b89": {
-      "local": "images/sessions/80126a75-f31d-4f4d-a9b6-25232d324b89.png",
+      "local": "images/sessions/80126a75-f31d-4f4d-a9b6-25232d324b89.webp",
       "source": "body",
       "sourceHash": "9598d140245dd25a",
       "lastEdited": "2026-11-14T05:28:00.000Z",
@@ -3971,28 +3971,28 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "d6023b7c-3bad-41b8-875a-c1a0ce374cbf": {
-      "local": "images/sessions/d6023b7c-3bad-41b8-875a-c1a0ce374cbf.png",
+      "local": "images/sessions/d6023b7c-3bad-41b8-875a-c1a0ce374cbf.webp",
       "source": "body",
       "sourceHash": "5368db86caa6298b",
       "lastEdited": "2025-08-02T18:55:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "6664b49c-676e-4f08-9a1d-d8a11bf80051": {
-      "local": "images/sessions/6664b49c-676e-4f08-9a1d-d8a11bf80051.png",
+      "local": "images/sessions/6664b49c-676e-4f08-9a1d-d8a11bf80051.webp",
       "source": "body",
       "sourceHash": "d76d5ccc83044e8f",
       "lastEdited": "2025-07-10T21:55:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "b8291edc-a92a-4067-b36c-ad66251cf06a": {
-      "local": "images/sessions/b8291edc-a92a-4067-b36c-ad66251cf06a.png",
+      "local": "images/sessions/b8291edc-a92a-4067-b36c-ad66251cf06a.webp",
       "source": "body",
       "sourceHash": "971a31dedc390df2",
       "lastEdited": "2025-08-02T18:56:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "75c7ae78-4364-4245-8379-64b5e32b07f4": {
-      "local": "images/sessions/75c7ae78-4364-4245-8379-64b5e32b07f4.png",
+      "local": "images/sessions/75c7ae78-4364-4245-8379-64b5e32b07f4.webp",
       "source": "body",
       "sourceHash": "038af4377bf6e535",
       "lastEdited": "2025-08-02T18:56:00.000Z",
@@ -4013,14 +4013,14 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "2d5dc6e0-05c2-4440-aea5-d1575e845625": {
-      "local": "images/sessions/2d5dc6e0-05c2-4440-aea5-d1575e845625.png",
+      "local": "images/sessions/2d5dc6e0-05c2-4440-aea5-d1575e845625.webp",
       "source": "body",
       "sourceHash": "97fbe8dfc4b86344",
       "lastEdited": "2026-10-12T18:41:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "bcb37f22-8e22-4d36-8f6a-d4f38223a31c": {
-      "local": "images/sessions/bcb37f22-8e22-4d36-8f6a-d4f38223a31c.png",
+      "local": "images/sessions/bcb37f22-8e22-4d36-8f6a-d4f38223a31c.webp",
       "source": "body",
       "sourceHash": "e05262399d960897",
       "lastEdited": "2026-11-14T04:58:00.000Z",
@@ -4034,7 +4034,7 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "abf7d4bc-1dff-45ad-9738-7b9014314547": {
-      "local": "images/sessions/abf7d4bc-1dff-45ad-9738-7b9014314547.png",
+      "local": "images/sessions/abf7d4bc-1dff-45ad-9738-7b9014314547.webp",
       "source": "body",
       "sourceHash": "143b6364c68cd105",
       "lastEdited": "2025-08-02T18:58:00.000Z",
@@ -4055,7 +4055,7 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "ab29e0e4-6658-4a92-aa51-b36f8cf594ae": {
-      "local": "images/sessions/ab29e0e4-6658-4a92-aa51-b36f8cf594ae.png",
+      "local": "images/sessions/ab29e0e4-6658-4a92-aa51-b36f8cf594ae.webp",
       "source": "body",
       "sourceHash": "88c5725618955b9f",
       "lastEdited": "2026-01-19T19:22:00.000Z",
@@ -4069,14 +4069,14 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "cdb19b74-16bd-4390-81cd-0574fb19dd75": {
-      "local": "images/sessions/cdb19b74-16bd-4390-81cd-0574fb19dd75.png",
+      "local": "images/sessions/cdb19b74-16bd-4390-81cd-0574fb19dd75.webp",
       "source": "body",
       "sourceHash": "780a5cd864deec02",
       "lastEdited": "2026-11-14T04:58:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "2670ba4e-5878-4ad0-a6a7-6886b2cd3b4c": {
-      "local": "images/sessions/2670ba4e-5878-4ad0-a6a7-6886b2cd3b4c.png",
+      "local": "images/sessions/2670ba4e-5878-4ad0-a6a7-6886b2cd3b4c.webp",
       "source": "body",
       "sourceHash": "b40e5dd06f6243c7",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -4090,7 +4090,7 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "f9bc7736-8109-454d-93c4-ee3d32ab8482": {
-      "local": "images/sessions/f9bc7736-8109-454d-93c4-ee3d32ab8482.png",
+      "local": "images/sessions/f9bc7736-8109-454d-93c4-ee3d32ab8482.webp",
       "source": "body",
       "sourceHash": "54f58974118b6d91",
       "lastEdited": "2025-08-02T19:01:00.000Z",
@@ -4104,7 +4104,7 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "d2a3a243-ecdd-4401-9049-9a302622bce2": {
-      "local": "images/sessions/d2a3a243-ecdd-4401-9049-9a302622bce2.png",
+      "local": "images/sessions/d2a3a243-ecdd-4401-9049-9a302622bce2.webp",
       "source": "body",
       "sourceHash": "a0297f2e0f6bc703",
       "lastEdited": "2025-08-02T19:01:00.000Z",
@@ -4118,7 +4118,7 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "11197533-5d7b-809d-b3c7-e51cbefdb7e6": {
-      "local": "images/sessions/11197533-5d7b-809d-b3c7-e51cbefdb7e6.png",
+      "local": "images/sessions/11197533-5d7b-809d-b3c7-e51cbefdb7e6.webp",
       "source": "body",
       "sourceHash": "f60ebaf002c78423",
       "lastEdited": "2026-11-14T04:58:00.000Z",
@@ -4153,14 +4153,14 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "11197533-5d7b-809c-accd-c043bb0625a3": {
-      "local": "images/sessions/11197533-5d7b-809c-accd-c043bb0625a3.png",
+      "local": "images/sessions/11197533-5d7b-809c-accd-c043bb0625a3.webp",
       "source": "body",
       "sourceHash": "4c593e1cfa3d7ca8",
       "lastEdited": "2025-07-10T21:55:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "11197533-5d7b-80e2-839c-c564116ada8e": {
-      "local": "images/sessions/11197533-5d7b-80e2-839c-c564116ada8e.png",
+      "local": "images/sessions/11197533-5d7b-80e2-839c-c564116ada8e.webp",
       "source": "body",
       "sourceHash": "c4e176acdf1a9c82",
       "lastEdited": "2026-11-14T04:57:00.000Z",
@@ -4181,14 +4181,14 @@
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "11197533-5d7b-8023-ac56-f8f138715f94": {
-      "local": "images/sessions/11197533-5d7b-8023-ac56-f8f138715f94.png",
+      "local": "images/sessions/11197533-5d7b-8023-ac56-f8f138715f94.webp",
       "source": "body",
       "sourceHash": "f1c3528f2571edd6",
       "lastEdited": "2026-11-14T04:57:00.000Z",
       "updatedAt": "2026-12-12T00:59:35.044Z"
     },
     "11197533-5d7b-806b-b93a-f3ef84e9926f": {
-      "local": "images/sessions/11197533-5d7b-806b-b93a-f3ef84e9926f.png",
+      "local": "images/sessions/11197533-5d7b-806b-b93a-f3ef84e9926f.webp",
       "source": "body",
       "sourceHash": "16ca922a586cc0fd",
       "lastEdited": "2026-11-14T04:57:00.000Z",
@@ -4223,7 +4223,7 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11197533-5d7b-80bf-8c43-e550ebd5c63f": {
-      "local": "images/sessions/11197533-5d7b-80bf-8c43-e550ebd5c63f.png",
+      "local": "images/sessions/11197533-5d7b-80bf-8c43-e550ebd5c63f.webp",
       "source": "body",
       "sourceHash": "a6486c1d4f6d1169",
       "lastEdited": "2026-01-19T19:28:00.000Z",
@@ -4237,7 +4237,7 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11197533-5d7b-80b6-9845-c805b4ab341f": {
-      "local": "images/sessions/11197533-5d7b-80b6-9845-c805b4ab341f.png",
+      "local": "images/sessions/11197533-5d7b-80b6-9845-c805b4ab341f.webp",
       "source": "body",
       "sourceHash": "0e002c469b7d0da6",
       "lastEdited": "2026-11-14T04:56:00.000Z",
@@ -4265,14 +4265,14 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11197533-5d7b-8074-9205-e3a5047a0341": {
-      "local": "images/sessions/11197533-5d7b-8074-9205-e3a5047a0341.png",
+      "local": "images/sessions/11197533-5d7b-8074-9205-e3a5047a0341.webp",
       "source": "body",
       "sourceHash": "10e1d9460e58e3d6",
       "lastEdited": "2026-11-14T04:56:00.000Z",
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11197533-5d7b-8007-913f-d5f059ac7241": {
-      "local": "images/sessions/11197533-5d7b-8007-913f-d5f059ac7241.png",
+      "local": "images/sessions/11197533-5d7b-8007-913f-d5f059ac7241.webp",
       "source": "body",
       "sourceHash": "ccc305e98aeadac7",
       "lastEdited": "2025-08-02T19:10:00.000Z",
@@ -4335,21 +4335,21 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11197533-5d7b-8050-86ac-c56d2ab8daa6": {
-      "local": "images/sessions/11197533-5d7b-8050-86ac-c56d2ab8daa6.png",
+      "local": "images/sessions/11197533-5d7b-8050-86ac-c56d2ab8daa6.webp",
       "source": "body",
       "sourceHash": "b0d8631c06c6c535",
       "lastEdited": "2025-08-02T19:13:00.000Z",
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11197533-5d7b-8066-97fd-ceea77d8284a": {
-      "local": "images/sessions/11197533-5d7b-8066-97fd-ceea77d8284a.png",
+      "local": "images/sessions/11197533-5d7b-8066-97fd-ceea77d8284a.webp",
       "source": "body",
       "sourceHash": "5f3ab0a164dd024f",
       "lastEdited": "2025-08-15T06:15:00.000Z",
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11197533-5d7b-801c-b501-c4cce2f3dd19": {
-      "local": "images/sessions/11197533-5d7b-801c-b501-c4cce2f3dd19.png",
+      "local": "images/sessions/11197533-5d7b-801c-b501-c4cce2f3dd19.webp",
       "source": "body",
       "sourceHash": "eaa0f77b8d4b919a",
       "lastEdited": "2026-01-30T20:04:00.000Z",
@@ -4391,21 +4391,21 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11197533-5d7b-80c9-aa67-c40d559499f0": {
-      "local": "images/sessions/11197533-5d7b-80c9-aa67-c40d559499f0.png",
+      "local": "images/sessions/11197533-5d7b-80c9-aa67-c40d559499f0.webp",
       "source": "body",
       "sourceHash": "573f9e5db43dd0ab",
       "lastEdited": "2025-08-02T19:16:00.000Z",
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11197533-5d7b-807d-aff3-e658308700d1": {
-      "local": "images/sessions/11197533-5d7b-807d-aff3-e658308700d1.png",
+      "local": "images/sessions/11197533-5d7b-807d-aff3-e658308700d1.webp",
       "source": "body",
       "sourceHash": "79eda76598642482",
       "lastEdited": "2025-08-02T19:16:00.000Z",
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "90b97cba-75b5-46b5-97a5-65dd200c5e9b": {
-      "local": "images/sessions/90b97cba-75b5-46b5-97a5-65dd200c5e9b.png",
+      "local": "images/sessions/90b97cba-75b5-46b5-97a5-65dd200c5e9b.webp",
       "source": "body",
       "sourceHash": "43f64ae27aa55750",
       "lastEdited": "2026-11-14T05:24:00.000Z",
@@ -4419,7 +4419,7 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11197533-5d7b-80e4-b056-e7aedeedcb9b": {
-      "local": "images/sessions/11197533-5d7b-80e4-b056-e7aedeedcb9b.png",
+      "local": "images/sessions/11197533-5d7b-80e4-b056-e7aedeedcb9b.webp",
       "source": "body",
       "sourceHash": "16a3829253a17b56",
       "lastEdited": "2026-01-19T19:29:00.000Z",
@@ -4482,7 +4482,7 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11d97533-5d7b-80de-8132-c7350ff5768f": {
-      "local": "images/sessions/11d97533-5d7b-80de-8132-c7350ff5768f.png",
+      "local": "images/sessions/11d97533-5d7b-80de-8132-c7350ff5768f.webp",
       "source": "body",
       "sourceHash": "a33640dffaa549bb",
       "lastEdited": "2026-03-29T07:23:00.000Z",
@@ -4552,7 +4552,7 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11d97533-5d7b-80e7-885b-fb68dad70059": {
-      "local": "images/sessions/11d97533-5d7b-80e7-885b-fb68dad70059.png",
+      "local": "images/sessions/11d97533-5d7b-80e7-885b-fb68dad70059.webp",
       "source": "body",
       "sourceHash": "5f2e7bf3bc2ed74d",
       "lastEdited": "2025-08-15T06:15:00.000Z",
@@ -4580,7 +4580,7 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11d97533-5d7b-803c-b044-fcf2437f0705": {
-      "local": "images/sessions/11d97533-5d7b-803c-b044-fcf2437f0705.png",
+      "local": "images/sessions/11d97533-5d7b-803c-b044-fcf2437f0705.webp",
       "source": "body",
       "sourceHash": "7df355985437507e",
       "lastEdited": "2025-08-15T06:15:00.000Z",
@@ -4601,7 +4601,7 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11d97533-5d7b-80d0-bd47-e3f2b202b07a": {
-      "local": "images/sessions/11d97533-5d7b-80d0-bd47-e3f2b202b07a.png",
+      "local": "images/sessions/11d97533-5d7b-80d0-bd47-e3f2b202b07a.webp",
       "source": "body",
       "sourceHash": "3868942bca9d7d4a",
       "lastEdited": "2025-08-05T20:55:00.000Z",
@@ -4629,21 +4629,21 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11d97533-5d7b-8040-9de3-de72f85495c4": {
-      "local": "images/sessions/11d97533-5d7b-8040-9de3-de72f85495c4.png",
+      "local": "images/sessions/11d97533-5d7b-8040-9de3-de72f85495c4.webp",
       "source": "body",
       "sourceHash": "0b7df03ebaffbb68",
       "lastEdited": "2025-08-05T20:51:00.000Z",
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11d97533-5d7b-8053-895e-f7145d9d04ca": {
-      "local": "images/sessions/11d97533-5d7b-8053-895e-f7145d9d04ca.png",
+      "local": "images/sessions/11d97533-5d7b-8053-895e-f7145d9d04ca.webp",
       "source": "body",
       "sourceHash": "5fe7b4d8ef727745",
       "lastEdited": "2025-08-05T20:47:00.000Z",
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11d97533-5d7b-8035-a803-f1b512dcdf60": {
-      "local": "images/sessions/11d97533-5d7b-8035-a803-f1b512dcdf60.png",
+      "local": "images/sessions/11d97533-5d7b-8035-a803-f1b512dcdf60.webp",
       "source": "body",
       "sourceHash": "60682e4695bbdbe9",
       "lastEdited": "2025-08-05T20:46:00.000Z",
@@ -4699,7 +4699,7 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11d97533-5d7b-809a-9dc2-c93ef84051bc": {
-      "local": "images/sessions/11d97533-5d7b-809a-9dc2-c93ef84051bc.png",
+      "local": "images/sessions/11d97533-5d7b-809a-9dc2-c93ef84051bc.webp",
       "source": "body",
       "sourceHash": "b9009ec1fbad8334",
       "lastEdited": "2025-08-05T20:43:00.000Z",
@@ -4720,7 +4720,7 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11d97533-5d7b-8041-9eaf-deb37c03a009": {
-      "local": "images/sessions/11d97533-5d7b-8041-9eaf-deb37c03a009.png",
+      "local": "images/sessions/11d97533-5d7b-8041-9eaf-deb37c03a009.webp",
       "source": "body",
       "sourceHash": "6fdc814cf3267b23",
       "lastEdited": "2025-08-05T20:42:00.000Z",
@@ -4755,7 +4755,7 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11d97533-5d7b-8039-a4c6-fc0c2c3b6ea3": {
-      "local": "images/sessions/11d97533-5d7b-8039-a4c6-fc0c2c3b6ea3.png",
+      "local": "images/sessions/11d97533-5d7b-8039-a4c6-fc0c2c3b6ea3.webp",
       "source": "body",
       "sourceHash": "87e464ce2bd5be77",
       "lastEdited": "2025-08-05T20:41:00.000Z",
@@ -4818,7 +4818,7 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11d97533-5d7b-808d-b510-fc4d922d4efb": {
-      "local": "images/sessions/11d97533-5d7b-808d-b510-fc4d922d4efb.png",
+      "local": "images/sessions/11d97533-5d7b-808d-b510-fc4d922d4efb.webp",
       "source": "body",
       "sourceHash": "1e507d4dce218bda",
       "lastEdited": "2026-01-19T19:52:00.000Z",
@@ -4853,7 +4853,7 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11d97533-5d7b-8079-be83-c3ac817121f8": {
-      "local": "images/sessions/11d97533-5d7b-8079-be83-c3ac817121f8.png",
+      "local": "images/sessions/11d97533-5d7b-8079-be83-c3ac817121f8.webp",
       "source": "body",
       "sourceHash": "310a1ba711543121",
       "lastEdited": "2026-11-29T16:41:00.000Z",
@@ -4895,7 +4895,7 @@
       "updatedAt": "2026-12-12T01:17:44.432Z"
     },
     "11d97533-5d7b-80e5-bf16-cdbe3235a070": {
-      "local": "images/sessions/11d97533-5d7b-80e5-bf16-cdbe3235a070.png",
+      "local": "images/sessions/11d97533-5d7b-80e5-bf16-cdbe3235a070.webp",
       "source": "body",
       "sourceHash": "b75a3e3243db7d85",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -4944,7 +4944,7 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "11d97533-5d7b-80eb-9c38-d0112d00adf5": {
-      "local": "images/sessions/11d97533-5d7b-80eb-9c38-d0112d00adf5.png",
+      "local": "images/sessions/11d97533-5d7b-80eb-9c38-d0112d00adf5.webp",
       "source": "body",
       "sourceHash": "91cc4ddacb58254a",
       "lastEdited": "2025-08-05T20:50:00.000Z",
@@ -4979,7 +4979,7 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "2ed97533-5d7b-80fd-81e9-eda83853237a": {
-      "local": "images/sessions/2ed97533-5d7b-80fd-81e9-eda83853237a.png",
+      "local": "images/sessions/2ed97533-5d7b-80fd-81e9-eda83853237a.webp",
       "source": "body",
       "sourceHash": "5b722b28aebb2700",
       "lastEdited": "2026-01-23T17:50:00.000Z",
@@ -5021,7 +5021,7 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "12e97533-5d7b-8046-9677-d5e5b58f9917": {
-      "local": "images/sessions/12e97533-5d7b-8046-9677-d5e5b58f9917.png",
+      "local": "images/sessions/12e97533-5d7b-8046-9677-d5e5b58f9917.webp",
       "source": "body",
       "sourceHash": "8874354d1cac8238",
       "lastEdited": "2025-07-10T21:55:00.000Z",
@@ -5042,7 +5042,7 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "12e97533-5d7b-803d-87d1-fab0dbae46ec": {
-      "local": "images/sessions/12e97533-5d7b-803d-87d1-fab0dbae46ec.png",
+      "local": "images/sessions/12e97533-5d7b-803d-87d1-fab0dbae46ec.webp",
       "source": "body",
       "sourceHash": "56772fe5fb52861f",
       "lastEdited": "2026-11-22T19:58:00.000Z",
@@ -5063,7 +5063,7 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "24597533-5d7b-8003-9392-fa1aef3b7884": {
-      "local": "images/sessions/24597533-5d7b-8003-9392-fa1aef3b7884.png",
+      "local": "images/sessions/24597533-5d7b-8003-9392-fa1aef3b7884.webp",
       "source": "body",
       "sourceHash": "228d5a5b3f8c1893",
       "lastEdited": "2026-09-28T21:39:00.000Z",
@@ -5105,7 +5105,7 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "2ed97533-5d7b-80c4-a0e0-eaf3b5bc20f7": {
-      "local": "images/sessions/2ed97533-5d7b-80c4-a0e0-eaf3b5bc20f7.png",
+      "local": "images/sessions/2ed97533-5d7b-80c4-a0e0-eaf3b5bc20f7.webp",
       "source": "body",
       "sourceHash": "ea5210cc3851669e",
       "lastEdited": "2026-01-23T17:48:00.000Z",
@@ -5133,21 +5133,21 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "11d97533-5d7b-8099-8661-f7e8b612dbc4": {
-      "local": "images/sessions/11d97533-5d7b-8099-8661-f7e8b612dbc4.png",
+      "local": "images/sessions/11d97533-5d7b-8099-8661-f7e8b612dbc4.webp",
       "source": "body",
       "sourceHash": "eee5178e2be76968",
       "lastEdited": "2026-01-19T20:36:00.000Z",
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "24597533-5d7b-80f6-9c98-e9962d94c51b": {
-      "local": "images/sessions/24597533-5d7b-80f6-9c98-e9962d94c51b.png",
+      "local": "images/sessions/24597533-5d7b-80f6-9c98-e9962d94c51b.webp",
       "source": "body",
       "sourceHash": "297f945f50236ee4",
       "lastEdited": "2025-08-05T20:32:00.000Z",
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "24597533-5d7b-80b7-b69c-e89ac92c48d7": {
-      "local": "images/sessions/24597533-5d7b-80b7-b69c-e89ac92c48d7.png",
+      "local": "images/sessions/24597533-5d7b-80b7-b69c-e89ac92c48d7.webp",
       "source": "body",
       "sourceHash": "2f43ea90fe36befd",
       "lastEdited": "2026-01-19T20:44:00.000Z",
@@ -5168,7 +5168,7 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "11d97533-5d7b-80fd-b628-ff0e25338bd6": {
-      "local": "images/sessions/11d97533-5d7b-80fd-b628-ff0e25338bd6.png",
+      "local": "images/sessions/11d97533-5d7b-80fd-b628-ff0e25338bd6.webp",
       "source": "body",
       "sourceHash": "8fa499038f4277ca",
       "lastEdited": "2026-01-19T20:46:00.000Z",
@@ -5196,7 +5196,7 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "24597533-5d7b-8034-b1a4-f2390d0d92ed": {
-      "local": "images/sessions/24597533-5d7b-8034-b1a4-f2390d0d92ed.png",
+      "local": "images/sessions/24597533-5d7b-8034-b1a4-f2390d0d92ed.webp",
       "source": "body",
       "sourceHash": "c877281933567201",
       "lastEdited": "2026-01-19T20:57:00.000Z",
@@ -5210,7 +5210,7 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "2ed97533-5d7b-8071-b163-fc51c458febf": {
-      "local": "images/sessions/2ed97533-5d7b-8071-b163-fc51c458febf.png",
+      "local": "images/sessions/2ed97533-5d7b-8071-b163-fc51c458febf.webp",
       "source": "body",
       "sourceHash": "9ae6cf25980a00f8",
       "lastEdited": "2026-01-23T17:47:00.000Z",
@@ -5273,14 +5273,14 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "24397533-5d7b-80c0-bdf0-defa35dae463": {
-      "local": "images/sessions/24397533-5d7b-80c0-bdf0-defa35dae463.png",
+      "local": "images/sessions/24397533-5d7b-80c0-bdf0-defa35dae463.webp",
       "source": "body",
       "sourceHash": "36370b4ef4560b1c",
       "lastEdited": "2025-08-02T16:20:00.000Z",
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "24397533-5d7b-8032-9472-e2689755c130": {
-      "local": "images/sessions/24397533-5d7b-8032-9472-e2689755c130.jpg",
+      "local": "images/sessions/24397533-5d7b-8032-9472-e2689755c130.webp",
       "source": "body",
       "sourceHash": "5f6cfe03ecbdcc04",
       "lastEdited": "2026-01-19T21:13:00.000Z",
@@ -5322,7 +5322,7 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "24397533-5d7b-8002-aa63-e37b02a664e4": {
-      "local": "images/sessions/24397533-5d7b-8002-aa63-e37b02a664e4.jpg",
+      "local": "images/sessions/24397533-5d7b-8002-aa63-e37b02a664e4.webp",
       "source": "body",
       "sourceHash": "21c616ac1f7406da",
       "lastEdited": "2026-01-19T21:19:00.000Z",
@@ -5350,7 +5350,7 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "24397533-5d7b-8050-828f-ec1bc3f71752": {
-      "local": "images/sessions/24397533-5d7b-8050-828f-ec1bc3f71752.png",
+      "local": "images/sessions/24397533-5d7b-8050-828f-ec1bc3f71752.webp",
       "source": "body",
       "sourceHash": "c82e1675c7b85837",
       "lastEdited": "2026-01-19T21:22:00.000Z",
@@ -5371,7 +5371,7 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "10d97533-5d7b-80f3-8f7b-d17afa95f1de": {
-      "local": "images/sessions/10d97533-5d7b-80f3-8f7b-d17afa95f1de.png",
+      "local": "images/sessions/10d97533-5d7b-80f3-8f7b-d17afa95f1de.webp",
       "source": "body",
       "sourceHash": "4829048a58cd95e3",
       "lastEdited": "2026-11-29T14:56:00.000Z",
@@ -5406,7 +5406,7 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "2ed97533-5d7b-8028-a28e-dd42c946d539": {
-      "local": "images/sessions/2ed97533-5d7b-8028-a28e-dd42c946d539.png",
+      "local": "images/sessions/2ed97533-5d7b-8028-a28e-dd42c946d539.webp",
       "source": "body",
       "sourceHash": "ec59e3cd691609c1",
       "lastEdited": "2026-01-23T17:46:00.000Z",
@@ -5483,7 +5483,7 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "24597533-5d7b-8082-80b5-e0ea5e8d92b4": {
-      "local": "images/sessions/24597533-5d7b-8082-80b5-e0ea5e8d92b4.png",
+      "local": "images/sessions/24597533-5d7b-8082-80b5-e0ea5e8d92b4.webp",
       "source": "body",
       "sourceHash": "40202e8872383013",
       "lastEdited": "2026-11-29T16:42:00.000Z",
@@ -5511,7 +5511,7 @@
       "updatedAt": "2026-12-12T03:19:03.114Z"
     },
     "24597533-5d7b-809f-9f1b-d53e36f8c6d7": {
-      "local": "images/sessions/24597533-5d7b-809f-9f1b-d53e36f8c6d7.png",
+      "local": "images/sessions/24597533-5d7b-809f-9f1b-d53e36f8c6d7.webp",
       "source": "body",
       "sourceHash": "564282b32ea7627e",
       "lastEdited": "2026-01-23T19:37:00.000Z",
@@ -5623,7 +5623,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "24597533-5d7b-8076-ab3a-ecd012c04062": {
-      "local": "images/sessions/24597533-5d7b-8076-ab3a-ecd012c04062.png",
+      "local": "images/sessions/24597533-5d7b-8076-ab3a-ecd012c04062.webp",
       "source": "body",
       "sourceHash": "0328183e8d6edc41",
       "lastEdited": "2026-10-12T16:01:00.000Z",
@@ -5665,7 +5665,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "24597533-5d7b-8008-939e-cf0b5c8aa3c1": {
-      "local": "images/sessions/24597533-5d7b-8008-939e-cf0b5c8aa3c1.png",
+      "local": "images/sessions/24597533-5d7b-8008-939e-cf0b5c8aa3c1.webp",
       "source": "body",
       "sourceHash": "96eef6a237502cb9",
       "lastEdited": "2026-01-23T20:24:00.000Z",
@@ -5686,7 +5686,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "24597533-5d7b-80e7-870c-ec0ef6e92336": {
-      "local": "images/sessions/24597533-5d7b-80e7-870c-ec0ef6e92336.png",
+      "local": "images/sessions/24597533-5d7b-80e7-870c-ec0ef6e92336.webp",
       "source": "body",
       "sourceHash": "48ebad8e910bde98",
       "lastEdited": "2026-01-23T20:27:00.000Z",
@@ -5707,7 +5707,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "24597533-5d7b-8018-93eb-db0c03a3e5d9": {
-      "local": "images/sessions/24597533-5d7b-8018-93eb-db0c03a3e5d9.png",
+      "local": "images/sessions/24597533-5d7b-8018-93eb-db0c03a3e5d9.webp",
       "source": "body",
       "sourceHash": "7e2621606287e85b",
       "lastEdited": "2026-01-23T20:48:00.000Z",
@@ -5728,7 +5728,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "24597533-5d7b-806b-89fa-f95d93ecdcb1": {
-      "local": "images/sessions/24597533-5d7b-806b-89fa-f95d93ecdcb1.png",
+      "local": "images/sessions/24597533-5d7b-806b-89fa-f95d93ecdcb1.webp",
       "source": "body",
       "sourceHash": "4f44243a828b5126",
       "lastEdited": "2026-01-23T20:59:00.000Z",
@@ -5770,7 +5770,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "24497533-5d7b-802e-9cc7-c98920c62b52": {
-      "local": "images/sessions/24497533-5d7b-802e-9cc7-c98920c62b52.png",
+      "local": "images/sessions/24497533-5d7b-802e-9cc7-c98920c62b52.webp",
       "source": "body",
       "sourceHash": "59538dceb71a8b8d",
       "lastEdited": "2026-11-14T05:15:00.000Z",
@@ -5791,7 +5791,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "24497533-5d7b-804a-a7ee-fc6b4698e5d7": {
-      "local": "images/sessions/24497533-5d7b-804a-a7ee-fc6b4698e5d7.png",
+      "local": "images/sessions/24497533-5d7b-804a-a7ee-fc6b4698e5d7.webp",
       "source": "body",
       "sourceHash": "0ecb221e81b2c346",
       "lastEdited": "2026-11-14T05:16:00.000Z",
@@ -5826,7 +5826,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "24497533-5d7b-807b-8297-d95dd01948b0": {
-      "local": "images/sessions/24497533-5d7b-807b-8297-d95dd01948b0.png",
+      "local": "images/sessions/24497533-5d7b-807b-8297-d95dd01948b0.webp",
       "source": "body",
       "sourceHash": "12440d164c3ada86",
       "lastEdited": "2026-01-23T21:38:00.000Z",
@@ -5840,7 +5840,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "24597533-5d7b-8095-a963-e981ffaeb233": {
-      "local": "images/sessions/24597533-5d7b-8095-a963-e981ffaeb233.png",
+      "local": "images/sessions/24597533-5d7b-8095-a963-e981ffaeb233.webp",
       "source": "body",
       "sourceHash": "5cb214d9be154742",
       "lastEdited": "2026-11-22T19:09:00.000Z",
@@ -5896,7 +5896,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "24497533-5d7b-80d2-9529-d11cecec31f2": {
-      "local": "images/sessions/24497533-5d7b-80d2-9529-d11cecec31f2.png",
+      "local": "images/sessions/24497533-5d7b-80d2-9529-d11cecec31f2.webp",
       "source": "body",
       "sourceHash": "6f80818f0edde4a4",
       "lastEdited": "2026-11-14T05:16:00.000Z",
@@ -5917,7 +5917,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "24497533-5d7b-80ec-ade1-e026a14126cc": {
-      "local": "images/sessions/24497533-5d7b-80ec-ade1-e026a14126cc.png",
+      "local": "images/sessions/24497533-5d7b-80ec-ade1-e026a14126cc.webp",
       "source": "body",
       "sourceHash": "40421d0fd1e0ec58",
       "lastEdited": "2026-11-14T05:16:00.000Z",
@@ -5959,7 +5959,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "10a97533-5d7b-80d7-9814-db1f8e40c53a": {
-      "local": "images/sessions/10a97533-5d7b-80d7-9814-db1f8e40c53a.png",
+      "local": "images/sessions/10a97533-5d7b-80d7-9814-db1f8e40c53a.webp",
       "source": "body",
       "sourceHash": "3588161eefae9785",
       "lastEdited": "2026-10-03T15:45:00.000Z",
@@ -5994,7 +5994,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "24497533-5d7b-80f6-9c7c-ccaa5cd25a96": {
-      "local": "images/sessions/24497533-5d7b-80f6-9c7c-ccaa5cd25a96.png",
+      "local": "images/sessions/24497533-5d7b-80f6-9c7c-ccaa5cd25a96.webp",
       "source": "body",
       "sourceHash": "5000e0080c8b84ef",
       "lastEdited": "2026-01-23T22:32:00.000Z",
@@ -6134,7 +6134,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "24497533-5d7b-80cf-a499-fa8fe9f97859": {
-      "local": "images/sessions/24497533-5d7b-80cf-a499-fa8fe9f97859.png",
+      "local": "images/sessions/24497533-5d7b-80cf-a499-fa8fe9f97859.webp",
       "source": "body",
       "sourceHash": "a90f6dbf38f51bbf",
       "lastEdited": "2026-11-14T04:53:00.000Z",
@@ -6148,7 +6148,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "24497533-5d7b-80db-922b-d294bd56794f": {
-      "local": "images/sessions/24497533-5d7b-80db-922b-d294bd56794f.png",
+      "local": "images/sessions/24497533-5d7b-80db-922b-d294bd56794f.webp",
       "source": "body",
       "sourceHash": "f29c0facbaab5fd6",
       "lastEdited": "2026-02-24T19:51:00.000Z",
@@ -6295,7 +6295,7 @@
       "updatedAt": "2026-12-12T05:12:46.649Z"
     },
     "24497533-5d7b-8019-b32b-d48235f6067d": {
-      "local": "images/sessions/24497533-5d7b-8019-b32b-d48235f6067d.png",
+      "local": "images/sessions/24497533-5d7b-8019-b32b-d48235f6067d.webp",
       "source": "body",
       "sourceHash": "cb29e341f54fda92",
       "lastEdited": "2025-08-05T18:58:00.000Z",
@@ -6337,7 +6337,7 @@
       "updatedAt": "2026-12-12T07:13:32.959Z"
     },
     "24497533-5d7b-8092-a3c6-c6824b0399cd": {
-      "local": "images/sessions/24497533-5d7b-8092-a3c6-c6824b0399cd.png",
+      "local": "images/sessions/24497533-5d7b-8092-a3c6-c6824b0399cd.webp",
       "source": "body",
       "sourceHash": "d33bee28d8747b64",
       "lastEdited": "2026-10-29T16:13:00.000Z",
@@ -6351,7 +6351,7 @@
       "updatedAt": "2026-12-12T07:13:32.959Z"
     },
     "24497533-5d7b-8039-85ff-f0e61901df8e": {
-      "local": "images/sessions/24497533-5d7b-8039-85ff-f0e61901df8e.png",
+      "local": "images/sessions/24497533-5d7b-8039-85ff-f0e61901df8e.webp",
       "source": "body",
       "sourceHash": "3ea0a09de0a84160",
       "lastEdited": "2026-01-23T23:44:00.000Z",
@@ -6407,7 +6407,7 @@
       "updatedAt": "2026-12-12T07:13:32.959Z"
     },
     "24497533-5d7b-80d7-8686-cc45effa4a24": {
-      "local": "images/sessions/24497533-5d7b-80d7-8686-cc45effa4a24.png",
+      "local": "images/sessions/24497533-5d7b-80d7-8686-cc45effa4a24.webp",
       "source": "body",
       "sourceHash": "098c43441119a5da",
       "lastEdited": "2026-01-23T23:48:00.000Z",
@@ -6421,7 +6421,7 @@
       "updatedAt": "2026-12-12T07:13:32.959Z"
     },
     "24497533-5d7b-80ce-9065-e231c9013a34": {
-      "local": "images/sessions/24497533-5d7b-80ce-9065-e231c9013a34.png",
+      "local": "images/sessions/24497533-5d7b-80ce-9065-e231c9013a34.webp",
       "source": "body",
       "sourceHash": "bed3d247240eae4a",
       "lastEdited": "2026-01-23T23:50:00.000Z",
@@ -6554,7 +6554,7 @@
       "updatedAt": "2026-12-12T07:13:32.959Z"
     },
     "24497533-5d7b-8079-ad49-eab20596b92b": {
-      "local": "images/sessions/24497533-5d7b-8079-ad49-eab20596b92b.png",
+      "local": "images/sessions/24497533-5d7b-8079-ad49-eab20596b92b.webp",
       "source": "body",
       "sourceHash": "7d29412656970dea",
       "lastEdited": "2026-11-22T19:16:00.000Z",
@@ -6610,7 +6610,7 @@
       "updatedAt": "2026-12-12T07:13:32.959Z"
     },
     "24497533-5d7b-808b-85ba-dc27dd9086ee": {
-      "local": "images/sessions/24497533-5d7b-808b-85ba-dc27dd9086ee.png",
+      "local": "images/sessions/24497533-5d7b-808b-85ba-dc27dd9086ee.webp",
       "source": "body",
       "sourceHash": "bf974d274030fee0",
       "lastEdited": "2025-08-05T17:41:00.000Z",
@@ -6736,14 +6736,14 @@
       "updatedAt": "2026-12-12T07:13:32.959Z"
     },
     "24497533-5d7b-80af-a00a-d2f3184bc7cc": {
-      "local": "images/sessions/24497533-5d7b-80af-a00a-d2f3184bc7cc.png",
+      "local": "images/sessions/24497533-5d7b-80af-a00a-d2f3184bc7cc.webp",
       "source": "body",
       "sourceHash": "3aef6e21bb65db68",
       "lastEdited": "2025-08-05T17:08:00.000Z",
       "updatedAt": "2026-12-12T07:13:32.959Z"
     },
     "24497533-5d7b-80be-b42d-cc64ffc34c80": {
-      "local": "images/sessions/24497533-5d7b-80be-b42d-cc64ffc34c80.png",
+      "local": "images/sessions/24497533-5d7b-80be-b42d-cc64ffc34c80.webp",
       "source": "body",
       "sourceHash": "da4555262521887b",
       "lastEdited": "2026-01-24T03:05:00.000Z",
@@ -6792,7 +6792,7 @@
       "updatedAt": "2026-12-12T07:13:32.959Z"
     },
     "24497533-5d7b-8026-b070-c40dbc51ecfc": {
-      "local": "images/sessions/24497533-5d7b-8026-b070-c40dbc51ecfc.png",
+      "local": "images/sessions/24497533-5d7b-8026-b070-c40dbc51ecfc.webp",
       "source": "body",
       "sourceHash": "e9466cf8f036b64f",
       "lastEdited": "2026-01-24T00:48:00.000Z",
@@ -6813,7 +6813,7 @@
       "updatedAt": "2026-12-12T07:13:32.959Z"
     },
     "24497533-5d7b-80c2-a0aa-cd3dc7f86592": {
-      "local": "images/sessions/24497533-5d7b-80c2-a0aa-cd3dc7f86592.png",
+      "local": "images/sessions/24497533-5d7b-80c2-a0aa-cd3dc7f86592.webp",
       "source": "body",
       "sourceHash": "3ffa32a65f6d5832",
       "lastEdited": "2025-08-05T16:44:00.000Z",
@@ -6834,7 +6834,7 @@
       "updatedAt": "2026-12-12T07:13:32.959Z"
     },
     "24497533-5d7b-8079-9fbc-de6424ad3cf1": {
-      "local": "images/sessions/24497533-5d7b-8079-9fbc-de6424ad3cf1.png",
+      "local": "images/sessions/24497533-5d7b-8079-9fbc-de6424ad3cf1.webp",
       "source": "body",
       "sourceHash": "eddb0bcbd598f5bd",
       "lastEdited": "2025-08-05T16:41:00.000Z",
@@ -7226,7 +7226,7 @@
       "updatedAt": "2026-12-12T07:41:21.474Z"
     },
     "24497533-5d7b-800f-9fd0-e2d0d23b3ea9": {
-      "local": "images/sessions/24497533-5d7b-800f-9fd0-e2d0d23b3ea9.png",
+      "local": "images/sessions/24497533-5d7b-800f-9fd0-e2d0d23b3ea9.webp",
       "source": "body",
       "sourceHash": "960dffb2f35769fe",
       "lastEdited": "2026-11-22T18:33:00.000Z",
@@ -10509,7 +10509,7 @@
       "updatedAt": "2026-12-12T13:06:01.056Z"
     },
     "3d997533-5d7b-8031-975a-c47f56d2a5de": {
-      "local": "images/sessions/3d997533-5d7b-8031-975a-c47f56d2a5de.png",
+      "local": "images/sessions/3d997533-5d7b-8031-975a-c47f56d2a5de.webp",
       "source": "body",
       "sourceHash": "65c3ca52ea97760c",
       "lastEdited": "2026-12-11T18:25:00.000Z",
@@ -10523,21 +10523,21 @@
       "updatedAt": "2026-12-12T13:06:01.056Z"
     },
     "2f397533-5d7b-804c-91f6-cd698d53fd63": {
-      "local": "images/sessions/2f397533-5d7b-804c-91f6-cd698d53fd63.png",
+      "local": "images/sessions/2f397533-5d7b-804c-91f6-cd698d53fd63.webp",
       "source": "body",
       "sourceHash": "ff11a6c13238090b",
       "lastEdited": "2026-10-02T02:38:00.000Z",
       "updatedAt": "2026-12-12T13:06:01.056Z"
     },
     "2f397533-5d7b-8090-87e5-f61585cfa3c3": {
-      "local": "images/sessions/2f397533-5d7b-8090-87e5-f61585cfa3c3.png",
+      "local": "images/sessions/2f397533-5d7b-8090-87e5-f61585cfa3c3.webp",
       "source": "body",
       "sourceHash": "6a1efeeb029fbb9c",
       "lastEdited": "2026-10-02T02:38:00.000Z",
       "updatedAt": "2026-12-12T13:06:01.056Z"
     },
     "35b97533-5d7b-801c-8277-d93e89064a08": {
-      "local": "images/sessions/35b97533-5d7b-801c-8277-d93e89064a08.png",
+      "local": "images/sessions/35b97533-5d7b-801c-8277-d93e89064a08.webp",
       "source": "body",
       "sourceHash": "08257aed17c0c34c",
       "lastEdited": "2026-10-02T02:38:00.000Z",

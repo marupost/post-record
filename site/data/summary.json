@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T01:08:10.835Z",
+  "generatedAt": "2026-12-14T01:28:50.071Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -132,13 +132,13 @@
   },
   "imageMigration": {
     "scanned": 7066,
-    "totalBytes": 2075622387,
-    "candidates": 4829,
+    "totalBytes": 798652920,
+    "candidates": 3629,
     "converted": 1200,
-    "savedBytes": 1276969467,
+    "savedBytes": 364105850,
     "skipped": 0,
-    "remaining": 3629,
-    "remainingBytes": 630507618,
-    "refsUpdated": 561
+    "remaining": 2429,
+    "remainingBytes": 196010232,
+    "refsUpdated": 564
   }
 }
