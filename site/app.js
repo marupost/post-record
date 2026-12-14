@@ -109,7 +109,10 @@ function loadKey(key) {
   if (inflightKeys.has(key)) return inflightKeys.get(key);
   const p = (async () => {
     try {
-      const r = await fetch(`data/${key}.json`);
+      // data/*.json はキャッシュを再検証してから使う。GitHub Pages の
+      // max-age 内だと、新しい app.js が同期前の古い JSON（新しい
+      // フィールドが無いもの）と組み合わさって空表示になるため。
+      const r = await fetch(`data/${key}.json`, { cache: "no-cache" });
       if (!r.ok) throw new Error(`${key}: ${r.status}`);
       const value = await r.json();
       if (!Array.isArray(value)) throw new Error(`${key}: not an array`);
@@ -142,7 +145,7 @@ function ensureSummary() {
   if (!summaryPromise) {
     summaryPromise = (async () => {
       try {
-        const r = await fetch("data/summary.json");
+        const r = await fetch("data/summary.json", { cache: "no-cache" });
         if (r.ok) data.summary = await r.json();
       } catch { /* 無ければ無視 */ }
       if (onKeyLoaded) onKeyLoaded("summary");
@@ -1992,7 +1995,7 @@ function playPopupTarget(item) {
 }
 async function fillPlayPopupFlow(backdrop, db, id) {
   try {
-    const r = await fetch(`data/detail/${db}/${id}.json`);
+    const r = await fetch(`data/detail/${db}/${id}.json`, { cache: "no-cache" });
     if (!r.ok || !backdrop.isConnected) return;
     const detail = await r.json();
     const flow = Array.isArray(detail?.flow) ? detail.flow : [];
@@ -3315,7 +3318,7 @@ async function openPersonListPopup(db, id, trigger) {
     return;
   }
   try {
-    const r = await fetch(`data/detail/${db}/${id}.json`);
+    const r = await fetch(`data/detail/${db}/${id}.json`, { cache: "no-cache" });
     if (!r.ok || !backdrop.isConnected) return;
     const detail = await r.json();
     const flow = Array.isArray(detail?.flow) ? detail.flow : [];
@@ -3534,7 +3537,7 @@ async function showDetail(data, db, id) {
   }
   const bodyBox = document.getElementById("detail-body");
   try {
-    const r = await fetch(`data/detail/${db}/${id}.json`);
+    const r = await fetch(`data/detail/${db}/${id}.json`, { cache: "no-cache" });
     if (seq !== detailRequestSeq) return; // 別のページへ移動済み
     if (!r.ok) throw new Error(String(r.status));
     const detail = await r.json();
