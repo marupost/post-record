@@ -2792,7 +2792,7 @@ function sessionDetailHeadHtml(data, item) {
   return `
     <div class="session-detail-cover">
       <div class="session-cover--none"><span>NO COVER</span></div>
-      ${cover ? `<img class="zoomable" src="${esc(cover)}" title="クリックで拡大" alt="" decoding="async" onerror="this.remove()">` : ""}
+      ${cover ? `<img src="${esc(cover)}" alt="" decoding="async" onerror="this.remove()">` : ""}
       ${coverDate ? `<span class="session-detail-cover-date">${esc(coverDate)}</span>` : ""}
     </div>
     <h2 class="detail-title session-detail-title">${lockedTitleHtml(item.title, item.locked)}</h2>
@@ -4305,8 +4305,8 @@ function bindLocks() {
   });
 }
 
-// ホバーツールチップ。PCはそのPCの色背景＋明度で黒/白文字、
-// それ以外は #b7d94a背景・黒文字。
+// ホバーツールチップ。色が設定されたPCはそのPCの色背景＋明度で黒/白文字、
+// それ以外はライトで赤背景・白文字、ダークで #b7d94a背景・黒文字。
 // 対象は PLAY LOG、SESSION詳細リンク、PCアイコン、PC詳細へのリンクだけ。
 function bindSiteTooltip() {
   const tip = document.createElement("div");
@@ -4351,6 +4351,10 @@ function bindSiteTooltip() {
     if (rgb) {
       tip.style.background = `rgb(${rgb.join(" ")})`;
       tip.style.color = textOn(rgb);
+    } else if (document.documentElement.dataset.theme === "light") {
+      // ライトでは、PC色が無いタイトル（PLAY LOG・SESSION・色なしPC等）は赤＋白文字
+      tip.style.background = "#f03228";
+      tip.style.color = "#fff";
     } else {
       tip.style.background = "#b7d94a";
       tip.style.color = "#000";
@@ -4398,7 +4402,8 @@ function bindSiteTooltip() {
   window.addEventListener("scroll", hide, { passive: true });
 }
 
-// ライト／ダーク切り替え。既定はライト、選択は localStorage に保存する。
+// ライト／ダーク切り替え。誰が開いても最初はライトで、選択は保存しない
+// （その場ではダークに切り替えられるが、開き直すとライトに戻る）。
 // 描画前の反映は index.html の head の小さなスクリプトが行う。
 function bindThemeToggle() {
   const btn = document.getElementById("theme-toggle");
@@ -4415,7 +4420,7 @@ function bindThemeToggle() {
     const light = document.documentElement.dataset.theme !== "light";
     if (light) document.documentElement.dataset.theme = "light";
     else delete document.documentElement.dataset.theme;
-    try { localStorage.setItem("post-record-theme", light ? "light" : "dark"); } catch (e) {}
+    try { localStorage.removeItem("post-record-theme"); } catch (e) {}
     sync();
   });
 }

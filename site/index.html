@@ -8,14 +8,15 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
   <title>Post Record — まる｜ポスト</title>
   <script>
-    /* ライト／ダーク：既定はライト。ダークを保存済みの人だけダークで開き、
-       それ以外は描画前にライトを反映してちらつきを防ぐ。 */
-    try { if (localStorage.getItem("post-record-theme") !== "dark") document.documentElement.dataset.theme = "light"; } catch (e) { document.documentElement.dataset.theme = "light"; }
+    /* ライト／ダーク：誰が開いても最初はライト。以前保存されたダーク選択も
+       無視して消し、描画前にライトを反映してちらつきを防ぐ。 */
+    document.documentElement.dataset.theme = "light";
+    try { localStorage.removeItem("post-record-theme"); } catch (e) {}
   </script>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261214-standing-carousel-slide" />
-  <link rel="preload" href="panels.js?v=20261214-standing-carousel-slide" as="script" />
-  <link rel="preload" href="app.js?v=20261214-standing-carousel-slide" as="script" />
+  <link rel="stylesheet" href="styles.css?v=20261214-light-notice-tooltip-session-cover" />
+  <link rel="preload" href="panels.js?v=20261214-light-notice-tooltip-session-cover" as="script" />
+  <link rel="preload" href="app.js?v=20261214-light-notice-tooltip-session-cover" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -211,7 +212,7 @@
   <script data-goatcounter="https://marupost.goatcounter.com/count"
           data-goatcounter-settings='{"no_onload":true}'
           async src="//gc.zgo.at/count.js"></script>
-  <script src="panels.js?v=20261214-standing-carousel-slide"></script>
-  <script src="app.js?v=20261214-standing-carousel-slide"></script>
+  <script src="panels.js?v=20261214-light-notice-tooltip-session-cover"></script>
+  <script src="app.js?v=20261214-light-notice-tooltip-session-cover"></script>
 </body>
 </html>
