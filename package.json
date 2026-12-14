@@ -1,1 +1,1 @@
-{"dependencies":{"@notionhq/client":"^2.2.15"},"description":"Post Record — Notion から毎時自動更新される個人まとめサイト（GitHub Pages）","engines":{"node":">=20"},"name":"post-record-site","private":true,"scripts":{"sync":"node scripts/fetch-notion.mjs"},"type":"module","version":"0.1.0"}
+{"dependencies":{"@notionhq/client":"^2.2.15","sharp":"^0.34.5"},"description":"Post Record — Notion から毎時自動更新される個人まとめサイト（GitHub Pages）","engines":{"node":">=20"},"name":"post-record-site","private":true,"scripts":{"sync":"node scripts/fetch-notion.mjs"},"type":"module","version":"0.1.0"}

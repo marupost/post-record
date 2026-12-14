@@ -1,7 +1,6 @@
-import { writeFile, mkdir, readFile, readdir, unlink } from "node:fs/promises";
-import { spawn } from "node:child_process";
+import { writeFile, mkdir, readFile, readdir, unlink, stat } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -214,67 +213,75 @@ function extFromUrl(url, contentType = "") {
   return "jpg";
 }
 
-let convertState = null; // null: 未確認 / true: 使える / false: 使えない
+// 画像は sharp で WebP 化する（透過保持）。以前は ImageMagick の convert 前提で、
+// 変換が効かない環境では原寸 PNG/JPG がそのまま溜まり、サイトが 2.35GB になって
+// GitHub Pages のデプロイ（上限 1GB）がタイムアウトした。sharp は npm 依存なので
+// ワークフローを変えずに確実に効く。
+let sharpFn = null;
+let sharpTried = false;
+async function loadSharp() {
+  if (sharpTried) return sharpFn;
+  sharpTried = true;
+  try {
+    sharpFn = (await import("sharp")).default;
+    console.log("  → sharp で画像を WebP 化します");
+  } catch (err) {
+    console.warn(`  ⚠ sharp を読み込めないため画像は元のまま保存します: ${err.message}`);
+    sharpFn = null;
+  }
+  return sharpFn;
+}
 
-function resizeImageBuffer(buf, maxDim, quality, keepAlpha = false) {
-  return new Promise((resolve) => {
-    let child;
-    try {
-      child = spawn("convert", keepAlpha
-        ? ["-", "-resize", `${maxDim}x${maxDim}>`, "-quality", String(quality), "webp:-"]
-        : [
-          "-",
-          "-resize", `${maxDim}x${maxDim}>`, // 大きいときだけ縮める（拡大しない）
-          "-background", "#1e1e22", // サイトの背景色。透過をここに平らにする
-          "-flatten",
-          "-quality", String(quality),
-          "jpg:-",
-        ]);
-    } catch {
-      resolve(null);
-      return;
-    }
-    const chunks = [];
-    let settled = false;
-    const done = (value) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve(value);
-    };
-    const timer = setTimeout(() => {
-      try { child.kill("SIGKILL"); } catch { /* 既に終わっている等 */ }
-      done(null);
-    }, 30000);
-    child.stdout.on("data", (chunk) => chunks.push(chunk));
-    child.stderr.on("data", () => { /* エラー文は捨てる（元画像で続行する） */ });
-    child.on("error", (err) => {
-      if (err?.code === "ENOENT" && convertState !== false) {
-        convertState = false;
-        console.log("  → ImageMagick (convert) が見つからないため、画像は元の大きさのまま保存します");
-      }
-      done(null);
-    });
-    child.on("close", (code) => {
-      if (code !== 0) { done(null); return; }
-      if (convertState !== true) {
-        convertState = true;
-        console.log("  → ImageMagick (convert) でカード画像を縮小します");
-      }
-      const out = Buffer.concat(chunks);
-      done(out.length ? out : null);
-    });
-    child.stdin.on("error", () => { /* 変換側が先に終わった場合など */ });
-    child.stdin.end(buf);
-  });
+async function resizeImageBuffer(buf, maxDim, quality) {
+  const sharp = await loadSharp();
+  if (!sharp) return null;
+  try {
+    return await sharp(buf, { failOn: "none" })
+      .rotate() // EXIF の向きを反映
+      .resize(maxDim, maxDim, { fit: "inside", withoutEnlargement: true })
+      .webp({ quality, alphaQuality: 90, effort: 4 })
+      .toBuffer();
+  } catch {
+    return null;
+  }
+}
+
+// 既存の非 WebP 画像をその場で WebP 化する。成功したら新しいファイル名、
+// 失敗・縮まない場合は null（元ファイルを残す）。
+async function convertExistingToWebp(dir, file, maxDim, quality) {
+  const src = join(dir, file);
+  let buf;
+  try { buf = await readFile(src); } catch { return null; }
+  if (!buf.length) return null;
+  const out = await resizeImageBuffer(buf, maxDim, quality);
+  if (!out || out.length >= buf.length) return null;
+  const target = file.replace(/\.[^.]+$/, ".webp");
+  if (target === file) {
+    await writeFile(src, out);
+    return file;
+  }
+  await writeFile(join(dir, target), out);
+  try { await unlink(src); } catch { /* 消せなくても参照は新しい方を指す */ }
+  return target;
 }
 
 async function downloadImageTo(url, dir, id, relPrefix, opts = {}) {
   if (!url) return null;
   await mkdir(dir, { recursive: true });
+  const maxDim = Number(opts?.maxDim) || 0;
+  const quality = Number(opts?.quality) || 82;
   try {
-    const existing = (await readdir(dir)).find((f) => f.startsWith(`${id}.`));
-    if (existing) return `${relPrefix}/${existing}`;
+    const files = await readdir(dir);
+    const existing = files.find((f) => f === `${id}.webp`)
+      ?? files.find((f) => f.startsWith(`${id}.`));
+    if (existing) {
+      // 既存分も再利用のついでに WebP 化して、参照は生成し直される側で追従する。
+      if (maxDim > 0 && !/\.webp$/i.test(existing) && !/\.(gif|svg)$/i.test(existing)) {
+        const converted = await convertExistingToWebp(dir, existing, maxDim, quality);
+        if (converted) return `${relPrefix}/${converted}`;
+      }
+      return `${relPrefix}/${existing}`;
+    }
   } catch { /* ディレクトリが無い等。後で mkdir 済みなので通常ここには来ない */ }
   const res = await fetch(url, {
     signal: AbortSignal.timeout(20000),
@@ -284,20 +291,179 @@ async function downloadImageTo(url, dir, id, relPrefix, opts = {}) {
   let buf = Buffer.from(await res.arrayBuffer());
   if (!buf.length) throw new Error("empty body");
   let ext = extFromUrl(url, res.headers.get("content-type") ?? "");
-  const maxDim = Number(opts?.maxDim) || 0;
   const isSvg = ext === "svg" || /\.svg(\?|#|$)/i.test(String(url));
   if (maxDim > 0 && ext !== "gif" && !isSvg) {
     try {
-      const resized = await resizeImageBuffer(buf, maxDim, Number(opts?.quality) || 82, Boolean(opts?.keepAlpha));
+      const resized = await resizeImageBuffer(buf, maxDim, quality);
       if (resized && resized.length < buf.length) {
         buf = resized;
-        ext = opts?.keepAlpha ? "webp" : "jpg";
+        ext = "webp";
       }
     } catch { /* 縮小の失敗では止めない。元の画像を保存する */ }
   }
   const file = `${id}.${ext}`;
   await writeFile(join(dir, file), buf);
   return `${relPrefix}/${file}`;
+}
+
+// ---- 既存画像の一括 WebP 移行（段階的） ----
+// 本文画像など、再ダウンロードされない既存ファイル（詳細本文の使い回し等）を
+// 大きい順に WebP 化し、JSON 内の参照も書き換える。1回の同期で処理する量に
+// 上限を付け、数回の同期で 1GB 未満に落とす。変換できなかった／縮まなかった
+// ファイルは状態ファイルに記録して、毎回やり直さない。
+const IMAGES_DIR = join(__dirname, "..", "site", "images");
+const IMAGE_MIGRATION_STATE = join(DATA_DIR, "image-migration.json");
+const IMAGE_MIGRATE_MAX_FILES = Number(process.env.IMAGE_MIGRATE_MAX_FILES) || 1200;
+const IMAGE_MIGRATE_MAX_BYTES = Number(process.env.IMAGE_MIGRATE_MAX_BYTES) || 1400 * 1024 * 1024;
+const IMAGE_MIGRATE_MIN_BYTES = 48 * 1024; // これ未満の小さい画像は後回し（効果が薄い）
+const IMAGE_MIGRATE_WEBP_MIN_BYTES = 700 * 1024; // 巨大 WebP だけ再圧縮対象
+
+function imageSpecForRel(rel) {
+  const r = rel.split(sep).join("/");
+  if (r.includes("sessions/illustrations/")) return { maxDim: 1400, quality: 85 }; // 立ち絵
+  if (r.includes("sessions/detail/") || r.startsWith("talk/")) return { maxDim: 1600, quality: 85 }; // 本文
+  if (r.includes("sessions/warning/")) return { maxDim: 1200, quality: 85 };
+  if (r.includes("sessions/top/") || r.includes("sessions/pc-icons/")) return { maxDim: 800, quality: 82 };
+  if (r.includes("sessions/pc-face-icons/")) return { maxDim: 256, quality: 80 };
+  if (r.startsWith("quote-icons/")) return { maxDim: 160, quality: 82 };
+  if (r.startsWith("sessions/")) return { maxDim: 800, quality: 80 };
+  if (r.startsWith("pc-covers/") || r.startsWith("memos/") || r.startsWith("on-this-day/")) {
+    return { maxDim: 640, quality: 80 };
+  }
+  return { maxDim: 1600, quality: 85 };
+}
+
+async function walkFiles(dir, out = []) {
+  let entries;
+  try { entries = await readdir(dir, { withFileTypes: true }); } catch { return out; }
+  for (const e of entries) {
+    const full = join(dir, e.name);
+    if (e.isDirectory()) await walkFiles(full, out);
+    else if (e.isFile()) out.push(full);
+  }
+  return out;
+}
+
+async function migrateExistingImages(opts = {}) {
+  const imagesDir = opts.imagesDir ?? IMAGES_DIR;
+  const jsonDirs = opts.jsonDirs ?? [DATA_DIR, join(__dirname, "..", "site", "data")];
+  const statePath = opts.statePath ?? IMAGE_MIGRATION_STATE;
+  const maxFiles = opts.maxFiles ?? IMAGE_MIGRATE_MAX_FILES;
+  const maxBytes = opts.maxBytes ?? IMAGE_MIGRATE_MAX_BYTES;
+  const sharp = await loadSharp();
+  const stats = { scanned: 0, totalBytes: 0, candidates: 0, converted: 0,
+    savedBytes: 0, skipped: 0, remaining: 0, remainingBytes: 0, refsUpdated: 0 };
+  if (!sharp) return stats;
+
+  let state = { done: {} };
+  try { state = JSON.parse(await readFile(statePath, "utf-8")); } catch { /* 初回 */ }
+  if (!state.done || typeof state.done !== "object") state.done = {};
+
+  const files = await walkFiles(imagesDir);
+  const candidates = [];
+  for (const full of files) {
+    let size = 0;
+    try { size = (await stat(full)).size; } catch { continue; }
+    stats.scanned += 1;
+    stats.totalBytes += size;
+    const rel = relative(imagesDir, full);
+    const isWebp = /\.webp$/i.test(full);
+    if (/\.(gif|svg)$/i.test(full)) continue;
+    if (!/\.(png|jpe?g|webp|avif)$/i.test(full)) continue;
+    if (isWebp ? size < IMAGE_MIGRATE_WEBP_MIN_BYTES : size < IMAGE_MIGRATE_MIN_BYTES) continue;
+    if (state.done[rel] === size) continue; // 変換済み／縮まなかったもの
+    candidates.push({ full, rel, size });
+  }
+  candidates.sort((a, b) => b.size - a.size);
+  stats.candidates = candidates.length;
+
+  const mapping = new Map(); // images/... 旧参照 → 新参照
+  let processedBytes = 0;
+  let index = 0;
+  const queue = candidates.slice(0, maxFiles);
+  // 予算内だけ処理し、残りは次回同期へ回す。
+  const batch = [];
+  for (const c of queue) {
+    if (batch.length && processedBytes + c.size > maxBytes) break;
+    batch.push(c);
+    processedBytes += c.size;
+  }
+  stats.remaining = candidates.length - batch.length;
+  stats.remainingBytes = candidates.slice(batch.length).reduce((n, c) => n + c.size, 0);
+
+  async function worker() {
+    for (;;) {
+      const c = batch[index];
+      index += 1;
+      if (!c) return;
+      const { maxDim, quality } = imageSpecForRel(c.rel);
+      const dir = dirname(c.full);
+      const file = c.full.slice(dir.length + 1);
+      try {
+        const target = file.replace(/\.[^.]+$/, ".webp");
+        if (target !== file) {
+          // 同名 WebP が既にある場合はそちらへ寄せて元を消す。
+          try {
+            const existing = await stat(join(dir, target));
+            if (existing.size > 0) {
+              await unlink(c.full);
+              mapping.set(`images/${c.rel.split(sep).join("/")}`,
+                `images/${c.rel.split(sep).join("/").replace(/\.[^.]+$/, ".webp")}`);
+              stats.converted += 1;
+              stats.savedBytes += c.size;
+              continue;
+            }
+          } catch { /* 無ければ通常変換 */ }
+        }
+        const converted = await convertExistingToWebp(dir, file, maxDim, quality);
+        if (converted) {
+          const newSize = (await stat(join(dir, converted))).size;
+          stats.converted += 1;
+          stats.savedBytes += Math.max(0, c.size - newSize);
+          if (converted !== file) {
+            mapping.set(`images/${c.rel.split(sep).join("/")}`,
+              `images/${c.rel.split(sep).join("/").replace(/\.[^.]+$/, ".webp")}`);
+          }
+          state.done[c.rel.split(sep).join("/").replace(/\.[^.]+$/, ".webp")] = newSize;
+        } else {
+          stats.skipped += 1;
+          state.done[c.rel] = c.size;
+        }
+      } catch {
+        stats.skipped += 1;
+        state.done[c.rel] = c.size;
+      }
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker()]);
+
+  // JSON 内の旧参照を新参照へ書き換える（詳細本文の使い回し分も追従させる）。
+  if (mapping.size) {
+    for (const jsonDir of jsonDirs) {
+      for (const full of await walkFiles(jsonDir)) {
+        if (!full.endsWith(".json") || full === statePath) continue;
+        let text;
+        try { text = await readFile(full, "utf-8"); } catch { continue; }
+        let next = text;
+        for (const [oldRef, newRef] of mapping) {
+          if (next.includes(oldRef)) next = next.split(oldRef).join(newRef);
+        }
+        if (next !== text) {
+          await writeFile(full, next, "utf-8");
+          stats.refsUpdated += 1;
+        }
+      }
+    }
+  }
+
+  try {
+    await mkdir(dirname(statePath), { recursive: true });
+    await writeFile(statePath, JSON.stringify(state), "utf-8");
+  } catch { /* 状態が書けなくても移行自体は有効 */ }
+
+  const mb = (n) => `${(n / 1024 / 1024).toFixed(1)}MB`;
+  console.log(`  → 画像移行：全 ${stats.scanned} 件 ${mb(stats.totalBytes)}、今回 ${stats.converted} 件を WebP 化して ${mb(stats.savedBytes)} 削減、残り候補 ${stats.remaining} 件 ${mb(stats.remainingBytes)}`);
+  return stats;
 }
 
 function compareUpdatePc(a, b) {
@@ -1935,6 +2101,14 @@ async function downloadEncryptedImage(url) {
     const ext = extFromUrl(url, mime);
     mime = ext === "jpg" ? "image/jpeg" : `image/${ext}`;
   }
+  // パスワード付き本文の画像も暗号文に入れる前に WebP 化して軽くする
+  // （平文ファイルは作らない。GIF/SVG はそのまま）。
+  if (!/gif|svg/.test(mime)) {
+    const resized = await resizeImageBuffer(buf, 1600, 85);
+    if (resized && resized.length < buf.length) {
+      return `data:image/webp;base64,${resized.toString("base64")}`;
+    }
+  }
   return `data:${mime};base64,${buf.toString("base64")}`;
 }
 async function fetchEncryptedFlow(pageId, opts = {}) {
@@ -2297,11 +2471,19 @@ async function main() {
   }
   summary.pcPanels = await embedPcChildRows(itemsByDb);
 
+  // 既存画像の WebP 移行（大きい順・段階的）。JSON 参照も書き換えるので、
+  // すべての JSON 生成が終わった最後に行う。
+  try {
+    summary.imageMigration = await migrateExistingImages();
+  } catch (err) {
+    console.warn(`  ⚠ 画像移行に失敗しました（次回同期で再試行）: ${err.message}`);
+  }
+
   await writeFile(join(DATA_DIR, "summary.json"), JSON.stringify(summary, null, 2), "utf-8");
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
