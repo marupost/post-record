@@ -972,11 +972,23 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   padding-top: 6px;
   min-width: 0;
 }
-.person-tabs { display: flex; flex-direction: column; gap: 8px; }
 .person-tabs .person-detail-head, .person-tabs .person-detail-title { width: 100%; }
-.person-tabs .talk-tab-btn {
+/* 概要（合計バー＋本文）は名前の下。カードの枠は左カラムと二重になるので外す。 */
+.person-summary { margin: 10px 0 16px; }
+.person-summary .you-card { border: none; background: transparent; padding: 0; }
+.person-summary .detail-body-slot { margin-top: 12px; font-size: 14px; line-height: 1.8; }
+/* タブは3列・数字なし。 */
+.person-tab-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.person-tabs .person-tab-grid .talk-tab-btn {
   width: 100%;
-  text-align: left;
+  min-width: 0;
+  padding: 7px 4px;
+  text-align: center;
+  white-space: nowrap;
   border-radius: 999px;
 }
 .person-detail-sec { min-width: 0; }
@@ -986,22 +998,145 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   gap: 14px;
 }
 .person-list-grid .card { margin: 0; }
-.person-year-block { margin: 0 0 22px; }
+/* よその子：名前＋最近遊んだ記録の行リスト。 */
+.person-other-list { display: grid; gap: 8px; }
+.person-other-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-width: 0;
+  padding: 10px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.person-other-row:hover, .person-other-row:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.person-other-name {
+  margin: 0;
+  flex: none;
+  max-width: 45%;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 16px;
+  color: var(--ink-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.person-other-latest {
+  margin-left: auto;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.person-other-latest-title {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.person-other-latest-date { flex: none; font-family: var(--mono); font-size: 12px; color: var(--accent-dim); }
+.person-other-latest--none { font-size: 12px; }
+/* 関係PC：BIRTHDAYと同じ行を2列で。右端は最近のシナリオ。 */
+.person-related-pc-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.person-related-pc-row .birthday-name { flex: none; max-width: 40%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.person-related-pc-latest {
+  margin-left: auto;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 記録／伏せ：年ごとの折りたたみ＋1行リスト（タイトル右に小さいタグ）。 */
+.person-year-block {
+  margin: 0 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  padding: 6px 18px;
+}
 .person-year-head {
   font-family: var(--display);
-  font-size: 22px;
-  margin: 0 0 10px;
+  font-size: 19px;
+  padding: 10px 0;
+  cursor: pointer;
+  list-style: none;
 }
-.person-year-block .person-record-timeline { padding: 16px 20px; }
+.person-year-head::-webkit-details-marker { display: none; }
+.person-year-head::after {
+  content: "›";
+  display: inline-block;
+  margin-left: 8px;
+  color: var(--muted);
+  transition: transform .15s;
+}
+.person-year-block[open] > .person-year-head::after { transform: rotate(90deg); }
+.person-year-head:hover, .person-year-head:focus-visible { color: var(--accent-text); outline: none; }
+.person-line-list { padding: 2px 0 10px; }
+.person-line-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 7px 6px;
+  border-top: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.person-line-row:hover, .person-line-row:focus-visible { background: var(--bg-panel); outline: none; }
+.person-line-row:hover .person-line-title,
+.person-line-row:focus-visible .person-line-title { color: var(--accent-text); }
+.person-line-date {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.person-line-title {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--ink-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.person-line-tags {
+  margin-left: auto;
+  flex: none;
+  display: flex;
+  gap: 5px;
+  max-width: 48%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.person-line-tags .session-tag { padding: 1px 8px; font-size: 11px; border-radius: 5px; }
+.person-line-tags .badge { padding: 1px 7px; font-size: 11px; }
 [data-person-popup-id] { cursor: pointer; }
 @media (max-width: 1100px) {
   .person-list-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
   .person-tabs-wrap { grid-template-columns: minmax(0, 1fr); }
-  .person-tabs { flex-direction: row; flex-wrap: wrap; }
-  .person-tabs .talk-tab-btn { width: auto; }
   .person-list-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .person-related-pc-list { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .person-list-grid { grid-template-columns: minmax(0, 1fr); }
