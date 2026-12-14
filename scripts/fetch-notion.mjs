@@ -2094,6 +2094,7 @@ const DISPLAY = {
     date: "📅",
     game: "🎮",
     camera: "📷",
+    movie: "🎬",
     recordIds: " ",
     members: " 👥 メンバー",
   },

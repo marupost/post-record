@@ -8,7 +8,7 @@ const DISPLAY_FALLBACK = {
   tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", description: "説明", count: "PCリスト" },
   people: { title: "名前", group: "集合", relation: "関係", count: "同卓回数", played: "遊んだ回数" },
   "others-children": { title: "名前", note: "読み方", date: "数式", plIds: "PL", recordIds: "通過済", relatedPcIds: "出力" },
-  games: { title: "名前", date: "📅", game: "🎮", camera: "📷", recordIds: " ", members: " 👥 メンバー" },
+  games: { title: "名前", date: "📅", game: "🎮", camera: "📷", movie: "🎬", recordIds: " ", members: " 👥 メンバー" },
   "misc-quotes": { title: "名前", text: "雑一言", pc: "PC", show: "表示する？", sort: "整列", pcName: "" },
   talk: { title: "名前", genre: "ɢᴇɴʀᴇ", date: "日付", text: "" },
 };
@@ -1848,6 +1848,28 @@ function renderAnniversaries(data, today = jstTodayParts()) {
 
 const calState = { y: null, m: null };
 
+// PLAY LOG の背景色分け：🎬情報あり＝赤、📷情報あり＝青、🎮情報あり＝黄、
+// どれも無ければ従来色。複数ある場合は 🎬 > 📷 > 🎮 の優先順位。
+function hasInfoValue(v) {
+  if (Array.isArray(v)) return v.some(hasInfoValue);
+  if (typeof v === "boolean") return v;
+  if (typeof v === "number") return true;
+  return String(v ?? "").trim() !== "";
+}
+function playEntryKind(item) {
+  const d = item?.display ?? {};
+  const props = item?.properties ?? {};
+  if (hasInfoValue(d.movie ?? props["🎬"])) return "movie";
+  if (hasInfoValue(d.camera ?? props["📷"])) return "camera";
+  if (hasInfoValue(d.game ?? props["🎮"])) return "game";
+  return "";
+}
+function infoText(v) {
+  if (v === true) return "あり";
+  if (Array.isArray(v)) return v.map(infoText).filter(Boolean).join("・");
+  return asString(v);
+}
+
 function renderGamesCalendar(data) {
   const cal = document.getElementById("calendar");
   const titleEl = document.getElementById("cal-title");
@@ -1865,7 +1887,7 @@ function renderGamesCalendar(data) {
     const date = asString(d.date).slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
     const label = g.title || asString(d.game);
-    (byDate[date] ??= []).push({ id: g.id, label, game: asString(d.game) });
+    (byDate[date] ??= []).push({ id: g.id, label, kind: playEntryKind(g) });
   }
   const { weeks } = buildCalendar(calState.y, calState.m, byDate);
   if (titleEl) titleEl.textContent = `${calState.y}年${calState.m}月`;
@@ -1879,7 +1901,7 @@ function renderGamesCalendar(data) {
         const shownEntries = cell.entries;
         return `<div class="cal-day${isToday ? " cal-day--today" : ""}${cell.entries.length ? " cal-day--has" : ""}">
           <span class="cal-num">${cell.day}</span>
-          ${shownEntries.map((e) => `<button type="button" class="cal-entry" data-play-popup="${esc(e.id)}" title="${esc(latexPlainText(e.label))}">${richTextHtml(e.label)}</button>`).join("")}
+          ${shownEntries.map((e) => `<button type="button" class="cal-entry${e.kind ? ` cal-entry--${e.kind}` : ""}" data-play-popup="${esc(e.id)}" title="${esc(latexPlainText(e.label))}">${richTextHtml(e.label)}</button>`).join("")}
         </div>`;
       }).join("")}
     </div>`;
@@ -1982,8 +2004,9 @@ async function openPlayPopup(id, trigger) {
     const d = item.display ?? {};
     const rows = [
       ["日付", asString(d.date).slice(0, 10).replaceAll("-", "/")],
-      ["🎮", asString(d.game)],
-      ["📷", asArray(d.camera).join("・")],
+      ["🎮", infoText(d.game ?? item.properties?.["🎮"])],
+      ["📷", infoText(d.camera ?? item.properties?.["📷"])],
+      ["🎬", infoText(d.movie ?? item.properties?.["🎬"])],
       ["メンバー", asArray(d.members).join("・") || asString(d.members)],
     ].filter(([, v]) => v);
     headHtml = `<h3 class="play-popup-title">${richTextHtml(item.title)}</h3>

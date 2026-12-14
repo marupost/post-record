@@ -1684,6 +1684,13 @@ button.cal-entry {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;
 }
 button.cal-entry:hover, button.cal-entry:focus-visible { border-color: var(--accent); color: var(--accent-text); outline: none; }
+/* PLAY LOG 色分け：🎮＝黄（黒文字）、📷＝青、🎬＝赤（白文字）。情報なしは従来色。 */
+button.cal-entry--game { background: #f2b705; border-color: #d9a404; color: #1a1a1a; font-weight: 700; }
+button.cal-entry--camera { background: #0066ff; border-color: #0052cc; color: #ffffff; font-weight: 700; }
+button.cal-entry--movie { background: #f03228; border-color: #c9261e; color: #ffffff; font-weight: 700; }
+button.cal-entry--game:hover, button.cal-entry--game:focus-visible { color: #1a1a1a; filter: brightness(1.08); }
+button.cal-entry--camera:hover, button.cal-entry--camera:focus-visible,
+button.cal-entry--movie:hover, button.cal-entry--movie:focus-visible { color: #ffffff; filter: brightness(1.12); }
 .cal-entry--more { background: transparent; border-color: transparent; cursor: default; padding-left: 0; }
 .cal-entry--more:hover { color: var(--accent-dim); }
 .play-popup { max-width: 720px; text-align: left; }
