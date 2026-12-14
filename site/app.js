@@ -68,7 +68,10 @@ function normalize(key, item) {
 
 // 状態がこれらの卓は表示しない（SESSION一覧・詳細・フィルター・TOP等すべて）。
 // 同期側でも records.json から除外するが、古い JSON でも出ないよう二重に防ぐ。
-const SESSION_HIDDEN_STATUSES = new Set(["未着手", "進行中", "見なったことにしよう…", "……"]);
+const SESSION_HIDDEN_STATUSES = new Set(["未着手", "進行中", "見なったことにしよう…", "見なかったことにしよう…", "……"]);
+// 状態フィルターの候補に出さないもの（卓自体は一覧に残る）。
+// 「見なかったことにしよう…」は上の非表示対象なので候補にも出ない。
+const SESSION_FILTER_EXCLUDED_STATUSES = new Set(["予定未定", "停止"]);
 function sessionStatusOf(item) {
   return asString(item?.display?.status ?? item?.properties?.["状態"]).trim();
 }
@@ -1068,20 +1071,19 @@ function sessionPeople(item, pcById, peopleById) {
 // SESSION絞り込み（MEMO・ILLUSTと同じチップ複数選択式）：
 // 状態／システム／立場／年。同じ絞り込み内はOR、絞り込み同士・検索とはAND。
 // 年は「並び変えるよ！」（display.sort）から取り、取れなければ日付の年を使う。
-// 既定は従来通り「終幕」のみ（状態フィルターで終幕を選択済みにしておく）。
+// 既定は状態も含め何も選択していない状態（全件表示）。
 const SESSION_FILTERS = [
   { key: "status", label: "状態" },
   { key: "system", label: "システム" },
   { key: "role", label: "立場" },
   { key: "year", label: "年" },
 ];
+// 並び替えは日付のみ（昇順／降順の切り替えだけ残す）。
 const SESSION_SORTS = [
   { key: "date", label: "日付", dir: "desc" },
-  { key: "title", label: "タイトル", dir: "asc" },
 ];
 const sessionFilterSelections = Object.fromEntries(
-  SESSION_FILTERS.map((f) => [f.key, new Set(f.key === "status" ? ["終幕"] : [])]));
-let sessionFilterTouched = false;
+  SESSION_FILTERS.map((f) => [f.key, new Set()]));
 let sessionSort = "date";
 let sessionSortDir = "desc";
 
@@ -1127,11 +1129,6 @@ function applySessionFilters(items) {
 function sortSessionItems(items) {
   const sign = sessionSortDir === "asc" ? 1 : -1;
   return [...items].sort((a, b) => {
-    if (sessionSort === "title") {
-      const c = String(a.title ?? "").localeCompare(String(b.title ?? ""), "ja");
-      if (c) return sign * c;
-      return compareSessions(a, b);
-    }
     const ka = sessionDateKey(a.display);
     const kb = sessionDateKey(b.display);
     if (!ka || !kb) { if (ka !== kb) return ka ? -1 : 1; }
@@ -3993,7 +3990,6 @@ function buildSessionChipPanels() {
       b.setAttribute("aria-label", all ? `${f.label}を全部選ぶ` : `${f.label}の選択を全部外す`);
       b.removeAttribute("aria-pressed");
       b.addEventListener("click", () => {
-        sessionFilterTouched = true;
         sessionFilterSelections[f.key] = all
           ? new Set([...chips.querySelectorAll(".pc-chip[data-value]")].map((c) => c.dataset.value))
           : new Set();
@@ -4049,11 +4045,6 @@ function buildSessionFilterOptions() {
   sessionFilterOptionsBuilt = true;
   buildSessionChipPanels();
   const pool = data.records.filter((r) => !isHiddenSession(r));
-  // 既定の「終幕」が実データに無ければ、絞り込みなしに戻す。
-  if (!sessionFilterTouched
-      && !pool.some((r) => sessionFilterValues(r, "status").includes("終幕"))) {
-    sessionFilterSelections.status = new Set();
-  }
   const statusOrder = ["終幕", "現行", "予定確定"];
   for (const f of SESSION_FILTERS) {
     const sec = document.getElementById(`session-panel-${f.key}`);
@@ -4061,7 +4052,8 @@ function buildSessionFilterOptions() {
     const counts = new Map();
     for (const r of pool) {
       for (const v of new Set(sessionFilterValues(r, f.key))) {
-        if (f.key === "status" && SESSION_HIDDEN_STATUSES.has(v)) continue;
+        if (f.key === "status" && (SESSION_HIDDEN_STATUSES.has(v)
+          || SESSION_FILTER_EXCLUDED_STATUSES.has(v))) continue;
         counts.set(v, (counts.get(v) ?? 0) + 1);
       }
     }
@@ -4079,7 +4071,6 @@ function buildSessionFilterOptions() {
       const chip = pcChipButton(f.key === "year" ? `${v}年` : v, sessionFilterSelections[f.key].has(v));
       chip.dataset.value = v;
       chip.addEventListener("click", () => {
-        sessionFilterTouched = true;
         const sel = sessionFilterSelections[f.key];
         if (sel.has(v)) sel.delete(v); else sel.add(v);
         syncSessionFilterPanel(f);
@@ -4090,7 +4081,6 @@ function buildSessionFilterOptions() {
     chips.insertBefore(frag, chips.querySelector(".pc-chip--allclear"));
     syncSessionFilterPanel(f);
   }
-  // 既定選択の調整（終幕が無い等）で表示が変わる場合は描き直す。
   if (renderedTabs.has("session")) renderSessions(data);
 }
 
@@ -4508,7 +4498,6 @@ function main() {
   });
   document.addEventListener("session-filters-changed", () => { shown.records = 30; rerenderSession(); });
   document.getElementById("session-filter-reset")?.addEventListener("click", () => {
-    sessionFilterTouched = true;
     if (sessionSearch) sessionSearch.value = "";
     for (const f of SESSION_FILTERS) {
       sessionFilterSelections[f.key] = new Set();

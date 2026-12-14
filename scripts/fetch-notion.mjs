@@ -2163,7 +2163,7 @@ function hasMemoLastUpdated(properties) {
 // 記録（SESSION）は状態がこれらのものを表示しない。
 // records.json 自体から除外するので、一覧・詳細・PC詳細の記録・TOP の
 // どこにも出ず、本文・カバー画像の取得対象にもならない。
-const SESSION_HIDDEN_STATUSES = new Set(["未着手", "進行中", "見なったことにしよう…", "……"]);
+const SESSION_HIDDEN_STATUSES = new Set(["未着手", "進行中", "見なったことにしよう…", "見なかったことにしよう…", "……"]);
 function isHiddenSessionStatus(properties) {
   const v = plainText(properties?.["状態"]);
   const list = Array.isArray(v) ? v : [v];
