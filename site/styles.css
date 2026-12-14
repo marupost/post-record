@@ -827,17 +827,18 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .you-part--together { color: var(--you-together); }
 .you-part--played { color: var(--you-played); }
 
-/* SESSIONタブ：B案ギャラリーグリッド。3列で大きなカバーを主役にし、
+/* SESSIONタブ：B案ギャラリーグリッド。4列で大きなカバーを主役にし、
  * カバー左下に日付、タイトルの下にベタ塗りタグ（システム／立場／形式は
  * 値ごとに固定色、状態はグレー）、その下に GM / PL / PC の行。 */
 .session-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
   margin-top: 8px;
 }
-@media (max-width: 1100px) { .session-grid { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 640px) { .session-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1200px) { .session-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .session-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .session-grid { grid-template-columns: minmax(0, 1fr); } }
 .session-card {
   background: var(--card);
   border: 1px solid var(--line);
@@ -3654,6 +3655,37 @@ body.tag-popup-open { overflow: hidden; }
 .detail-body-slot:empty { display: none; }
 .person-other-grid, .person-illust-grid, .person-related-pc-grid { margin-top: 0; }
 .person-memo-list { display: grid; gap: 10px; }
+/* MEMOカード：作品リスト（文章）と関係PCアイコン。 */
+.memo-card-works {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.memo-card-pc-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.memo-card-pc-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  background: var(--bg-panel);
+}
+/* よその子詳細ポップアップ：詳細ページそのものを入れるので広めに。 */
+.other-detail-popup { width: min(1120px, 100%); max-width: 1120px; }
+.other-detail-popup .person-detail-layout {
+  grid-template-columns: minmax(220px, 290px) minmax(0, 1fr);
+}
+.other-detail-popup .person-detail-side { position: static; }
+@media (max-width: 860px) {
+  .other-detail-popup .person-detail-layout { grid-template-columns: minmax(0, 1fr); }
+}
 .person-record-timeline {
   border: 1px solid var(--line);
   border-radius: 14px;

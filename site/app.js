@@ -1226,7 +1226,6 @@ const MEMO_FILTERS = [
 ];
 const MEMO_SORTS = [
   { key: "date", label: "最終更新", dir: "desc" },
-  { key: "title", label: "タイトル", dir: "asc" },
 ];
 const memoFilterSelections = Object.fromEntries(MEMO_FILTERS.map((f) => [f.key, new Set()]));
 let memoSort = "date";
@@ -1273,31 +1272,71 @@ function applyMemoFilters(items) {
 function sortMemoItems(items) {
   const sign = memoSortDir === "asc" ? 1 : -1;
   return [...items].sort((a, b) => {
-    if (memoSort === "title") {
-      const c = String(a.title ?? "").localeCompare(String(b.title ?? ""), "ja");
-      if (c) return sign * c;
-    } else {
-      const ka = asString(a.display?.date);
-      const kb = asString(b.display?.date);
-      if (!ka || !kb) { if (ka !== kb) return ka ? -1 : 1; }
-      else if (ka !== kb) return sign * ka.localeCompare(kb);
-    }
+    const ka = asString(a.display?.date);
+    const kb = asString(b.display?.date);
+    if (!ka || !kb) { if (ka !== kb) return ka ? -1 : 1; }
+    else if (ka !== kb) return sign * ka.localeCompare(kb);
     return String(b.lastEdited || "").localeCompare(String(a.lastEdited || ""))
       || String(a.title ?? "").localeCompare(String(b.title ?? ""), "ja");
   });
 }
 
+// 「絵～？」「動画～？」はチェックボックスだが、古いJSONや
+// 文字列化された値（"false" 等）でも誤判定しないよう厳密に読む。
+function memoFlag(v) {
+  if (v === true) return true;
+  if (typeof v === "string") return ["true", "yes", "1", "✓", "✔"].includes(v.trim().toLowerCase());
+  return v === 1;
+}
+function memoIsImage(m) {
+  return memoFlag(m?.display?.isImage ?? m?.properties?.["絵～？"]);
+}
+function memoIsVideo(m) {
+  return memoFlag(m?.display?.isVideo ?? m?.properties?.["動画～？"]);
+}
+// MEMOカード用：作品リストの名前と関係PCアイコン。
+// 同期側で埋め込んだ workNames / pcIcons を優先し、無ければ
+// 読み込み済みデータから解決する（未解決のIDは出さない）。
+function memoCardMetaHtml(m) {
+  if (m.locked) return "";
+  const d = m.display ?? {};
+  const uuidLike = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  let workNames = asArray(d.workNames).map((v) => asString(v).trim()).filter(Boolean);
+  if (!workNames.length) {
+    const byId = new Map((data.works ?? []).map((x) => [x.id, x.title]));
+    workNames = relationIds(m, "workIds", ["作品リスト"])
+      .map((v) => byId.get(v) ?? (uuidLike.test(v) ? "" : v)).filter(Boolean);
+  }
+  const pcIds = Array.isArray(d.pcIds) ? d.pcIds
+    : Array.isArray(m.properties?.["ᴘᴄ"]) ? m.properties["ᴘᴄ"] : [];
+  const pcNames = asArray(d.pcNames).map((v) => asString(v));
+  const pcById = new Map((data.pc ?? []).map((x) => [x.id, x]));
+  const icons = pcIds.map((id, i) => {
+    const pc = pcById.get(id);
+    const pd = pc?.display ?? {};
+    const src = asString(asArray(d.pcIcons)[i])
+      || asString(pd.iconImage) || asString(pd.heroImage) || asString(pd.coverLocal);
+    const name = pcNames[i] || pc?.title || "";
+    return src ? { src, name } : null;
+  }).filter(Boolean);
+  if (!workNames.length && !icons.length) return "";
+  return `${workNames.length ? `<p class="memo-card-works">${workNames.map((n) => richTextHtml(n)).join('<span class="session-name-sep">、</span>')}</p>` : ""}
+      ${icons.length ? `<div class="memo-card-pc-icons">${icons.map(({ src, name }) =>
+        `<img class="memo-card-pc-icon" src="${esc(src)}" alt="" title="${esc(latexPlainText(name))}" loading="lazy" decoding="async" onerror="this.remove()">`).join("")}</div>` : ""}`;
+}
 function memoTextCardHtml(m, opts = {}) {
-  const d = m.display;
+  const d = m.display ?? {};
+  const date = asString(d.date);
   return `
-    <article class="card" tabindex="0" ${opts.popup ? `data-person-popup-db="memos" data-person-popup-id="${esc(m.id)}"` : `data-detail-db="memos" data-detail-id="${esc(m.id)}"`}>
+    <article class="card${opts.withMeta ? " memo-card" : ""}" tabindex="0" ${opts.popup ? `data-person-popup-db="memos" data-person-popup-id="${esc(m.id)}"` : `data-detail-db="memos" data-detail-id="${esc(m.id)}"`}>
       <h3>${lockedTitleHtml(m.title, m.locked)}</h3>
-      <p class="reading">${esc(d.date || "")}</p>
+      ${date ? `<p class="reading">${opts.withMeta ? "最終更新：" : ""}${esc(date)}</p>` : ""}
+      ${opts.withMeta ? memoCardMetaHtml(m) : ""}
       <div class="badge-row">
         ${colorBadges(d.genre, d.genreColors)}
         ${colorBadges(d.type, d.typeColors)}
-        ${d.isImage ? `<span class="badge">絵</span>` : ""}
-        ${d.isVideo ? `<span class="badge">動画</span>` : ""}
+        ${memoIsImage(m) ? `<span class="badge">絵</span>` : ""}
+        ${memoIsVideo(m) ? `<span class="badge">動画</span>` : ""}
       </div>
     </article>`;
 }
@@ -1554,8 +1593,8 @@ function renderMemos(data) {
   const count = document.getElementById("memo-count");
   bindCardTap(list);
   const memos = data.memos ?? [];
-  const isIllust = (m) => Boolean(m.display?.isImage);
-  const isMovie = (m) => Boolean(m.display?.isVideo);
+  const isIllust = (m) => memoIsImage(m);
+  const isMovie = (m) => memoIsVideo(m);
 
   const controls = document.getElementById("memo-controls");
   if (controls) controls.hidden = memoSubTab === "talk";
@@ -1607,7 +1646,7 @@ function renderMemos(data) {
   const items = sortMemoItems(applyMemoFilters(pool));
   if (count) count.textContent = `${items.length} 件 / 全 ${pool.length} 件`;
   const visible = items.slice(0, shown.memo);
-  list.innerHTML = visible.map(memoTextCardHtml).join("") || `<p>感想・絵・動画がありません。</p>`;
+  list.innerHTML = visible.map((m) => memoTextCardHtml(m, { withMeta: true })).join("") || `<p>感想・絵・動画がありません。</p>`;
   moreButton(list, visible.length, items.length, () => { shown.memo += 60; renderMemos(data); });
 }
 
@@ -1713,8 +1752,8 @@ function renderPeople(data) {
 function memoTypeLabels(item) {
   const d = item.display ?? {};
   const labels = [];
-  if (d.isImage) labels.push(`<span class="memo-label memo-label--illust">𝗜𝗟𝗟𝗨𝗦𝗧</span>`);
-  if (d.isVideo) labels.push(`<span class="memo-label memo-label--movie">𝗠𝗢𝗩𝗜𝗘</span>`);
+  if (memoIsImage(item)) labels.push(`<span class="memo-label memo-label--illust">𝗜𝗟𝗟𝗨𝗦𝗧</span>`);
+  if (memoIsVideo(item)) labels.push(`<span class="memo-label memo-label--movie">𝗠𝗢𝗩𝗜𝗘</span>`);
   if (labels.length === 0) labels.push(`<span class="memo-label memo-label--memo">𝗠𝗘𝗠𝗢</span>`);
   return labels.join("");
 }
@@ -1868,9 +1907,9 @@ function renderAnniversaries(data, today = jstTodayParts()) {
       detailDb: "records", detailId: item.id,
       cover: item.firstImage,
       name: item.title,
-      chip: `${item.yearsAgo}年前`,
+      chip: String(item.date || "").replaceAll("-", "/"),
       hoverHtml: `
-        <p class="update-pc-date-line">${esc(item.date)}</p>
+        <p class="update-pc-date-line">${esc(String(item.date || "").replaceAll("-", "/"))}</p>
         ${badges ? `<div class="badge-row session-tags">${badges}</div>` : ""}`,
     });
   }).join("") || `<p class="hint">今日が記念日の卓はありません。</p>`;
@@ -2046,7 +2085,7 @@ async function openPlayPopup(id, trigger) {
   }
   const backdrop = document.createElement("div");
   backdrop.className = "tag-popup-backdrop play-popup-backdrop";
-  backdrop.innerHTML = `<div class="tag-popup play-popup" role="dialog" aria-modal="true" aria-label="${esc(latexPlainText(item.title))}">
+  backdrop.innerHTML = `<div class="tag-popup play-popup${db === "others-children" ? " other-detail-popup" : ""}" role="dialog" aria-modal="true" aria-label="${esc(latexPlainText(item.title))}">
     <button type="button" class="tag-popup-close" aria-label="閉じる">×</button>
     <div class="tag-popup-body">
       ${headHtml}
@@ -3305,7 +3344,8 @@ async function openPersonListPopup(db, id, trigger) {
   try {
     if (db === "memos") await ensureData(["pc", "records", "others-children", "people", "works"]);
     else if (db === "records") await ensureData(["pc", "people"]);
-    else if (["people", "others-children", "works"].includes(db)) await ensureData([db]);
+    else if (db === "others-children") await ensureData(["others-children", "people", "records", "memos", "pc"]);
+    else if (["people", "works"].includes(db)) await ensureData([db]);
   } catch { /* 未取得なら下で未検出として出す */ }
   const item = (data[db] ?? []).find((x) => x.id === id);
   if (!item) return;
@@ -3314,10 +3354,8 @@ async function openPersonListPopup(db, id, trigger) {
   if (db === "records" || db === "memos") {
     headHtml = detailHeadHtml(data, db, item);
   } else if (db === "others-children") {
-    const d = item.display ?? {};
-    headHtml = `${asString(d.coverLocal) ? `<div class="session-popup-cover"><img src="${esc(asString(d.coverLocal))}" alt="" decoding="async" onerror="this.closest('.session-popup-cover').remove()"></div>` : ""}
-      <h3 class="tag-preview-name">${richTextHtml(item.title)}</h3>
-      ${asString(d.note) ? `<p class="detail-sub">${richTextHtml(asString(d.note))}</p>` : ""}`;
+    // よその子は要約でなく、詳細ページそのものをポップアップで開く。
+    headHtml = otherDetailHtml(data, item, { bodySlotId: "popup-detail-body" });
   } else if (db === "people") {
     headHtml = `<div class="session-popup-person">${personIconHtml(item, "card")}<h3 class="tag-preview-name">${richTextHtml(item.title)}</h3></div>`;
   } else if (db === "works") {
@@ -3344,7 +3382,7 @@ async function openPersonListPopup(db, id, trigger) {
   document.body.classList.add("tag-popup-open");
   backdrop.querySelector(".tag-popup-close").focus();
   backdrop.addEventListener("click", (e) => {
-    if (e.target === backdrop || e.target.closest?.(".tag-popup-close, [data-person-popup-close]"))
+    if (e.target === backdrop || e.target.closest?.(".tag-popup-close, [data-person-popup-close], .person-pl-link"))
       closePersonListPopup();
   });
   const flowBox = backdrop.querySelector(".play-popup-flow");
@@ -3357,6 +3395,24 @@ async function openPersonListPopup(db, id, trigger) {
     return;
   }
   if (db === "works") return; // 作品は見出し（名前・種類）だけ
+  if (db === "others-children") {
+    // 本文は詳細の「メモ」タブ内スロットへ（詳細ページと同じ扱い）。
+    const slot = backdrop.querySelector("#popup-detail-body");
+    try {
+      const r = await fetch(`data/detail/${db}/${id}.json`, { cache: "no-cache" });
+      if (!r.ok) throw new Error(String(r.status));
+      const detail = await r.json();
+      if (!backdrop.isConnected || !slot) return;
+      const flow = Array.isArray(detail?.flow) ? detail.flow : [];
+      slot.innerHTML = flow.length
+        ? `<div class="memo-body-card">${talkFlowHtml(flow)}</div>`
+        : `<p class="hint">本文がありません。</p>`;
+    } catch {
+      if (backdrop.isConnected && slot)
+        slot.innerHTML = `<p class="hint">本文はまだ取得されていません。</p>`;
+    }
+    return;
+  }
   if (db === "talk") {
     const d = item.display ?? {};
     const flow = Array.isArray(d.flow) ? d.flow
@@ -3382,7 +3438,7 @@ function personDetailHtml(data, person) {
   const records = recordsForPerson(data, person);
   const relatedPcs = relatedPcsForPerson(data, person, others, records);
   const memos = memosForPerson(data, person, others);
-  const illusts = memos.filter((m) => m.display?.isImage && !m.cushion && !m.locked);
+  const illusts = memos.filter((m) => memoIsImage(m) && !m.cushion && !m.locked);
   const hiddenMemos = memos.filter((m) => m.cushion || m.locked);
   const games = gamesForPerson(data, person);
   const chips = [asString(d.group), ...asArray(d.relation).map(asString)].filter(Boolean)
@@ -3442,12 +3498,14 @@ function personDetailHtml(data, person) {
     <div class="person-detail-main">${secs}</div>
   </div>`;
 }
-function otherDetailHtml(data, other) {
+function otherDetailHtml(data, other, opts = {}) {
   const d = other.display ?? {};
   const records = recordsForOther(data, other);
   const memos = memosForOther(data, other);
-  const illusts = memos.filter((m) => m.display?.isImage);
-  const memoItems = memos.filter((m) => !m.display?.isImage);
+  // 絵／メモの振り分けは「絵～？」チェックだけで決める。
+  // 文字列 "false" 等を真と誤判定しない（memoIsImage）。
+  const illusts = memos.filter((m) => memoIsImage(m));
+  const memoItems = memos.filter((m) => !memoIsImage(m));
   const relatedPcs = relatedPcsForOther(data, other);
   const pls = plForOther(data, other);
   const cover = asString(d.coverLocal);
@@ -3459,17 +3517,34 @@ function otherDetailHtml(data, other) {
     ["記録", records.length ? `${records.length} 件` : ""],
   ].filter(([, v]) => v).map(([label, v]) =>
     `<div class="session-detail-row"><span class="session-detail-row-label">${esc(label)}</span><span class="session-detail-row-value">${v}</span></div>`).join("");
-  const memoHtml = `${memoItems.length
-      ? `<div class="person-memo-list">${memoItems.map((m) => memoTextCardHtml(m)).join("")}</div>` : ""}
-    <div class="detail-body-slot" id="detail-body"><p class="hint">本文を読み込んでいます…</p></div>`;
+  // 関係PCの最近のシナリオ：この子との記録を優先し、無ければそのPCの最新記録。
+  const latestByPc = new Map();
+  for (const r of records) {
+    for (const id of relationIds(r, "pcIds", ["自PCLIST"])) {
+      if (!latestByPc.has(id)) latestByPc.set(id, r);
+    }
+  }
+  for (const pc of relatedPcs) {
+    if (latestByPc.has(pc.id)) continue;
+    const own = sortRecordsDesc((data.records ?? []).filter((r) =>
+      relationIds(r, "pcIds", ["自PCLIST"]).includes(pc.id)));
+    if (own.length) latestByPc.set(pc.id, own[0]);
+  }
+  const bodySlotId = opts.bodySlotId || "detail-body";
+  // 各タブの表示はYOU詳細と同じ部品を使う：
+  // 記録＝画像なし3列グリッド（タイトル＋日付常時表示）、
+  // 絵＝YOU「絵」と同じカードグリッド、メモ＝テキストカードグリッド、
+  // 関係PC＝BIRTHDAY風2列。件数数字はYOUと同じく出さない。
+  const memoHtml = `${personGridHtml(
+      memoItems.map((m) => memoTextCardHtml(m, { popup: true, withMeta: true })), "メモがありません。")}
+    <div class="detail-body-slot" id="${esc(bodySlotId)}"><p class="hint">本文を読み込んでいます…</p></div>`;
   const tabs = detailTabsHtml([
-    { label: "記録", count: records.length, html: recordTimelineHtml(records, "記録がありません。") },
-    { label: "絵", count: illusts.length, html: illusts.length
-      ? `<div class="update-pc-grid person-illust-grid">${illusts.map((m) => memoImageCardHtml(m, true)).join("")}</div>`
-      : `<p class="hint">絵がありません。</p>` },
-    { label: "メモ", count: memoItems.length, html: memoHtml },
-    { label: "関係PC", count: relatedPcs.length, html: relatedPcs.length
-      ? `<div class="update-pc-grid person-related-pc-grid">${relatedPcs.map(pcCardHtml).join("")}</div>`
+    { label: "記録", html: recordGridHtml(records) },
+    { label: "絵", html: personGridHtml(
+      illusts.map((m) => memoImageCardHtml(m, true, { popup: true })), "絵がありません。") },
+    { label: "メモ", html: memoHtml },
+    { label: "関係PC", html: relatedPcs.length
+      ? `<div class="person-related-pc-list">${relatedPcs.map((pc) => relatedPcRowHtml(pc, latestByPc.get(pc.id))).join("")}</div>`
       : `<p class="hint">関係PCがいません。</p>` },
   ]);
   return `<div class="person-detail-layout">

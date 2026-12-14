@@ -1924,8 +1924,9 @@ async function dropPlaceholderPcCovers(pcItems) {
 }
 
 async function applyHeroImages(pcItems, candidates) {
-  // TOP ランダム表示は「TOP用」、無ければ「アイコン」だけを使う。
-  // 立ち絵・ページカバーは使わない。
+  // TOP ランダム表示は「TOP用」に登録された画像だけを使う。
+  // アイコン・立ち絵・ページカバーへの代替はしない
+  // （共通プレースホルダ 00.png 等は topFileUrl で除外済み）。
   let top = 0, icon = 0, none = 0;
   for (const item of pcItems ?? []) {
     if (item.locked) continue;
@@ -1946,24 +1947,10 @@ async function applyHeroImages(pcItems, candidates) {
         console.warn(`  ⚠ TOP ヒーロー用の TOP用 画像取得に失敗しました: ${item.id} ${err.message}`);
       }
     }
-    const url = cand.icon ?? null;
-    if (url) {
-      try {
-        const local = await downloadImageTo(url, PC_ICONS_DIR, item.id, "images/sessions/pc-icons", { maxDim: 800, quality: 82 });
-        if (local) {
-          item.display.heroImage = local;
-          item.display.heroSource = "icon";
-          icon += 1;
-          continue;
-        }
-      } catch (err) {
-        console.warn(`  ⚠ TOP ヒーロー用のアイコン取得に失敗しました: ${item.id} ${err.message}`);
-      }
-    }
     none += 1;
   }
   await dropPlaceholderHeroImages(pcItems);
-  console.log(`  → TOP ヒーロー画像：TOP用 ${top} 件、アイコン代替 ${icon} 件、画像なし ${none} 件`);
+  console.log(`  → TOP ヒーロー画像：TOP用 ${top} 件、画像なし ${none} 件`);
   return { top, icon, none };
 }
 
@@ -2232,6 +2219,11 @@ function displayFields(dbKey, props) {
   if (dbKey === "memos") {
     const pcIds = Array.isArray(props["ᴘᴄ"]) ? props["ᴘᴄ"] : [];
     if (pcIds.length) out.pcIds = pcIds;
+    // 「絵～？」「動画～？」は真偽値に正規化する（文字列 "false" 等の誤判定防止）。
+    const flag = (v) => v === true
+      || (typeof v === "string" && ["true", "yes", "1"].includes(v.trim().toLowerCase()));
+    out.isImage = flag(out.isImage);
+    out.isVideo = flag(out.isVideo);
   }
   if (dbKey === "tags") {
     const pcIds = Array.isArray(props["PCリスト"]) ? props["PCリスト"] : [];
@@ -2772,6 +2764,28 @@ async function main() {
         item.display.pcColors = ids.map((id) => pcDisp.get(id)?.color ?? "");
       }
       await writeFile(join(DATA_DIR, "talk.json"), JSON.stringify(itemsByDb.talk.map((item) => trimItemForWrite("talk", item))), "utf-8");
+    }
+    if (itemsByDb.memos) {
+      // MEMOカード用：作品リストの名前と関係PCアイコンを埋め込む
+      // （一覧表示で works / pc 全体を読み込まなくて済むように）。
+      // パスワード付きは公開JSONへ名前・アイコンを足さない。
+      const pcDisp = new Map(itemsByDb.pc.map((i) => [i.id, i.display ?? {}]));
+      const workById = new Map((itemsByDb.works ?? []).map((i) => [i.id, i.display?.title ?? ""]));
+      for (const item of itemsByDb.memos) {
+        if (item.locked || !item.display) continue;
+        const workIds = Array.isArray(item.display.workIds) ? item.display.workIds : [];
+        const workNames = workIds.map((id) => workById.get(id) ?? "").filter(Boolean);
+        if (workNames.length) item.display.workNames = workNames;
+        else delete item.display.workNames;
+        const pcIds = Array.isArray(item.display.pcIds) ? item.display.pcIds : [];
+        if (pcIds.length) {
+          item.display.pcIcons = pcIds.map((id) => {
+            const d = pcDisp.get(id) ?? {};
+            return d.iconImage || d.heroImage || d.coverLocal || "";
+          });
+        }
+      }
+      await writeFile(join(DATA_DIR, "memos.json"), JSON.stringify(itemsByDb.memos.map((item) => trimItemForWrite("memos", item))), "utf-8");
     }
   }
   summary.pcPanels = await embedPcChildRows(itemsByDb);

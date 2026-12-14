@@ -56,12 +56,14 @@ function vcardNavHtml(label) {
     + `<button type="button" class="vcard-nav vcard-nav--next" data-carousel-step="1" aria-label="次の${label}">›</button>`;
 }
 
-// TOP ヒーローの抽選対象：プロパティ「TOP用」の画像、無ければ
-// プロパティ「アイコン」の画像だけを使う（立ち絵・カバーは使わない）。
+// TOP ヒーローの抽選対象：プロパティ「TOP用」に画像が登録されている
+// PCだけ（共通プレースホルダ 00.png 等は同期側で除外済み）。
+// アイコン・立ち絵・カバーへの代替はしない。候補が少なければ
+// その枚数だけ出し、空カードは作らない。
 function heroPool(pcList) {
   return (pcList ?? []).filter((p) => !p.locked
     && asString(p.display?.heroImage)
-    && (p.display?.heroSource === "top" || p.display?.heroSource === "icon"));
+    && p.display?.heroSource === "top");
 }
 // 重複なしで count 人をランダムに選ぶ（ページ更新のたびに変わる）。
 function pickRandomPcs(pcList, count, rng = Math.random) {
@@ -81,9 +83,10 @@ function heroCardHtml(p, i, total) {
   const enterDelay = Math.abs(offset) <= 3 ? (offset + 3) * 140 : 0;
   const style = ` style="${color ? `--pc-color:${esc(color)};` : ""}--enter-delay:${enterDelay}ms"`;
   const reading = asString(d.reading);
-  // TOP用もアイコン代替も、枠いっぱいに拡大して表示する（cover）。
+  // TOP用画像を枠いっぱいに拡大して表示する（cover）。
+  // 読めなければアイコン等へ代替せず、カード自体を外す。
   const src = asString(p._heroSrc) || asString(d.heroImage);
-  const fallbacks = [d.iconImage].map(asString).filter((x) => x && x !== src);
+  const fallbacks = [];
   return `<article class="vcard hero-card" data-offset="${offset}" tabindex="${i === 0 ? 0 : -1}"${style} data-detail-db="pc" data-detail-id="${esc(p.id)}">
     <img class="vcard-img" src="${esc(src)}" alt="" loading="${Math.abs(offset) <= 1 ? "eager" : "lazy"}"${offset === 0 ? ' fetchpriority="high"' : ""} decoding="async" data-fallbacks="${esc(fallbacks.join("|"))}" onerror="const f=(this.dataset.fallbacks||'').split('|').filter(Boolean);if(f.length){this.dataset.fallbacks=f.slice(1).join('|');this.src=f[0];}else{this.closest('.hero-card')?.remove();}">
     <div class="vcard-plate">
@@ -97,11 +100,11 @@ function heroCardHtml(p, i, total) {
 let heroRendered = false;
 function heroImageCandidates(p) {
   const d = p?.display ?? {};
-  return [...new Set([d.heroImage, d.iconImage].map(asString).filter(Boolean))];
+  return p?.display?.heroSource === "top" ? [asString(d.heroImage)].filter(Boolean) : [];
 }
 // 画像の事前確認（全候補を読み込んでから出す）は表示を遅らせるため行わない。
-// 読めない画像はカード側の onerror でアイコンへ代替し、それも駄目なら
-// カード自体を外してカルーセルを組み直す（空カードを残さない）。
+// 読めない画像はカード側の onerror でカード自体を外して
+// カルーセルを組み直す（空カードを残さない）。
 async function renderTopHero(data) {
   const box = document.getElementById("top-hero-cards");
   if (!box || heroRendered) return;
