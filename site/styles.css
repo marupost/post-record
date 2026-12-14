@@ -777,6 +777,10 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 }
 .you-avatar--1 { background: var(--you-avatar-1); }
 .you-avatar--2 { background: var(--you-avatar-2); }
+/* 画像／絵文字アイコンは円形フレーム・背景なしでそのまま表示する。 */
+.you-avatar--img, .you-avatar--emoji { background: transparent; border-radius: 0; overflow: visible; }
+.you-avatar--img img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
+.you-avatar--emoji { font-size: 24px; }
 .you-name {
   margin: 0;
   min-width: 0;
@@ -961,9 +965,16 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   font-family: var(--display);
   font-size: 36px;
 }
-.person-detail-icon--img { background: var(--bg-panel); border: 1px solid var(--line-strong); }
-.person-detail-icon--img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.person-detail-icon--emoji { background: var(--bg-panel); border: 1px solid var(--line); font-size: 44px; }
+/* 画像／絵文字アイコンは円形フレーム・背景・枠なしでそのまま表示する。
+ * 頭文字アイコンだけ従来の円形色面のまま。 */
+.person-detail-icon--img, .person-detail-icon--emoji {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+}
+.person-detail-icon--img img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
+.person-detail-icon--emoji { font-size: 44px; }
 .person-detail-tags {
   display: flex;
   flex-wrap: wrap;

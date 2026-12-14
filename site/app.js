@@ -1640,12 +1640,10 @@ function youCardHtml(p, opts = {}) {
   const relations = opts.hideRelation
     ? []
     : asArray(p.display?.relation ?? p.properties?.["関係"]).map((s) => asString(s).trim()).filter(Boolean);
-  const initial = [...String(p.title ?? "").trim()][0] ?? "?";
-  const avatarTone = [...String(p.title ?? "")].reduce((sum, c) => sum + c.codePointAt(0), 0) % 3;
   return `
     <article class="you-card"${opts.linkDetail ? ` tabindex="0" data-detail-db="people" data-detail-id="${esc(p.id)}"` : ""}>
       ${opts.hideHead ? "" : `<div class="you-card-head">
-        <span class="you-avatar you-avatar--${avatarTone}" aria-hidden="true">${esc(initial)}</span>
+        ${personIconHtml(p, "card")}
         <h3 class="you-name">${richTextHtml(p.title)}</h3>
         ${relations.length ? `<span class="you-relations">${relations.map((r) => `<span class="you-relation">${richTextHtml(r)}</span>`).join("")}</span>` : ""}
       </div>`}
@@ -3097,22 +3095,24 @@ function gamesForPerson(data, person) {
     .sort((a, b) => String(b.display?.date || "").localeCompare(String(a.display?.date || ""))
       || String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")));
 }
-function personIconHtml(person) {
+// 人物アイコンは詳細左・YOU一覧カード・ポップアップで同じものを使う。
+// 画像アイコンは円形フレームや背景を付けず、そのままの形で表示する。
+// size: "detail"（左カラム）／"card"（名前の横）
+function personIconHtml(person, size = "detail") {
   const d = person.display ?? {};
   const initial = [...String(person.title ?? "").trim()][0] ?? "?";
   const tone = [...String(person.title ?? "")].reduce((sum, c) => sum + c.codePointAt(0), 0) % 3;
-  if (asString(d.pageIconLocal)) {
-    return `<span class="person-detail-icon person-detail-icon--img"><img src="${esc(asString(d.pageIconLocal))}" alt="" decoding="async" onerror="this.closest('.person-detail-icon').outerHTML='<span class=\\'person-detail-icon you-avatar--${tone}\\' aria-hidden=\\'true\\'>${esc(initial)}</span>'"></span>`;
+  const base = size === "card" ? "you-avatar" : "person-detail-icon";
+  const imgSrc = asString(d.pageIconLocal) || asString(d.coverLocal);
+  if (imgSrc) {
+    return `<span class="${base} ${base}--img"><img src="${esc(imgSrc)}" alt="" decoding="async" onerror="this.closest('.${base}').outerHTML='<span class=\\'${base} you-avatar--${tone}\\' aria-hidden=\\'true\\'>${esc(initial)}</span>'"></span>`;
   }
   if (asString(d.pageIconEmoji)) {
-    return `<span class="person-detail-icon person-detail-icon--emoji" aria-hidden="true">${esc(asString(d.pageIconEmoji))}</span>`;
-  }
-  if (asString(d.coverLocal)) {
-    return `<span class="person-detail-icon person-detail-icon--img"><img src="${esc(asString(d.coverLocal))}" alt="" decoding="async" onerror="this.remove()"></span>`;
+    return `<span class="${base} ${base}--emoji" aria-hidden="true">${esc(asString(d.pageIconEmoji))}</span>`;
   }
   // 内蔵アイコン（名前＋色）は画像が無いため、色だけ頭文字に反映する。
   const colorCls = notionColorClass(asString(d.pageIconColor));
-  return `<span class="person-detail-icon you-avatar--${tone}${colorCls ? ` ${colorCls}` : ""}" aria-hidden="true">${esc(initial)}</span>`;
+  return `<span class="${base} you-avatar--${tone}${colorCls ? ` ${colorCls}` : ""}" aria-hidden="true">${esc(initial)}</span>`;
 }
 function personGridHtml(cards, emptyText) {
   return cards.length
