@@ -59,7 +59,7 @@
 }
 
 /* ライトモード：ヘッダーのボタンで切り替え、選択は localStorage に保存する。
- * 既定はダーク（今までの見た目）。ライトは白＋グレーを土台に、
+ * 既定はライト（ダーク保存済みの人だけダーク）。ライトは白＋グレーを土台に、
  * 赤・青・黄のちゃちプラ玩具カラーをアクセントにする。 */
 :root[data-theme="light"] {
   color-scheme: light;
@@ -717,21 +717,48 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .you-part--together { color: var(--you-together); }
 .you-part--played { color: var(--you-played); }
 
-/* SESSIONタブ：画像のカード（Notion の SESSION ギャラリーと同じ並び）。
- * 画像がカードの上部、その下にタイトル・日付・システム｜立場｜形式・
- * 状態の帯、区切り線、GM / PL / PC の行。画像は .update-pc-cover を
- * 使い回す（16:10、NO COVER のプレースホルダ付き）。 */
+/* SESSIONタブ：B案ギャラリーグリッド。3列で大きなカバーを主役にし、
+ * カバー左下に日付、タイトルの下にベタ塗りタグ（システムは赤・青・黄を
+ * 繰り返し、状態はグレー）、その下に GM / PL / PC の行。 */
+.session-status-chips {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px;
+}
+.session-status-chip {
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+.session-status-chip:hover { border-color: var(--accent); }
+.session-status-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
 .session-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
   margin-top: 8px;
 }
+@media (max-width: 1100px) { .session-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .session-grid { grid-template-columns: 1fr; } }
 .session-card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 14px;
+  padding: 12px 12px 16px;
   overflow: hidden;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
   transition: border-color .15s, background .15s, box-shadow .15s, transform .15s;
 }
 .session-card:hover {
@@ -740,20 +767,64 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   box-shadow: 0 0 0 1px var(--accent), 0 0 12px var(--accent-glow);
   transform: translateY(-2px);
 }
-.session-body { padding: 14px 16px 16px; }
-.session-title { margin: 0 0 4px; font-size: 18px; font-family: var(--display); font-weight: 400; letter-spacing: .02em; color: var(--ink-strong); }
-.session-date { margin: 0; font-family: var(--mono); font-size: 13px; color: var(--muted); }
-.session-meta {
-  margin: 10px 0 0;
-  padding: 6px 10px;
-  background: var(--accent-soft);
-  border: 1px solid var(--line);
-  border-radius: 3px;
+.session-cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg-panel);
+}
+.session-cover-img {
+  position: absolute; inset: 0; z-index: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.session-cover--none {
+  position: absolute; inset: 0; z-index: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--raised), var(--bg-panel) 60%, var(--bg));
+}
+.session-cover--none span {
   font-family: var(--mono);
   font-size: 12px;
-  color: var(--ink);
+  letter-spacing: .3em;
+  color: var(--faint);
 }
-.session-meta-sep { color: var(--faint); }
+.session-cover::after {
+  content: "";
+  position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0) 55%, rgb(0 0 0 / .45));
+  pointer-events: none;
+}
+.session-cover-date {
+  position: absolute; left: 12px; bottom: 9px; z-index: 2;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgb(0 0 0 / .8);
+}
+.session-body { padding: 12px 4px 0; }
+.session-title { margin: 0 0 8px; font-size: 19px; font-family: var(--display); font-weight: 400; letter-spacing: .02em; color: var(--ink-strong); }
+.session-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.session-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  color: #ffffff;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  line-height: 1.5;
+}
+.session-tag--0 { background: #f03228; }
+.session-tag--1 { background: #0066ff; }
+.session-tag--2 { background: #f2b705; }
+.session-tag--status { background: #737373; }
+.session-tag--sub { background: #5b7a99; }
 .session-rows { margin-top: 10px; border-top: 1px solid var(--line); }
 .session-row { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
 .session-row:last-child { border-bottom: none; }
@@ -765,8 +836,8 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   flex: none;
   width: 2em;
 }
-.session-card .lock-btn { margin: 10px 16px 16px; }
-.session-card .badge-row { padding: 0 16px; }
+.session-card .lock-btn { margin-top: 10px; }
+.session-card .badge-row { padding: 0; }
 
 /* UPDATEタブのグループ見出し（PC / 感想・絵・動画）。tag-cloud の h3 と同じ調子で。 */
 .update-group {

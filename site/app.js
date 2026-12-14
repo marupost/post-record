@@ -991,6 +991,13 @@ function formatSessionDate(display) {
   return start ? f(start) : "";
 }
 
+// ギャラリーカードのカバー左下に出す日付（開始日優先、2026.12.08 形式）。
+function sessionCoverDate(display) {
+  const start = String(display?.date || "").slice(0, 10);
+  const key = /^\d{4}-\d{2}-\d{2}$/.test(start) ? start : sessionDateKey(display);
+  return key ? key.replaceAll("-", ".") : "";
+}
+
 function sessionPeople(item, pcById, peopleById) {
   const d = item.display ?? {};
   const props = item.properties ?? {};
@@ -1021,13 +1028,13 @@ function renderSessions(data, status) {
   const visible = filtered.slice(0, shown.records);
   const pcById = new Map(data.pc.map((p) => [p.id, p.title]));
   const peopleById = new Map(data.people.map((p) => [p.id, p.title]));
-  list.innerHTML = visible.map((r) => {
+  list.innerHTML = visible.map((r, i) => {
     const d = r.display;
     if (r.locked) {
       return `
     <article class="session-card">
-      <div class="update-pc-cover">
-        <div class="update-pc-cover--none"><span>NO COVER</span></div>
+      <div class="session-cover">
+        <div class="session-cover--none"><span>NO COVER</span></div>
       </div>
       <div class="session-body">
         <h3 class="session-title">${lockedTitleHtml(r.title, true)}</h3>
@@ -1036,24 +1043,31 @@ function renderSessions(data, status) {
     </article>`;
     }
     const img = asString(d.firstImageLocal);
-    const dateLine = formatSessionDate(d);
-    const meta = [d.system, d.role, d.format, d.status]
-      .map((x) => asString(x)).filter(Boolean).map((x) => esc(x))
-      .join(` <span class="session-meta-sep">|</span> `);
+    const coverDate = sessionCoverDate(d);
+    // B案ギャラリー：システムは赤・青・黄を繰り返すベタ塗り、状態はグレー、
+    // 立場・形式は控えめなベタ塗りタグにする。
+    const tags = [
+      asString(d.system) ? `<span class="session-tag session-tag--${i % 3}">${esc(asString(d.system))}</span>` : "",
+      asString(d.status) ? `<span class="session-tag session-tag--status">${esc(asString(d.status))}</span>` : "",
+      asString(d.role) ? `<span class="session-tag session-tag--sub">${esc(asString(d.role))}</span>` : "",
+      asString(d.format) ? `<span class="session-tag session-tag--sub">${esc(asString(d.format))}</span>` : "",
+    ].filter(Boolean).join("");
     const { gm, pl, pc } = sessionPeople(r, pcById, peopleById);
-    const rows = [["GM", gm], ["PL", pl], ["PC", pc]].map(([label, value]) => `
-        <div class="session-row"><span class="session-row-label">${label}</span><span>${richTextHtml(value || "—")}</span></div>`).join("");
+    const rows = [["GM", gm], ["PL", pl], ["PC", pc]]
+      .filter(([, value]) => value)
+      .map(([label, value]) => `
+        <div class="session-row"><span class="session-row-label">${label}</span><span>${richTextHtml(value)}</span></div>`).join("");
     return `
     <article class="session-card" tabindex="0" data-detail-db="records" data-detail-id="${esc(r.id)}">
-      <div class="update-pc-cover">
-        <div class="update-pc-cover--none"><span>NO COVER</span></div>
-        ${img ? `<img class="update-pc-cover-img" src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+      <div class="session-cover">
+        <div class="session-cover--none"><span>NO COVER</span></div>
+        ${img ? `<img class="session-cover-img" src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+        ${coverDate ? `<span class="session-cover-date">${esc(coverDate)}</span>` : ""}
       </div>
       <div class="session-body">
         <h3 class="session-title">${richTextHtml(r.title)}</h3>
-        ${dateLine ? `<p class="session-date">${esc(dateLine)}</p>` : ""}
-        ${meta ? `<p class="session-meta">${meta}</p>` : ""}
-        <div class="session-rows">${rows}</div>
+        ${tags ? `<div class="session-tags">${tags}</div>` : ""}
+        ${rows ? `<div class="session-rows">${rows}</div>` : ""}
       </div>
     </article>`;
   }).join("") || `<p>該当する卓がありません。</p>`;
@@ -3219,22 +3233,33 @@ function buildMemoFilterOptions() {
 
 let sessionStatusOptionsBuilt = false;
 let sessionStatusTouched = false;
+let sessionStatusValue = "終幕";
+function syncSessionStatusChips() {
+  document.querySelectorAll("#session-status-chips .session-status-chip").forEach((chip) => {
+    const active = chip.dataset.sessionStatus === sessionStatusValue;
+    chip.classList.toggle("active", active);
+    chip.setAttribute("aria-pressed", String(active));
+  });
+}
 function buildSessionStatusOptions() {
   if (sessionStatusOptionsBuilt || !loadedKeys.has("records")) return;
   sessionStatusOptionsBuilt = true;
-  const select = document.getElementById("session-status");
-  if (!select) return;
+  const wrap = document.getElementById("session-status-chips");
+  if (!wrap) return;
   const statuses = [...new Set(data.records.map((r) => asString(r.display.status)).filter(Boolean))];
   for (const s of statuses) {
-    if ([...select.options].some((o) => o.value === s)) continue;
-    const opt = document.createElement("option");
-    opt.value = s;
-    opt.textContent = s;
-    select.appendChild(opt);
+    if (wrap.querySelector(`[data-session-status="${CSS.escape(s)}"]`)) continue;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "session-status-chip";
+    chip.dataset.sessionStatus = s;
+    chip.textContent = s;
+    wrap.appendChild(chip);
   }
-  if (!sessionStatusTouched) {
-    select.value = data.records.some((r) => asString(r.display.status)) ? "終幕" : "";
+  if (!sessionStatusTouched && !statuses.includes(sessionStatusValue)) {
+    sessionStatusValue = "";
   }
+  syncSessionStatusChips();
 }
 
 // ---- タブの遅延描画 ----
@@ -3256,7 +3281,7 @@ function renderTab(tab) {
       renderUpdates(data);
       break;
     case "session":
-      renderSessions(data, document.getElementById("session-status")?.value ?? "");
+      renderSessions(data, sessionStatusValue);
       break;
     case "pc":
       renderPc(data, document.getElementById("pc-search")?.value ?? "", currentPcFilters());
@@ -3549,7 +3574,7 @@ function bindSiteTooltip() {
   window.addEventListener("scroll", hide, { passive: true });
 }
 
-// ライト／ダーク切り替え。既定はダーク、選択は localStorage に保存する。
+// ライト／ダーク切り替え。既定はライト、選択は localStorage に保存する。
 // 描画前の反映は index.html の head の小さなスクリプトが行う。
 function bindThemeToggle() {
   const btn = document.getElementById("theme-toggle");
@@ -3635,11 +3660,15 @@ function main() {
   // 詳細・TALK一覧・ポップアップ内など、どこに出たタブでも効くよう全体で1回だけ。
   bindTalkTabs(document.body);
 
-  const status = document.getElementById("session-status");
-  status.addEventListener("change", () => {
+  const statusChips = document.getElementById("session-status-chips");
+  statusChips?.addEventListener("click", (e) => {
+    const chip = e.target.closest?.(".session-status-chip");
+    if (!chip) return;
     sessionStatusTouched = true;
+    sessionStatusValue = chip.dataset.sessionStatus ?? "";
+    syncSessionStatusChips();
     shown.records = 30;
-    if (renderedTabs.has("session")) renderSessions(data, status.value);
+    if (renderedTabs.has("session")) renderSessions(data, sessionStatusValue);
   });
 
   bindSiteTooltip();
