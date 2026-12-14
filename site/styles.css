@@ -132,17 +132,33 @@
   border-color: #c9a100; background: #ffdd33; color: #161616;
   box-shadow: 0 0 8px rgb(255 212 0 / .45);
 }
-/* ライトでは Notion ラベル色も濃い版にする */
-:root[data-theme="light"] .notion-color--default { --label-fg: #4c4c44; --label-bg: rgb(76 76 68 / .10); --label-border: rgb(76 76 68 / .40); }
-:root[data-theme="light"] .notion-color--gray { --label-fg: #5c5c54; --label-bg: rgb(92 92 84 / .10); --label-border: rgb(92 92 84 / .40); }
-:root[data-theme="light"] .notion-color--brown { --label-fg: #8a4f2c; --label-bg: rgb(138 79 44 / .10); --label-border: rgb(138 79 44 / .45); }
-:root[data-theme="light"] .notion-color--orange { --label-fg: #9a5a10; --label-bg: rgb(154 90 16 / .10); --label-border: rgb(154 90 16 / .45); }
-:root[data-theme="light"] .notion-color--yellow { --label-fg: #8a6d00; --label-bg: rgb(255 212 0 / .18); --label-border: rgb(224 184 0 / .65); }
-:root[data-theme="light"] .notion-color--green { --label-fg: #1f7a4d; --label-bg: rgb(31 122 77 / .10); --label-border: rgb(31 122 77 / .50); }
-:root[data-theme="light"] .notion-color--blue { --label-fg: #1f5f8a; --label-bg: rgb(31 95 138 / .10); --label-border: rgb(31 95 138 / .45); }
-:root[data-theme="light"] .notion-color--purple { --label-fg: #6a3fa0; --label-bg: rgb(106 63 160 / .10); --label-border: rgb(106 63 160 / .45); }
-:root[data-theme="light"] .notion-color--pink { --label-fg: #a03a5c; --label-bg: rgb(160 58 92 / .10); --label-border: rgb(160 58 92 / .45); }
-:root[data-theme="light"] .notion-color--red { --label-fg: #b23a3a; --label-bg: rgb(178 58 58 / .10); --label-border: rgb(178 58 58 / .50); }
+/* ライトではタグ／ラベルをちゃちプラ玩具のベタ塗り＋白文字にする（C案） */
+:root[data-theme="light"] .notion-color--default { --label-fg: #ffffff; --label-bg: #8a8a8a; --label-border: #8a8a8a; }
+:root[data-theme="light"] .notion-color--gray { --label-fg: #ffffff; --label-bg: #737373; --label-border: #737373; }
+:root[data-theme="light"] .notion-color--brown { --label-fg: #ffffff; --label-bg: #9c5a2e; --label-border: #9c5a2e; }
+:root[data-theme="light"] .notion-color--orange { --label-fg: #ffffff; --label-bg: #e66a00; --label-border: #e66a00; }
+:root[data-theme="light"] .notion-color--yellow { --label-fg: #ffffff; --label-bg: #f2b705; --label-border: #f2b705; }
+:root[data-theme="light"] .notion-color--green { --label-fg: #ffffff; --label-bg: #00a651; --label-border: #00a651; }
+:root[data-theme="light"] .notion-color--blue { --label-fg: #ffffff; --label-bg: #0066ff; --label-border: #0066ff; }
+:root[data-theme="light"] .notion-color--purple { --label-fg: #ffffff; --label-bg: #7c3aed; --label-border: #7c3aed; }
+:root[data-theme="light"] .notion-color--pink { --label-fg: #ffffff; --label-bg: #ec407a; --label-border: #ec407a; }
+:root[data-theme="light"] .notion-color--red { --label-fg: #ffffff; --label-bg: #f03228; --label-border: #f03228; }
+:root[data-theme="light"] .badge:not([class*="notion-color--"]) {
+  background: #0099e6; border-color: #0099e6; color: #ffffff;
+}
+:root[data-theme="light"] .memo-label--memo {
+  background: #737373; border-color: #737373; color: #ffffff;
+}
+/* UPDATE の日付ドットは赤・青・黄を繰り返す（ライトのみ、ダークは従来通り） */
+:root[data-theme="light"] .update-tl-group:nth-child(3n+1) .update-tl-dot {
+  background: #f03228; box-shadow: 0 0 0 4px var(--bg), 0 0 8px rgb(240 50 40 / .35);
+}
+:root[data-theme="light"] .update-tl-group:nth-child(3n+2) .update-tl-dot {
+  background: #0066ff; box-shadow: 0 0 0 4px var(--bg), 0 0 8px rgb(0 102 255 / .35);
+}
+:root[data-theme="light"] .update-tl-group:nth-child(3n) .update-tl-dot {
+  background: #ffd400; box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px #e0b800, 0 0 8px rgb(255 212 0 / .55);
+}
 /* 本文中の色付き文字（LaTeX \color）は、ライトでは元の色を黒寄りに寄せて読めるようにする */
 :root[data-theme="light"] .latex-color {
   color: color-mix(in srgb, var(--latex-color) 48%, #161610) !important;
