@@ -140,17 +140,19 @@
   border-color: #c9a100; background: #ffdd33; color: #161616;
   box-shadow: 0 0 8px rgb(255 212 0 / .45);
 }
-/* ライトではタグ／ラベルをちゃちプラ玩具のベタ塗り＋白文字にする（C案） */
-:root[data-theme="light"] .notion-color--default { --label-fg: #ffffff; --label-bg: #8a8a8a; --label-border: #8a8a8a; }
-:root[data-theme="light"] .notion-color--gray { --label-fg: #ffffff; --label-bg: #737373; --label-border: #737373; }
-:root[data-theme="light"] .notion-color--brown { --label-fg: #ffffff; --label-bg: #9c5a2e; --label-border: #9c5a2e; }
-:root[data-theme="light"] .notion-color--orange { --label-fg: #ffffff; --label-bg: #e66a00; --label-border: #e66a00; }
-:root[data-theme="light"] .notion-color--yellow { --label-fg: #ffffff; --label-bg: #f2b705; --label-border: #f2b705; }
-:root[data-theme="light"] .notion-color--green { --label-fg: #ffffff; --label-bg: #00a651; --label-border: #00a651; }
-:root[data-theme="light"] .notion-color--blue { --label-fg: #ffffff; --label-bg: #0066ff; --label-border: #0066ff; }
-:root[data-theme="light"] .notion-color--purple { --label-fg: #ffffff; --label-bg: #7c3aed; --label-border: #7c3aed; }
-:root[data-theme="light"] .notion-color--pink { --label-fg: #ffffff; --label-bg: #ec407a; --label-border: #ec407a; }
-:root[data-theme="light"] .notion-color--red { --label-fg: #ffffff; --label-bg: #f03228; --label-border: #f03228; }
+/* ライトではタグ／ラベルをちゃちプラ玩具のベタ塗り＋白文字にする（C案）。
+ * --label-fg はベタ塗り面の上の白文字用。面の外で色そのものを使う場所
+ * （TAGの#やホバー枠）は --label-accent を使う（白にならない）。 */
+:root[data-theme="light"] .notion-color--default { --label-fg: #ffffff; --label-bg: #8a8a8a; --label-border: #8a8a8a; --label-accent: #8a8a8a; }
+:root[data-theme="light"] .notion-color--gray { --label-fg: #ffffff; --label-bg: #737373; --label-border: #737373; --label-accent: #737373; }
+:root[data-theme="light"] .notion-color--brown { --label-fg: #ffffff; --label-bg: #9c5a2e; --label-border: #9c5a2e; --label-accent: #9c5a2e; }
+:root[data-theme="light"] .notion-color--orange { --label-fg: #ffffff; --label-bg: #e66a00; --label-border: #e66a00; --label-accent: #e66a00; }
+:root[data-theme="light"] .notion-color--yellow { --label-fg: #ffffff; --label-bg: #f2b705; --label-border: #f2b705; --label-accent: #f2b705; }
+:root[data-theme="light"] .notion-color--green { --label-fg: #ffffff; --label-bg: #00a651; --label-border: #00a651; --label-accent: #00a651; }
+:root[data-theme="light"] .notion-color--blue { --label-fg: #ffffff; --label-bg: #0066ff; --label-border: #0066ff; --label-accent: #0066ff; }
+:root[data-theme="light"] .notion-color--purple { --label-fg: #ffffff; --label-bg: #7c3aed; --label-border: #7c3aed; --label-accent: #7c3aed; }
+:root[data-theme="light"] .notion-color--pink { --label-fg: #ffffff; --label-bg: #ec407a; --label-border: #ec407a; --label-accent: #ec407a; }
+:root[data-theme="light"] .notion-color--red { --label-fg: #ffffff; --label-bg: #f03228; --label-border: #f03228; --label-accent: #f03228; }
 :root[data-theme="light"] .badge:not([class*="notion-color--"]) {
   background: #0099e6; border-color: #0099e6; color: #ffffff;
 }
@@ -662,16 +664,16 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
  * 色が無い古い JSON では .badge / .talk-label--* の既定の見た目のまま。
  * TALK のラベルは従来はベタ塗り（Daily は緑ベタ、Talk はグレーべタ）だったが、
  * この色ではバッジと同じ薄い面＋色文字の見た目になる（やさしめの統一）。 */
-.notion-color--default { --label-fg: #c9c9c4; --label-bg: rgb(201 201 196 / .10); --label-border: rgb(201 201 196 / .35); }
-.notion-color--gray { --label-fg: #9a9a94; --label-bg: rgb(154 154 148 / .10); --label-border: rgb(154 154 148 / .35); }
-.notion-color--brown { --label-fg: #c08a6e; --label-bg: rgb(192 138 110 / .10); --label-border: rgb(192 138 110 / .40); }
-.notion-color--orange { --label-fg: #d9a05f; --label-bg: rgb(217 160 95 / .10); --label-border: rgb(217 160 95 / .40); }
-.notion-color--yellow { --label-fg: var(--accent-text); --label-bg: var(--accent-soft); --label-border: rgb(183 217 74 / .45); }
-.notion-color--green { --label-fg: var(--green); --label-bg: var(--green-soft); --label-border: rgb(76 195 138 / .45); }
-.notion-color--blue { --label-fg: #7fb3d9; --label-bg: rgb(127 179 217 / .10); --label-border: rgb(127 179 217 / .40); }
-.notion-color--purple { --label-fg: #b493d9; --label-bg: rgb(180 147 217 / .10); --label-border: rgb(180 147 217 / .40); }
-.notion-color--pink { --label-fg: #d99ab0; --label-bg: rgb(217 154 176 / .10); --label-border: rgb(217 154 176 / .40); }
-.notion-color--red { --label-fg: #e58a8a; --label-bg: rgb(229 138 138 / .10); --label-border: rgb(229 138 138 / .45); }
+.notion-color--default { --label-fg: #c9c9c4; --label-bg: rgb(201 201 196 / .10); --label-border: rgb(201 201 196 / .35); --label-accent: #c9c9c4; }
+.notion-color--gray { --label-fg: #9a9a94; --label-bg: rgb(154 154 148 / .10); --label-border: rgb(154 154 148 / .35); --label-accent: #9a9a94; }
+.notion-color--brown { --label-fg: #c08a6e; --label-bg: rgb(192 138 110 / .10); --label-border: rgb(192 138 110 / .40); --label-accent: #c08a6e; }
+.notion-color--orange { --label-fg: #d9a05f; --label-bg: rgb(217 160 95 / .10); --label-border: rgb(217 160 95 / .40); --label-accent: #d9a05f; }
+.notion-color--yellow { --label-fg: var(--accent-text); --label-bg: var(--accent-soft); --label-border: rgb(183 217 74 / .45); --label-accent: var(--accent-text); }
+.notion-color--green { --label-fg: var(--green); --label-bg: var(--green-soft); --label-border: rgb(76 195 138 / .45); --label-accent: var(--green); }
+.notion-color--blue { --label-fg: #7fb3d9; --label-bg: rgb(127 179 217 / .10); --label-border: rgb(127 179 217 / .40); --label-accent: #7fb3d9; }
+.notion-color--purple { --label-fg: #b493d9; --label-bg: rgb(180 147 217 / .10); --label-border: rgb(180 147 217 / .40); --label-accent: #b493d9; }
+.notion-color--pink { --label-fg: #d99ab0; --label-bg: rgb(217 154 176 / .10); --label-border: rgb(217 154 176 / .40); --label-accent: #d99ab0; }
+.notion-color--red { --label-fg: #e58a8a; --label-bg: rgb(229 138 138 / .10); --label-border: rgb(229 138 138 / .45); --label-accent: #e58a8a; }
 .badge[class*="notion-color--"], .memo-label[class*="notion-color--"] {
   color: var(--label-fg);
   background: var(--label-bg);
@@ -3308,12 +3310,12 @@ a.childdb-row:hover .childdb-title { color: var(--accent-text); }
   background: var(--card); border: 2px solid var(--line); border-radius: 10px; color: var(--ink);
   transition: border-color .15s, box-shadow .15s, transform .15s;
 }
-.tag-card-hash { font-family: var(--mono); font-size: 18px; font-weight: 700; line-height: 1; color: var(--label-fg, var(--accent-text)); }
+.tag-card-hash { font-family: var(--mono); font-size: 18px; font-weight: 700; line-height: 1; color: var(--label-accent, var(--accent-text)); }
 .tag-card-name { font-size: 13px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
 .tag-card-count { font-family: var(--mono); font-size: 11px; color: var(--muted); }
 .tag-card:hover, .tag-card:focus-visible {
-  border-color: var(--label-fg, var(--accent-text)); outline: none;
-  box-shadow: 0 0 0 1px var(--label-fg, var(--accent-text)), 0 0 10px color-mix(in srgb, var(--label-fg, var(--accent-text)) 30%, transparent);
+  border-color: var(--label-accent, var(--accent-text)); outline: none;
+  box-shadow: 0 0 0 1px var(--label-accent, var(--accent-text)), 0 0 10px color-mix(in srgb, var(--label-accent, var(--accent-text)) 30%, transparent);
   transform: translateY(-2px);
 }
 .tag-card--selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 0 14px var(--accent-glow); }
@@ -3400,7 +3402,7 @@ a.tag-pc-card:hover, a.tag-pc-card:focus-visible {
 
 /* PC 詳細のタグ：説明付き行＋ポップアップ */
 .pc-tag-btn { cursor: pointer; font: inherit; }
-.pc-tag-btn:hover, .pc-tag-btn:focus-visible { box-shadow: 0 0 0 1px var(--label-fg, var(--accent-text)), 0 0 10px var(--accent-glow); outline: none; }
+.pc-tag-btn:hover, .pc-tag-btn:focus-visible { box-shadow: 0 0 0 1px var(--label-accent, var(--accent-text)), 0 0 10px var(--accent-glow); outline: none; }
 button.childdb-row--tag {
   width: 100%; text-align: left; cursor: pointer; font: inherit;
   background: none; border-top: none; border-left: none; border-right: none;
