@@ -2305,13 +2305,13 @@ body.lightbox-open { overflow: hidden; }
   font-family: var(--mono); font-size: 12px;
   pointer-events: none;
 }
-/* 立ち絵切り替えのスキャンラインワイプ。切り替え前の絵
- * （.pc-illust-wipe-old）を中心に重ね、上から下へ走る走査線より
- * 上側を切り取っていくことで、新しい絵が上から現れる。
- * 走査線は新旧どちらの立ち絵の形（アルファ）の中だけに出し、
- * ステージ全体やサイドカード、台詞・矢印にはかからない。
- * 画像自体のスライド・ぼかし・拡大はしない。 */
-.pc-illust-wipe-old {
+/* 立ち絵切り替えの「びよーんスライド」。新しい絵が進む向きの
+ * 反対側（次へなら右）から勢いよく入って少し行き過ぎて戻り、
+ * 古い絵（.pc-illust-slide-old）は反対側へ抜けていく。新しい絵の
+ * 脇には赤・青・黄・赤のスピード線が一緒に走る。中心カードは
+ * overflow: visible なので絵は枠の外まで滑り、ステージ端で切れる。
+ * サイドカード・台詞・矢印にはかけない。 */
+.pc-illust-slide-old {
   position: absolute; inset: 0; z-index: 2;
   width: 100%; height: 100%;
   object-fit: contain;
@@ -2319,83 +2319,57 @@ body.lightbox-open { overflow: hidden; }
   display: block;
   pointer-events: none;
   filter: drop-shadow(0 12px 26px rgb(0 0 0 / .5));
-  clip-path: inset(0 0 0 0);
 }
-.pc-illust-stack--scanline .illust-card[data-offset="0"] .pc-illust-wipe-old {
-  animation: pc-illust-wipe-old .56s linear both;
+.pc-illust-stack--slide .illust-card[data-offset="0"] .vcard-img {
+  animation: pc-illust-slide-in 1.05s linear both;
 }
-@keyframes pc-illust-wipe-old {
-  from { clip-path: inset(0 0 0 0); }
-  to { clip-path: inset(100% 0 0 0); }
+.pc-illust-stack--slide .illust-card[data-offset="0"] .pc-illust-slide-old {
+  animation: pc-illust-slide-out 1.05s linear both;
 }
-.pc-illust-scanline {
+@keyframes pc-illust-slide-in {
+  0% { transform: translateX(calc(var(--slide-dir, 1) * 82%)) scaleX(1.07); }
+  38% { transform: translateX(calc(var(--slide-dir, 1) * 18%)) scaleX(1.05); }
+  58% { transform: translateX(calc(var(--slide-dir, 1) * -6%)) scaleX(.98); }
+  74% { transform: translateX(calc(var(--slide-dir, 1) * 2.5%)) scaleX(1.01); }
+  88% { transform: translateX(calc(var(--slide-dir, 1) * -1%)) scaleX(1); }
+  100% { transform: translateX(0) scaleX(1); }
+}
+@keyframes pc-illust-slide-out {
+  0% { transform: translateX(0) scaleX(1); opacity: 1; }
+  22% { transform: translateX(calc(var(--slide-dir, 1) * -14%)) scaleX(1.04); opacity: 1; }
+  58% { transform: translateX(calc(var(--slide-dir, 1) * -58%)) scaleX(1.06); opacity: 1; }
+  82% { transform: translateX(calc(var(--slide-dir, 1) * -82%)) scaleX(1.03); opacity: 1; }
+  100% { transform: translateX(calc(var(--slide-dir, 1) * -94%)) scaleX(1); opacity: 0; }
+}
+/* スピード線：新しい絵と一緒に滑る。線は絵の進む側の脇に置く
+ * （次へ＝右から入るときは絵の左脇、戻るときは右脇）。 */
+.pc-illust-speedlines {
   position: absolute; inset: 0; z-index: 3;
+  pointer-events: none;
   opacity: 0;
-  pointer-events: none;
-  overflow: hidden;
-  -webkit-mask-image:
-    var(--illust-mask, linear-gradient(transparent, transparent)),
-    var(--illust-mask-old, linear-gradient(transparent, transparent));
-  mask-image:
-    var(--illust-mask, linear-gradient(transparent, transparent)),
-    var(--illust-mask-old, linear-gradient(transparent, transparent));
-  -webkit-mask-size: contain, contain;
-  mask-size: contain, contain;
-  -webkit-mask-position: center, center;
-  mask-position: center, center;
-  -webkit-mask-repeat: no-repeat, no-repeat;
-  mask-repeat: no-repeat, no-repeat;
-  -webkit-mask-composite: source-over;
-  mask-composite: add;
 }
-.pc-illust-scanline::before,
-.pc-illust-scanline::after {
-  content: "";
-  position: absolute; left: 0; right: 0;
-  pointer-events: none;
+.pc-illust-speedlines i {
+  position: absolute;
+  height: 5px;
+  border-radius: 999px;
 }
-/* 走査線の帯：細い横線が集まった帯が上から下へ走る。 */
-.pc-illust-scanline::before {
-  top: 0; height: 38px;
-  background:
-    repeating-linear-gradient(0deg,
-      rgb(183 217 74 / .85) 0 2px,
-      transparent 2px 6px,
-      rgb(255 255 255 / .55) 6px 7px,
-      transparent 7px 11px);
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 35%, #000 80%, transparent);
-  mask-image: linear-gradient(180deg, transparent, #000 35%, #000 80%, transparent);
+.pc-illust-speedlines i:nth-child(1) { top: 36%; width: 54px; background: #f03228; }
+.pc-illust-speedlines i:nth-child(2) { top: 46%; width: 74px; background: #0066ff; }
+.pc-illust-speedlines i:nth-child(3) { top: 56%; width: 62px; background: #f2b705; }
+.pc-illust-speedlines i:nth-child(4) { top: 66%; width: 44px; background: #f03228; }
+.pc-illust-stack[data-slide-dir="1"] .pc-illust-speedlines i { right: calc(50% + 118px); }
+.pc-illust-stack[data-slide-dir="-1"] .pc-illust-speedlines i { left: calc(50% + 118px); }
+.pc-illust-stack--slide .illust-card[data-offset="0"] .pc-illust-speedlines {
+  animation: pc-illust-speedlines 1.05s linear both;
 }
-/* 帯の下端を走る明るい1本線と、その光。 */
-.pc-illust-scanline::after {
-  top: 0; height: 3px;
-  background: #eaffb0;
-  box-shadow:
-    0 0 6px 2px rgb(183 217 74 / .95),
-    0 0 18px 6px rgb(183 217 74 / .45);
-}
-.pc-illust-stack--scanline .illust-card[data-offset="0"] .pc-illust-scanline {
-  animation: pc-illust-scanline-fade .56s linear both;
-}
-.pc-illust-stack--scanline .illust-card[data-offset="0"] .pc-illust-scanline::before {
-  animation: pc-illust-scanline-band .56s linear both;
-}
-.pc-illust-stack--scanline .illust-card[data-offset="0"] .pc-illust-scanline::after {
-  animation: pc-illust-scanline-edge .56s linear both;
-}
-@keyframes pc-illust-scanline-fade {
-  0% { opacity: 0; }
-  6% { opacity: 1; }
-  92% { opacity: 1; }
-  100% { opacity: 0; }
-}
-@keyframes pc-illust-scanline-band {
-  from { top: -38px; }
-  to { top: calc(100% - 38px); }
-}
-@keyframes pc-illust-scanline-edge {
-  from { top: -3px; }
-  to { top: calc(100% - 3px); }
+@keyframes pc-illust-speedlines {
+  0% { transform: translateX(calc(var(--slide-dir, 1) * 82%)); opacity: 0; }
+  10% { opacity: 1; }
+  38% { transform: translateX(calc(var(--slide-dir, 1) * 18%)); opacity: 1; }
+  58% { transform: translateX(calc(var(--slide-dir, 1) * -6%)); opacity: 1; }
+  74% { transform: translateX(calc(var(--slide-dir, 1) * 2.5%)); opacity: .55; }
+  88% { transform: translateX(calc(var(--slide-dir, 1) * -1%)); opacity: 0; }
+  100% { transform: translateX(0); opacity: 0; }
 }
 /* 台詞は真ん中の立ち絵の両脇に縦書きで置く（右が先、左が後）。
  * 矢印（ステージ両端）と重ならないよう幅を制限し、長い台詞は
