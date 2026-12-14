@@ -200,66 +200,14 @@ function pcIllustStackHtml(srcs) {
       : "")
     + `</div>`;
 }
-// 立ち絵切り替えは「びよーんスライド」：新しい絵が進む向きの
-// 反対側から勢いよく入って少し行き過ぎて戻り、古い絵は反対側へ
-// 抜けていく。新しい絵の脇には赤・青・黄・赤のスピード線を出す
-// （モックアップ comical-c-slide.gif の動き）。サイドカード・
-// 台詞・矢印は動かさない。
-function pcIllustCenterSrc(stack) {
-  const img = stack?.querySelector('.illust-card[data-offset="0"] .vcard-img');
-  return img?.currentSrc || img?.src || "";
-}
-function pcIllustSlide(stack, oldSrc, direction) {
-  if (!stack || stack.querySelectorAll(".vcard").length < 2) return;
-  const center = stack.querySelector('.illust-card[data-offset="0"]');
-  const img = center?.querySelector(".vcard-img");
-  if (!center || !img) return;
-  const dir = direction < 0 ? -1 : 1;
-  // 前回のアニメーションの残りを片付けてから始める（連打対策）。
-  center.querySelector(".pc-illust-slide-old")?.remove();
-  center.querySelector(".pc-illust-speedlines")?.remove();
-  stack.classList.remove("pc-illust-stack--slide");
-  const newSrc = img.currentSrc || img.src || "";
-  if (oldSrc && oldSrc !== newSrc) {
-    const old = document.createElement("img");
-    old.className = "pc-illust-slide-old";
-    old.src = oldSrc;
-    old.alt = "";
-    old.setAttribute("aria-hidden", "true");
-    old.decoding = "async";
-    center.append(old);
-  }
-  const lines = document.createElement("span");
-  lines.className = "pc-illust-speedlines";
-  lines.setAttribute("aria-hidden", "true");
-  lines.innerHTML = "<i></i><i></i><i></i><i></i>";
-  center.append(lines);
-  stack.dataset.slideDir = String(dir);
-  stack.style.setProperty("--slide-dir", String(dir));
-  void stack.offsetWidth;
-  stack.classList.add("pc-illust-stack--slide");
-  clearTimeout(stack._slideTimer);
-  stack._slideTimer = setTimeout(() => {
-    stack.classList.remove("pc-illust-stack--slide");
-    stack.querySelector(".pc-illust-slide-old")?.remove();
-    stack.querySelector(".pc-illust-speedlines")?.remove();
-  }, 1120);
-}
+// 立ち絵切り替えは最初の形に戻し、TOPカルーセルと同じく
+// offset の変更に伴う横スライド（CSS transition）だけで行う。
+// スピード線などの追加演出は付けないので、ダークでも浮かない。
 function pcIllustStackStep(stack, delta) {
-  const before = stack?.dataset.index;
-  const oldSrc = pcIllustCenterSrc(stack);
   carouselStep(stack, delta);
-  if (stack && stack.dataset.index !== before) {
-    pcIllustSlide(stack, oldSrc, delta < 0 ? -1 : 1);
-  }
 }
 function pcIllustStackGoTo(stack, card) {
-  const oldSrc = pcIllustCenterSrc(stack);
-  // 押したカードが右にあれば次へ進む向き、左にあれば戻る向き。
-  const direction = Number(card?.dataset.offset) < 0 ? -1 : 1;
-  const moved = carouselGoTo(stack, card);
-  if (moved) pcIllustSlide(stack, oldSrc, direction);
-  return moved;
+  return carouselGoTo(stack, card);
 }
 
 // PC 詳細の台詞：立ち絵の両脇に縦書きで置く。右側が先（縦書きの

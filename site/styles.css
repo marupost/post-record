@@ -2217,18 +2217,32 @@ body.lightbox-open { overflow: hidden; }
   width: min(52%, 290px);
   height: 460px;
   max-height: none;
-  /* 立ち絵切り替えはアニメーションなしで即時に切り替える。 */
-  transition: none;
+  /* 立ち絵切り替えは最初の形：TOPカルーセルと同じく、offset の
+   * 変更で横にスーッと移動し、中心で大きく・両側で小さくなる。
+   * 枠の大きさ・影・背景も同じ時間でなじませ、追加演出は付けない
+   * （ダークでも浮かない）。prefers-reduced-motion でも .vcard の
+   * transition: none より詳細度が高いため、まるの希望どおり動く。 */
+  transition: transform .45s ease, opacity .45s ease, filter .45s ease,
+    width .45s ease, height .45s ease, border-color .45s ease,
+    background-image .45s ease, background-color .45s ease,
+    box-shadow .45s ease;
 }
 .pc-illust-stack .vcard-img {
-  transition: none;
+  transition: transform .45s ease, filter .45s ease;
+  /* 中心の影と補間できるよう、両側でも透明な影を持たせる。 */
+  filter: drop-shadow(0 12px 26px rgb(0 0 0 / 0));
+}
+.pc-illust-stack .illust-card .vcard-plate {
+  transition: opacity .45s ease;
 }
 .pc-illust-stack .illust-card[data-offset="0"] {
   width: min(88%, 500px);
   height: 100%;
   max-height: none;
   overflow: visible;
-  background: transparent;
+  /* 両側の枠グラデーションと補間してフェードできるよう、
+   * transparent ではなく透明グラデーションにする。 */
+  background: linear-gradient(165deg, rgb(0 0 0 / 0), rgb(0 0 0 / 0) 65%);
   border-color: transparent;
   box-shadow: none;
 }
@@ -2238,7 +2252,7 @@ body.lightbox-open { overflow: hidden; }
   filter: drop-shadow(0 12px 26px rgb(0 0 0 / .5));
 }
 /* 中心では番号プレートの帯を出さない（右下の 1 / N で分かる）。 */
-.pc-illust-stack .illust-card[data-offset="0"] .vcard-plate { display: none; }
+.pc-illust-stack .illust-card[data-offset="0"] .vcard-plate { opacity: 0; }
 .pc-illust-stack--single .illust-card[data-offset="0"] {
   width: min(92%, 520px);
 }
@@ -2304,72 +2318,6 @@ body.lightbox-open { overflow: hidden; }
   color: #d8d8d0;
   font-family: var(--mono); font-size: 12px;
   pointer-events: none;
-}
-/* 立ち絵切り替えの「びよーんスライド」。新しい絵が進む向きの
- * 反対側（次へなら右）から勢いよく入って少し行き過ぎて戻り、
- * 古い絵（.pc-illust-slide-old）は反対側へ抜けていく。新しい絵の
- * 脇には赤・青・黄・赤のスピード線が一緒に走る。中心カードは
- * overflow: visible なので絵は枠の外まで滑り、ステージ端で切れる。
- * サイドカード・台詞・矢印にはかけない。 */
-.pc-illust-slide-old {
-  position: absolute; inset: 0; z-index: 2;
-  width: 100%; height: 100%;
-  object-fit: contain;
-  object-position: center;
-  display: block;
-  pointer-events: none;
-  filter: drop-shadow(0 12px 26px rgb(0 0 0 / .5));
-}
-.pc-illust-stack--slide .illust-card[data-offset="0"] .vcard-img {
-  animation: pc-illust-slide-in 1.05s linear both;
-}
-.pc-illust-stack--slide .illust-card[data-offset="0"] .pc-illust-slide-old {
-  animation: pc-illust-slide-out 1.05s linear both;
-}
-@keyframes pc-illust-slide-in {
-  0% { transform: translateX(calc(var(--slide-dir, 1) * 82%)) scaleX(1.07); }
-  38% { transform: translateX(calc(var(--slide-dir, 1) * 18%)) scaleX(1.05); }
-  58% { transform: translateX(calc(var(--slide-dir, 1) * -6%)) scaleX(.98); }
-  74% { transform: translateX(calc(var(--slide-dir, 1) * 2.5%)) scaleX(1.01); }
-  88% { transform: translateX(calc(var(--slide-dir, 1) * -1%)) scaleX(1); }
-  100% { transform: translateX(0) scaleX(1); }
-}
-@keyframes pc-illust-slide-out {
-  0% { transform: translateX(0) scaleX(1); opacity: 1; }
-  22% { transform: translateX(calc(var(--slide-dir, 1) * -14%)) scaleX(1.04); opacity: 1; }
-  58% { transform: translateX(calc(var(--slide-dir, 1) * -58%)) scaleX(1.06); opacity: 1; }
-  82% { transform: translateX(calc(var(--slide-dir, 1) * -82%)) scaleX(1.03); opacity: 1; }
-  100% { transform: translateX(calc(var(--slide-dir, 1) * -94%)) scaleX(1); opacity: 0; }
-}
-/* スピード線：新しい絵と一緒に滑る。線は絵の進む側の脇に置く
- * （次へ＝右から入るときは絵の左脇、戻るときは右脇）。 */
-.pc-illust-speedlines {
-  position: absolute; inset: 0; z-index: 3;
-  pointer-events: none;
-  opacity: 0;
-}
-.pc-illust-speedlines i {
-  position: absolute;
-  height: 5px;
-  border-radius: 999px;
-}
-.pc-illust-speedlines i:nth-child(1) { top: 36%; width: 54px; background: #f03228; }
-.pc-illust-speedlines i:nth-child(2) { top: 46%; width: 74px; background: #0066ff; }
-.pc-illust-speedlines i:nth-child(3) { top: 56%; width: 62px; background: #f2b705; }
-.pc-illust-speedlines i:nth-child(4) { top: 66%; width: 44px; background: #f03228; }
-.pc-illust-stack[data-slide-dir="1"] .pc-illust-speedlines i { right: calc(50% + 118px); }
-.pc-illust-stack[data-slide-dir="-1"] .pc-illust-speedlines i { left: calc(50% + 118px); }
-.pc-illust-stack--slide .illust-card[data-offset="0"] .pc-illust-speedlines {
-  animation: pc-illust-speedlines 1.05s linear both;
-}
-@keyframes pc-illust-speedlines {
-  0% { transform: translateX(calc(var(--slide-dir, 1) * 82%)); opacity: 0; }
-  10% { opacity: 1; }
-  38% { transform: translateX(calc(var(--slide-dir, 1) * 18%)); opacity: 1; }
-  58% { transform: translateX(calc(var(--slide-dir, 1) * -6%)); opacity: 1; }
-  74% { transform: translateX(calc(var(--slide-dir, 1) * 2.5%)); opacity: .55; }
-  88% { transform: translateX(calc(var(--slide-dir, 1) * -1%)); opacity: 0; }
-  100% { transform: translateX(0); opacity: 0; }
 }
 /* 台詞は真ん中の立ち絵の両脇に縦書きで置く（右が先、左が後）。
  * 矢印（ステージ両端）と重ならないよう幅を制限し、長い台詞は
