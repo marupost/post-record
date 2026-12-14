@@ -2085,7 +2085,7 @@ async function openPlayPopup(id, trigger) {
   }
   const backdrop = document.createElement("div");
   backdrop.className = "tag-popup-backdrop play-popup-backdrop";
-  backdrop.innerHTML = `<div class="tag-popup play-popup${db === "others-children" ? " other-detail-popup" : ""}" role="dialog" aria-modal="true" aria-label="${esc(latexPlainText(item.title))}">
+  backdrop.innerHTML = `<div class="tag-popup play-popup" role="dialog" aria-modal="true" aria-label="${esc(latexPlainText(item.title))}">
     <button type="button" class="tag-popup-close" aria-label="閉じる">×</button>
     <div class="tag-popup-body">
       ${headHtml}
@@ -3068,8 +3068,11 @@ document.addEventListener("keydown", (e) => {
 // 人物: 概要 / よその子 / 記録。よその子: 記録 / 絵 / メモ / 関係PC。
 // 関係PCはよその子のプロパティ「出力」に入っているPC。
 function relationIds(item, displayField, propNames = []) {
+  // Notion側のプロパティ名に末尾空白が付いている場合がある
+  // （例：感想・絵・動画の「関係よそPC 」）。空白の有無どちらでも拾う。
   const vals = [item?.display?.[displayField],
-    ...propNames.map((n) => item?.properties?.[n])];
+    ...propNames.flatMap((n) => [item?.properties?.[n],
+      item?.properties?.[`${n} `], item?.properties?.[n.trim()]])];
   for (const v of vals) {
     const ids = asArray(v).map((x) => asString(x).trim()).filter(Boolean);
     if (ids.length) return [...new Set(ids)];
@@ -3371,7 +3374,10 @@ async function openPersonListPopup(db, id, trigger) {
   }
   const backdrop = document.createElement("div");
   backdrop.className = "tag-popup-backdrop person-list-popup-backdrop";
-  backdrop.innerHTML = `<div class="tag-popup play-popup" role="dialog" aria-modal="true" aria-label="${esc(latexPlainText(item.title))}">
+  // よその子は詳細ページそのもの（左カラム＋右タブ）を入れるので、
+  // 通常ポップアップ幅（620px）だと右カラムが潰れる。広い幅の
+  // .other-detail-popup を付ける（付け忘れると記録3列が押し込まれる）。
+  backdrop.innerHTML = `<div class="tag-popup play-popup${db === "others-children" ? " other-detail-popup" : ""}" role="dialog" aria-modal="true" aria-label="${esc(latexPlainText(item.title))}">
     <button type="button" class="tag-popup-close" aria-label="閉じる">×</button>
     <div class="tag-popup-body">
       ${headHtml}

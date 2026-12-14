@@ -2211,7 +2211,11 @@ function displayFields(dbKey, props) {
   const spec = DISPLAY[dbKey] ?? { title: "名前" };
   const out = {};
   for (const [field, propName] of Object.entries(spec)) {
-    const v = props[propName];
+    // Notion側のプロパティ名に末尾空白が付いている場合がある
+    // （感想・絵・動画の「関係よそPC 」が実例。これを取りこぼすと
+    // よその子詳細の絵／メモが全件0になる）。空白の有無どちらでも拾う。
+    // 名前自体が空白のプロパティ（games の " "）は完全一致を優先する。
+    const v = props[propName] ?? props[`${propName} `] ?? props[propName.trim()];
     out[field] = v ?? "";
   }
   if (dbKey === "pc") out.color = parsePcColor(props["Color"] ?? "");
@@ -2416,9 +2420,12 @@ function trimItemForWrite(dbKey, item) {
     const allowed = new Set(whitelist ?? []);
     const properties = {};
     for (const [name, value] of Object.entries(out.properties)) {
-      if (!allowed.has(name)) continue;
+      // 「関係よそPC 」のような末尾空白付きの名前も許可し、
+      // 公開JSONでは空白なしの名前へ寄せる。
+      const cleanName = name.trim();
+      if (!allowed.has(name) && !allowed.has(cleanName)) continue;
       if (isEmptyPropertyValue(value)) continue;
-      properties[name] = value;
+      properties[cleanName || name] = value;
     }
     if (Object.keys(properties).length) out.properties = properties;
     else delete out.properties;
