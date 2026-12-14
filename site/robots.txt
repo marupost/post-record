@@ -1,0 +1,7 @@
+# Post Record は URL を知っている人だけに見てもらうサイトです。
+# 検索エンジンへの掲載・クロールを希望しません。
+# 注意: このファイルは /post-record/robots.txt に置かれます。
+# クローラーは通常ドメイン直下（marupost.github.io/robots.txt）を見るため、
+# 実際に効く主指示は index.html の <meta name="robots" content="noindex..."> です。
+User-agent: *
+Disallow: /
