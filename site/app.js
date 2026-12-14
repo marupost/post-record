@@ -8,7 +8,7 @@ const DISPLAY_FALLBACK = {
   tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", description: "説明", count: "PCリスト" },
   people: { title: "名前", group: "集合", relation: "関係", count: "同卓回数", played: "遊んだ回数" },
   "others-children": { title: "名前", note: "読み方", date: "数式", plIds: "PL", recordIds: "通過済", relatedPcIds: "出力" },
-  games: { title: "名前", date: "📅", game: "🎮", camera: "📷", movie: "🎬", recordIds: " ", members: " 👥 メンバー" },
+  games: { title: "名前", date: "📅", game: "🎮", camera: "📷", movie: "🎬", recordIds: " ", members: " 👥 メンバー", peopleIds: "一緒に遊んだ人" },
   "misc-quotes": { title: "名前", text: "雑一言", pc: "PC", show: "表示する？", sort: "整列", pcName: "" },
   talk: { title: "名前", genre: "ɢᴇɴʀᴇ", date: "日付", text: "" },
 };
@@ -92,7 +92,7 @@ const DETAIL_KEYS = {
   pc: ["pc", "records"],
   records: ["records", "pc", "people"],
   memos: ["memos", "pc"], // pc は紐づく PC のアイコン・名前解決用
-  people: ["people", "others-children", "records", "memos", "pc", "games", "talk"],
+  people: ["people", "others-children", "records", "memos", "pc", "games"],
   "others-children": ["others-children", "people", "records", "memos", "pc"],
 };
 const SUMMARY_TABS = new Set(["top", "memo"]);
@@ -541,16 +541,28 @@ function lockedTitleHtml(title, locked) {
 // 警告バッジ（NSFW・閲覧注意 等）は出さない。代わりに Notion の
 // ファイルプロパティ「警告」に登録された画像があれば、ワンクッション／
 // パスワード入力の前にその画像だけを出す。無ければボタンだけ。
-function warningImageHtml(src) {
+function warningImageSrc(src) {
   const v = asString(src);
-  if (!v || v === "NSFW" || v === "ネタバレ") return "";
+  return (!v || v === "NSFW" || v === "ネタバレ") ? "" : v;
+}
+function warningImageHtml(src) {
+  const v = warningImageSrc(src);
+  if (!v) return "";
   return `<div class="warning-image"><img src="${esc(v)}" alt="" decoding="async" onerror="this.closest('.warning-image').remove()"></div>`;
 }
-function cushionGateHtml(inner, warningImage = "") {
+function cushionGateHtml(inner, warningImage = "", opts = {}) {
+  const warnSrc = warningImageSrc(warningImage);
+  // MEMO・ILLUSTでは、警告画像そのものをクリックして開く（「表示する」ボタンは出さない）。
+  // 警告画像が無い／読み込めない場合は「表示する」ボタンにフォールバックする。
+  const gate = (opts.imageReveal && warnSrc)
+    ? `<button type="button" class="cushion-reveal cushion-reveal-image" aria-label="内容を表示する" title="クリックで表示">
+        <img src="${esc(warnSrc)}" alt="" decoding="async" onerror="this.closest('.cushion-reveal-image').outerHTML='<button type=\'button\' class=\'lock-btn cushion-reveal\' aria-label=\'内容を表示する\'>表示する</button>'">
+      </button>`
+    : `${warningImageHtml(warningImage)}
+      <button type="button" class="lock-btn cushion-reveal" aria-label="内容を表示する">表示する</button>`;
   return `<div class="cushion-gate">
     <div class="cushion-row">
-      ${warningImageHtml(warningImage)}
-      <button type="button" class="lock-btn cushion-reveal" aria-label="内容を表示する">表示する</button>
+      ${gate}
     </div>
     <div class="cushion-body" hidden>${inner}</div>
   </div>`;
@@ -1333,6 +1345,7 @@ function flowTextLength(items) {
     n += String(it.text ?? "").length + String(it.caption ?? "").length;
     n += flowTextLength(it.items);
     for (const t of it.tabs ?? []) n += flowTextLength(t.items);
+    for (const c of it.columns ?? []) n += flowTextLength(c.items);
   }
   return n;
 }
@@ -1417,6 +1430,20 @@ function talkFlowHtml(items, opts = {}) {
         ${talkFlowHtml(t.items, opts)}
       </div>`).join("")}
     </div>`;
+      }
+      case "columns": {
+        // Notion のカラム配置をそのまま出す（小さいアイコン左・文章右など）。
+        // width_ratio があればその比率、無ければ等分。画像はカラム幅までで、
+        // 自然サイズより大きくはしない（CSS側）。
+        const cols = item.columns ?? [];
+        if (!cols.length) return "";
+        const ratios = cols.map((c) => {
+          const r = Number(c.widthRatio);
+          return r > 0 && r < 1 ? r : 1 / cols.length;
+        });
+        const style = `grid-template-columns:${ratios.map((r) => `minmax(0,${r}fr)`).join(" ")}`;
+        return `<div class="flow-columns" style="${style}">${cols.map((c) =>
+          `<div class="flow-column">${talkFlowHtml(c.items, opts)}</div>`).join("")}</div>`;
       }
       case "childdb":
         return childDbHtml(item.rows, item.label);
@@ -2586,6 +2613,7 @@ function flowImageSrcs(items, out = []) {
     if (it?.type === "image" && it.src) out.push(it.src);
     flowImageSrcs(it?.items, out);
     for (const t of it?.tabs ?? []) flowImageSrcs(t.items, out);
+    for (const c of it?.columns ?? []) flowImageSrcs(c.items, out);
   }
   return out;
 }
@@ -2601,6 +2629,12 @@ function firstFlowImage(items, hidden = false) {
     if (it?.type === "tabs") {
       for (const t of it.tabs ?? []) {
         const found = firstFlowImage(t.items, hidden || isSpoilerTabLabel(t));
+        if (found) return found;
+      }
+    } else if (it?.type === "columns") {
+      // カラム内の画像は配置の一部なので、代表画像へ抜き出さない。
+      for (const c of it.columns ?? []) {
+        const found = firstFlowImage(c.items, true);
         if (found) return found;
       }
     } else if (it?.items) {
@@ -2626,6 +2660,10 @@ function pruneFirstFlowImage(items, src) {
       if (tabs.length) out.push({ ...it, tabs });
       continue;
     }
+    if (it?.type === "columns") {
+      out.push({ ...it, columns: (it.columns ?? []).map((c) => ({ ...c, items: pruneFirstFlowImage(c.items, src) })) });
+      continue;
+    }
     if (it?.items) {
       out.push({ ...it, items: pruneFirstFlowImage(it.items, src) });
       continue;
@@ -2641,6 +2679,11 @@ function findFlowImage(items, src, hidden = false) {
     if (it?.type === "tabs") {
       for (const t of it.tabs ?? []) {
         const found = findFlowImage(t.items, src, hidden || isSpoilerTabLabel(t));
+        if (found) return found;
+      }
+    } else if (it?.type === "columns") {
+      for (const c of it.columns ?? []) {
+        const found = findFlowImage(c.items, src, true);
         if (found) return found;
       }
     } else if (it?.items) {
@@ -3077,21 +3120,13 @@ function memosForPerson(data, person, others) {
     relationIds(m, "peopleIds", ["関係者"]).includes(person.id)
     || relationIds(m, "otherIds", ["関係よそPC"]).some((id) => otherIds.has(id))));
 }
-function talkForPerson(data, relatedPcs) {
-  const pcIds = new Set(relatedPcs.map((x) => x.id));
-  return [...(data.talk ?? [])]
-    .filter((t) => ["Spoil", "NSFW"].includes(asString(t.display?.genre).trim())
-      && asArray(t.display?.pc).map(asString).some((id) => pcIds.has(id)))
-    .sort((a, b) => String(b.display?.date || "").localeCompare(String(a.display?.date || ""))
-      || String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")));
-}
+// 遊び：ゲーム三昧DBのプロパティ「一緒に遊んだ人」にその人が入っているもの。
+// リレーションなら人物ID、名前テキストなら名前一致で判定する。
 function gamesForPerson(data, person) {
+  const names = new Set([person.title, latexPlainText(person.title)].map((x) => String(x ?? "").trim()).filter(Boolean));
   return [...(data.games ?? [])]
-    .filter((g) => {
-      const members = asArray(g.display?.members).map(asString);
-      return members.includes(person.id) || members.includes(person.title)
-        || members.includes(latexPlainText(person.title));
-    })
+    .filter((g) => relationIds(g, "peopleIds", ["一緒に遊んだ人"])
+      .some((v) => v === person.id || names.has(String(v).trim())))
     .sort((a, b) => String(b.display?.date || "").localeCompare(String(a.display?.date || ""))
       || String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")));
 }
@@ -3119,7 +3154,7 @@ function personGridHtml(cards, emptyText) {
     ? `<div class="person-list-grid">${cards.join("")}</div>`
     : `<p class="hint">${esc(emptyText)}</p>`;
 }
-// 人物詳細の1行リスト（記録／伏せ共通）：日付・タイトル・タグを1行に収め、
+// 人物詳細の1行リスト（伏せ）：日付・タイトル・タグを1行に収め、
 // タグはタイトルの右に小さく並べる。長いタイトルは省略表示になる。
 function personLineRowHtml({ date, titleHtml, tagsHtml, popupDb, popupId }) {
   return `<article class="person-line-row" tabindex="0" data-person-popup-db="${esc(popupDb)}" data-person-popup-id="${esc(popupId)}">
@@ -3153,43 +3188,36 @@ function personYearListHtml(items, emptyText) {
       <div class="person-line-list">${byYear.get(year).map((it) => it.html).join("")}</div>
     </details>`).join("");
 }
-function recordYearListHtml(records) {
-  return personYearListHtml(
-    records.map((r) => ({ dateKey: sessionDateKey(r.display), html: recordLineRowHtml(r) })),
-    "記録がありません。");
+// 記録：3列グリッド。タイトルと日付は常に見える（ホバーで出る形にしない）。
+function recordGridHtml(records) {
+  if (!records.length) return `<p class="hint">記録がありません。</p>`;
+  return `<div class="person-record-grid">${records.map((r) => {
+    const date = sessionCoverDate(r.display);
+    const tags = sessionTagsHtml(r.display, { hideStatus: true });
+    return `<article class="person-record-card" tabindex="0" data-person-popup-db="records" data-person-popup-id="${esc(r.id)}">
+      <time class="person-record-card-date">${esc(date || "日付不明")}</time>
+      <h3 class="person-record-card-title">${richTextHtml(r.title)}</h3>
+      ${tags ? `<div class="person-record-card-tags">${tags}</div>` : ""}
+    </article>`;
+  }).join("")}</div>`;
 }
-// 伏せ（ワンクッション／鍵付きの感想＋Spoil/NSFWのTALK）も記録と同じ1行形式。
-function hiddenYearListHtml(hiddenMemos, hiddenTalk) {
-  const items = [
-    ...hiddenMemos.map((m) => {
-      const d = m.display ?? {};
-      const date = asString(d.date).slice(0, 10);
-      return {
-        dateKey: date.replaceAll("/", "-"),
-        sortKey: `${date}|${m.lastEdited || ""}`,
-        html: personLineRowHtml({
-          date: date.replaceAll("-", ".").replaceAll("/", "."),
-          titleHtml: lockedTitleHtml(m.title, m.locked),
-          tagsHtml: colorBadges(d.genre, d.genreColors) + colorBadges(d.type, d.typeColors),
-          popupDb: "memos", popupId: m.id,
-        }),
-      };
-    }),
-    ...hiddenTalk.map((t) => {
-      const d = t.display ?? {};
-      const date = asString(d.date).slice(0, 10);
-      return {
-        dateKey: date.replaceAll("/", "-"),
-        sortKey: `${date}|${t.lastEdited || ""}`,
-        html: personLineRowHtml({
-          date: date.replaceAll("-", ".").replaceAll("/", "."),
-          titleHtml: lockedTitleHtml(latexPlainText(t.title) || `${asString(d.genre)} ${date}`, t.locked),
-          tagsHtml: colorBadges(d.genre, d.genreColor),
-          popupDb: "talk", popupId: t.id,
-        }),
-      };
-    }),
-  ].sort((a, b) => b.sortKey.localeCompare(a.sortKey));
+// 伏せ：感想・絵・動画DBのワンクッション／鍵付きだけ（壁打ち/TALKは含めない）。
+// 記録と同じ1行形式で、年ごとに折りたたむ。
+function hiddenYearListHtml(hiddenMemos) {
+  const items = hiddenMemos.map((m) => {
+    const d = m.display ?? {};
+    const date = asString(d.date).slice(0, 10);
+    return {
+      dateKey: date.replaceAll("/", "-"),
+      sortKey: `${date}|${m.lastEdited || ""}`,
+      html: personLineRowHtml({
+        date: date.replaceAll("-", ".").replaceAll("/", "."),
+        titleHtml: lockedTitleHtml(m.title, m.locked),
+        tagsHtml: colorBadges(d.genre, d.genreColors) + colorBadges(d.type, d.typeColors),
+        popupDb: "memos", popupId: m.id,
+      }),
+    };
+  }).sort((a, b) => b.sortKey.localeCompare(a.sortKey));
   return personYearListHtml(items, "伏せがありません。");
 }
 // よその子：画像ではなく名前＋最近遊んだ記録（SESSION）。押すと詳細ポップアップ。
@@ -3305,7 +3333,6 @@ function personDetailHtml(data, person) {
   const memos = memosForPerson(data, person, others);
   const illusts = memos.filter((m) => m.display?.isImage && !m.cushion && !m.locked);
   const hiddenMemos = memos.filter((m) => m.cushion || m.locked);
-  const hiddenTalk = talkForPerson(data, relatedPcs);
   const games = gamesForPerson(data, person);
   const chips = [asString(d.group), ...asArray(d.relation).map(asString)].filter(Boolean)
     .map((x) => `<span class="badge">${richTextHtml(x)}</span>`).join("");
@@ -3336,12 +3363,12 @@ function personDetailHtml(data, person) {
       html: othersSorted.length
         ? `<div class="person-other-list">${othersSorted.map(({ o }) => otherRowHtml(data, o)).join("")}</div>`
         : `<p class="hint">よその子がいません。</p>` },
-    { label: "記録", html: recordYearListHtml(records) },
+    { label: "記録", html: recordGridHtml(records) },
     { label: "関係PC",
       html: relatedPcs.length
         ? `<div class="person-related-pc-list">${relatedPcs.map((pc) => relatedPcRowHtml(pc, latestByPc.get(pc.id))).join("")}</div>`
         : `<p class="hint">関係PCがいません。</p>` },
-    { label: "伏せ", html: hiddenYearListHtml(hiddenMemos, hiddenTalk) },
+    { label: "伏せ", html: hiddenYearListHtml(hiddenMemos) },
     { label: "絵",
       html: personGridHtml(illusts.map((m) => memoImageCardHtml(m, true, { popup: true })), "絵がありません。") },
     { label: "遊び",
@@ -3563,7 +3590,7 @@ async function showDetail(data, db, id) {
         if (item.cushion) {
           // 代表画像もワンクッションの中に入れ、開いたら左カラムへ移す。
           const gated = `${rendered.hero ? `<div data-memo-hero>${rendered.hero}</div>` : ""}${rendered.main}`;
-          bodyBox.innerHTML = cushionGateHtml(gated, item.display?.warningImage);
+          bodyBox.innerHTML = cushionGateHtml(gated, item.display?.warningImage, { imageReveal: true });
         } else {
           putMemoHero(rendered.hero);
           bodyBox.innerHTML = rendered.main;
@@ -3589,7 +3616,7 @@ async function showDetail(data, db, id) {
       slot.innerHTML = memoHeroHtml(asString(item.display?.coverLocal));
     const externalHtml = db === "memos" ? externalLinkHtml(item) : "";
     bodyBox.innerHTML = externalHtml
-      ? (item.cushion ? cushionGateHtml(externalHtml, item.display?.warningImage) : externalHtml)
+      ? (item.cushion ? cushionGateHtml(externalHtml, item.display?.warningImage, { imageReveal: true }) : externalHtml)
       : `<p class="hint">本文はまだ取得されていません。</p>`;
   }
 }

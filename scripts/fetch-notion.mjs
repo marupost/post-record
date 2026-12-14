@@ -119,7 +119,8 @@ const SESSION_IMAGE_NONE_RECHECK_DAYS = 30;
 const DETAIL_DIR = join(__dirname, "..", "site", "data", "detail");
 const DETAIL_IMAGES_DIR = join(SESSIONS_DIR, "detail");
 const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
-const FLOW_VERSION = 2;
+// v3: column_list を平坦化せず、カラム構造（width_ratio 含む）を保持する。
+const FLOW_VERSION = 3;
 // 人物・よその子を詳細対象に加えた際、未取得が680件残り、150件/同期では
 // 5回かかった。本文が空のページも1回の取得で確定できるよう300件にする。
 const BODY_NEW_PER_SYNC = 300;
@@ -966,8 +967,30 @@ async function fetchPageFlow(pageId, opts = {}) {
       }
       if (block.type === "breadcrumb" || block.type === "table_of_contents") continue;
       if (block.type === "column_list" || block.type === "column") {
+        // Notion のカラム配置を保持する（小さいアイコン左・文章右など）。
+        // 平坦化すると画像が単独表示になって大きく見えてしまう。
+        // 公式APIに画像自体の表示幅は無いが、column の width_ratio は取れる。
         if (block.has_children && depth < maxDepth) {
-          try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
+          try {
+            if (block.type === "column") {
+              const inner = await collect(block.id, depth + 1);
+              const ratio = Number(block.column?.width_ratio);
+              items.push({ type: "columns", columns: [
+                { widthRatio: ratio > 0 && ratio < 1 ? ratio : null, items: inner },
+              ] });
+            } else {
+              const columns = [];
+              for (const col of await listAll(block.id)) {
+                if (col.type !== "column") continue;
+                const inner = col.has_children && depth + 1 < maxDepth
+                  ? await collect(col.id, depth + 1) : [];
+                const ratio = Number(col.column?.width_ratio);
+                columns.push({ widthRatio: ratio > 0 && ratio < 1 ? ratio : null, items: inner });
+              }
+              if (columns.length) items.push({ type: "columns", columns });
+              else items.push(...await collect(block.id, depth + 1));
+            }
+          } catch { /* 子の取得失敗は無視 */ }
         }
         continue;
       }
@@ -1004,6 +1027,11 @@ function talkFlowText(items) {
         const inner = talkFlowText(tab.items);
         if (inner) parts.push(inner);
       }
+    } else if (item.type === "columns") {
+      for (const col of item.columns ?? []) {
+        const inner = talkFlowText(col.items);
+        if (inner) parts.push(inner);
+      }
     }
   }
   return parts.join("\n\n");
@@ -1014,6 +1042,7 @@ function talkFlowHas(items, type) {
     if (item.type === type) return true;
     if ((item.type === "callout" || item.type === "toggle") && talkFlowHas(item.items, type)) return true;
     if (item.type === "tabs" && (item.tabs ?? []).some((t) => talkFlowHas(t.items, type))) return true;
+    if (item.type === "columns" && (item.columns ?? []).some((c) => talkFlowHas(c.items, type))) return true;
   }
   return false;
 }
@@ -1381,6 +1410,7 @@ function flowImageLocals(items, out = []) {
     if (item.type === "image" && item.src) out.push(item.src);
     if (Array.isArray(item.items)) flowImageLocals(item.items, out);
     if (item.type === "tabs") for (const t of item.tabs ?? []) flowImageLocals(t.items, out);
+    if (item.type === "columns") for (const c of item.columns ?? []) flowImageLocals(c.items, out);
   }
   return out;
 }
@@ -1699,6 +1729,9 @@ function embedChildRowsInFlow(flow, rowsByLabel) {
   const walk = (items, label) => (items ?? []).flatMap((item) => {
     if (item.type === "tabs") {
       return [{ ...item, tabs: (item.tabs ?? []).map((t) => ({ ...t, items: walk(t.items, String(t.label ?? "").trim()) })) }];
+    }
+    if (item.type === "columns") {
+      return [{ ...item, columns: (item.columns ?? []).map((c) => ({ ...c, items: walk(c.items, label) })) }];
     }
     if (Array.isArray(item.items)) return [{ ...item, items: walk(item.items, label) }];
     const isPlaceholder = item.type === "childdb" || item.type === "child_database"
@@ -2097,6 +2130,7 @@ const DISPLAY = {
     movie: "🎬",
     recordIds: " ",
     members: " 👥 メンバー",
+    peopleIds: "一緒に遊んだ人",
   },
   supplements: {
     title: "名前",
@@ -2362,7 +2396,7 @@ const PROPERTY_WHITELIST = {
   tags: [],
   people: ["PLリスト", "GMリスト"],
   "others-children": ["PL", "通過済", "出力"],
-  games: [],
+  games: ["一緒に遊んだ人"],
   "misc-quotes": [],
   talk: [],
 };

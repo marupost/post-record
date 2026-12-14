@@ -1009,8 +1009,12 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   gap: 14px;
 }
 .person-list-grid .card { margin: 0; }
-/* よその子：名前＋最近遊んだ記録の行リスト。 */
-.person-other-list { display: grid; gap: 8px; }
+/* よその子：関係PCと同じ2列。名前＋最近遊んだ記録の行。 */
+.person-other-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
 .person-other-row {
   display: flex;
   align-items: baseline;
@@ -1028,7 +1032,8 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 }
 .person-other-name {
   margin: 0;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   max-width: 45%;
   font-family: var(--display);
   font-weight: 400;
@@ -1071,7 +1076,7 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* 記録／伏せ：年ごとの折りたたみ＋1行リスト（タイトル右に小さいタグ）。 */
+/* 伏せ：年ごとの折りたたみ＋1行リスト（タイトル右に小さいタグ）。 */
 .person-year-block {
   margin: 0 0 14px;
   border: 1px solid var(--line);
@@ -1140,6 +1145,51 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 }
 .person-line-tags .session-tag { padding: 1px 8px; font-size: 11px; border-radius: 5px; }
 .person-line-tags .badge { padding: 1px 7px; font-size: 11px; }
+/* 記録：3列グリッド。タイトルと日付は常に見える。 */
+.person-record-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.person-record-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.person-record-card:hover, .person-record-card:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.person-record-card:hover .person-record-card-title,
+.person-record-card:focus-visible .person-record-card-title { color: var(--accent-text); }
+.person-record-card-date {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.person-record-card-title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-strong);
+  overflow-wrap: anywhere;
+}
+.person-record-card-tags {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.person-record-card-tags .session-tag { padding: 1px 8px; font-size: 11px; border-radius: 5px; }
 [data-person-popup-id] { cursor: pointer; }
 @media (max-width: 1100px) {
   .person-list-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1147,10 +1197,11 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 @media (max-width: 860px) {
   .person-tabs-wrap { grid-template-columns: minmax(0, 1fr); }
   .person-list-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .person-related-pc-list { grid-template-columns: minmax(0, 1fr); }
+  .person-related-pc-list, .person-other-list { grid-template-columns: minmax(0, 1fr); }
+  .person-record-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .person-list-grid { grid-template-columns: minmax(0, 1fr); }
+  .person-list-grid, .person-record-grid { grid-template-columns: minmax(0, 1fr); }
   .person-detail-icon { width: 64px; height: 64px; font-size: 28px; }
 }
 
@@ -1418,6 +1469,29 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 @media (max-width: 640px) {
   .flow-images { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .flow-image-cell .talk-img { height: 170px; }
+}
+/* Notion のカラム配置（小さいアイコン左・文章右など）をそのまま出す。
+ * 画像はカラム幅を上限に、自然サイズより大きくしない。 */
+.flow-columns {
+  display: grid;
+  gap: 18px;
+  margin: 12px 0 0;
+  align-items: start;
+}
+.flow-column { min-width: 0; }
+.flow-column > :first-child { margin-top: 0; }
+.flow-column .talk-figure { margin-top: 0; text-align: left; }
+.flow-column .talk-img { margin-left: 0; margin-right: 0; }
+.flow-column .flow-images { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+.flow-column .flow-image-cell .talk-img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 70vh;
+  background: none;
+}
+@media (max-width: 640px) {
+  .flow-columns { gap: 10px; }
 }
 /* TALK のトグル。開くまで中身を隠す。 */
 .talk-toggle { margin: 10px 0; }
@@ -3298,6 +3372,26 @@ a.tag-pc-card:hover, a.tag-pc-card:focus-visible {
 .warning-image { margin: 0 0 10px; }
 .warning-image img { display: block; max-width: min(640px, 100%); max-height: 70vh; width: auto; height: auto; border-radius: 8px; }
 .cushion-row .warning-image { margin: 0; }
+/* 警告画像クリックで開く（MEMO・ILLUST）。ボタン自体の見た目は消し、画像だけ出す。 */
+.cushion-reveal-image {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.cushion-reveal-image img {
+  display: block;
+  max-width: min(640px, 100%);
+  max-height: 70vh;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  transition: opacity .15s, transform .15s;
+}
+.cushion-reveal-image:hover img { opacity: .88; transform: scale(1.01); }
+.cushion-reveal-image:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; background: none; }
 .lock-box { margin: 8px 0; }
 .lock-form { margin: 12px 0; }
 .lock-form label { display: block; margin: 0 0 10px; max-width: 360px; text-align: left; }
