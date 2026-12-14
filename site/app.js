@@ -1,10 +1,11 @@
 
-const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "games", "misc-quotes", "talk"];
+const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "games", "misc-quotes", "talk", "works"];
 
 const DISPLAY_FALLBACK = {
   pc: { title: "キャラ名", reading: "名前", intro: "一言紹介", system: "システム", status: "状態", species: "種族", gender: "性別", lastPlayed: "直近稼働", sort: "整列", birthday: "誕生日", birthdayLabel: "誕生日表示用", birthdayFree: "誕生日自由記入枠", lastUpdated: "最終更新日時", age: "年齢", height: "身長", weight: "体重", hair: "髪色", eye: "瞳色", attribute: "属性", alignment: "ｱﾗｲﾒﾝﾄ", attributeTags: "属性タグ", representative: "代表シナリオ", face: "見目ある？" },
   records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", role: "立場", format: "形式", sort: "並び変えるよ！", gm: "ɢᴍ", pl: "ᴘʟ", pcNames: "ᴘᴄ", pcText: "PCテキスト用", gmIds: "GMLIST", plIds: "PLLIST", pcIds: "自PCLIST", otherIds: "よその子LIST" },
-  memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新", otherIds: "関係よそPC", recordIds: "関連卓", peopleIds: "関係者" },
+  memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新", workIds: "作品リスト", otherIds: "関係よそPC", recordIds: "関連卓", peopleIds: "関係者" },
+  works: { title: "名前", kind: "選択" },
   tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", description: "説明", count: "PCリスト" },
   people: { title: "名前", group: "集合", relation: "関係", count: "同卓回数", played: "遊んだ回数" },
   "others-children": { title: "名前", note: "読み方", date: "数式", plIds: "PL", recordIds: "通過済", relatedPcIds: "出力" },
@@ -91,7 +92,7 @@ const TAB_KEYS = {
 const DETAIL_KEYS = {
   pc: ["pc", "records"],
   records: ["records", "pc", "people"],
-  memos: ["memos", "pc"], // pc は紐づく PC のアイコン・名前解決用
+  memos: ["memos", "pc", "records", "others-children", "people", "works"], // 紐づくPC・関連卓・関係よそPC・関係者・作品リストの名前解決用
   people: ["people", "others-children", "records", "memos", "pc", "games"],
   "others-children": ["others-children", "people", "records", "memos", "pc"],
 };
@@ -1420,13 +1421,15 @@ function talkFlowHtml(items, opts = {}) {
             : panelHtml(t, i)).join("")}
     </div>`;
         }
-        // 実タブとして出す。ネタバレ／NSFW／「閲覧する」タブは
-        // 最初から開かず、押すまで中身を隠す（先頭が伏せタブでも同じ）。
-        const activeIdx = tabs.findIndex((t) => !isSpoilerTabLabel(t));
+        // 実タブとして出す。初期選択は常に一番左のタブ。
+        // ネタバレ／NSFWページは本文全体がワンクッション（cushion-gate）の
+        // 中で hidden になっているため、警告画像を押すまでは左タブの
+        // 中身も表示されず、押した後に左タブが選択された状態で開く。
+        const activeIdx = 0;
         const gid = ++flowTabSeq;
         return `<div class="talk-tabs-wrap">
       <div class="talk-tabs" role="tablist" aria-label="内容の切り替え">
-        ${tabs.map((t, i) => `<button type="button" class="talk-tab-btn${i === activeIdx ? " active" : ""}${isSpoilerTabLabel(t) ? " talk-tab-btn--spoiler" : ""}" id="flow-tab-${gid}-${i}" data-sec="${i}" role="tab" aria-selected="${i === activeIdx}" aria-controls="flow-panel-${gid}-${i}" tabindex="${i === activeIdx || (activeIdx < 0 && i === 0) ? 0 : -1}">${esc(t.icon ? `${t.icon} ` : "")}${richTextHtml(t.label || `その${i + 1}`)}</button>`).join("")}
+        ${tabs.map((t, i) => `<button type="button" class="talk-tab-btn${i === activeIdx ? " active" : ""}${isSpoilerTabLabel(t) ? " talk-tab-btn--spoiler" : ""}" id="flow-tab-${gid}-${i}" data-sec="${i}" role="tab" aria-selected="${i === activeIdx}" aria-controls="flow-panel-${gid}-${i}" tabindex="${i === activeIdx ? 0 : -1}">${esc(t.icon ? `${t.icon} ` : "")}${richTextHtml(t.label || `その${i + 1}`)}</button>`).join("")}
       </div>
       ${tabs.map((t, i) => `
       <div class="talk-sec${i === activeIdx ? " active" : ""}" id="flow-panel-${gid}-${i}" data-sec="${i}" role="tabpanel" aria-labelledby="flow-tab-${gid}-${i}"${i === activeIdx ? "" : " hidden"}>
@@ -2558,6 +2561,36 @@ function memoLinkedPcs(data, item) {
   return ids.map((id) => byId.get(id)).filter((p) => p && !p.locked);
 }
 
+// MEMO・ILLUST詳細の左カラム、最終更新の下に出す紐づけプロパティ。
+// 空の項目は出さない。解決できたものはクリックでポップアップを開く。
+function memoRelationsHtml(data, item) {
+  const sections = [
+    ["作品リスト", "works", "workIds"],
+    ["関連卓", "records", "recordIds"],
+    ["関係よそPC", "others-children", "otherIds"],
+    ["関係者", "people", "peopleIds"],
+  ];
+  const uuidLike = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const rows = sections.map(([label, db, field]) => {
+    const values = relationIds(item, field, [label]);
+    if (!values.length) return "";
+    const items = data[db] ?? [];
+    const byId = new Map(items.map((x) => [x.id, x]));
+    const byTitle = new Map(items.map((x) => [String(x.title ?? "").trim(), x]));
+    const chips = values.map((v) => {
+      const target = byId.get(v) ?? byTitle.get(v);
+      if (target) {
+        return `<button type="button" class="memo-relation-chip" data-person-popup-db="${esc(db)}" data-person-popup-id="${esc(target.id)}" title="${esc(latexPlainText(target.title))}">${richTextHtml(target.title)}</button>`;
+      }
+      // IDのままでは出さない（名前解決できないものは伏せる）。
+      // テキスト値（名前そのもの）ならそのまま出す。
+      return uuidLike.test(v) ? "" : `<span class="memo-relation-chip memo-relation-chip--plain">${richTextHtml(v)}</span>`;
+    }).filter(Boolean).join("");
+    return chips ? `<div class="memo-relation-row"><span class="memo-relation-label">${esc(label)}</span><span class="memo-relation-chips">${chips}</span></div>` : "";
+  }).filter(Boolean).join("");
+  return rows ? `<div class="memo-relations">${rows}</div>` : "";
+}
+
 function memoDetailHeadHtml(data, item, heroSrc = "", opts = {}) {
   const d = item.display ?? {};
   const hero = opts.hideHero ? "" : (heroSrc || asString(d.coverLocal));
@@ -2579,6 +2612,7 @@ function memoDetailHeadHtml(data, item, heroSrc = "", opts = {}) {
       <div class="badge-row">${memoTypeLabels(item)}${colorBadges(d.genre, d.genreColors)}${colorBadges(d.type, d.typeColors)}</div>
       ${date ? `<p class="memo-detail-date">${esc(date)}</p>` : ""}
     </div>
+    ${memoRelationsHtml(data, item)}
     ${linked.length ? `<div class="memo-linked"><h3 class="memo-linked-head">Linked PCs</h3><div class="memo-linked-row">${pcCards}</div></div>` : ""}`;
 }
 
@@ -3267,6 +3301,12 @@ async function openPersonListPopup(db, id, trigger) {
   if (db === "games") { openPlayPopup(id, trigger); return; }
   closePersonListPopup();
   personPopupReturnFocus = trigger ?? null;
+  // 紐づけ先の名前解決に必要なデータを揃えてから見出しを作る。
+  try {
+    if (db === "memos") await ensureData(["pc", "records", "others-children", "people", "works"]);
+    else if (db === "records") await ensureData(["pc", "people"]);
+    else if (["people", "others-children", "works"].includes(db)) await ensureData([db]);
+  } catch { /* 未取得なら下で未検出として出す */ }
   const item = (data[db] ?? []).find((x) => x.id === id);
   if (!item) return;
   let headHtml = "";
@@ -3278,6 +3318,13 @@ async function openPersonListPopup(db, id, trigger) {
     headHtml = `${asString(d.coverLocal) ? `<div class="session-popup-cover"><img src="${esc(asString(d.coverLocal))}" alt="" decoding="async" onerror="this.closest('.session-popup-cover').remove()"></div>` : ""}
       <h3 class="tag-preview-name">${richTextHtml(item.title)}</h3>
       ${asString(d.note) ? `<p class="detail-sub">${richTextHtml(asString(d.note))}</p>` : ""}`;
+  } else if (db === "people") {
+    headHtml = `<div class="session-popup-person">${personIconHtml(item, "card")}<h3 class="tag-preview-name">${richTextHtml(item.title)}</h3></div>`;
+  } else if (db === "works") {
+    const d = item.display ?? {};
+    headHtml = `${asString(d.coverLocal) ? `<div class="session-popup-cover"><img src="${esc(asString(d.coverLocal))}" alt="" decoding="async" onerror="this.closest('.session-popup-cover').remove()"></div>` : ""}
+      <h3 class="tag-preview-name">${richTextHtml(item.title)}</h3>
+      ${asArray(d.kind).length ? `<div class="badge-row">${colorBadges(d.kind, d.kindColors)}</div>` : ""}`;
   } else if (db === "talk") {
     const d = item.display ?? {};
     headHtml = `<h3 class="tag-preview-name">${lockedTitleHtml(latexPlainText(item.title) || `${asString(d.genre)} ${asString(d.date)}`, item.locked)}</h3>
@@ -3291,7 +3338,7 @@ async function openPersonListPopup(db, id, trigger) {
     <div class="tag-popup-body">
       ${headHtml}
       <div class="play-popup-flow detail-body"></div>
-      <p class="tag-popup-foot"><a href="#${esc(footDb)}/${esc(item.id)}" data-person-popup-close>詳細を見る →</a></p>
+      ${db === "works" ? "" : `<p class="tag-popup-foot"><a href="#${esc(footDb)}/${esc(item.id)}" data-person-popup-close>詳細を見る →</a></p>`}
     </div></div>`;
   document.body.appendChild(backdrop);
   document.body.classList.add("tag-popup-open");
@@ -3309,6 +3356,7 @@ async function openPersonListPopup(db, id, trigger) {
     flowBox.innerHTML = `${warningImageHtml(item.display?.warningImage)}<p class="hint">閲覧注意の内容です。詳細ページで表示してください。</p>`;
     return;
   }
+  if (db === "works") return; // 作品は見出し（名前・種類）だけ
   if (db === "talk") {
     const d = item.display ?? {};
     const flow = Array.isArray(d.flow) ? d.flow
@@ -3752,6 +3800,11 @@ function bindDetailLinks() {
       moreBtn.closest(".pc-history")?.querySelectorAll(".pc-history-extra")
         .forEach((row) => { row.hidden = false; });
       moreBtn.remove();
+      return;
+    }
+    const relChip = e.target.closest?.(".memo-relation-chip[data-person-popup-id]");
+    if (relChip) {
+      openPersonListPopup(relChip.dataset.personPopupDb, relChip.dataset.personPopupId, relChip);
       return;
     }
     if (e.target.closest?.("a, button, summary, input, select, dialog")) return;

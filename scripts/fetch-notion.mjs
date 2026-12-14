@@ -2083,6 +2083,7 @@ const DISPLAY = {
     date: "最終更新",
     updatedLabel: "最終更新表示",
     externalUrl: "外部URL",
+    workIds: "作品リスト",
     otherIds: "関係よそPC",
     recordIds: "関連卓",
     peopleIds: "関係者",
@@ -2392,7 +2393,7 @@ async function fetchEncryptedFlow(pageId, opts = {}) {
 const PROPERTY_WHITELIST = {
   pc: [],
   records: ["自PCLIST", "GMLIST", "PLLIST", "よその子LIST"],
-  memos: ["ᴘᴄ", "関係よそPC", "関連卓", "関係者"],
+  memos: ["ᴘᴄ", "作品リスト", "関係よそPC", "関連卓", "関係者"],
   tags: [],
   people: ["PLリスト", "GMリスト"],
   "others-children": ["PL", "通過済", "出力"],

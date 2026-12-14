@@ -1986,6 +1986,20 @@ button.cal-entry--movie:hover, button.cal-entry--movie:focus-visible { color: #f
 .memo-detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
 .memo-detail-meta .badge-row { margin-top: 0; }
 .memo-detail-date { margin: 0; color: var(--muted); font-family: var(--mono); font-size: 13px; }
+.memo-relations { margin-top: 16px; display: grid; gap: 10px; }
+.memo-relation-row { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 10px; align-items: start; }
+.memo-relation-label { color: var(--accent-dim); font-family: var(--mono); font-size: 12.5px; font-weight: 700; letter-spacing: .04em; padding-top: 5px; }
+.memo-relation-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.memo-relation-chip {
+  font: inherit; font-family: var(--display); font-size: 13.5px; line-height: 1.4;
+  padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 999px;
+  background: var(--bg-panel); color: var(--ink); overflow-wrap: anywhere; text-align: left;
+}
+button.memo-relation-chip { cursor: pointer; }
+button.memo-relation-chip:hover, button.memo-relation-chip:focus-visible {
+  border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+}
+.session-popup-person { display: flex; align-items: center; gap: 12px; }
 .memo-linked { margin-top: 20px; }
 .memo-linked-head { margin: 0 0 10px; color: var(--accent-dim); font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
 .memo-linked-row { display: flex; flex-wrap: wrap; gap: 8px; }
