@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T10:19:04.987Z",
+  "generatedAt": "2026-12-14T12:30:10.761Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -99,15 +99,24 @@
   },
   "bodies": {
     "total": 4264,
-    "fetched": 6,
-    "refetched": 0,
-    "kept": 4258,
-    "pending": 0,
-    "pendingByDb": {},
-    "fetchByDb": {
-      "pc": 6
+    "fetched": 300,
+    "refetched": 300,
+    "kept": 0,
+    "pending": 3964,
+    "pendingByDb": {
+      "pc": 154,
+      "people": 198,
+      "records": 1506,
+      "others-children": 1076,
+      "memos": 170,
+      "games": 860
     },
-    "refetchPending": 0,
+    "fetchByDb": {
+      "memos": 110,
+      "pc": 189,
+      "records": 1
+    },
+    "refetchPending": 3964,
     "failed": 0,
     "pruned": 0,
     "encrypted": 1,
@@ -119,16 +128,16 @@
     "targets": 86
   },
   "standing": {
-    "pcs": 120,
-    "images": 191
+    "pcs": 123,
+    "images": 195
   },
   "pcIcons": {
     "done": 263,
     "none": 80
   },
   "hero": {
-    "top": 95,
-    "icon": 168,
+    "top": 100,
+    "icon": 163,
     "none": 80
   },
   "placeholderCovers": 0,
@@ -141,8 +150,8 @@
     "rows": 4454
   },
   "imageMigration": {
-    "scanned": 7088,
-    "totalBytes": 284498934,
+    "scanned": 7098,
+    "totalBytes": 283914549,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
