@@ -1366,9 +1366,7 @@ function memoImageCardHtml(m, showCount = false, opts = {}) {
 }
 
 function youtubeEmbedUrl(url) {
-  const m = String(url ?? "").match(
-    /(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
-  return m ? `https://www.youtube-nocookie.com/embed/${m[1]}` : "";
+  return typeof mediaEmbedUrl === "function" ? mediaEmbedUrl(url) : "";
 }
 
 function isSpoilerTabLabel(tab) {
@@ -1447,7 +1445,7 @@ function talkFlowHtml(items, opts = {}) {
         if (opts.pcSplit && !isSpoilerTabBlock(tabs)) {
           const panelHtml = (t, i) => {
             const label = String(t.label ?? "").trim();
-            const wide = label.normalize("NFKC") === "説明" || flowTextLength(t.items) > 360;
+            const wide = label.normalize("NFKC") === "説明" || label.normalize("NFKC") === "曲" || flowTextLength(t.items) > 360;
             return `
       <details class="pc-split-panel${wide ? " pc-split-panel--wide" : ""}" open>
         <summary class="pc-split-title">${esc(t.icon ? `${t.icon} ` : "")}${richTextHtml(label || `その${i + 1}`)}</summary>

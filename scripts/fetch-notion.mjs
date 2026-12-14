@@ -124,7 +124,8 @@ const FLOW_VERSION = 3;
 // 人物・よその子を詳細対象に加えた際、未取得が680件残り、150件/同期では
 // 5回かかった。本文が空のページも1回の取得で確定できるよう300件にする。
 const BODY_NEW_PER_SYNC = 300;
-const DETAIL_DBS = ["pc", "records", "memos", "games", "people", "others-children"];
+// imagesongs は PC詳細「曲」の動画埋め込み用に本文（埋め込みURL）だけ使う。
+const DETAIL_DBS = ["pc", "records", "memos", "games", "people", "others-children", "imagesongs"];
 
 const COVER_PLACEHOLDER_NAMES = ["画像なし"];
 
@@ -1626,10 +1627,10 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
 
 const CHILD_ROW_CAP = 60;
 function childRowDate(v) { return String(v ?? "").slice(0, 10); }
-function buildPcChildRows(itemsByDb) {
+function buildPcChildRows(itemsByDb, songVideoById = new Map()) {
   const byPc = new Map();
   const bucket = (pcId) => {
-    if (!byPc.has(pcId)) byPc.set(pcId, { "文": [], "絵": [], "曲": [], "タグ": [], "記録": [], "同卓者": [], "動画": [], "パロ": [] });
+    if (!byPc.has(pcId)) byPc.set(pcId, { "文": [], "絵": [], "曲": [], "記録": [], "同卓者": [], "動画": [], "パロ": [] });
     return byPc.get(pcId);
   };
   const rel = (item, name) => {
@@ -1674,17 +1675,11 @@ function buildPcChildRows(itemsByDb) {
   for (const it of visible("imagesongs")) {
     const d = it.display ?? {};
     for (const pcId of rel(it, "PC")) bucket(pcId)["曲"].push({
-      t: d.title ?? "", sub: [d.artist, d.comment].filter(Boolean).join(" / "),
+      t: d.title ?? "", a: d.artist ?? "", cm: d.comment ?? "",
+      ...(songVideoById.get(it.id) ? { v: songVideoById.get(it.id) } : {}),
     });
   }
-  for (const it of visible("tags")) {
-    const d = it.display ?? {};
-    for (const pcId of rel(it, "PCリスト")) bucket(pcId)["タグ"].push({
-      t: d.title ?? "", sub: [d.group, d.sub].filter(Boolean).join(" / "),
-      c: d.iconColor || d.subColor || null, id: it.id,
-      ov: d.overview ?? "", desc: d.description ?? "",
-    });
-  }
+  // タグは立ち絵右側にまとめて出すので、本文パネル用には作らない。
   const otherName = new Map(visible("others-children").map((i) => [i.id, i.display?.title ?? ""]));
   const coCount = new Map();
   for (const it of visible("records")) {
@@ -1736,6 +1731,7 @@ function embedChildRowsInFlow(flow, rowsByLabel) {
     if (Array.isArray(item.items)) return [{ ...item, items: walk(item.items, label) }];
     const isPlaceholder = item.type === "childdb" || item.type === "child_database"
       || (item.type === "text" && item.style === "child_database");
+    if (isPlaceholder && label === "タグ") return [];
     if (isPlaceholder && label && rowsByLabel && label in rowsByLabel) {
       const rows = rowsByLabel[label];
       return rows.length ? [{ type: "childdb", label, rows }] : [];
@@ -1745,8 +1741,37 @@ function embedChildRowsInFlow(flow, rowsByLabel) {
   return walk(flow, null);
 }
 
+// イメソン本文から動画URLを1件拾う。video ブロックを優先し、
+// 無ければ embed/bookmark 等の link ブロックを使う。
+function extractSongVideoUrl(flow) {
+  let firstLink = "";
+  const walk = (items) => {
+    for (const item of items ?? []) {
+      if (item.type === "video" && item.src) return item.src;
+      if (item.type === "link" && item.src && !firstLink) firstLink = item.src;
+      const found = walk(item.items)
+        || (item.tabs ?? []).map((t) => walk(t.items)).find(Boolean)
+        || (item.columns ?? []).map((c) => walk(c.items)).find(Boolean);
+      if (found) return found;
+    }
+    return "";
+  };
+  return walk(flow) || firstLink;
+}
+
 async function embedPcChildRows(itemsByDb, detailDir = DETAIL_DIR) {
-  const byPc = buildPcChildRows(itemsByDb);
+  const songVideoById = new Map();
+  try {
+    for (const f of await readdir(join(detailDir, "imagesongs"))) {
+      if (!f.endsWith(".json")) continue;
+      try {
+        const detail = JSON.parse(await readFile(join(detailDir, "imagesongs", f), "utf-8"));
+        const url = extractSongVideoUrl(detail.flow);
+        if (url) songVideoById.set(detail.id ?? f.slice(0, -5), url);
+      } catch { /* 壊れた詳細は無視 */ }
+    }
+  } catch { /* イメソン本文がまだ無い */ }
+  const byPc = buildPcChildRows(itemsByDb, songVideoById);
   const dir = join(detailDir, "pc");
   let files = [];
   try { files = await readdir(dir); } catch { return { files: 0, rows: 0 }; }
@@ -1765,7 +1790,7 @@ async function embedPcChildRows(itemsByDb, detailDir = DETAIL_DIR) {
       console.warn(`  ⚠ PC パネルの埋め込みに失敗しました: ${f} ${err.message}`);
     }
   }
-  console.log(`  → PC 詳細パネル（文/絵/曲/タグ/記録/同卓者/動画/パロ）：${done} 件の詳細に計 ${rowTotal} 行を埋め込みました`);
+  console.log(`  → PC 詳細パネル（文/絵/曲/記録/同卓者/動画/パロ）：${done} 件の詳細に計 ${rowTotal} 行を埋め込みました`);
   return { files: done, rows: rowTotal };
 }
 
@@ -2809,7 +2834,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, pageIconOf, downloadPeopleIcons };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, pageIconOf, downloadPeopleIcons };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

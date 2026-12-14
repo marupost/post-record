@@ -261,7 +261,8 @@ function relEntryHtml(image, quoteText, descText) {
   </div></div>`;
 }
 
-// PC 詳細パネル（文/絵/曲/タグ/記録/同卓者/動画/パロ）の行一覧。
+// PC 詳細パネル（文/絵/曲/記録/同卓者/動画/パロ）の行一覧。
+// タグは立ち絵右側にまとめて出しているので本文パネルには出さない。
 // label はパネル名（同期が childdb に付ける。古い JSON では
 // 行の href から推測する）。
 function childDbLabel(rows, label) {
@@ -338,7 +339,9 @@ function childDbGridHtml(rows, label, limit = 9) {
 // （中身の childdb ラベルは元のまま）。文パネルの MEMO 行は抜き出し、
 // ILLUST の真下に縦でつながるよう ILLUST タブの below に付ける。
 function pcSplitTabsWithMemo(tabs) {
-  const list = (tabs ?? []).map((t) => ({ ...t, items: [...(t.items ?? [])] }));
+  const list = (tabs ?? [])
+    .filter((t) => String(t.label ?? "").trim().normalize("NFKC") !== "タグ")
+    .map((t) => ({ ...t, items: [...(t.items ?? [])] }));
   const labelOf = (t) => String(t.label ?? "").trim().normalize("NFKC");
   const bun = list.find((t) => labelOf(t) === "文");
   const e = list.find((t) => labelOf(t) === "絵");
@@ -441,11 +444,82 @@ function childDbHtml(rows, label) {
     return childDbListHtml(list);
   }
   if (kind === "絵" || kind === "記録" || kind === "MEMO") return childDbGridHtml(list, kind);
-  if (kind === "タグ") return childDbTagListHtml(list);
+  if (kind === "曲") return childDbSongListHtml(list);
+  if (kind === "タグ") return "";
   return childDbListHtml(list);
 }
 
-// PC 詳細のタグ：説明（無ければ概要）を一緒に出し、押すとページ移動
+
+// PC 詳細「曲」：イメソン本文に埋め込まれた動画を左に、
+// タイトル / MUSIC・ここがポイ を右に出す。埋め込みは
+// 対応サービスのURLだけを検証して iframe 化し（自動再生なし・
+// lazy）、それ以外はリンク表示に落とす。任意HTMLは埋め込まない。
+function mediaEmbedUrl(raw) {
+  let u;
+  try { u = new URL(String(raw ?? "").trim()); } catch { return ""; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return "";
+  const host = u.hostname.toLowerCase().replace(/^www\./, "");
+  const path = u.pathname;
+  if (["youtube.com", "m.youtube.com", "music.youtube.com", "youtube-nocookie.com"].includes(host)) {
+    const id = u.searchParams.get("v")
+      || path.match(/^\/(?:shorts|embed|live)\/([\w-]{6,20})/)?.[1] || "";
+    return /^[\w-]{6,20}$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : "";
+  }
+  if (host === "youtu.be") {
+    const id = path.match(/^\/([\w-]{6,20})/)?.[1] || "";
+    return id ? `https://www.youtube-nocookie.com/embed/${id}` : "";
+  }
+  if (["nicovideo.jp", "sp.nicovideo.jp"].includes(host) || host === "nico.ms") {
+    const id = path.match(/\/(?:watch\/)?((?:sm|nm|so)\d{1,12})/)?.[1] || "";
+    return id ? `https://embed.nicovideo.jp/watch/${id}` : "";
+  }
+  if (host === "vimeo.com" || host === "player.vimeo.com") {
+    const id = path.match(/\/(?:video\/)?(\d{5,12})/)?.[1] || "";
+    return id ? `https://player.vimeo.com/video/${id}` : "";
+  }
+  if (host === "open.spotify.com") {
+    const m = path.match(/^\/(?:intl-[\w-]+\/)?(track|album|playlist|episode|show)\/([A-Za-z0-9]{10,30})/);
+    return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : "";
+  }
+  if (host === "soundcloud.com") {
+    return `https://w.soundcloud.com/player/?url=${encodeURIComponent(u.href)}&auto_play=false&visual=true`;
+  }
+  return "";
+}
+function childDbSongRowHtml(r) {
+  // 新JSONは a=MUSIC / cm=ここがポイ / v=本文の動画URL。
+  // 古いJSONは sub（"MUSIC / ここがポイ"）から分ける。
+  let artist = r.a ?? "";
+  let comment = r.cm ?? "";
+  if (!artist && !comment && r.sub) {
+    const i = String(r.sub).indexOf(" / ");
+    if (i >= 0) { artist = String(r.sub).slice(0, i); comment = String(r.sub).slice(i + 3); }
+    else artist = String(r.sub);
+  }
+  const videoUrl = String(r.v ?? "").trim();
+  const embed = videoUrl ? mediaEmbedUrl(videoUrl) : "";
+  const media = embed
+    ? `<div class="childdb-song-media"><div class="flow-video"><iframe src="${esc(embed)}" title="${esc(r.t || "曲")}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>`
+    : videoUrl && /^https?:\/\//i.test(videoUrl)
+      ? `<div class="childdb-song-media childdb-song-media--link"><a class="flow-link" href="${esc(videoUrl)}" target="_blank" rel="noopener noreferrer">${richTextHtml(videoUrl)}</a></div>`
+      : "";
+  const head = [r.t, artist].filter(Boolean).map((x) => richTextHtml(x)).join(" / ");
+  return `<div class="childdb-song${media ? "" : " childdb-song--nomedia"}">${media}<div class="childdb-song-main">
+    ${head ? `<p class="childdb-song-head">${head}</p>` : ""}
+    ${comment ? `<p class="childdb-song-comment">${richTextHtml(comment)}</p>` : ""}
+  </div></div>`;
+}
+function childDbSongListHtml(rows, limit = 8) {
+  const list = rows ?? [];
+  const head = list.slice(0, limit).map(childDbSongRowHtml).join("");
+  const rest = list.slice(limit);
+  return `<div class="childdb-songs">${head}${rest.length
+    ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary>${rest.map(childDbSongRowHtml).join("")}</details>`
+    : ""}</div>`;
+}
+
+// PC 詳細のタグ（本文パネルは廃止。ポップアップは立ち絵右側の
+// タグボタンから開く）：説明（無ければ概要）を一緒に出し、押すとページ移動
 // ではなくポップアップでそのタグ（概要・説明・該当PC）を見せる。
 // 説明は同期が childdb 行に埋め込む（古い JSON では出ないが、
 // ポップアップは tags.json をその場で読み込むので開ける）。

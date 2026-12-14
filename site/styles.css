@@ -2833,7 +2833,7 @@ body.lightbox-open { overflow: hidden; }
   .pc-split-panel--wide { grid-column: auto; }
 }
 
-/* PC 詳細パネルの行一覧（文/絵/曲/タグ/記録/同卓者/動画/パロ）。 */
+/* PC 詳細パネルの行一覧（文/絵/曲/記録/同卓者/動画/パロ）。 */
 .childdb { display: flex; flex-direction: column; }
 .childdb-row {
   display: flex; align-items: center; gap: 10px;
@@ -2862,6 +2862,27 @@ a.childdb-row:hover .childdb-title { color: var(--accent-text); }
   padding: 7px 2px 3px; list-style: none;
 }
 .childdb-more > summary:hover { color: var(--accent-text); }
+
+/* PC 詳細「曲」：左に動画埋め込み（16:9）、右にタイトル/MUSIC・ここがポイ */
+.childdb-songs { display: flex; flex-direction: column; }
+.childdb-song {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 14px;
+  align-items: start;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.childdb-song:last-child { border-bottom: none; }
+.childdb-song--nomedia { grid-template-columns: minmax(0, 1fr); }
+.childdb-song-media { min-width: 0; }
+.childdb-song-media--link { overflow-wrap: anywhere; font-size: 12.5px; padding-top: 2px; }
+.childdb-song-main { min-width: 0; }
+.childdb-song-head { margin: 0 0 4px; font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.childdb-song-comment { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (max-width: 640px) {
+  .childdb-song { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
 
 /* PC 詳細「関係」欄：左に小さいアイコン、右に名前・呼び方・説明。
  * Notion の見た目（色付き縦線＋名前、「呼び方」、PL ラベル）に寄せる。 */
