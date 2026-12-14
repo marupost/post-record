@@ -994,12 +994,13 @@ function sessionTagHtml(kind, value, notionColor) {
   const color = sessionTagColorName(kind, v, notionColor);
   return `<span class="session-tag notion-color--${color}">${richTextHtml(v)}</span>`;
 }
-function sessionTagsHtml(display) {
+function sessionTagsHtml(display, opts = {}) {
   const d = display ?? {};
   const firstColor = (colors) => (Array.isArray(colors) ? colors[0] : colors);
   return [
     sessionTagHtml("system", d.system, firstColor(d.systemColors)),
-    sessionTagHtml("status", d.status),
+    // SESSION カードでは状態タグ（終幕 等）を出さない。詳細では出す。
+    opts.hideStatus ? "" : sessionTagHtml("status", d.status),
     sessionTagHtml("role", d.role, firstColor(d.roleColors)),
     sessionTagHtml("format", d.format, firstColor(d.formatColors)),
   ].filter(Boolean).join("");
@@ -1170,9 +1171,9 @@ function renderSessions(data) {
     }
     const img = asString(d.firstImageLocal);
     const coverDate = sessionCoverDate(d);
-    // B案ギャラリー：システム／立場／形式は値ごとに固定色のベタ塗り、
-    // 状態はグレーのベタ塗りタグにする。
-    const tags = sessionTagsHtml(d);
+    // B案ギャラリー：システム／立場／形式は値ごとに固定色のベタ塗り。
+    // 状態タグはカードでは出さない（詳細ページでは出す）。
+    const tags = sessionTagsHtml(d, { hideStatus: true });
     const { gm, pl, pc } = sessionPeople(r, pcById, peopleById);
     const rows = [["GM", gm], ["PL", pl], ["PC", pc]]
       .filter(([, value]) => value)
@@ -2513,30 +2514,72 @@ function firstFlowImage(items, hidden = false) {
   return null;
 }
 // 左カラムへ移した代表画像を、本文側（タブ・コールアウト内含む）から
-// 1件だけ取り除く。キャプションは原文なのでテキストとして残す。
-function pruneFirstFlowImage(items, src, state = { done: false }) {
+// 取り除く。同じ src が本文に複数あっても全部消す（1件残ると左と重複する）。
+// キャプションは原文なのでテキストとして残す。
+function pruneFirstFlowImage(items, src) {
   const out = [];
   for (const it of items ?? []) {
-    if (!state.done && it?.type === "image" && it.src === src) {
-      state.done = true;
+    if (it?.type === "image" && it.src === src) {
       if (it.caption) out.push({ type: "text", style: "paragraph", text: it.caption });
       continue;
     }
-    if (it?.type === "tabs" && !state.done) {
-      const tabs = (it.tabs ?? []).map((t) => ({ ...t, items: pruneFirstFlowImage(t.items, src, state) }))
+    if (it?.type === "tabs") {
+      const tabs = (it.tabs ?? []).map((t) => ({ ...t, items: pruneFirstFlowImage(t.items, src) }))
         .filter((t) => (t.items ?? []).length);
       if (tabs.length) out.push({ ...it, tabs });
       continue;
     }
-    if (it?.items && !state.done) {
-      out.push({ ...it, items: pruneFirstFlowImage(it.items, src, state) });
+    if (it?.items) {
+      out.push({ ...it, items: pruneFirstFlowImage(it.items, src) });
       continue;
     }
     out.push(it);
   }
   return out;
 }
+// 本文のどこか（タブ・トグル内含む）に src の画像があるか、伏せの中か。
+function findFlowImage(items, src, hidden = false) {
+  for (const it of items ?? []) {
+    if (it?.type === "image" && it.src === src) return { src: it.src, hidden };
+    if (it?.type === "tabs") {
+      for (const t of it.tabs ?? []) {
+        const found = findFlowImage(t.items, src, hidden || isSpoilerTabLabel(t));
+        if (found) return found;
+      }
+    } else if (it?.items) {
+      const found = findFlowImage(it.items, src, hidden || it.type === "toggle");
+      if (found) return found;
+    }
+  }
+  return null;
+}
 function memoHeroPlan(d, cover, images, flow) {
+  // 同期側でカバー画像と本文画像を内容照合した結果（coverBodySrc）があれば
+  // それを正とする。カバーは本文の何枚目とも限らない（例：1枚目が参考GIF、
+  // 2枚目が本絵でカバーは本絵）ため、「本文1枚目＝カバー」の推測だと
+  // 左に参考絵が出て本文の本絵と並んだり、カバーと本文が重複したりする。
+  if (d && Object.hasOwn(d, "coverBodySrc")) {
+    const matched = asString(d.coverBodySrc);
+    if (matched) {
+      const found = findFlowImage(flow, matched);
+      if (found && !found.hidden) {
+        return {
+          hero: matched,
+          thumbs: images.filter((im) => im.src !== matched),
+          pruneSrc: matched,
+        };
+      }
+      if (found?.hidden) {
+        // 伏せタブ／トグル内の絵は左へ漏らさない。本文側だけに残す。
+        return { hero: "", thumbs: images.filter((im) => im.src !== matched) };
+      }
+      // 本文が取り直されて一致先が消えた場合はカバー表示に戻す。
+    }
+    if (cover) return { hero: cover, thumbs: images.filter((im) => im.src !== cover) };
+    if (d.isImage && images.length)
+      return { hero: images[0].src, thumbs: images.slice(1).filter((im) => im.src !== images[0].src), pruneSrc: images[0].src };
+    return { hero: "", thumbs: images };
+  }
   const coverKey = normalizeImageSrc(cover);
   const sameSrc = (src) => src === cover
     || (d.isImage && coverKey && normalizeImageSrc(src) === coverKey);

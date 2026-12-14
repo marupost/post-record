@@ -1255,6 +1255,86 @@ function flowImageLocals(items, out = []) {
   return out;
 }
 
+// ---- ILLUST カバーと本文画像の照合 ----
+// 詳細ページ左カラムの代表画像（カバー）が本文のどの画像と同じ絵かを、
+// ファイル名ではなく画像の内容で判定して display.coverBodySrc に記録する。
+// カバーは <pageId>.webp、本文画像は <pageId>-<URLハッシュ>.webp で、
+// 名前からは同一判定できない。本文1枚目がカバーとは限らないページ
+// （例「PGSTパロ🥂💚🐦‍⬛」は1枚目が参考GIF、2枚目が本絵）では、
+// 推測で1枚目を左へ移すと左と本文で絵が重なって見える。
+const COVER_MATCH_MAX_DIFF = 10; // 24x24 RGB の平均絶対差（0-255）
+async function imageFingerprint(rel, cache, siteDir) {
+  if (cache.has(rel)) return cache.get(rel);
+  let fp = null;
+  const sharp = await loadSharp();
+  if (sharp && rel && !/^data:/i.test(rel)) {
+    try {
+      const buf = await readFile(join(siteDir ?? join(__dirname, "..", "site"), rel));
+      const meta = await sharp(buf, { failOn: "none" }).metadata();
+      const pixels = await sharp(buf, { failOn: "none", animated: false })
+        .rotate()
+        .resize(24, 24, { fit: "fill" })
+        .flatten({ background: "#ffffff" })
+        .removeAlpha()
+        .raw()
+        .toBuffer();
+      if (pixels.length === 24 * 24 * 3 && meta.width && meta.height) {
+        fp = { pixels, ratio: meta.width / meta.height };
+      }
+    } catch { fp = null; }
+  }
+  cache.set(rel, fp);
+  return fp;
+}
+function fingerprintDiff(a, b) {
+  if (!a || !b) return Infinity;
+  if (Math.abs(a.ratio - b.ratio) / Math.max(a.ratio, b.ratio) > 0.02) return Infinity;
+  let sum = 0;
+  for (let i = 0; i < a.pixels.length; i++) sum += Math.abs(a.pixels[i] - b.pixels[i]);
+  return sum / a.pixels.length;
+}
+async function applyMemoCoverBodyMatch(items, opts = {}) {
+  const detailDir = opts.detailDir ?? join(DETAIL_DIR, "memos");
+  const cache = new Map();
+  const targets = (items ?? []).filter((item) => {
+    const d = item.display ?? {};
+    return d.isImage && d.coverLocal && !item.locked
+      && !item.externalUrl && !d.externalUrl;
+  });
+  let matched = 0, checked = 0, index = 0;
+  async function worker() {
+    for (;;) {
+      const item = targets[index];
+      index += 1;
+      if (!item) return;
+      const d = item.display;
+      // 照合済みであることを空文字で示す（サイト側は推測に頼らない）。
+      d.coverBodySrc = "";
+      let flow = null;
+      try {
+        flow = JSON.parse(await readFile(join(detailDir, `${item.id}.json`), "utf-8"))?.flow ?? null;
+      } catch { continue; } // 本文未取得。次回同期で照合する。
+      const bodySrcs = [...new Set(flowImageLocals(flow))];
+      if (!bodySrcs.length) continue;
+      const coverFp = await imageFingerprint(d.coverLocal, cache, opts.siteDir);
+      if (!coverFp) continue;
+      checked += 1;
+      let best = null;
+      for (const src of bodySrcs) {
+        const diff = fingerprintDiff(coverFp, await imageFingerprint(src, cache, opts.siteDir));
+        if (diff <= COVER_MATCH_MAX_DIFF && (!best || diff < best.diff)) best = { src, diff };
+      }
+      if (best) {
+        d.coverBodySrc = best.src;
+        matched += 1;
+      }
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  console.log(`  → ILLUST カバーと本文画像の照合：${checked} 件中 ${matched} 件が本文の絵と一致`);
+  return { checked, matched, targets: targets.length };
+}
+
 async function pruneDetailFiles(visibleIds, manifest) {
   let pruned = 0;
   for (const id of Object.keys(manifest.pages)) {
@@ -1606,7 +1686,7 @@ async function applyPcFaceIcons(pcItems, candidates) {
 async function dropPlaceholderHeroImages(pcItems) {
   const hashOf = async (rel) => {
     try {
-      const buf = await readFile(join(__dirname, "..", "site", rel));
+      const buf = await readFile(join(siteDir ?? join(__dirname, "..", "site"), rel));
       return createHash("sha256").update(buf).digest("hex");
     } catch { return ""; }
   };
@@ -1644,7 +1724,7 @@ async function dropPlaceholderHeroImages(pcItems) {
 async function dropPlaceholderPcCovers(pcItems) {
   const hashOf = async (rel) => {
     try {
-      const buf = await readFile(join(__dirname, "..", "site", rel));
+      const buf = await readFile(join(siteDir ?? join(__dirname, "..", "site"), rel));
       return createHash("sha256").update(buf).digest("hex");
     } catch { return ""; }
   };
@@ -2477,6 +2557,11 @@ async function main() {
   }
 
   summary.bodies = await fetchPageBodies(detailCandidates);
+  if (itemsByDb.memos) {
+    // 本文が揃った後でカバーと本文画像を照合し、結果を memos.json へ反映する。
+    summary.coverBodyMatch = await applyMemoCoverBodyMatch(itemsByDb.memos);
+    await writeFile(join(DATA_DIR, "memos.json"), JSON.stringify(itemsByDb.memos.map((item) => trimItemForWrite("memos", item))), "utf-8");
+  }
   if (itemsByDb.pc) {
     summary.standing = await applyStandingIllustrations(itemsByDb.pc, pcCoverCandidates);
     summary.pcIcons = await applyPcFaceIcons(itemsByDb.pc, pcCoverCandidates);
@@ -2509,7 +2594,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
