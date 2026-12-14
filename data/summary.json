@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T00:33:20.136Z",
+  "generatedAt": "2026-12-14T01:08:10.835Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -129,5 +129,16 @@
   "pcPanels": {
     "files": 343,
     "rows": 4456
+  },
+  "imageMigration": {
+    "scanned": 7066,
+    "totalBytes": 2075622387,
+    "candidates": 4829,
+    "converted": 1200,
+    "savedBytes": 1276969467,
+    "skipped": 0,
+    "remaining": 3629,
+    "remainingBytes": 630507618,
+    "refsUpdated": 561
   }
 }
