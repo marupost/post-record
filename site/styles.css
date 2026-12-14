@@ -45,8 +45,12 @@
   --callout: #202025;        /* コールアウトの箱 */
   --chip-neutral: #55555c;
   --error: #e58a8a;
-  --you-together: #b493d9;
-  --you-played: #8ecfe8;
+  --you-together: #b98a8f;   /* 同卓：彩度を落とした赤系 */
+  --you-played: #7fa3bd;     /* 遊んだ：彩度を落とした青系 */
+  --you-relation-bg: #55555c;
+  --you-avatar-0: #a85a54;
+  --you-avatar-1: #4f7699;
+  --you-avatar-2: #a8892e;
   --quote-shadow: 0 1px 2px rgb(0 0 0 / .9), 0 0 12px rgb(0 0 0 / .75), 0 0 28px rgb(30 30 34 / .9);
   --radius: 6px;             /* ほぼ直角、少しだけ丸める */
   --shadow: 0 0 0 1px var(--line);
@@ -96,8 +100,12 @@
   --callout: #f2f2f2;
   --chip-neutral: #737373;
   --error: #c9251d;
-  --you-together: #f03228;
-  --you-played: #0066ff;
+  --you-together: #bc5a52;   /* 同卓：玩具の赤から明度・彩度を落とした色 */
+  --you-played: #5d84a6;     /* 遊んだ：玩具の青から明度・彩度を落とした色 */
+  --you-relation-bg: #737373;
+  --you-avatar-0: #c94f47;
+  --you-avatar-1: #4a7fab;
+  --you-avatar-2: #c79a12;
   --quote-shadow: 0 1px 2px rgb(255 255 255 / .85), 0 0 12px rgb(255 255 255 / .95), 0 0 28px rgb(255 255 255 / .9);
 }
 /* 玩具カラーの配り分け：タイトルは黒、タブは赤、フィルターは青、リセットは黄 */
@@ -677,43 +685,130 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .update-list time { color: var(--accent-dim); font-size: 13px; font-family: var(--mono); white-space: nowrap; }
 .memo-list-title { font-family: var(--display); font-weight: 400; font-size: 16px; letter-spacing: .02em; color: var(--ink-strong); }
 
-/* YOUタブ：遊んでくれた人のカード。集合（五十音の行）ごとのグループ。
- * カードには名前と「同卓回数」「遊んだ回数」だけを出す（小さめの文字）。
- * 合計の下に割合のバー：同卓回数が紫、遊んだ回数が水色。 */
+/* YOUタブ：遊んでくれた人のカード（E案）。プロパティ「集合」ごとに
+ * 折りたたみ（基本は閉じた状態）、開くとカードが3列に並ぶ。
+ * カード右上にプロパティ「関係」、合計の下に同卓＋遊んだの割合バー
+ * （明度・彩度を落とした赤系／青系で区別する）。 */
 .you-groups { margin-top: 8px; }
-.you-group-head {
-  margin: 20px 0 8px;
-  font-family: var(--mono);
-  font-size: 14px;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--accent-text);
+.you-group {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  margin-bottom: 10px;
+  overflow: hidden;
 }
-.you-group:first-child .you-group-head { margin-top: 4px; }
+.you-group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+.you-group-head::-webkit-details-marker { display: none; }
+.you-group-head::after {
+  content: "▶";
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ink-strong);
+}
+.you-group[open] > .you-group-head::after { content: "▼"; }
+.you-group-head:hover { background: var(--hover-wash); }
+.you-group-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.you-group-chip {
+  display: inline-block;
+  min-width: 64px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  text-align: center;
+  font-family: var(--display);
+  font-size: 14px;
+  letter-spacing: .06em;
+  color: #ffffff;
+  background: var(--you-avatar-0);
+}
+.you-group:nth-child(3n+2) .you-group-chip { background: var(--you-avatar-1); }
+.you-group:nth-child(3n) .you-group-chip { background: var(--you-avatar-2); }
 .you-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 4px 14px 14px;
 }
+@media (max-width: 1100px) { .you-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .you-card-grid { grid-template-columns: minmax(0, 1fr); } }
 .you-card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 10px 12px;
+  border-radius: 10px;
+  padding: 12px 14px;
+  min-width: 0;
 }
-.you-name { margin: 0 0 6px; font-size: 15px; font-family: var(--display); font-weight: 400; letter-spacing: .02em; color: var(--ink-strong); }
+.you-card-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+}
+.you-avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: #ffffff;
+  font-family: var(--display);
+  font-size: 16px;
+  background: var(--you-avatar-0);
+}
+.you-avatar--1 { background: var(--you-avatar-1); }
+.you-avatar--2 { background: var(--you-avatar-2); }
+.you-name {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: .02em;
+  color: var(--ink-strong);
+}
+.you-relations {
+  margin-left: auto;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.you-relation {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--you-relation-bg);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
 .you-total { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
 .you-total-num { font-size: 16px; font-weight: 700; color: var(--ink-strong); font-family: var(--mono); }
 .you-bar {
   display: flex;
-  height: 8px;
-  border-radius: 4px;
+  height: 10px;
+  border-radius: 5px;
   overflow: hidden;
   background: var(--bar-track);
 }
 .you-bar-seg--together { background: var(--you-together); }
 .you-bar-seg--played { background: var(--you-played); }
-.you-parts { display: flex; gap: 12px; margin: 6px 0 0; font-size: 11px; font-family: var(--mono); }
+.you-parts { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0 0; font-size: 11px; font-family: var(--mono); }
 .you-part--together { color: var(--you-together); }
 .you-part--played { color: var(--you-played); }
 

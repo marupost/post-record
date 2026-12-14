@@ -1609,29 +1609,47 @@ function peopleCounts(p) {
 }
 
 function groupPeople(items) {
+  // プロパティ「集合」の値ごとにグループ化する（値はそのまま見出しにする）。
+  // 五十音の行はその順に、行以外の値は五十音順、空欄は「その他」として最後に。
   const groups = new Map();
   for (const p of items) {
-    const g = asString(p.display?.group) || asString(p.properties?.["集合"]) || "";
-    const key = GOJUON_ROWS.includes(g) ? g : "その他";
+    const g = (asString(p.display?.group) || asString(p.properties?.["集合"])).trim();
+    const key = g || "その他";
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(p);
   }
-  const ordered = GOJUON_ROWS.filter((g) => groups.has(g))
-    .map((label) => ({ label, items: groups.get(label) }));
-  if (groups.has("その他")) ordered.push({ label: "その他", items: groups.get("その他") });
+  const rowIndex = (label) => {
+    const i = GOJUON_ROWS.indexOf(label.normalize("NFKC").replace(/[ぁ-ん]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60)));
+    return i === -1 ? GOJUON_ROWS.length : i;
+  };
+  const ordered = [...groups.entries()]
+    .map(([label, groupItems]) => ({ label, items: groupItems }))
+    .sort((a, b) =>
+      (a.label === "その他") - (b.label === "その他")
+      || rowIndex(a.label) - rowIndex(b.label)
+      || a.label.localeCompare(b.label, "ja"));
   for (const g of ordered) g.items.sort((a, b) => a.title.localeCompare(b.title, "ja"));
   return ordered;
 }
 
-function youCardHtml(p) {
+function youCardHtml(p, opts = {}) {
   const { together, played, total } = peopleCounts(p);
   const pctTogether = total > 0 ? (together / total) * 100 : 0;
   const pctPlayed = total > 0 ? (played / total) * 100 : 0;
+  const relations = opts.hideRelation
+    ? []
+    : asArray(p.display?.relation ?? p.properties?.["関係"]).map((s) => asString(s).trim()).filter(Boolean);
+  const initial = [...String(p.title ?? "").trim()][0] ?? "?";
+  const avatarTone = [...String(p.title ?? "")].reduce((sum, c) => sum + c.codePointAt(0), 0) % 3;
   return `
     <article class="you-card">
-      <h3 class="you-name">${richTextHtml(p.title)}</h3>
+      <div class="you-card-head">
+        <span class="you-avatar you-avatar--${avatarTone}" aria-hidden="true">${esc(initial)}</span>
+        <h3 class="you-name">${richTextHtml(p.title)}</h3>
+        ${relations.length ? `<span class="you-relations">${relations.map((r) => `<span class="you-relation">${richTextHtml(r)}</span>`).join("")}</span>` : ""}
+      </div>
       <p class="you-total">合計 <span class="you-total-num">${total}</span> 回</p>
-      <div class="you-bar" role="img" aria-label="同卓 ${together} 回、遊んだ ${played} 回">
+      <div class="you-bar" role="img" aria-label="合計 ${total} 回（同卓 ${together} 回、遊んだ ${played} 回）">
         <span class="you-bar-seg you-bar-seg--together" style="width:${pctTogether.toFixed(1)}%"></span><span class="you-bar-seg you-bar-seg--played" style="width:${pctPlayed.toFixed(1)}%"></span>
       </div>
       <p class="you-parts"><span class="you-part you-part--together">同卓 ${together}</span><span class="you-part you-part--played">遊んだ ${played}</span></p>
@@ -1644,13 +1662,16 @@ function renderPeople(data) {
     list.innerHTML = loadErrorHtml();
     return;
   }
+  // 集合ごとの折りたたみ（基本は閉じた状態）。再描画時は開いていた集合を保つ。
+  const openGroups = new Set(
+    [...list.querySelectorAll(".you-group[open]")].map((el) => el.dataset.group));
   const peopleHtml = data.failed.has("people")
     ? loadErrorHtml()
     : groupPeople(data.people).map((g) => `
-    <section class="you-group">
-      <h3 class="you-group-head">${richTextHtml(g.label)}（${g.items.length}）</h3>
-      <div class="you-card-grid">${g.items.map(youCardHtml).join("")}</div>
-    </section>`).join("") || `<p>一緒に遊んだ人がいません。</p>`;
+    <details class="you-group" data-group="${esc(g.label)}"${openGroups.has(g.label) ? " open" : ""}>
+      <summary class="you-group-head"><span class="you-group-chip">${richTextHtml(g.label)}</span><span class="you-group-count">${g.items.length}人</span></summary>
+      <div class="you-card-grid">${g.items.map((p) => youCardHtml(p)).join("")}</div>
+    </details>`).join("") || `<p>一緒に遊んだ人がいません。</p>`;
   const visible = data["others-children"].slice(0, shown.others);
   const othersHtml = data.failed.has("others-children")
     ? loadErrorHtml()
@@ -2886,7 +2907,7 @@ function sessionPopupHtml(kind, item) {
   return `
     <h3 class="tag-preview-name">${richTextHtml(item.title)}</h3>
     ${chips ? `<div class="badge-row">${chips}</div>` : ""}
-    ${youCardHtml(item)}
+    ${youCardHtml(item, { hideRelation: true })}
     <p class="tag-popup-foot"><a href="#you" data-session-popup-close>YOUタブで見る →</a></p>`;
 }
 async function openSessionPopup(kind, id, trigger) {
