@@ -1829,7 +1829,8 @@ async function fillPlayPopupFlow(backdrop, db, id) {
     const detail = await r.json();
     const flow = Array.isArray(detail?.flow) ? detail.flow : [];
     const box = backdrop.querySelector(".play-popup-flow");
-    if (flow.length && backdrop.isConnected && box) box.innerHTML = talkFlowHtml(flow);
+    if (flow.length && backdrop.isConnected && box)
+      box.innerHTML = db === "records" ? sessionDetailBodyHtml(flow) : talkFlowHtml(flow);
   } catch { /* 本文未取得ならプロパティだけ */ }
 }
 async function openPlayPopup(id, trigger) {
@@ -2458,6 +2459,235 @@ function memoHeroHtml(src) {
   return src ? `<div class="memo-hero"><img class="zoomable" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.memo-hero').remove()"></div>` : "";
 }
 
+// ---- SESSION 詳細（E案：2カラム＋タイムライン本文） ----
+// 左はカバー・タイトル・タグ・GM/PL/PC/期間を固定表示し、右の本文は
+// Notion のタブブロックを区切りにしたタイムラインにする。タブブロックが
+// 無ければ本文をそのまま出す。ネタバレ等の伏せタブは押すまで開かない。
+function sessionPeriodLabel(display) {
+  const start = String(display?.date || "").slice(0, 10);
+  const end = String(display?.endDate || "").slice(0, 10);
+  const dot = (s) => s.replaceAll("-", ".");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(start) && /^\d{4}-\d{2}-\d{2}$/.test(end) && end !== start) {
+    return `${dot(start)} – ${end.slice(0, 4) === start.slice(0, 4) ? dot(end).slice(5) : dot(end)}`;
+  }
+  return formatSessionDate(display).replaceAll("/", ".").replace(" → ", " – ");
+}
+
+// 左カラムの名前：紐づけ（リレーション ID、無ければ名前一致）が分かる
+// ものだけボタンにし、押すと対応する詳細ポップアップを開く。
+function sessionLinkedNames(data, item) {
+  const d = item.display ?? {};
+  const props = item.properties ?? {};
+  const pcItems = data.pc ?? [];
+  const peopleItems = data.people ?? [];
+  const byId = (items) => new Map(items.map((x) => [x.id, x]));
+  const byName = (items) => {
+    const map = new Map();
+    for (const x of items) {
+      for (const key of [x.title, latexPlainText(x.title)]) {
+        const k = String(key ?? "").trim();
+        if (k && !map.has(k)) map.set(k, x);
+      }
+    }
+    return map;
+  };
+  const pcById = byId(pcItems);
+  const peopleById = byId(peopleItems);
+  const pcByName = byName(pcItems);
+  const peopleByName = byName(peopleItems);
+  const entry = (kind, found, fallbackText) => found
+    ? { kind, id: found.id, title: found.title, item: found }
+    : { kind: "", id: "", title: fallbackText, item: null };
+  const fromIds = (kind, ids, map) => {
+    const seen = new Set();
+    return (Array.isArray(ids) ? ids : [])
+      .filter((id) => id && !seen.has(id) && seen.add(id))
+      .map((id) => entry(kind, map.get(id), ""))
+      .filter((e) => e.item);
+  };
+  const fromText = (kind, text, map) => {
+    const raw = asString(text).trim();
+    if (!raw) return [];
+    const tokens = raw.split(/\s*(?:、|\/|・|,|，)\s*/).map((t) => t.trim()).filter(Boolean);
+    if (!tokens.some((t) => map.has(t) || map.has(latexPlainText(t)))) {
+      return [entry("", null, raw)];
+    }
+    return tokens.map((t) => entry(kind, map.get(t) ?? map.get(latexPlainText(t)), t));
+  };
+  const peopleRow = (ids, text) => {
+    const linked = fromIds("people", ids, peopleById);
+    return linked.length ? linked : fromText("people", text, peopleByName);
+  };
+  const gm = peopleRow(props["GMLIST"], d.gm ?? props["ɢᴍ"]);
+  const pl = peopleRow(props["PLLIST"], d.pl ?? props["ᴘʟ"]);
+  let pc = fromIds("pc", props["自PCLIST"], pcById);
+  if (!pc.length) {
+    const names = asArray(d.pcNames ?? props["ᴘᴄ"]).map(asString).filter(Boolean);
+    pc = names.flatMap((name) => fromText("pc", name, pcByName));
+  }
+  if (!pc.length) pc = fromText("pc", d.pcText ?? props["PCテキスト用"], pcByName);
+  return { gm, pl, pc };
+}
+
+function sessionNameListHtml(entries) {
+  return entries.map((e) => {
+    if (!e.kind || !e.id) return `<span>${richTextHtml(e.title)}</span>`;
+    const color = e.kind === "pc" && e.item ? pcColor(e.item) : "";
+    const style = color ? ` style="--pc-color:${esc(color)}"` : "";
+    return `<button type="button" class="session-name-link"${style} data-session-popup-kind="${esc(e.kind)}" data-session-popup-id="${esc(e.id)}" data-tooltip="${esc(latexPlainText(e.title))}" title="${esc(latexPlainText(e.title))}">${richTextHtml(e.title)}</button>`;
+  }).join('<span class="session-name-sep">、</span>');
+}
+
+function sessionDetailHeadHtml(data, item) {
+  const d = item.display ?? {};
+  const cover = asString(d.firstImageLocal);
+  const coverDate = sessionCoverDate(d);
+  const tags = [
+    asString(d.system) ? `<span class="session-tag session-tag--0">${richTextHtml(asString(d.system))}</span>` : "",
+    asString(d.status) ? `<span class="session-tag session-tag--status">${richTextHtml(asString(d.status))}</span>` : "",
+    asString(d.role) ? `<span class="session-tag session-tag--1">${richTextHtml(asString(d.role))}</span>` : "",
+    asString(d.format) ? `<span class="session-tag session-tag--2">${richTextHtml(asString(d.format))}</span>` : "",
+  ].filter(Boolean).join("");
+  const names = sessionLinkedNames(data, item);
+  const rows = [
+    ["GM", names.gm.length ? sessionNameListHtml(names.gm) : ""],
+    ["PL", names.pl.length ? sessionNameListHtml(names.pl) : ""],
+    ["PC", names.pc.length ? sessionNameListHtml(names.pc) : ""],
+    ["期間", sessionPeriodLabel(d) ? esc(sessionPeriodLabel(d)) : ""],
+  ].filter(([, v]) => v).map(([label, v]) =>
+    `<div class="session-detail-row"><span class="session-detail-row-label">${esc(label)}</span><span class="session-detail-row-value">${v}</span></div>`).join("");
+  return `
+    <div class="session-detail-cover">
+      <div class="session-cover--none"><span>NO COVER</span></div>
+      ${cover ? `<img class="zoomable" src="${esc(cover)}" title="クリックで拡大" alt="" decoding="async" onerror="this.remove()">` : ""}
+      ${coverDate ? `<span class="session-detail-cover-date">${esc(coverDate)}</span>` : ""}
+    </div>
+    <h2 class="detail-title session-detail-title">${lockedTitleHtml(item.title, item.locked)}</h2>
+    ${tags ? `<div class="session-tags session-detail-tags">${tags}</div>` : ""}
+    ${rows ? `<div class="session-detail-rows">${rows}</div>` : ""}`;
+}
+
+function sessionFlowMeaningful(items) {
+  return (items ?? []).some((it) => it && it.type !== "spacer" && it.type !== "divider");
+}
+
+function sessionDetailBodyHtml(flow) {
+  const list = Array.isArray(flow) ? flow : [];
+  const hasTabs = list.some((it) => it?.type === "tabs" && (it.tabs ?? []).length);
+  if (!hasTabs) {
+    return list.length ? `<div class="session-body-card">${talkFlowHtml(list)}</div>` : "";
+  }
+  const entries = [];
+  let plain = [];
+  let tabIndex = 0;
+  const flushPlain = () => {
+    const items = plain.filter((it) => it?.type !== "spacer");
+    plain = [];
+    if (!sessionFlowMeaningful(items)) return;
+    entries.push(`<section class="session-timeline-entry session-timeline-entry--plain">
+      <span class="session-timeline-dot session-timeline-dot--plain" aria-hidden="true"></span>
+      <div class="session-timeline-content">${talkFlowHtml(items)}</div>
+    </section>`);
+  };
+  for (const it of list) {
+    if (it?.type !== "tabs" || !(it.tabs ?? []).length) { plain.push(it); continue; }
+    flushPlain();
+    for (const tab of it.tabs ?? []) {
+      if (!sessionFlowMeaningful(tab.items)) continue;
+      const label = tab.label || `その${tabIndex + 1}`;
+      const heading = `${tab.icon ? `${esc(tab.icon)} ` : ""}${richTextHtml(label)}`;
+      const dot = `<span class="session-timeline-dot session-timeline-dot--${tabIndex % 3}" aria-hidden="true"></span>`;
+      if (isSpoilerTabLabel(tab)) {
+        entries.push(`<details class="session-timeline-entry session-timeline-entry--spoiler">
+          ${dot}
+          <summary class="session-timeline-head">${heading}</summary>
+          <div class="session-timeline-content">${talkFlowHtml(tab.items ?? [])}</div>
+        </details>`);
+      } else {
+        entries.push(`<section class="session-timeline-entry">
+          ${dot}
+          <h3 class="session-timeline-head">${heading}</h3>
+          <div class="session-timeline-content">${talkFlowHtml(tab.items ?? [])}</div>
+        </section>`);
+      }
+      tabIndex += 1;
+    }
+  }
+  flushPlain();
+  if (!entries.length) return list.length ? `<div class="session-body-card">${talkFlowHtml(list)}</div>` : "";
+  return `<div class="session-body-card session-timeline">${entries.join("")}</div>`;
+}
+
+// 左カラムの名前から開く詳細ポップアップ（PC / 一緒に遊んだ人）。
+let sessionPopupReturnFocus = null;
+function closeSessionPopup() {
+  document.querySelector(".session-popup-backdrop")?.remove();
+  document.body.classList.remove("tag-popup-open");
+  sessionPopupReturnFocus?.focus?.();
+  sessionPopupReturnFocus = null;
+}
+function sessionPopupHtml(kind, item) {
+  const d = item.display ?? {};
+  if (kind === "pc") {
+    const cover = asString(d.coverLocal) || asString(d.iconImage) || asString(d.heroImage);
+    const badges = colorBadges(d.system, d.systemColors) + colorBadges(d.status, d.statusColors);
+    const rows = [
+      ["一言紹介", asString(d.intro)],
+      ["性別", asString(d.gender)],
+      ["種族", asArray(d.species).join("・")],
+      ["誕生日", asString(d.birthdayLabel) || asString(d.birthdayFree)],
+      ["直近稼働", asString(d.lastPlayed)],
+    ].filter(([, v]) => v).map(([label, v]) =>
+      `<div class="detail-row"><span class="detail-row-label">${esc(label)}</span><span>${richTextHtml(v)}</span></div>`).join("");
+    return `
+      ${cover ? `<div class="session-popup-cover"><img src="${esc(cover)}" alt="" decoding="async" onerror="this.closest('.session-popup-cover').remove()"></div>` : ""}
+      ${asString(d.reading) ? `<p class="detail-sub">${richTextHtml(asString(d.reading))}</p>` : ""}
+      <h3 class="tag-preview-name">${lockedTitleHtml(item.title, item.locked)}</h3>
+      ${badges ? `<div class="badge-row">${badges}</div>` : ""}
+      ${rows ? `<div class="detail-rows">${rows}</div>` : ""}
+      ${item.locked ? "" : `<p class="tag-popup-foot"><a href="#pc/${esc(item.id)}" data-session-popup-close>詳細プロフィール →</a></p>`}`;
+  }
+  const chips = [asString(d.group), asString(d.relation)].filter(Boolean)
+    .map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("");
+  return `
+    <h3 class="tag-preview-name">${richTextHtml(item.title)}</h3>
+    ${chips ? `<div class="badge-row">${chips}</div>` : ""}
+    ${youCardHtml(item)}
+    <p class="tag-popup-foot"><a href="#you" data-session-popup-close>YOUタブで見る →</a></p>`;
+}
+async function openSessionPopup(kind, id, trigger) {
+  closeSessionPopup();
+  sessionPopupReturnFocus = trigger ?? null;
+  const backdrop = document.createElement("div");
+  backdrop.className = "tag-popup-backdrop session-popup-backdrop";
+  backdrop.innerHTML = `<div class="tag-popup session-popup" role="dialog" aria-modal="true" aria-label="詳細">
+    <button type="button" class="tag-popup-close" aria-label="閉じる">×</button>
+    <div class="tag-popup-body"><p class="pc-preview-empty">読み込み中…</p></div></div>`;
+  document.body.appendChild(backdrop);
+  document.body.classList.add("tag-popup-open");
+  backdrop.querySelector(".tag-popup-close").focus();
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop || e.target.closest?.(".tag-popup-close, [data-session-popup-close]")) closeSessionPopup();
+  });
+  try { await ensureData(kind === "pc" ? ["pc"] : ["people"]); } catch { /* 下で未検出として出す */ }
+  if (!backdrop.isConnected) return;
+  const item = (kind === "pc" ? data.pc : data.people ?? []).find((x) => x.id === id);
+  const body = backdrop.querySelector(".tag-popup-body");
+  if (item) {
+    backdrop.querySelector(".session-popup").setAttribute("aria-label", latexPlainText(item.title));
+    body.innerHTML = sessionPopupHtml(kind, item);
+  } else {
+    body.innerHTML = `<p class="pc-preview-empty">見つかりませんでした。</p>`;
+  }
+}
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest?.("[data-session-popup-kind]");
+  if (btn) openSessionPopup(btn.dataset.sessionPopupKind, btn.dataset.sessionPopupId, btn);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.querySelector(".session-popup-backdrop")) closeSessionPopup();
+});
+
 function detailHeadHtml(data, db, item) {
   const d = item.display ?? {};
   const props = item.properties ?? {};
@@ -2524,13 +2754,14 @@ async function showDetail(data, db, id) {
   const back = `<p class="detail-back"><button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button></p>`;
   if (!item || (item.locked && db !== "memos")) {
     document.title = SITE_TITLE;
-    box.classList.remove("pc-detail", "memo-detail");
+    box.classList.remove("pc-detail", "memo-detail", "session-detail");
     box.innerHTML = `${back}<p class="hint">このページは表示できません。</p>`;
     return;
   }
   document.title = `${latexPlainText(item.title)} — ${SITE_TITLE}`;
   box.classList.toggle("pc-detail", db === "pc");
   box.classList.toggle("memo-detail", db === "memos");
+  box.classList.toggle("session-detail", db === "records");
   if (db === "pc") {
     box.innerHTML = `${back}<div id="pc-head">${pcDetailHeadHtml(data, item, null)}</div><div class="detail-body" id="detail-body"></div>`;
   } else if (db === "memos") {
@@ -2540,6 +2771,13 @@ async function showDetail(data, db, id) {
     box.innerHTML = `${back}<div class="memo-detail-layout">
       <aside class="memo-detail-side"><div id="memo-head"><div id="memo-hero-slot"></div>${memoDetailHeadHtml(data, item, "", { hideHero: true })}</div></aside>
       <div class="memo-detail-main detail-body" id="detail-body"></div>
+    </div>`;
+  } else if (db === "records") {
+    // E案2カラム：左にカバー・タイトル・情報（固定表示）、
+    // 右にタブブロック区切りのタイムライン本文。
+    box.innerHTML = `${back}<div class="session-detail-layout">
+      <aside class="session-detail-side">${sessionDetailHeadHtml(data, item)}</aside>
+      <div class="session-detail-main detail-body" id="detail-body"></div>
     </div>`;
   } else {
     box.innerHTML = `${back}${detailHeadHtml(data, db, item)}<div class="detail-body" id="detail-body"></div>`;
@@ -2608,6 +2846,8 @@ async function showDetail(data, db, id) {
           bodyBox.innerHTML = rendered.main;
         }
       }
+    } else if (db === "records") {
+      bodyBox.innerHTML = sessionDetailBodyHtml(flow);
     } else {
       bodyBox.innerHTML = flow.length ? talkFlowHtml(flow) : "";
     }
@@ -3521,7 +3761,7 @@ function bindSiteTooltip() {
     return contrastBlack >= contrastWhite ? "#000" : "#fff";
   };
   const paintTip = (el) => {
-    const isPc = el.matches(".talk-pc-link, .pc-icon, a[href^='#pc/'], [data-detail-db='pc']");
+    const isPc = el.matches(".talk-pc-link, .pc-icon, a[href^='#pc/'], [data-detail-db='pc'], .session-name-link[data-session-popup-kind='pc']");
     const raw = isPc ? getComputedStyle(el).getPropertyValue("--pc-color") : "";
     const rgb = parseColor(raw);
     if (rgb) {
@@ -3543,7 +3783,7 @@ function bindSiteTooltip() {
     return clean(el.textContent);
   };
   document.addEventListener("mouseover", (e) => {
-    const el = e.target.closest?.(".talk-pc-link, .cal-entry, .session-card[data-detail-db='records'], .pc-icon, a[href^='#pc/'], [data-detail-db='pc']");
+    const el = e.target.closest?.(".talk-pc-link, .cal-entry, .session-card[data-detail-db='records'], .pc-icon, a[href^='#pc/'], [data-detail-db='pc'], .session-name-link[data-session-popup-kind='pc']");
     if (!el || el === current) return;
     const text = textFor(el);
     if (!text) { hide(); return; }

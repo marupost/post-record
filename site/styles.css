@@ -1651,6 +1651,168 @@ a.memo-linked-pc:hover, a.memo-linked-pc:focus-visible {
   .memo-thumb img { height: 110px; }
 }
 
+/* SESSION 詳細（E案2カラム＋タイムライン本文）：
+ * 左にカバー・タイトル・ベタ塗りタグ・GM/PL/PC/期間（スクロールに追従）、
+ * 右は Notion タブブロック区切りの縦タイムライン（赤・青・黄ドット）。
+ * 狭い画面では左→右の順に縦積み。 */
+.detail.session-detail { max-width: 1120px; }
+.session-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.session-detail-side {
+  position: sticky;
+  top: 18px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  padding: 16px;
+}
+.session-detail-main { min-width: 0; margin-top: 0; }
+.session-detail-main:empty { display: none; }
+.session-detail-cover {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg-panel);
+  margin: 0 0 16px;
+}
+.session-detail-cover img {
+  position: absolute; inset: 0; z-index: 1;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+  cursor: zoom-in;
+}
+.session-detail-cover-date {
+  position: absolute; left: 12px; bottom: 12px; z-index: 2;
+  padding: 4px 12px;
+  border-radius: 7px;
+  background: #f03228;
+  color: #ffffff;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.session-detail-title { font-size: clamp(26px, 3.4vw, 38px); overflow-wrap: anywhere; }
+.session-detail-tags { margin-top: 14px; }
+.session-detail-rows { margin-top: 18px; }
+.session-detail-row {
+  display: flex; gap: 14px;
+  padding: 7px 0;
+  font-size: 14.5px; line-height: 1.7;
+}
+.session-detail-row-label {
+  flex: none; width: 2.6em;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12.5px; font-weight: 700;
+  padding-top: 2px;
+}
+.session-detail-row-value { min-width: 0; overflow-wrap: anywhere; }
+.session-name-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--pc-color, var(--accent));
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.session-name-link:hover, .session-name-link:focus-visible {
+  color: var(--accent-text);
+  outline: none;
+}
+.session-name-sep { color: var(--muted); }
+.session-body-card {
+  border: 1px solid var(--line); border-radius: 14px; background: var(--card);
+  padding: 22px 24px;
+}
+.session-body-card .talk-text { line-height: 1.9; }
+.session-body-card > :first-child { margin-top: 0; }
+.session-body-card > :last-child { margin-bottom: 0; }
+.session-timeline { position: relative; }
+.session-timeline-entry {
+  position: relative;
+  padding: 0 0 26px 42px;
+}
+.session-timeline-entry:last-child { padding-bottom: 2px; }
+.session-timeline-entry::before {
+  content: "";
+  position: absolute; left: 10px; top: 24px; bottom: -2px;
+  width: 2px;
+  background: var(--line-strong);
+}
+.session-timeline-entry:last-child::before { display: none; }
+.session-timeline-dot {
+  position: absolute; left: 0; top: 1px;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 3px solid var(--card);
+  box-sizing: border-box;
+}
+.session-timeline-dot--0 { background: #f03228; }
+.session-timeline-dot--1 { background: #0066ff; }
+.session-timeline-dot--2 { background: #ffd400; }
+.session-timeline-dot--plain { background: var(--line-strong); width: 14px; height: 14px; left: 4px; top: 5px; }
+.session-timeline-head {
+  margin: 0 0 8px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.4;
+  color: var(--ink-strong);
+  overflow-wrap: anywhere;
+}
+details.session-timeline-entry > summary.session-timeline-head {
+  cursor: pointer;
+  list-style: none;
+}
+details.session-timeline-entry > summary.session-timeline-head::-webkit-details-marker { display: none; }
+details.session-timeline-entry > summary.session-timeline-head::after {
+  content: "›";
+  display: inline-block;
+  margin-left: 8px;
+  color: var(--muted);
+  transition: transform .15s;
+}
+details.session-timeline-entry[open] > summary.session-timeline-head::after { transform: rotate(90deg); }
+details.session-timeline-entry > summary.session-timeline-head:hover,
+details.session-timeline-entry > summary.session-timeline-head:focus-visible { color: var(--accent-text); outline: none; }
+.session-timeline-content > :first-child { margin-top: 0; }
+.session-timeline-content > :last-child { margin-bottom: 0; }
+.session-timeline-content .talk-tabs-wrap {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-panel);
+  padding: 12px 14px;
+  margin: 14px 0;
+}
+.session-popup-cover {
+  border-radius: 10px; overflow: hidden; background: var(--bg-panel);
+  margin: 0 0 16px;
+}
+.session-popup-cover img { display: block; width: 100%; max-height: 300px; object-fit: cover; }
+.session-popup .you-card { margin-top: 16px; }
+@media (max-width: 860px) {
+  .session-detail-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .session-detail-side { position: static; }
+}
+@media (max-width: 640px) {
+  .session-detail-side { padding: 14px; }
+  .session-body-card { padding: 16px 14px; }
+  .session-timeline-entry { padding-left: 34px; }
+}
+
 /* 本文の流れの追加要素（コード・表・動画・リンク等） */
 .flow-code {
   margin: 10px 0;
