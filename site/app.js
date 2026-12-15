@@ -1736,21 +1736,91 @@ function youCardHtml(p, opts = {}) {
     </article>`;
 }
 
+// YOUタブ案B：左に集合タブ縦並び、右にカードグリッド。
+// 初期選択は先頭の集合（「全員」198人を最初から並べると縦に長すぎるため）。
+// 検索中は集合を問わず全員から探し、タブを押すと検索を解除してその集合に戻る。
+const youState = { group: null, query: "", sort: "count" };
+
 function renderPeople(data) {
   const list = document.getElementById("people-list");
   if (data.failed.has("people")) {
     list.innerHTML = loadErrorHtml();
     return;
   }
-  // 集合ごとの折りたたみ（基本は閉じた状態）。再描画時は開いていた集合を保つ。
   // よその子の一覧は出さない（人物詳細の「よその子」タブからだけ開く）。
-  const openGroups = new Set(
-    [...list.querySelectorAll(".you-group[open]")].map((el) => el.dataset.group));
-  list.innerHTML = groupPeople(data.people).map((g) => `
-    <details class="you-group" data-group="${esc(g.label)}"${openGroups.has(g.label) ? " open" : ""}>
-      <summary class="you-group-head"><span class="you-group-chip">${richTextHtml(g.label)}</span><span class="you-group-count">${g.items.length}人</span></summary>
-      <div class="you-card-grid">${g.items.map((p) => youCardHtml(p, { linkDetail: true })).join("")}</div>
-    </details>`).join("") || `<p>一緒に遊んだ人がいません。</p>`;
+  const groups = groupPeople(data.people);
+  if (!groups.length) {
+    list.innerHTML = `<p>一緒に遊んだ人がいません。</p>`;
+    return;
+  }
+  if (youState.group !== "全員" && !groups.some((g) => g.label === youState.group)) {
+    youState.group = groups[0].label;
+  }
+  const query = youState.query.trim().toLowerCase();
+  const searching = query.length > 0;
+  let items = searching
+    ? data.people.filter((p) => String(p.title ?? "").toLowerCase().includes(query))
+    : youState.group === "全員"
+      ? [...data.people]
+      : [...(groups.find((g) => g.label === youState.group)?.items ?? [])];
+  items.sort((a, b) => youState.sort === "name"
+    ? a.title.localeCompare(b.title, "ja")
+    : peopleCounts(b).total - peopleCounts(a).total || a.title.localeCompare(b.title, "ja"));
+  const heading = searching ? "検索結果" : youState.group;
+  const tabHtml = (label, count) => `
+    <button type="button" class="you-group-tab${!searching && youState.group === label ? " active" : ""}"
+      data-you-group="${esc(label)}" aria-pressed="${!searching && youState.group === label}">
+      <span>${richTextHtml(label)}</span><span class="you-group-tab-count">${count}人</span>
+    </button>`;
+  list.innerHTML = `
+    <div class="you-layout">
+      <div class="you-group-tabs" role="group" aria-label="集合で切り替え">
+        ${tabHtml("全員", data.people.length)}
+        ${groups.map((g) => tabHtml(g.label, g.items.length)).join("")}
+      </div>
+      <div class="you-main">
+        <div class="you-controls">
+          <label class="search">
+            <span class="sr-only">名前で検索</span>
+            <input id="you-search" type="search" placeholder="名前で検索" autocomplete="off" value="${esc(youState.query)}" />
+          </label>
+          <div class="you-sort" role="group" aria-label="並び順">
+            <button type="button" class="you-sort-btn${youState.sort === "count" ? " active" : ""}" data-you-sort="count" aria-pressed="${youState.sort === "count"}">同卓順</button>
+            <button type="button" class="you-sort-btn${youState.sort === "name" ? " active" : ""}" data-you-sort="name" aria-pressed="${youState.sort === "name"}">名前順</button>
+          </div>
+        </div>
+        <h3 class="you-current-group">${richTextHtml(heading)} <span class="you-current-count">${items.length}人</span></h3>
+        ${items.length
+          ? `<div class="you-card-grid you-card-grid--tab">${items.map((p) => youCardHtml(p, { linkDetail: true })).join("")}</div>`
+          : `<p class="you-empty">該当する人がいません。</p>`}
+      </div>
+    </div>`;
+  list.querySelectorAll("[data-you-group]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      youState.group = btn.dataset.youGroup;
+      youState.query = "";
+      renderPeople(data);
+    });
+  });
+  list.querySelectorAll("[data-you-sort]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      youState.sort = btn.dataset.youSort;
+      renderPeople(data);
+    });
+  });
+  const search = list.querySelector("#you-search");
+  let searchTimer = null;
+  search.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      youState.query = search.value;
+      renderPeople(data);
+      // 再描画でフォーカスが外れるので、検索欄へ戻して続きを打てるようにする。
+      const next = list.querySelector("#you-search");
+      next.focus();
+      next.setSelectionRange(next.value.length, next.value.length);
+    }, 120);
+  });
   // 旧表示のよその子一覧が残っていたら消す。
   list.parentElement.querySelector(".others-wrap")?.remove();
   list.parentElement.querySelector(".more-btn")?.remove();
