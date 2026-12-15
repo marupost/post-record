@@ -14,9 +14,9 @@
     try { localStorage.removeItem("post-record-theme"); } catch (e) {}
   </script>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261215-you-relation-filter" />
-  <link rel="preload" href="panels.js?v=20261215-you-relation-filter" as="script" />
-  <link rel="preload" href="app.js?v=20261215-you-relation-filter" as="script" />
+  <link rel="stylesheet" href="styles.css?v=20261215-filter-compact" />
+  <link rel="preload" href="panels.js?v=20261215-filter-compact" as="script" />
+  <link rel="preload" href="app.js?v=20261215-filter-compact" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -131,12 +131,13 @@
     <div class="tab-panel" id="tab-pc">
       <section id="pc" class="section">
         <h2>PC <span class="section-ja">PC まとめ</span></h2>
-        <div class="controls">
+        <div class="controls list-controls">
           <label class="search">
             <span class="sr-only">PC を検索</span>
             <input id="pc-search" type="search" placeholder="PC名・読みで検索" autocomplete="off" />
           </label>
           <button type="button" class="pc-filter-reset" id="pc-filter-reset">リセット</button>
+          <div id="pc-filter-tabs" class="pc-filter-tabs"></div>
         </div>
         <div id="pc-chip-panels" class="pc-chip-panels"></div>
         <p class="count" id="pc-count"></p>
@@ -226,7 +227,7 @@
   <script data-goatcounter="https://marupost.goatcounter.com/count"
           data-goatcounter-settings='{"no_onload":true}'
           async src="//gc.zgo.at/count.js"></script>
-  <script src="panels.js?v=20261215-you-relation-filter"></script>
-  <script src="app.js?v=20261215-you-relation-filter"></script>
+  <script src="panels.js?v=20261215-filter-compact"></script>
+  <script src="app.js?v=20261215-filter-compact"></script>
 </body>
 </html>

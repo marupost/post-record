@@ -4370,7 +4370,7 @@ function pcChipButton(text, pressed) {
 
 function setPcOpenFilter(key) {
   pcOpenFilter = key;
-  document.querySelectorAll(".pc-filter-tab").forEach((tab) => {
+  document.querySelectorAll(".pc-filter-tab[data-filter-tab]").forEach((tab) => {
     const open = tab.dataset.filterTab === key;
     tab.classList.toggle("active", open);
     tab.setAttribute("aria-expanded", open ? "true" : "false");
@@ -4426,8 +4426,9 @@ function buildPcChipPanels() {
   if (!host || pcChipPanelsBuilt) return;
   pcChipPanelsBuilt = true;
 
-  // 絞り込みタブ（横並び）。
-  const tabs = document.createElement("div");
+  // 絞り込みタブはMEMO・ILLUSTと同じく検索バーの右側（同じ行）に置く。
+  // 展開パネルと並び順はその下の #pc-chip-panels 側に残す。
+  const tabs = document.getElementById("pc-filter-tabs") ?? document.createElement("div");
   tabs.className = "pc-filter-tabs";
   const bodies = document.createElement("div");
   bodies.className = "pc-filter-bodies";
@@ -4471,7 +4472,8 @@ function buildPcChipPanels() {
     }
     bodies.appendChild(sec);
   }
-  host.append(tabs, bodies);
+  if (!tabs.parentElement) host.appendChild(tabs);
+  host.appendChild(bodies);
 
   // 並び順（常時表示）＋降順／昇順の矢印トグル（↓／↑）。
   const sortSec = document.createElement("section");

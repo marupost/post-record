@@ -546,17 +546,17 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .pc-num-group .update-pc-grid { margin-top: 12px; }
 
 /* 検索・絞り込み */
-.controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .controls input, .controls select {
-  padding: 10px 12px;
+  padding: 7px 10px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--card);
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
 }
-.controls input { min-width: 240px; }
+.controls input { min-width: 200px; }
 .controls input::placeholder { color: var(--faint); }
 .controls select option { background: var(--card); color: var(--ink); }
 .controls input:focus, .controls select:focus {
@@ -569,17 +569,17 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
  * 絞り込みはサブタブと同じ調子で横に並べ、押したものだけ下に展開する。
  * 並び順は折りたたまず常に出す。選ばれているチップはアクセント地に暗い文字。 */
 .pc-chip-panels { margin-bottom: 14px; }
-.pc-filter-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-filter-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
 .pc-filter-tab {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 6px 14px;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 10px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: transparent;
   color: var(--ink);
   font: inherit;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .08em;
   cursor: pointer;
@@ -599,14 +599,14 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 }
 .pc-filter-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .pc-filter-tab-badge {
-  min-width: 18px; padding: 0 5px;
-  border-radius: 9px;
+  min-width: 16px; padding: 0 4px;
+  border-radius: 8px;
   background: var(--accent); color: var(--on-accent);
-  font-size: 11px; line-height: 1.6; text-align: center;
+  font-size: 10px; line-height: 1.6; text-align: center;
 }
 .pc-filter-tab.active .pc-filter-tab-badge { background: var(--on-accent); color: var(--accent); }
 .pc-filter-tab-badge[hidden] { display: none; }
-.pc-filter-tab-caret { font-size: 10px; line-height: 1; transition: transform .15s; }
+.pc-filter-tab-caret { font-size: 9px; line-height: 1; transition: transform .15s; }
 .pc-filter-tab.active .pc-filter-tab-caret { transform: rotate(180deg); }
 .pc-chip-panel {
   margin-top: 8px; padding: 10px 12px 12px;
@@ -630,9 +630,9 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 }
 .pc-chip-panels .pc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .pc-chip-panels .pc-chip {
-  padding: 4px 10px; border: 1px solid var(--line); border-radius: 3px;
+  padding: 3px 8px; border: 1px solid var(--line); border-radius: 3px;
   background: var(--card); color: var(--faint);
-  font: inherit; font-size: 13px; line-height: 1.5; cursor: pointer;
+  font: inherit; font-size: 12px; line-height: 1.5; cursor: pointer;
   transition: border-color .15s, color .15s, background .15s;
 }
 .pc-chip-panels .pc-chip:hover { border-color: var(--accent); color: var(--ink); }
@@ -660,14 +660,14 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 /* 検索のリセット。サブタブ・フィルタータブと同じ色味と形にし、
  * 高さは検索欄に合わせる。 */
 .controls .pc-filter-reset {
-  padding: 10px 14px;
+  padding: 7px 10px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: transparent;
   color: var(--ink);
   font: inherit;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .08em;
   cursor: pointer;
@@ -821,21 +821,21 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: 10px;
-  margin-bottom: 14px;
+  gap: 8px;
+  margin-bottom: 12px;
 }
-.you-controls .search { flex: 1 1 260px; display: flex; }
+.you-controls .search { flex: 1 1 220px; display: flex; }
 .you-controls .search input {
   flex: 1;
   width: 100%;
   min-width: 0;
-  padding: 10px 14px;
+  padding: 7px 10px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--deep);
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
 }
 .you-controls .search input::placeholder { color: var(--faint); }
 .you-controls .search input:focus {
@@ -4136,14 +4136,14 @@ body.tag-popup-open { overflow: hidden; }
 }
 .list-head h2 { margin: 0; }
 .list-head .count { margin: 0; white-space: nowrap; }
-.list-controls { align-items: stretch; margin-bottom: 10px; }
-.list-controls .search { flex: 1 1 300px; display: flex; }
+.list-controls { align-items: stretch; margin-bottom: 8px; }
+.list-controls .search { flex: 1 1 260px; display: flex; }
 .list-controls .search input { flex: 1; width: 100%; min-width: 0; }
 .list-controls .pc-filter-tabs { align-items: stretch; }
-.list-controls .pc-filter-tab { padding: 10px 18px; font-size: 14px; }
+.list-controls .pc-filter-tab { padding: 7px 12px; font-size: 13px; }
 .list-subrow {
   display: flex; flex-wrap: wrap; align-items: center;
-  gap: 8px 16px; margin-bottom: 14px; min-height: 34px;
+  gap: 8px 16px; margin-bottom: 12px; min-height: 30px;
 }
 .list-sort-host { margin-left: auto; }
 .list-sort-host .pc-sort-panel { margin-top: 0; }
@@ -4154,8 +4154,8 @@ body.tag-popup-open { overflow: hidden; }
   font-size: 13px; font-weight: 700; letter-spacing: .04em;
 }
 .active-filter-chip, .active-filter-clear {
-  padding: 5px 12px; border: 1px solid transparent; border-radius: 999px;
-  font: inherit; font-size: 13px; font-weight: 700; line-height: 1.5; cursor: pointer;
+  padding: 4px 10px; border: 1px solid transparent; border-radius: 999px;
+  font: inherit; font-size: 12px; font-weight: 700; line-height: 1.5; cursor: pointer;
 }
 .active-filter-chip { color: #ffffff; }
 .active-filter-chip:hover { filter: brightness(1.12); }
@@ -4172,9 +4172,9 @@ body.tag-popup-open { overflow: hidden; }
   display: flex; flex-wrap: wrap; gap: 6px;
 }
 .pc-filter-bodies .pc-chip, .list-sort-host .pc-chip {
-  padding: 4px 10px; border: 1px solid var(--line); border-radius: 3px;
+  padding: 3px 8px; border: 1px solid var(--line); border-radius: 3px;
   background: var(--card); color: var(--faint);
-  font: inherit; font-size: 13px; line-height: 1.5; cursor: pointer;
+  font: inherit; font-size: 12px; line-height: 1.5; cursor: pointer;
   transition: border-color .15s, color .15s, background .15s;
 }
 .pc-filter-bodies .pc-chip:hover, .list-sort-host .pc-chip:hover {
@@ -4214,7 +4214,7 @@ body.tag-popup-open { overflow: hidden; }
 }
 @media (max-width: 900px) {
   .list-controls .search { flex: 1 1 100%; }
-  .list-controls .pc-filter-tab { padding: 8px 12px; font-size: 13px; }
+  .list-controls .pc-filter-tab { padding: 6px 10px; font-size: 12px; }
   .list-sort-host { margin-left: 0; }
 }
 
