@@ -1,0 +1,9 @@
+name = "post-log-reactions"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "post-log-reactions"
+database_id = "560a6b00-785b-4115-88d1-0ea281783eea"
