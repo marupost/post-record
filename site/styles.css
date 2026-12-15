@@ -206,43 +206,43 @@ body {
  * 対象はページ全体と、内部スクロールする領域（PCアイコン一覧、
  * ライトボックス、コード・表・数式）。つまみは掴みやすい太さを残す。 */
 html, .pc-icon-scroll, .lightbox-scroll,
-.flow-code, .flow-table-wrap, .flow-equation {
+.flow-code, .flow-table-wrap, .flow-equation, .pc-uni-body--scroll {
   scrollbar-width: thin;
   scrollbar-color: var(--accent-dim) var(--bg-panel);
 }
 html::-webkit-scrollbar, .pc-icon-scroll::-webkit-scrollbar,
 .lightbox-scroll::-webkit-scrollbar, .flow-code::-webkit-scrollbar,
-.flow-table-wrap::-webkit-scrollbar, .flow-equation::-webkit-scrollbar::-webkit-scrollbar {
+.flow-table-wrap::-webkit-scrollbar, .flow-equation::-webkit-scrollbar, .pc-uni-body--scroll::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 html::-webkit-scrollbar-track, .pc-icon-scroll::-webkit-scrollbar-track,
 .lightbox-scroll::-webkit-scrollbar-track, .flow-code::-webkit-scrollbar-track,
-.flow-table-wrap::-webkit-scrollbar-track, .flow-equation::-webkit-scrollbar-track::-webkit-scrollbar-track {
+.flow-table-wrap::-webkit-scrollbar-track, .flow-equation::-webkit-scrollbar-track, .pc-uni-body--scroll::-webkit-scrollbar-track {
   background: var(--bg-panel);
   border-left: 1px solid var(--line);
 }
 html::-webkit-scrollbar-thumb, .pc-icon-scroll::-webkit-scrollbar-thumb,
 .lightbox-scroll::-webkit-scrollbar-thumb, .flow-code::-webkit-scrollbar-thumb,
-.flow-table-wrap::-webkit-scrollbar-thumb, .flow-equation::-webkit-scrollbar-thumb::-webkit-scrollbar-thumb {
+.flow-table-wrap::-webkit-scrollbar-thumb, .flow-equation::-webkit-scrollbar-thumb, .pc-uni-body--scroll::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, var(--accent-dim), var(--green-dim));
   border: 2px solid var(--bg-panel);
   border-radius: 999px;
 }
 html::-webkit-scrollbar-thumb:hover, .pc-icon-scroll::-webkit-scrollbar-thumb:hover,
 .lightbox-scroll::-webkit-scrollbar-thumb:hover, .flow-code::-webkit-scrollbar-thumb:hover,
-.flow-table-wrap::-webkit-scrollbar-thumb:hover, .flow-equation::-webkit-scrollbar-thumb:hover::-webkit-scrollbar-thumb:hover {
+.flow-table-wrap::-webkit-scrollbar-thumb:hover, .flow-equation::-webkit-scrollbar-thumb:hover, .pc-uni-body--scroll::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, var(--accent), var(--green));
   box-shadow: 0 0 6px var(--accent-glow);
 }
 html::-webkit-scrollbar-thumb:active, .pc-icon-scroll::-webkit-scrollbar-thumb:active,
 .lightbox-scroll::-webkit-scrollbar-thumb:active, .flow-code::-webkit-scrollbar-thumb:active,
-.flow-table-wrap::-webkit-scrollbar-thumb:active, .flow-equation::-webkit-scrollbar-thumb:active::-webkit-scrollbar-thumb:active {
+.flow-table-wrap::-webkit-scrollbar-thumb:active, .flow-equation::-webkit-scrollbar-thumb:active, .pc-uni-body--scroll::-webkit-scrollbar-thumb:active {
   background: var(--accent);
 }
 html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .lightbox-scroll::-webkit-scrollbar-corner, .flow-code::-webkit-scrollbar-corner,
-.flow-table-wrap::-webkit-scrollbar-corner, .flow-equation::-webkit-scrollbar-corner::-webkit-scrollbar-corner {
+.flow-table-wrap::-webkit-scrollbar-corner, .flow-equation::-webkit-scrollbar-corner, .pc-uni-body--scroll::-webkit-scrollbar-corner {
   background: var(--bg-panel);
 }
 
@@ -2760,6 +2760,97 @@ body.lightbox-open { overflow: hidden; }
 }
 .pc-split-panel .pc-split-panel { background: var(--card); padding: 11px 13px; }
 .pc-split-panel .pc-split-title { font-size: 15px; }
+
+/* PC 詳細本文の統一パネル（B案＋空消し＋案1）：固定順の色ヘッダー
+ * パネル。最上段は DATA 左1/3・説明右2/3 で、説明が DATA 枠より
+ * 長い場合は説明欄内だけスクロールして縦幅を揃える。説明パネルは
+ * 絶対配置のスクロール領域にし、行の高さは DATA 側で決まる。 */
+.pc-uni { display: flex; flex-direction: column; gap: 14px; margin: 14px 0 22px; }
+.pc-uni-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 14px;
+  align-items: stretch;
+}
+.pc-uni-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.pc-uni-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pc-uni-panel {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-panel);
+  overflow: hidden;
+}
+.pc-uni-title {
+  padding: 10px 16px;
+  padding-right: 38px;
+  position: relative;
+  cursor: pointer;
+  list-style: none;
+  background: var(--uni-color, var(--chip-neutral));
+  color: #fff;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.pc-uni-title::-webkit-details-marker { display: none; }
+.pc-uni-title::after {
+  content: "▾";
+  position: absolute; right: 14px; top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+}
+.pc-uni-panel:not([open]) > .pc-uni-title::after { content: "▸"; }
+.pc-uni-panel--data { --uni-color: #f03228; }
+.pc-uni-panel--desc { --uni-color: #0066ff; }
+.pc-uni-panel--relation { --uni-color: #00a651; }
+.pc-uni-panel--bun { --uni-color: #7c3aed; }
+.pc-uni-panel--e { --uni-color: #e91e63; }
+.pc-uni-panel--memo { --uni-color: #ad1457; }
+.pc-uni-panel--song { --uni-color: #f57c00; }
+.pc-uni-panel--record { --uni-color: #039be5; }
+.pc-uni-panel--video, .pc-uni-panel--parody { --uni-color: #333333; }
+.pc-uni-panel--unknown { --uni-color: var(--chip-neutral); }
+.pc-uni-body { padding: 14px 16px; }
+.pc-uni-body > :first-child { margin-top: 0; }
+.pc-uni-body > :last-child { margin-bottom: 0; }
+.pc-uni-body .talk-divider { margin: 10px 0; }
+.pc-uni-body .pc-split { margin: 0; }
+.pc-uni-panel--paired { min-height: 240px; }
+.pc-uni-panel--paired .pc-uni-body--scroll {
+  position: absolute;
+  top: 44px; right: 0; bottom: 0; left: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* DATA だけ／説明だけのとき：DATA は中身を多カラム化して間延びを
+ * 防ぎ、説明は妥当な上限で内側スクロールにする。 */
+.pc-uni-panel--data .pc-uni-body--solo { columns: 3; column-gap: 28px; }
+.pc-uni-panel--data .pc-uni-body--solo > * { break-inside: avoid; }
+.pc-uni-panel--data .pc-uni-body--solo .talk-divider { display: none; }
+.pc-uni-panel--desc .pc-uni-body--solo {
+  max-height: min(720px, 80vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 900px) {
+  /* 狭い画面では縦積み。説明内スクロールは解除してページに任せる。 */
+  .pc-uni-top, .pc-uni-pair { grid-template-columns: minmax(0, 1fr); }
+  .pc-uni-panel--paired { min-height: 0; }
+  .pc-uni-panel--paired .pc-uni-body--scroll {
+    position: static;
+    overflow-y: visible;
+  }
+  .pc-uni-panel--desc .pc-uni-body--solo { max-height: none; overflow-y: visible; }
+  .pc-uni-panel--data .pc-uni-body--solo { columns: 2; }
+}
 
 @media (max-width: 1100px) {
   .pc-quote { font-size: 22px; }

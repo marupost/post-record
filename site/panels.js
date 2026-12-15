@@ -369,6 +369,267 @@ function pcSplitTabsWithMemo(tabs) {
   }
   return out;
 }
+// ---- PC 詳細本文の統一表示（B案＋空消し＋案1、まる承認 2026-12-15）----
+// 新テンプレ（DATA/CHARACTER/OTHER 見出し＋タブ）と旧テンプレ
+// （コールアウト DATA 3箱＋「▋」説明）を、表示側だけで固定順パネルに
+// 振り分ける：DATA → 説明 → 関係 → 文・絵 → 曲 → 記録・動画・パロ。
+// 最上段は DATA 左1/3・説明右2/3 の横並びで、説明が DATA 枠より
+// 長い場合は説明欄内だけスクロールして縦幅を揃える（CSS 側）。
+// 無いセクションは出さない。空のコールアウト・空の「▋」・値のない
+// DATA 行は消す。振り分けできない未知ブロックは末尾に原文順のまま
+// 残す（消さない）。トグル（伏せ）・ワンクッション・パスワード内は
+// 振り分け対象外で閉じたまま。Notion 原文は変更しない。
+const PC_UNI_TAB_KEYS = {
+  "説明": "desc", "関係": "relation", "文": "bun", "TALK": "bun",
+  "絵": "e", "ILLUST": "e", "MEMO": "memo",
+  "曲": "song", "ｲﾒｿﾝ": "song", "イメソン": "song",
+  "記録": "record", "動画": "video", "パロ": "parody", "パロディ": "parody",
+};
+const PC_UNI_DATA_LABELS = new Set([
+  "職業", "出身", "年齢", "性別", "種族", "身長", "体重", "誕生日",
+  "一人称", "二人称", "三人称", "好き", "嫌い", "好物", "備考",
+  "ｱﾗｲﾒﾝﾄ", "アライメント", "属性", "所属", "髪色", "瞳色",
+]);
+
+function pcUniLabelOf(tab) {
+  return String(tab?.label ?? "").trim().normalize("NFKC");
+}
+// 中身があるか（区切り・空き・空の入れ物だけなら無いものとして扱う）。
+function pcUniMeaningful(items) {
+  return (items ?? []).some((it) => {
+    if (!it || it.type === "divider" || it.type === "spacer") return false;
+    if (it.type === "text") return Boolean(String(it.text ?? "").trim());
+    if (it.type === "callout" || it.type === "toggle")
+      return Boolean(String(it.text ?? "").trim()) || pcUniMeaningful(it.items);
+    if (it.type === "tabs") return (it.tabs ?? []).some((t) => pcUniMeaningful(t.items));
+    if (it.type === "columns") return (it.columns ?? []).some((c) => pcUniMeaningful(c.items));
+    if (it.type === "childdb") return (it.rows ?? []).length > 0;
+    if (it.type === "table") return (it.rows ?? []).some((r) => (r ?? []).some((c) => String(c ?? "").trim()));
+    return true;
+  });
+}
+// 空の入れ物を落とし、前後・連続の区切りを畳む（中身の原文は触らない。
+// トグル内には入らない）。
+function pcUniClean(items) {
+  const out = [];
+  for (const it of items ?? []) {
+    if (!it || it.type === "spacer") continue;
+    if (it.type === "text" && !String(it.text ?? "").trim()) continue;
+    if ((it.type === "callout" || it.type === "toggle")
+      && !String(it.text ?? "").trim() && !pcUniMeaningful(it.items)) continue;
+    if (it.type === "tabs" && !pcUniMeaningful(it.tabs?.flatMap((t) => t.items ?? []))) continue;
+    if (it.type === "childdb" && !(it.rows ?? []).length) continue;
+    if (it.type === "divider" && (!out.length || out[out.length - 1].type === "divider")) continue;
+    out.push(it);
+  }
+  while (out.length && out[out.length - 1].type === "divider") out.pop();
+  return out;
+}
+// 「項目チップ＋値」行の項目名と値を取る（重複判定と同じ形）。
+function pcUniRowParts(line) {
+  const chip = line.match(/^\s*(?:\\[A-Za-z]+(?:\{[^{}]*\})?\s*)*?\\(?:colorbox\{[^{}]*\}|fcolorbox\{[^{}]*\}\{[^{}]*\})\{([^{}]*)\}[\s　]*(.*)$/u);
+  if (chip) return { label: pcDedupeNormLabel(chip[1]), value: chip[2].trim() };
+  const colon = line.match(/^[\s　]*(.{1,16}?)[\s　]*[：:][\s　]*(.*)$/u);
+  if (colon) return { label: pcDedupeNormLabel(colon[1]), value: colon[2].trim() };
+  return null;
+}
+// DATA パネル用：左の個人データと完全一致する行（コールアウトの
+// 見出し行など pcDedupeFlow が届かなかった分）と、値のない行を消す。
+// 値が次の行（箇条書き・引用など）に続く形は残す。
+function pcUniDataClean(items, rows) {
+  const flat = [];
+  for (const it of items ?? []) {
+    if (it.type === "text" && ["paragraph", "bulleted_list_item", "numbered_list_item"].includes(it.style ?? "paragraph")) {
+      for (const line of String(it.text ?? "").split("\n")) {
+        if (line.trim()) flat.push({ ...it, text: line });
+      }
+    } else if (it.type === "table") {
+      const kept = (it.rows ?? []).filter((row) => !Array.isArray(row) || row.length !== 2
+        || String(row[1] ?? "").trim());
+      if (kept.length) flat.push({ ...it, rows: kept });
+    } else flat.push(it);
+  }
+  const isRowLine = (it) => it?.type === "text" && pcUniRowParts(String(it.text ?? ""));
+  const out = [];
+  flat.forEach((it, i) => {
+    if (isRowLine(it)) {
+      const { value } = pcUniRowParts(String(it.text ?? ""));
+      if (rows?.size && pcDedupeIsDupLine(String(it.text ?? ""), rows)) return;
+      if (!value) {
+        // 次の中身が別の項目行・区切りの先の項目行・終わりなら値なし。
+        let j = i + 1;
+        while (flat[j]?.type === "divider" || flat[j]?.type === "spacer") j += 1;
+        if (j >= flat.length || isRowLine(flat[j])) return;
+      }
+    }
+    out.push(it);
+  });
+  return pcUniClean(out);
+}
+// 旧テンプレのコールアウト DATA 箱か（項目チップ行を含む）。
+function pcUniIsDataCallout(it) {
+  if (it?.type !== "callout") return false;
+  const lines = [it.text, ...(it.items ?? []).filter((x) => x.type === "text").map((x) => x.text)];
+  return lines.some((line) => {
+    const first = String(line ?? "").split("\n")[0];
+    const parts = pcUniRowParts(first);
+    // 項目チップ（colorbox）行がある冒頭コールアウトは DATA 箱。
+    // スタイル・真名・通り名などテンプレ違いの項目名も拾う。
+    return parts && (PC_UNI_DATA_LABELS.has(parts.label) || /\\(?:f?colorbox)\{/.test(first));
+  });
+}
+// 「▋説明：キャラクター設定」型コールアウトのラベルを取る。
+function pcUniBarLabel(it) {
+  if (it?.type !== "callout" || !String(it.text ?? "").includes("▋")) return null;
+  const plain = latexPlainText(it.text).normalize("NFKC");
+  for (const label of ["説明", "関係", "文", "絵", "曲", "ｲﾒｿﾝ", "イメソン", "記録", "動画", "パロ", "DATA"]) {
+    if (plain.includes(label)) return label;
+  }
+  const m = plain.match(/▋\s*([^\s：:]{1,12})/u);
+  return m ? m[1] : "";
+}
+
+function pcUnifiedBodyHtml(rest, item) {
+  const rows = item ? pcDedupeRows(item) : new Map();
+  const sections = new Map(); // key -> { label, items }
+  const unknown = []; // { label|null, items } 原文順
+  let recognized = false;
+  const addSection = (key, label, items) => {
+    const cleaned = key === "data" ? pcUniDataClean(items, rows) : pcUniClean(items);
+    if (!pcUniMeaningful(cleaned)) return;
+    // 旧テンプレの説明定型文だけの場合は未記入として出さない
+    // （237人に同じ一文だけが入っている。他の文章と一緒なら原文通り残す）。
+    if (key === "desc" && cleaned.length === 1 && cleaned[0].type === "text"
+      && String(cleaned[0].text ?? "").trim() === "この辺なんか良い感じに書かれている説明文とか。") return;
+    recognized = true;
+    const cur = sections.get(key);
+    if (cur) cur.items.push({ type: "divider" }, ...cleaned);
+    else sections.set(key, { label, items: cleaned });
+  };
+  const addUnknown = (label, items) => {
+    const cleaned = pcUniClean(items);
+    if (pcUniMeaningful(cleaned)) unknown.push({ label, items: cleaned });
+  };
+
+  let seenContent = false; // 旧 DATA 箱は本文冒頭の連続コールアウトだけ対象
+  const processItem = (it) => {
+    if (!it || it.type === "spacer") return;
+    if (it.type === "divider") {
+      if (!seenContent) return;
+      addUnknown(null, [it]);
+      return;
+    }
+    // - DATA - / - CHARACTER - / - OTHER - 見出しはパネルに吸収する。
+    if (it.type === "text" && /^-?\s*(DATA|CHARACTER|OTHER|DISPLAY)\s*-?$/i.test(
+      latexPlainText(it.text).normalize("NFKC").replace(/[\s　]+/gu, " ").trim())) {
+      seenContent = true;
+      return;
+    }
+    if (it.type === "tabs") {
+      seenContent = true;
+      if (isSpoilerTabBlock(it.tabs)) { addUnknown(null, [it]); return; }
+      const labels = (it.tabs ?? []).map(pcUniLabelOf);
+      if (labels.includes("情報") && labels.some((l) => ["嗜好", "他", "特有"].includes(l))) {
+        const items = [];
+        for (const t of it.tabs) {
+          if (items.length && pcUniMeaningful(t.items)) items.push({ type: "divider" });
+          items.push(...(t.items ?? []));
+        }
+        recognized = true;
+        addSection("data", "DATA", items);
+        return;
+      }
+      for (const t of pcSplitTabsWithMemo(it.tabs)) {
+        const label = pcUniLabelOf(t);
+        const displayLabel = String(t.label ?? "").trim() || label;
+        const key = PC_UNI_TAB_KEYS[label];
+        if (key) addSection(key, displayLabel, t.items);
+        else addUnknown(displayLabel || null, t.items);
+        if (t.below) addSection("memo", pcUniLabelOf(t.below) || "MEMO", t.below.items);
+      }
+      return;
+    }
+    if (isPcNumericStandingTabs(it)) { seenContent = true; return; }
+    if (it.type === "columns") {
+      // 冒頭カラム（立ち絵＋DATA 等）が残っている形は、カラムの中身を
+      // 順に振り分ける。それ以外のカラム配置は原文のまま残す。
+      const inner = (it.columns ?? []).flatMap((c) => c.items ?? []);
+      const flattenable = inner.some((x) => isPcNumericStandingTabs(x)
+        || pcUniBarLabel(x) !== null || pcUniIsDataCallout(x)
+        || (x.type === "tabs" && (x.tabs ?? []).some((t) => pcUniLabelOf(t) === "情報")));
+      if (flattenable) { inner.forEach(processItem); return; }
+    }
+    const barLabel = pcUniBarLabel(it);
+    if (barLabel !== null) {
+      seenContent = true;
+      recognized = true;
+      if (barLabel === "DATA") addSection("data", "DATA", it.items);
+      else if (PC_UNI_TAB_KEYS[barLabel]) addSection(PC_UNI_TAB_KEYS[barLabel], barLabel, it.items);
+      else addUnknown(barLabel || null, it.items);
+      return;
+    }
+    if (!seenContent && pcUniIsDataCallout(it)) {
+      const items = [
+        ...(String(it.text ?? "").trim()
+          ? [{ type: "text", style: "paragraph", text: it.text }] : []),
+        ...(it.items ?? []),
+      ];
+      recognized = true;
+      addSection("data", "DATA", items);
+      return; // DATA 箱が連続する間は冒頭扱いのまま
+    }
+    seenContent = true;
+    addUnknown(null, [it]);
+  };
+  (rest ?? []).forEach(processItem);
+
+  // 振り分け先が1つも無いページ（例外型など）は従来表示のまま。
+  if (!recognized) return talkFlowHtml(rest, { pcSplit: true });
+
+  const panel = (key, opts = {}) => {
+    const sec = sections.get(key);
+    if (!sec) return "";
+    const label = opts.label ?? sec.label;
+    const bodyCls = `pc-uni-body${opts.scroll ? " pc-uni-body--scroll" : ""}${opts.solo ? " pc-uni-body--solo" : ""}`;
+    return `<details class="pc-uni-panel pc-uni-panel--${key}${opts.paired ? " pc-uni-panel--paired" : ""}" open>
+      <summary class="pc-uni-title">${richTextHtml(label)}</summary>
+      <div class="${bodyCls}">${talkFlowHtml(sec.items, { pcSplit: true, rel: key === "relation" })}</div>
+    </details>`;
+  };
+  const pair = (left, right) => {
+    if (left && right) return `<div class="pc-uni-pair">${left}${right}</div>`;
+    return left || right;
+  };
+
+  const hasData = sections.has("data");
+  const hasDesc = sections.has("desc");
+  let top = "";
+  if (hasData && hasDesc) {
+    top = `<div class="pc-uni-top">${panel("data")}${panel("desc", { paired: true, scroll: true })}</div>`;
+  } else if (hasData) {
+    top = panel("data", { solo: true });
+  } else if (hasDesc) {
+    top = panel("desc", { scroll: true, solo: true });
+  }
+
+  const bunE = pair(
+    panel("bun"),
+    sections.has("e") || sections.has("memo")
+      ? `<div class="pc-uni-stack">${panel("e")}${panel("memo")}</div>` : "");
+  const bottom = pair(
+    panel("record"),
+    sections.has("video") || sections.has("parody")
+      ? `<div class="pc-uni-stack">${panel("video")}${panel("parody")}</div>` : "");
+  const unknownHtml = unknown.map((u) => u.label
+    ? `<details class="pc-uni-panel pc-uni-panel--unknown" open>
+        <summary class="pc-uni-title">${richTextHtml(u.label)}</summary>
+        <div class="pc-uni-body">${talkFlowHtml(u.items, { pcSplit: true })}</div>
+      </details>`
+    : `<div class="pc-uni-unknown">${talkFlowHtml(u.items, { pcSplit: true })}</div>`).join("");
+
+  return `<div class="pc-uni">${top}${panel("relation")}${bunE}${panel("song")}${bottom}${unknownHtml}</div>`;
+}
+
 // TALK カードの見出し（TALK タブと PC 詳細「文」パネルで共通）。
 // 種別ラベル＋日付に、Notion プロパティ ᴘᴄ（名前、押すと PC 詳細へ）と
 // ᴍᴇᴍᴏʀʏ（数式の結果）を添える。値が無い項目は出さない。
