@@ -3323,6 +3323,60 @@ a.childdb-row:hover .childdb-title { color: var(--accent-text); }
 }
 a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-text); }
 
+/* PC 詳細「パロ」欄の整理表示（案C：左バー＋チップグリッド）。
+ * 見出しは左の色バー、項目はラベル付き薄枠を2列に並べる。
+ * 狭い幅（パネル自体が細い場合含む）では1列に落とす。 */
+.parody-groups { container-type: inline-size; display: flex; flex-direction: column; gap: 20px; }
+.parody-row-title { margin: 0 0 8px; font-size: 13.5px; font-weight: 700; color: var(--ink-strong); }
+.parody-group {
+  border-left: 4px solid var(--parody-color, var(--chip-neutral));
+  padding-left: 14px;
+}
+.parody-group-title {
+  margin: 0 0 10px;
+  font-size: 15px; font-weight: 700; line-height: 1.45;
+  color: var(--ink-strong);
+  overflow-wrap: anywhere;
+}
+.parody-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+.parody-item {
+  display: flex; align-items: center; gap: 12px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 13.5px; line-height: 1.55;
+}
+.parody-label {
+  flex: 0 0 auto;
+  min-width: 4.2em;
+  color: var(--muted);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.parody-value { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+/* 値の LaTeX サイズ指定（\scriptsize 等）はチップの色だけ残して
+ * 文字の大きさは欄の基準に揃える。 */
+.parody-value span { font-size: inherit !important; }
+.parody-note {
+  grid-column: 1 / -1;
+  padding: 2px 2px;
+  font-size: 13.5px; line-height: 1.7;
+  overflow-wrap: anywhere; white-space: pre-wrap;
+}
+@container (max-width: 560px) {
+  .parody-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .parody-grid { grid-template-columns: minmax(0, 1fr); }
+  .parody-label { min-width: 3.6em; }
+}
+
 /* PC 詳細「曲」：左に動画埋め込み（16:9、記録カードと同じくらいの
  * サイズ）、右にタイトル/MUSIC・ここがポイ */
 .childdb-songs { display: flex; flex-direction: column; }

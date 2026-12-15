@@ -734,9 +734,11 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
     if (!sec) return "";
     const label = opts.label ?? sec.label;
     const bodyCls = `pc-uni-body${opts.solo ? " pc-uni-body--solo" : ""}`;
+    const body = (key === "parody" ? parodyFlowHtml(sec.items) : null)
+      ?? talkFlowHtml(sec.items, { pcSplit: true, rel: key === "relation" });
     return `<details class="pc-uni-panel pc-uni-panel--${key}" open>
       <summary class="pc-uni-title">${richTextHtml(label)}</summary>
-      <div class="${bodyCls}">${talkFlowHtml(sec.items, { pcSplit: true, rel: key === "relation" })}</div>
+      <div class="${bodyCls}">${body}</div>
     </details>`;
   };
   const pair = (left, right, cls = "") => {
@@ -769,7 +771,7 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
   const unknownHtml = unknown.map((u) => u.label
     ? `<details class="pc-uni-panel pc-uni-panel--unknown" open>
         <summary class="pc-uni-title">${richTextHtml(u.label)}</summary>
-        <div class="pc-uni-body">${talkFlowHtml(u.items, { pcSplit: true })}</div>
+        <div class="pc-uni-body">${(["パロ", "パロディ"].includes(String(u.label).trim().normalize("NFKC")) ? parodyFlowHtml(u.items) : null) ?? talkFlowHtml(u.items, { pcSplit: true })}</div>
       </details>`
     : `<div class="pc-uni-unknown">${talkFlowHtml(u.items, { pcSplit: true })}</div>`).join("");
 
@@ -869,7 +871,195 @@ function childDbTalkListHtml(rows, limit = 5) {
     ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary><div class="childdb-talk-list">${rest.map(childDbTalkCardHtml).join("")}</div></details>`
     : ""}</div>`;
 }
+// PC 詳細「パロ」欄の整理表示（案C：左バー＋チップグリッド、
+// まる承認 2026-12-15）。パロは DB 紐づけ行の sub（作品ごとの
+// プロパティを " / " でつないだ LaTeX 行）か、本文タブの行として来る。
+// 「// 作品見出し」＋「ラベル枠＋値」の行構造を検出できた時だけ
+// 見出し左バー＋ラベル付き薄枠2列グリッドに組み替える。色付き
+// チップ（LaTeX colorbox / Notion色指定 rich）は値の原文のまま
+// richTextHtml / flowRichHtml で描くので保持される。構造が違う形は
+// null を返し、呼び出し側で従来表示にフォールバックする。
+function parodyTrimText(s) {
+  return String(s ?? "").replace(/^[\s　~〜]+|[\s　~〜]+$/gu, "");
+}
+function parodyHeadingOf(line) {
+  if (line?.headingTitle) return parodyTrimText(line.headingTitle) || null;
+  const raw = String(line?.text ?? "").replace(/^\s*\/\s+(?=\\)/u, "");
+  const plain = parodyTrimText(latexPlainText(raw).replace(/[~〜]/gu, " "))
+    .replace(/^▋\s*/u, "").replace(/[\s　]+/gu, " ");
+  if (!plain.startsWith("//")) return null;
+  const rest = parodyTrimText(plain.slice(2));
+  return rest ? `// ${rest}` : null;
+}
+function parodyRichSlice(segments, offset) {
+  if (!Array.isArray(segments) || !segments.length) return null;
+  const out = [];
+  let rest = offset;
+  for (const seg of segments) {
+    let t = String(seg?.t ?? "");
+    if (rest > 0) {
+      if (t.length <= rest) { rest -= t.length; continue; }
+      t = t.slice(rest);
+      rest = 0;
+    }
+    if (t) out.push({ t, c: seg?.c ?? "default" });
+  }
+  return out.length ? out : null;
+}
+function parodyRowOf(line) {
+  const raw = String(line?.text ?? "");
+  // ラベル枠（\fcolorbox / \colorbox / \fbox / \boxed）＋値の行。
+  const chip = raw.match(/^\s*(?:\\(?:bf|sf|rm|tt|scriptsize|footnotesize|small|tiny|normalsize|textbf|textsf|textrm)\s*(?:\{[^{}]*\})?\s*|\\color\{[^{}]*\}\s*)*\\(?:fcolorbox\{[^{}]*\}\{[^{}]*\}|colorbox\{[^{}]*\}|fbox|boxed)\{([^{}]*)\}[\s　]*(.*)$/su);
+  if (chip) {
+    const label = parodyTrimText(latexPlainText(chip[1]));
+    if (label && !label.startsWith("//")) {
+      return { label, value: chip[2].trim(), valueRich: null };
+    }
+    return null;
+  }
+  // 素の「ラベル：値」行（ラベルは空白・句読点なしの短い語だけ）。
+  const plain = raw.trim();
+  const colon = plain.match(/^([^\s　。、「」：:]{1,12})[\s　]*[：:][\s　]*(.*)$/su);
+  if (colon && !plain.startsWith("//")) {
+    const value = colon[2].trim();
+    const offset = value ? raw.lastIndexOf(value) : raw.length;
+    return { label: colon[1], value, valueRich: parodyRichSlice(line?.rich, offset) };
+  }
+  return null;
+}
+function parseParodyLines(lines) {
+  const sections = [];
+  let current = null;
+  let headings = 0, rows = 0, notes = 0;
+  const ensure = () => {
+    if (!current) { current = { title: null, items: [] }; sections.push(current); }
+    return current;
+  };
+  for (const line of lines ?? []) {
+    const text = String(line?.text ?? "");
+    if (!text.trim() && !line?.headingTitle) continue;
+    const heading = parodyHeadingOf(line);
+    if (heading) {
+      headings += 1;
+      current = { title: heading, items: [] };
+      sections.push(current);
+      continue;
+    }
+    const row = parodyRowOf(line);
+    if (row) {
+      rows += 1;
+      ensure().items.push(row);
+      continue;
+    }
+    // 値の続きらしい行（括弧・中点始まり／値が空）は直前の行へ足す。
+    const prev = current?.items.at(-1);
+    const plain = parodyTrimText(latexPlainText(text));
+    if (prev && prev.label && (!prev.value || /^[［\[・、]/u.test(plain))) {
+      prev.value = prev.value ? `${prev.value}\n${text.trim()}` : text.trim();
+      if (prev.valueRich || line?.rich) {
+        prev.valueRich = [...(prev.valueRich ?? []), { t: "\n", c: "default" },
+          ...(line?.rich ?? [{ t: text.trim(), c: "default" }])];
+      }
+      continue;
+    }
+    notes += 1;
+    ensure().items.push({ note: text.trim(), noteRich: line?.rich ?? null });
+  }
+  const usable = sections.filter((s) => s.items.length);
+  if (!usable.length || !rows) return null;
+  // 見出し＋ラベル行の構造が主でない形は従来表示に任せる。
+  if (headings >= 1 && rows >= notes) return usable;
+  if (!headings && rows >= 3 && !notes) return usable;
+  return null;
+}
+const PARODY_BAR_COLORS = ["#ec407a", "#0066ff", "#00a651", "#f57c00", "#7c3aed", "#f03228"];
+function parodyBarColor(title, index) {
+  const t = String(title ?? "");
+  if (/pok[eé]mon|ポケットモンスター/iu.test(t)) return "#ec407a";
+  if (/fate/iu.test(t)) return "#0066ff";
+  if (/limbus/iu.test(t)) return "#00a651";
+  if (/その他/u.test(t)) return "#f57c00";
+  return PARODY_BAR_COLORS[index % PARODY_BAR_COLORS.length];
+}
+function parodySectionsHtml(sections) {
+  let titled = 0;
+  const groups = sections.map((sec) => {
+    const color = parodyBarColor(sec.title, sec.title ? titled++ : 0);
+    const items = sec.items.map((it) => it.label
+      ? `<div class="parody-item"><span class="parody-label">${esc(it.label)}</span><span class="parody-value">${it.valueRich ? flowRichHtml(it.valueRich, it.value) : richTextHtml(it.value)}</span></div>`
+      : `<div class="parody-note">${it.noteRich ? flowRichHtml(it.noteRich, it.note) : richTextHtml(it.note)}</div>`).join("");
+    return `<section class="parody-group" style="--parody-color:${color}">`
+      + (sec.title ? `<h5 class="parody-group-title">${esc(sec.title)}</h5>` : "")
+      + `<div class="parody-grid">${items}</div></section>`;
+  }).join("");
+  return `<div class="parody-groups">${groups}</div>`;
+}
+function parodyTextHtml(text) {
+  const lines = String(text ?? "").split("\n").map((t) => ({ text: t }));
+  const sections = parseParodyLines(lines);
+  return sections ? parodySectionsHtml(sections) : null;
+}
+// DB 紐づけ行（sub に作品プロパティ連結テキスト）1件分。
+// 鍵付き・リンク・画像付きなど想定外の行は null で従来行に任せる。
+function parodyChildRowHtml(r) {
+  if (!r || r.locked || r.cushion || r.href || r.img || r.d) return null;
+  const body = parodyTextHtml(r.sub);
+  if (!body) return null;
+  const title = parodyTrimText(latexPlainText(r.t ?? ""));
+  const generic = ["", "ᴘᴀʀᴏᴅʏ", "parody", "パロ", "パロディ"].includes(title.toLowerCase());
+  return (generic ? "" : `<p class="parody-row-title">${richTextHtml(r.t)}</p>`) + body;
+}
+function childDbParodyHtml(rows) {
+  const parts = (rows ?? []).map((r) => parodyChildRowHtml(r) ?? childDbRowHtml(r));
+  if (!(rows ?? []).some((r) => parodyChildRowHtml(r))) return null;
+  return parts.join("");
+}
+// 本文 flow（タブ／コールアウト／カラム内含む）から行を取り出して
+// 整理する。画像・動画・表・トグル（伏せ）等が混ざる形は null で
+// 従来表示にフォールバックし、中身を落とさない。
+function parodyFlowHtml(items) {
+  const lines = [];
+  let unsupported = false;
+  const walk = (list) => {
+    for (const it of list ?? []) {
+      if (!it || it.type === "divider" || it.type === "spacer") continue;
+      if (it.type === "text") {
+        const text = String(it.text ?? "");
+        if (/^heading_[123]$/.test(it.style ?? "")) {
+          lines.push({ headingTitle: latexPlainText(text) });
+        } else {
+          const parts = text.split("\n");
+          parts.forEach((part) => lines.push({
+            text: part,
+            rich: parts.length === 1 ? (it.rich ?? null) : null,
+          }));
+        }
+      } else if (it.type === "callout") {
+        if (String(it.text ?? "").trim()) lines.push({ text: it.text, rich: it.rich ?? null });
+        walk(it.items);
+      } else if (it.type === "columns") {
+        for (const col of it.columns ?? []) walk(col.items);
+      } else if (it.type === "tabs") {
+        if (isSpoilerTabBlock(it.tabs)) { unsupported = true; continue; }
+        for (const t of it.tabs ?? []) {
+          const label = String(t.label ?? "").trim();
+          if (label && !["パロ", "パロディ"].includes(label.normalize("NFKC"))) {
+            lines.push({ headingTitle: label });
+          }
+          walk(t.items);
+        }
+      } else {
+        unsupported = true;
+      }
+    }
+  };
+  walk(items);
+  if (unsupported) return null;
+  const sections = parseParodyLines(lines);
+  return sections ? parodySectionsHtml(sections) : null;
+}
 function childDbHtml(rows, label) {
+
   const list = rows ?? [];
   const kind = childDbLabel(list, label);
   if (kind === "文") {
@@ -888,6 +1078,7 @@ function childDbHtml(rows, label) {
   if (kind === "同卓者") return childDbNameGridHtml(list);
   if (kind === "絵" || kind === "記録" || kind === "MEMO") return childDbGridHtml(list, kind);
   if (kind === "曲") return childDbSongListHtml(list);
+  if (kind === "パロ" || kind === "パロディ") return childDbParodyHtml(list) ?? childDbListHtml(list);
   if (kind === "タグ") return "";
   return childDbListHtml(list);
 }
@@ -945,7 +1136,9 @@ function childDbSongRowHtml(r) {
   }
   const videoUrl = String(r.v ?? "").trim();
   const embed = videoUrl ? mediaEmbedUrl(videoUrl) : "";
-  const media = embed
+  const media = /^(images\/|data:video\/)/.test(videoUrl)
+    ? `<div class="childdb-song-media"><video class="flow-video-file" controls preload="metadata" playsinline src="${esc(videoUrl)}"></video></div>`
+    : embed
     ? `<div class="childdb-song-media"><div class="flow-video"><iframe src="${esc(embed)}" title="${esc(r.t || "曲")}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>`
     : videoUrl && /^https?:\/\//i.test(videoUrl)
       ? `<div class="childdb-song-media childdb-song-media--link"><a class="flow-link" href="${esc(videoUrl)}" target="_blank" rel="noopener noreferrer">${richTextHtml(videoUrl)}</a></div>`

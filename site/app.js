@@ -1504,10 +1504,13 @@ function talkFlowHtml(items, opts = {}) {
           const panelHtml = (t, i) => {
             const label = String(t.label ?? "").trim();
             const wide = label.normalize("NFKC") === "説明" || label.normalize("NFKC") === "曲" || flowTextLength(t.items) > 360;
+            // パロ欄は案C（左バー＋チップグリッド）で整理する。
+            const parodyBody = ["パロ", "パロディ"].includes(label.normalize("NFKC"))
+              && typeof parodyFlowHtml === "function" ? parodyFlowHtml(t.items) : null;
             return `
       <details class="pc-split-panel${wide ? " pc-split-panel--wide" : ""}" open>
         <summary class="pc-split-title">${esc(t.icon ? `${t.icon} ` : "")}${t.labelRich ? flowRichHtml(t.labelRich, label) : richTextHtml(label || `その${i + 1}`)}</summary>
-        <div class="pc-split-body">${talkFlowHtml(t.items, { ...opts, rel: opts.rel || ["関係", "よそ", "うち"].includes(label.normalize("NFKC")) })}</div>
+        <div class="pc-split-body">${parodyBody ?? talkFlowHtml(t.items, { ...opts, rel: opts.rel || ["関係", "よそ", "うち"].includes(label.normalize("NFKC")) })}</div>
       </details>`;
           };
           return `<div class="pc-split">
