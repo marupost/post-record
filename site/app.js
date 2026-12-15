@@ -1749,6 +1749,9 @@ function renderMemos(data) {
   moreButton(list, visible.length, items.length, () => { shown.memo += 60; renderMemos(data); });
 }
 
+// TAGタブ内のサブタブ（タグ／用語）。大分類「用語」はタグ側に混ぜず、
+// 用語側だけに出す（案B、2026-12-16）。
+let tagSubTab = "tag";
 function renderTags(data) {
   const list = document.getElementById("tag-list");
   if (data.failed.has("tags")) {
@@ -1759,6 +1762,7 @@ function renderTags(data) {
   const groups = new Map();
   for (const t of data.tags) {
     const g = asString(t.display.group) || "その他";
+    if (tagSubTab === "yougo" ? g !== "用語" : g === "用語") continue;
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g).push(t);
   }
@@ -1766,7 +1770,8 @@ function renderTags(data) {
     const ia = order.indexOf(a), ib = order.indexOf(b);
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b, "ja");
   });
-  renderTagSelect(list, sortedGroups, data.pc ?? []);
+  renderTagSelect(list, sortedGroups, data.pc ?? [], tagSubTab,
+    { people: data.people ?? [], records: data.records ?? [] });
 }
 
 // ---- YOUタブ：遊んでくれた人 ----
@@ -4685,6 +4690,7 @@ function buildPcFilterOptions() {
       // タグは小分類ごとにグループ化し、既定は全部折りたたむ。
       const subByTag = new Map();
       for (const t of data.tags) {
+        if (asString(t.display?.group) === "用語") continue;
         const sub = asArray(t.display?.sub).map((x) => String(x).trim()).filter(Boolean)[0] ?? "";
         if (!subByTag.has(t.title)) subByTag.set(t.title, sub);
       }
@@ -5557,6 +5563,22 @@ function main() {
       shown.talk = 30;
       shown.memo = 60;
       if (renderedTabs.has("memo")) renderMemos(data);
+    });
+  });
+
+  document.querySelectorAll(".sub-tab[data-tag-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      tagSubTab = btn.dataset.tagTab || "tag";
+      document.querySelectorAll(".sub-tab[data-tag-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+      if (!renderedTabs.has("tag")) return;
+      renderTags(data);
+      // 用語の紐づけ（一緒に遊んだ人・セッション）の名前解決用。
+      // タグ側だけ見る人には重い記録データを読み込ませない。
+      if (tagSubTab === "yougo") {
+        ensureData(["people", "records"]).then(() => {
+          if (tagSubTab === "yougo" && renderedTabs.has("tag")) renderTags(data);
+        });
+      }
     });
   });
 

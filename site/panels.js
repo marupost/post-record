@@ -1436,8 +1436,13 @@ function renderPcSelect(list, groups) {
 // 正で、無い古い JSON では PC の属性タグ名から逆引きする。
 let tagSelectId = "";
 let tagSelectItems = [];
+// TAGタブのサブタブ（タグ／用語）ごとに選択を覚える。
+let tagSelectMode = "tag";
+const tagSelectIdByMode = { tag: "", yougo: "" };
 let tagSelectPcById = new Map();
 let tagSelectPcByTagName = new Map();
+let tagSelectPeopleById = new Map();
+let tagSelectRecordById = new Map();
 // 小分類グループの開閉状態（キーは JSON 化した [大分類, 小分類]）。
 // null は初回描画前で、そのときだけ選択中タグのグループを開く。
 // それ以外は既定で全部折りたたみ、ユーザーの開閉を再描画でも保つ。
@@ -1470,23 +1475,45 @@ function tagLinkedPcs(t) {
   }
   return tagSelectPcByTagName.get(t.title) ?? [];
 }
+function tagRelated(t) {
+  const d = t.display ?? {};
+  const ids = [...asArray(d.pcIds)];
+  for (const v of Object.values(d.relations ?? {})) ids.push(...asArray(v));
+  const out = { pc: [], people: [], records: [] };
+  const seen = new Set();
+  for (const id of ids) {
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    if (tagSelectPcById.has(id)) out.pc.push(tagSelectPcById.get(id));
+    else if (tagSelectPeopleById.has(id)) out.people.push(tagSelectPeopleById.get(id));
+    else if (tagSelectRecordById.has(id)) out.records.push(tagSelectRecordById.get(id));
+  }
+  return out;
+}
 function tagPcCount(t) {
   const linked = tagLinkedPcs(t);
   return linked.length || Number(t.display?.count) || 0;
 }
+function isYougoTag(t) {
+  return asString(t.display?.group) === "用語";
+}
 function tagCardHtml(t, selected) {
+  // 用語は「◆」で区別し、PC件数は出さない（案Bモック通り）。
+  const yougo = isYougoTag(t);
   return `<button type="button" class="tag-card ${tagColorClass(t)}${selected ? " tag-card--selected" : ""}"
       data-tag-card="${esc(t.id)}" aria-pressed="${selected ? "true" : "false"}"
       title="${esc(latexPlainText(t.title))}">
-    <span class="tag-card-hash" aria-hidden="true">#</span>
+    <span class="tag-card-hash" aria-hidden="true">${yougo ? "◆" : "#"}</span>
     <span class="tag-card-name">${richTextHtml(t.title)}</span>
-    <span class="tag-card-count">PC ${tagPcCount(t)}</span>
+    ${yougo ? "" : `<span class="tag-card-count">PC ${tagPcCount(t)}</span>`}
   </button>`;
 }
 function tagPreviewHtml(t) {
-  if (!t) return `<p class="pc-preview-empty">タグがありません。</p>`;
+  if (!t) return `<p class="pc-preview-empty">${tagSelectMode === "yougo" ? "用語" : "タグ"}がありません。</p>`;
   const d = t.display ?? {};
-  const linked = tagLinkedPcs(t);
+  const yougo = isYougoTag(t);
+  const related = yougo ? tagRelated(t) : null;
+  const linked = yougo ? related.pc : tagLinkedPcs(t);
   const chips = [
     asString(d.group) ? `<span class="badge ${notionColorClass(Array.isArray(d.groupColor) ? d.groupColor[0] : d.groupColor)}">${richTextHtml(d.group)}</span>` : "",
     asString(d.sub) ? `<span class="badge ${notionColorClass(Array.isArray(d.subColor) ? d.subColor[0] : d.subColor)}">${richTextHtml(d.sub)}</span>` : "",
@@ -1506,21 +1533,52 @@ function tagPreviewHtml(t) {
       ? `<span class="tag-pc-card"${style} title="${esc(latexPlainText(p.title))}">${inner}</span>`
       : `<a class="tag-pc-card"${style} href="#pc/${esc(p.id)}" title="${esc(latexPlainText(p.title))}">${inner}</a>`;
   };
+  const personRow = (person) => `
+    <a class="tag-related-row" href="#people/${esc(person.id)}">
+      ${personIconHtml(person, "card")}
+      <span class="tag-related-name">${richTextHtml(person.title)}</span>
+    </a>`;
+  const recordRow = (r) => {
+    const date = asString(r.display?.date);
+    const inner = `<span class="tag-related-name">${lockedTitleHtml(r.title, r.locked)}</span>${date ? `<span class="tag-related-date">${esc(date)}</span>` : ""}`;
+    return r.locked
+      ? `<span class="tag-related-row">${inner}</span>`
+      : `<a class="tag-related-row" href="#records/${esc(r.id)}">${inner}</a>`;
+  };
+  // 用語側は紐づく種類ごとに分けて出す（ある種類だけ）。
+  // タグ側は従来通り該当PCのみ。
+  const relatedSections = yougo
+    ? [
+        linked.length ? `<h4 class="tag-preview-pcs-head">該当PC（${linked.length}）</h4>
+          <div class="tag-pc-grid">${linked.map(pcCard).join("")}</div>` : "",
+        related.people.length ? `<h4 class="tag-preview-pcs-head">関係者（${related.people.length}）</h4>
+          <div class="tag-related-list">${related.people.map(personRow).join("")}</div>` : "",
+        related.records.length ? `<h4 class="tag-preview-pcs-head">関係セッション（${related.records.length}）</h4>
+          <div class="tag-related-list">${related.records.map(recordRow).join("")}</div>` : "",
+      ].filter(Boolean).join("")
+      || `<p class="pc-preview-empty">紐づくPC・関係者・セッションがありません。</p>`
+    : `<h4 class="tag-preview-pcs-head">該当PC（${linked.length}）</h4>
+       ${linked.length
+         ? `<div class="tag-pc-grid">${linked.map(pcCard).join("")}</div>`
+         : `<p class="pc-preview-empty">該当するPCがありません。</p>`}`;
+  const total = yougo
+    ? linked.length + related.people.length + related.records.length
+    : tagPcCount(t);
   return `
-    <div class="pc-preview-head"><span class="pc-preview-selected">選択中 / SELECTED</span><span class="pc-preview-no">PC ${tagPcCount(t)}件</span></div>
-    <h3 class="tag-preview-name ${tagColorClass(t)}"><span class="tag-card-hash" aria-hidden="true">#</span>${richTextHtml(t.title)}</h3>
+    <div class="pc-preview-head"><span class="pc-preview-selected">選択中 / SELECTED</span><span class="pc-preview-no">${yougo ? `関連 ${total}件` : `PC ${total}件`}</span></div>
+    <h3 class="tag-preview-name ${tagColorClass(t)}"><span class="tag-card-hash" aria-hidden="true">${yougo ? "◆" : "#"}</span>${richTextHtml(t.title)}</h3>
     ${chips ? `<div class="badge-row tag-preview-chips">${chips}</div>` : ""}
     ${box("概要", d.overview)}
     ${box("説明", d.description)}
-    <h4 class="tag-preview-pcs-head">該当PC（${linked.length}）</h4>
-    ${linked.length
-      ? `<div class="tag-pc-grid">${linked.map(pcCard).join("")}</div>`
-      : `<p class="pc-preview-empty">該当するPCがありません。</p>`}`;
+    ${relatedSections}`;
 }
 // groups: [[大分類, items], ...]（app.js の renderTags が並べた順）。
 // 大分類の中は小分類でさらに分ける（小分類が空のものは見出しなしで先頭）。
-function renderTagSelect(list, groups, pcs) {
+function renderTagSelect(list, groups, pcs, mode = "tag", extra = {}) {
+  tagSelectMode = mode === "yougo" ? "yougo" : "tag";
   tagSelectPcById = new Map((pcs ?? []).map((p) => [p.id, p]));
+  tagSelectPeopleById = new Map((extra.people ?? []).map((p) => [p.id, p]));
+  tagSelectRecordById = new Map((extra.records ?? []).map((r) => [r.id, r]));
   tagSelectPcByTagName = new Map();
   for (const p of pcs ?? []) {
     for (const name of asArray(p.display?.attributeTags)) {
@@ -1529,8 +1587,11 @@ function renderTagSelect(list, groups, pcs) {
     }
   }
   tagSelectItems = groups.flatMap(([, items]) => items);
-  const picked = tagSelectItems.find((t) => t.id === tagSelectId) ?? tagSelectItems[0] ?? null;
+  // ポップアップから「TAGタブで見る」で来た選択（tagSelectId）はタグ側に反映する。
+  if (tagSelectId && tagSelectMode === "tag") tagSelectIdByMode.tag = tagSelectId;
+  const picked = tagSelectItems.find((t) => t.id === tagSelectIdByMode[tagSelectMode]) ?? tagSelectItems[0] ?? null;
   tagSelectId = picked?.id ?? "";
+  tagSelectIdByMode[tagSelectMode] = tagSelectId;
   const subGroups = (items) => {
     const subs = new Map();
     for (const t of items) {
@@ -1555,15 +1616,17 @@ function renderTagSelect(list, groups, pcs) {
   }
   const gallery = (subItems) =>
     `<div class="tag-gallery">${subItems.map((t) => tagCardHtml(t, picked && t.id === picked.id)).join("")}</div>`;
+  const yougo = tagSelectMode === "yougo";
   list.innerHTML = tagSelectItems.length ? `
   <div class="tag-select">
     <div class="tag-select-left">
-      <div class="pc-select-head"><span>タグ選択 — ${tagSelectItems.length}件</span></div>
+      <div class="pc-select-head"><span>${yougo ? "用語" : "タグ"}選択 — ${tagSelectItems.length}件</span></div>
       <div class="tag-scroll">
         ${grouped.map(([g, items, subs]) => `
-          <div class="pc-icon-group-label">${richTextHtml(g)}（${items.length}件）</div>
+          ${yougo ? "" : `<div class="pc-icon-group-label">${richTextHtml(g)}（${items.length}件）</div>`}
           ${subs.map(([s, subItems]) => {
             if (!s) return gallery(subItems);
+            if (yougo) return `<div class="pc-icon-group-label">${richTextHtml(s)}（${subItems.length}件）</div>${gallery(subItems)}`;
             const key = JSON.stringify([g, s]);
             return `<details class="tag-sub-group" data-tag-group="${esc(key)}"${tagOpenGroups.has(key) ? " open" : ""}>
               <summary class="tag-sub-label"><span class="tag-sub-caret" aria-hidden="true">▸</span>${richTextHtml(s)}（${subItems.length}件）</summary>
@@ -1573,12 +1636,13 @@ function renderTagSelect(list, groups, pcs) {
       </div>
     </div>
     <aside class="tag-preview" aria-live="polite">${tagPreviewHtml(picked)}</aside>
-  </div>` : `<p>タグがありません。</p>`;
+  </div>` : `<p>${yougo ? "用語" : "タグ"}がありません。</p>`;
   if (list.dataset.tagSelectBound) return;
   list.dataset.tagSelectBound = "1";
   const apply = (item, focus) => {
     if (!item) return;
     tagSelectId = item.id;
+    tagSelectIdByMode[tagSelectMode] = item.id;
     list.querySelectorAll(".tag-card").forEach((b) => {
       const on = b.dataset.tagCard === item.id;
       b.classList.toggle("tag-card--selected", on);

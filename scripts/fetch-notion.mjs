@@ -2595,6 +2595,18 @@ function displayFields(dbKey, props) {
     const pcIds = Array.isArray(props["PCリスト"]) ? props["PCリスト"] : [];
     out.count = pcIds.length;
     if (pcIds.length) out.pcIds = pcIds;
+    // 用語はPCだけでなく一緒に遊んだ人（関係者）や、将来追加される
+    // セッション等のリレーションも持ちうる。PCリスト以外の
+    // リレーション（UUID配列）を名前ごと残し、表示側で種類を判定する。
+    const relations = {};
+    for (const [name, value] of Object.entries(props)) {
+      if (name.trim() === "PCリスト") continue;
+      if (Array.isArray(value) && value.length
+        && value.every((v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v)))) {
+        relations[name.trim()] = value;
+      }
+    }
+    if (Object.keys(relations).length) out.relations = relations;
   }
   return out;
 }

@@ -4562,3 +4562,16 @@ body { font-size: 15px; }
 .detail-body { margin-top: 18px; }
 .pc-uni-body { padding: 16px 18px 16px 24px; }
 .rx-bottom { margin: 22px 0 6px; padding-top: 13px; }
+
+/* 用語プレビューの関係者・関係セッション行（ライト/ダーク共通の変数色） */
+.tag-related-list { display: grid; gap: 6px; }
+.tag-related-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); color: var(--ink); text-decoration: none;
+}
+a.tag-related-row:hover, a.tag-related-row:focus-visible {
+  border-color: var(--accent); outline: none;
+}
+.tag-related-name { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.tag-related-date { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
