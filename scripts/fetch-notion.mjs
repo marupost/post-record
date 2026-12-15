@@ -1854,12 +1854,15 @@ function extractSongVideoUrl(flow) {
   return walk(flow) || firstLink;
 }
 
-// 本文に欄が無くても DB 紐づけから生やすパネル（段階1：文・絵・動画。
-// 記録・同卓者・曲・パロは生やさない。まる承認 2026-12-15）。
+// 本文に欄が無くても DB 紐づけから生やすパネル（段階1：文・絵・動画、
+// 段階2：曲・記録・同卓者・パロ。まる承認 2026-12-15）。
+// 行は buildPcChildRows が既に計算済みのものを使うため、追加の
+// Notion 取得は増えない。childRows は欄が無い PC の詳細 JSON に
+// だけ残るので、容量増はその分だけ。
 // 本文プレースホルダへ埋め込めたラベルは除き、残りの行だけを
 // 詳細 JSON の childRows に残して表示側（pcUnifiedBodyHtml）が拾う。
 // 表示側でも「本文にそのセクションがあれば生やさない」と二重に防ぐ。
-const PC_GENERATED_PANEL_LABELS = ["文", "絵", "動画"];
+const PC_GENERATED_PANEL_LABELS = ["文", "絵", "曲", "記録", "同卓者", "動画", "パロ"];
 function flowChildDbLabels(flow) {
   const labels = new Set();
   const walk = (items) => {
@@ -1907,7 +1910,7 @@ async function embedPcChildRows(itemsByDb, detailDir = DETAIL_DIR) {
       const detail = JSON.parse(await readFile(path, "utf-8"));
       const rowsByLabel = byPc.get(detail.id) ?? {};
       detail.flow = embedChildRowsInFlow(detail.flow, rowsByLabel);
-      // 本文に欄が無い文・絵・動画は childRows に残し、表示側で生やす。
+      // 本文に欄が無い欄は childRows に残し、表示側で生やす。
       // 毎回作り直すので、紐づけが消えたら古い行も残らない。
       const generated = generatedChildRows(detail.flow, rowsByLabel);
       if (Object.keys(generated).length) {
@@ -1924,7 +1927,7 @@ async function embedPcChildRows(itemsByDb, detailDir = DETAIL_DIR) {
       console.warn(`  ⚠ PC パネルの埋め込みに失敗しました: ${f} ${err.message}`);
     }
   }
-  console.log(`  → PC 詳細パネル（文/絵/曲/記録/同卓者/動画/パロ）：${done} 件の詳細に計 ${rowTotal} 行を埋め込みました（うち本文に欄が無い文/絵/動画 ${generatedFiles} 件・${generatedRows} 行は表示側で生やす用に childRows へ）`);
+  console.log(`  → PC 詳細パネル（文/絵/曲/記録/同卓者/動画/パロ）：${done} 件の詳細に計 ${rowTotal} 行を埋め込みました（うち本文に欄が無い欄 ${generatedFiles} 件・${generatedRows} 行は表示側で生やす用に childRows へ）`);
   return { files: done, rows: rowTotal, generatedFiles, generatedRows };
 }
 

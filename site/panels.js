@@ -536,8 +536,9 @@ function pcUniBarLabel(it) {
   return m ? m[1] : "";
 }
 
-// childRows は同期が詳細 JSON に残した「本文に欄が無い文・絵・動画」の
-// DB 紐づけ行（段階1。記録・同卓者・曲・パロは生やさない）。
+// childRows は同期が詳細 JSON に残した「本文に欄が無い欄」の
+// DB 紐づけ行（段階1：文・絵・動画、段階2：曲・記録・同卓者・パロ。
+// まる承認 2026-12-15）。
 // 本文にそのセクションが既にあるラベルは生やさない（二重表示回避）。
 // 行の表示形式・並び・ワンクッション／鍵の扱いは既存パネルと同一
 // （childdb 行をそのまま talkFlowHtml へ渡すため）。
@@ -635,17 +636,31 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
   };
   (rest ?? []).forEach(processItem);
 
-  // 本文に欄が無い文・絵・動画を DB 紐づけから生やす（固定順・色は
-  // 既存パネルと同じ。動画は記録・動画・パロ側の位置に入る）。
+  // 本文に欄が無い欄を DB 紐づけから生やす（固定順・色は既存
+  // パネルと同じ。動画は記録・動画・パロ側の位置に入る）。
   // 文の MEMO 行は既存の文タブと同じく ILLUST 真下へ分ける。
   // 既に MEMO セクションがある場合は MEMO 行を二重に出さない。
+  // 本文のどこか（未知セクション内含む）に同じ childdb が既に
+  // 埋め込まれている場合も生やさない。
+  const hasChildDbLabel = (label) => {
+    const walk = (items) => (items ?? []).some((it) =>
+      (it?.type === "childdb" && String(it.label ?? "").trim() === label)
+      || walk(it?.items)
+      || (it?.tabs ?? []).some((t) => walk(t.items))
+      || (it?.columns ?? []).some((c) => walk(c.items)));
+    return [...sections.values()].some((sec) => walk(sec.items))
+      || unknown.some((u) => walk(u.items));
+  };
   const generatedPanels = [
     ["bun", "文", "TALK"],
     ["e", "絵", "ILLUST"],
+    ["song", "曲", "曲"],
+    ["record", "記録", "記録"],
     ["video", "動画", "動画"],
+    ["parody", "パロ", "パロ"],
   ];
   for (const [key, srcLabel, displayLabel] of generatedPanels) {
-    if (sections.has(key)) continue;
+    if (sections.has(key) || hasChildDbLabel(srcLabel)) continue;
     let rows = Array.isArray(childRows?.[srcLabel]) ? childRows[srcLabel] : [];
     if (!rows.length) continue;
     if (key === "bun") {
@@ -666,6 +681,19 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
     } else {
       addSection(key, displayLabel, [{ type: "childdb", label: srcLabel, rows }]);
     }
+  }
+
+  // 同卓者は既存形式に合わせ、関係パネル内のサブタブとして生やす
+  // （関係欄自体が無い PC では関係パネルごと作る）。本文に同卓者の
+  // childdb が既にある場合は生やさない。
+  const coRows = Array.isArray(childRows?.["同卓者"]) ? childRows["同卓者"] : [];
+  if (coRows.length && !hasChildDbLabel("同卓者")) {
+    const coTab = { label: "同卓者", items: [{ type: "childdb", label: "同卓者", rows: coRows }] };
+    const rel = sections.get("relation");
+    const tabsItem = rel?.items.find((it) => it.type === "tabs" && !isSpoilerTabBlock(it.tabs));
+    if (tabsItem) tabsItem.tabs.push(coTab);
+    else if (rel) rel.items.push({ type: "divider" }, { type: "tabs", tabs: [coTab] });
+    else addSection("relation", "関係", [{ type: "tabs", tabs: [coTab] }]);
   }
 
   // 振り分け先が1つも無いページ（例外型など）は従来表示のまま。
