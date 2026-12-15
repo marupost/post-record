@@ -2722,15 +2722,16 @@ body.lightbox-open { overflow: hidden; }
   width: min(52%, 290px);
   height: 460px;
   max-height: none;
-  /* 立ち絵切り替えは最初の形：TOPカルーセルと同じく、offset の
-   * 変更で横にスーッと移動し、中心で大きく・両側で小さくなる。
-   * 枠の大きさ・影・背景も同じ時間でなじませ、追加演出は付けない
-   * （ダークでも浮かない）。prefers-reduced-motion でも .vcard の
-   * transition: none より詳細度が高いため、まるの希望どおり動く。 */
-  transition: transform .45s ease, opacity .45s ease, filter .45s ease,
-    width .45s ease, height .45s ease, border-color .45s ease,
-    background-image .45s ease, background-color .45s ease,
-    box-shadow .45s ease;
+  /* 立ち絵切り替えは案N：選択式に合わせて横スライドをやめ、
+   * フェード＋7px の小さな浮きだけにする（まる承認 2026-12-15）。
+   * 中心以外も中心と同じ位置・大きさに重ねて透明にしておき、
+   * 選ばれた絵がその場でふわっと現れる。幅・高さは遷移させず
+   * 即時に切り替えるので、横長（案D）との行き来でも左右カードと
+   * 喧嘩しない。ライト／ダークどちらでも主張しない静かな動き。 */
+  transform: translate(-50%, -50%) translateY(7px);
+  opacity: 0;
+  filter: none;
+  transition: transform .35s ease, opacity .35s ease;
 }
 .pc-illust-stack .vcard-img {
   transition: transform .45s ease, filter .45s ease;
@@ -2745,6 +2746,8 @@ body.lightbox-open { overflow: hidden; }
   height: 100%;
   max-height: none;
   overflow: visible;
+  opacity: 1;
+  transform: translate(-50%, -50%) translateY(0);
   /* 両側の枠グラデーションと補間してフェードできるよう、
    * transparent ではなく透明グラデーションにする。 */
   background: linear-gradient(165deg, rgb(0 0 0 / 0), rgb(0 0 0 / 0) 65%);
@@ -2798,21 +2801,42 @@ body.lightbox-open { overflow: hidden; }
 }
 .pc-illust-stack .illust-card[data-offset="3"] { --x: 165%; }
 .pc-illust-stack .illust-card[data-offset="-3"] { --x: -165%; }
-/* サイド枠の中でも透明余白ぶん少し拡大して人物を見せる。 */
+/* 中心以外も中心と同じ見た目のまま透明にしておく
+ * （フェードアウト中に枠やプレートが浮かび上がらないように）。 */
 .pc-illust-stack .illust-card:not([data-offset="0"]) .vcard-img {
-  transform: scale(1.08);
+  transform: none;
 }
 .pc-illust-stack .illust-card:not([data-offset="0"]) .vcard-plate {
+  opacity: 0;
   padding: 14px 8px 6px;
 }
 .pc-illust-stack .illust-card:not([data-offset="0"]) .vcard-name {
   font-size: 14px;
 }
 /* メイン以外は中央左右に出さない（選択式、案E改1）。
- * 切り替えの横スライド中だけ薄く寄ってくる動きが残る。 */
+ * 中心と同じ位置・大きさに重ね、7px 下げて透明にしておく。
+ * 選ばれるとフェードしながら定位置へ浮き上がり（案N）、
+ * 外れた絵はその場でフェードアウトする。 */
 .pc-illust-stack .illust-card:not([data-offset="0"]) {
   opacity: 0;
   pointer-events: none;
+  width: min(88%, 500px);
+  height: 100%;
+  max-height: none;
+  overflow: visible;
+  background: linear-gradient(165deg, rgb(0 0 0 / 0), rgb(0 0 0 / 0) 65%);
+  border-color: transparent;
+  box-shadow: none;
+  filter: none;
+  transform: translate(-50%, -50%) translateY(7px);
+}
+/* 動きを減らす設定では浮きを止め、短いフェードだけにする。 */
+@media (prefers-reduced-motion: reduce) {
+  .pc-illust-stack .illust-card,
+  .pc-illust-stack .illust-card:not([data-offset="0"]) {
+    transform: translate(-50%, -50%);
+    transition: opacity .15s ease;
+  }
 }
 /* 右下の選択欄：カードに収めず、細めの横長長方形の画像を
  * そのまま置く（見出し・カード枠なし）。基本5行に収めるため
@@ -2879,6 +2903,10 @@ body.lightbox-open { overflow: hidden; }
 @media (min-width: 901px) {
   .pc-hero--wide-illust .pc-illust-stack .illust-card[data-offset="0"],
   .pc-hero--wide-illust .pc-illust-stack--single .illust-card[data-offset="0"] {
+    width: calc(100% + 500px);
+  }
+  /* フェード中の絵も中心と同じ全幅にしておく（案N）。 */
+  .pc-hero--wide-illust .pc-illust-stack .illust-card:not([data-offset="0"]) {
     width: calc(100% + 500px);
   }
   .pc-hero--wide-illust .pc-float-card {
@@ -3212,6 +3240,15 @@ body.lightbox-open { overflow: hidden; }
   }
   .pc-illust-stack .illust-card[data-offset="3"] { --x: 160%; }
   .pc-illust-stack .illust-card[data-offset="-3"] { --x: -160%; }
+  /* 切り替えは案N（フェード＋小さな浮き）なので、中心以外も
+   * スマホの中心と同じ大きさに重ねて透明にしておく。 */
+  .pc-illust-stack .illust-card:not([data-offset="0"]) {
+    width: min(88%, 340px);
+    height: 100%;
+  }
+  .pc-hero--wide-illust .pc-illust-stack .illust-card:not([data-offset="0"]) {
+    width: 100%;
+  }
   /* スマホでは縦書きの両脇配置は窮屈なので、立ち絵の下に横書きで出す。 */
   .pc-quotes, .pc-stage:has(.pc-illust-stack--single) .pc-quotes {
     position: static;
