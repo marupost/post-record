@@ -229,15 +229,17 @@ function pcIllustStackHtml(srcs) {
   return `<div class="vcarousel pc-illust-stack${srcs.length === 1 ? " pc-illust-stack--single" : ""}" data-index="0" data-count="${srcs.length}" tabindex="0" aria-label="立ち絵">${cards}</div>`;
 }
 // 右下（タグカードの下）の選択欄。カード枠・見出しは付けず、
-// 細めの横長長方形サムネイルをそのまま縦並びに置く。
-// 1枚だけの PC では出さない。
+// 細めの横長長方形サムネイルをそのまま置く。
+// 基本5行に収めるため、5枚までは1列、6〜10枚は2列、
+// 11枚以上は3列にする。1枚だけの PC では出さない。
 function pcIllustSelectorHtml(srcs) {
   if (!srcs || srcs.length < 2) return "";
+  const cols = srcs.length <= 5 ? 1 : srcs.length <= 10 ? 2 : 3;
   const buttons = srcs.map((src, i) => `<button type="button" class="pc-illust-select-btn${i === 0 ? " is-active" : ""}" data-illust-index="${i}" aria-pressed="${i === 0 ? "true" : "false"}" aria-label="立ち絵 ${i + 1} を表示">
       <img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.pc-illust-select-btn')?.remove()">
       <span class="pc-illust-select-num" aria-hidden="true">${i + 1}</span>
     </button>`).join("");
-  return `<div class="pc-illust-select" role="group" aria-label="立ち絵を選ぶ">${buttons}</div>`;
+  return `<div class="pc-illust-select pc-illust-select--cols-${cols}" data-count="${srcs.length}" role="group" aria-label="立ち絵を選ぶ">${buttons}</div>`;
 }
 function pcIllustSelectorSync(stack) {
   if (!stack?.classList?.contains("pc-illust-stack")) return;
@@ -943,9 +945,7 @@ function childDbSongRowHtml(r) {
   }
   const videoUrl = String(r.v ?? "").trim();
   const embed = videoUrl ? mediaEmbedUrl(videoUrl) : "";
-  const media = /^(images\/|data:video\/)/.test(videoUrl)
-    ? `<div class="childdb-song-media"><video class="flow-video-file" controls preload="metadata" playsinline src="${esc(videoUrl)}"></video></div>`
-    : embed
+  const media = embed
     ? `<div class="childdb-song-media"><div class="flow-video"><iframe src="${esc(embed)}" title="${esc(r.t || "曲")}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>`
     : videoUrl && /^https?:\/\//i.test(videoUrl)
       ? `<div class="childdb-song-media childdb-song-media--link"><a class="flow-link" href="${esc(videoUrl)}" target="_blank" rel="noopener noreferrer">${richTextHtml(videoUrl)}</a></div>`

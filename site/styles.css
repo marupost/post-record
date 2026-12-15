@@ -2399,14 +2399,6 @@ details.session-timeline-entry > summary.session-timeline-head:focus-visible { c
   white-space: pre-wrap;
 }
 .flow-video { position: relative; aspect-ratio: 16 / 9; }
-.flow-video-file {
-  display: block;
-  width: 100%;
-  max-height: 70vh;
-  margin: 0 auto;
-  background: #000;
-  border-radius: 8px;
-}
 .flow-video iframe {
   position: absolute;
   inset: 0;
@@ -2803,15 +2795,20 @@ body.lightbox-open { overflow: hidden; }
   pointer-events: none;
 }
 /* 右下の選択欄：カードに収めず、細めの横長長方形の画像を
- * そのまま縦並びに置く（見出し・カード枠なし）。 */
+ * そのまま置く（見出し・カード枠なし）。基本5行に収めるため
+ * 5枚までは1列、6〜10枚は2列、11枚以上は3列（panels.js）。 */
 .pc-illust-select {
   position: relative; z-index: 6;
-  display: flex; flex-direction: column; gap: 8px;
+  display: grid; gap: 6px;
+  grid-template-columns: repeat(var(--illust-select-cols, 1), minmax(0, 1fr));
   min-width: 0;
 }
+.pc-illust-select--cols-1 { --illust-select-cols: 1; }
+.pc-illust-select--cols-2 { --illust-select-cols: 2; }
+.pc-illust-select--cols-3 { --illust-select-cols: 3; }
 .pc-illust-select-btn {
   position: relative;
-  display: block; width: 100%; height: 56px;
+  display: block; width: 100%; height: 44px; min-width: 0;
   padding: 0; overflow: hidden;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
@@ -2834,8 +2831,8 @@ body.lightbox-open { overflow: hidden; }
   box-shadow: 0 0 0 2px var(--accent), 0 6px 18px rgb(0 0 0 / .28);
 }
 .pc-illust-select-num {
-  position: absolute; left: 6px; bottom: 6px;
-  min-width: 20px; height: 20px; padding: 0 5px;
+  position: absolute; left: 5px; bottom: 5px;
+  min-width: 18px; height: 18px; padding: 0 4px;
   display: inline-flex; align-items: center; justify-content: center;
   border-radius: 999px;
   background: rgb(20 20 24 / .82); color: #fff;
@@ -3138,12 +3135,17 @@ body.lightbox-open { overflow: hidden; }
   }
   .pc-hero-col { display: contents; }
   .pc-hero-col--left { padding-top: 0; }
-  /* 狭い画面では名前カードの下に横一列で並べる。 */
+  /* 狭い画面では名前カードの下に置く。5枚までは横一列、
+   * それ以上は5列グリッドで折り返して収める。 */
   .pc-illust-select {
     grid-area: illusts;
-    flex-direction: row;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
-  .pc-illust-select-btn { flex: 1 1 0; height: 48px; min-width: 0; }
+  .pc-illust-select--cols-1 {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    grid-auto-flow: column;
+  }
+  .pc-illust-select-btn { height: 40px; }
   .pc-illust-select-btn:hover, .pc-illust-select-btn:focus-visible { transform: none; }
   .pc-stage {
     display: flex; flex-direction: column;
