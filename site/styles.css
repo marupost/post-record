@@ -843,26 +843,13 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent), 0 0 6px var(--accent-glow);
 }
-.you-sort { display: flex; gap: 8px; }
-.you-sort-btn {
-  padding: 10px 18px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: border-color .15s, background .15s, color .15s;
-}
-.you-sort-btn:hover { border-color: var(--green); }
-.you-sort-btn:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
-.you-sort-btn.active {
-  background: var(--green);
-  border-color: var(--green);
-  color: var(--on-green);
-}
+/* 「関係」フィルターはMEMO・ILLUSTと同じ部品（pc-filter-tab／pc-chip／
+ * 絞り込み中チップ）。並び順UIはなく名前順固定なので、2行目は
+ * 絞り込み中チップがある時だけ出し、展開パネルの下だけ余白を取る。 */
+.you-controls .pc-filter-tabs { align-items: stretch; }
+.you-subrow { min-height: 0; margin-bottom: 10px; }
+.you-filter-bodies .pc-chip-panel { margin-top: 0; }
+.you-filter-bodies:has(.pc-chip-panel:not([hidden])) { margin-bottom: 14px; }
 .you-current-group {
   margin: 0 0 12px;
   font-family: var(--display);

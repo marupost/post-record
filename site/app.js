@@ -1767,13 +1767,16 @@ function groupPeople(items) {
   return ordered;
 }
 
+function personRelations(p) {
+  return asArray(p.display?.relation ?? p.properties?.["関係"])
+    .map((v) => asString(v).trim()).filter(Boolean);
+}
+
 function youCardHtml(p, opts = {}) {
   const { together, played, total } = peopleCounts(p);
   const pctTogether = total > 0 ? (together / total) * 100 : 0;
   const pctPlayed = total > 0 ? (played / total) * 100 : 0;
-  const relations = opts.hideRelation
-    ? []
-    : asArray(p.display?.relation ?? p.properties?.["関係"]).map((s) => asString(s).trim()).filter(Boolean);
+  const relations = opts.hideRelation ? [] : personRelations(p);
   return `
     <article class="you-card"${opts.linkDetail ? ` tabindex="0" data-detail-db="people" data-detail-id="${esc(p.id)}"` : ""}>
       ${opts.hideHead ? "" : `<div class="you-card-head">
@@ -1792,7 +1795,10 @@ function youCardHtml(p, opts = {}) {
 // YOUタブ案B：左に集合タブ縦並び、右にカードグリッド。
 // 初期選択は先頭の集合（「全員」198人を最初から並べると縦に長すぎるため）。
 // 検索中は集合を問わず全員から探し、タブを押すと検索を解除してその集合に戻る。
-const youState = { group: null, query: "", sort: "count" };
+// 並び順は名前順固定（ソート切り替えなし）。代わりにプロパティ「関係」の
+// フィルターをMEMO・ILLUSTと同じチップ方式で付け、集合・検索とはAND、
+// 関係同士はORで絞る。
+const youState = { group: null, query: "", relations: new Set(), relationOpen: false };
 
 function renderPeople(data) {
   const list = document.getElementById("people-list");
@@ -1816,9 +1822,20 @@ function renderPeople(data) {
     : youState.group === "全員"
       ? [...data.people]
       : [...(groups.find((g) => g.label === youState.group)?.items ?? [])];
-  items.sort((a, b) => youState.sort === "name"
-    ? a.title.localeCompare(b.title, "ja")
-    : peopleCounts(b).total - peopleCounts(a).total || a.title.localeCompare(b.title, "ja"));
+  if (youState.relations.size) {
+    items = items.filter((p) => personRelations(p).some((r) => youState.relations.has(r)));
+  }
+  items.sort((a, b) => a.title.localeCompare(b.title, "ja"));
+  // 「関係」の候補は全員分から集め、人数の多い順（MEMOの候補と同じ並び）。
+  const relationCounts = new Map();
+  for (const p of data.people) {
+    for (const r of new Set(personRelations(p))) {
+      relationCounts.set(r, (relationCounts.get(r) ?? 0) + 1);
+    }
+  }
+  const relationValues = [...relationCounts.keys()].sort((a, b) =>
+    (relationCounts.get(b) - relationCounts.get(a)) || a.localeCompare(b, "ja"));
+  const relationSel = youState.relations;
   const heading = searching ? "検索結果" : youState.group;
   const tabHtml = (label, count) => `
     <button type="button" class="you-group-tab${!searching && youState.group === label ? " active" : ""}"
@@ -1832,15 +1849,29 @@ function renderPeople(data) {
         ${groups.map((g) => tabHtml(g.label, g.items.length)).join("")}
       </div>
       <div class="you-main">
-        <div class="you-controls">
+        <div class="you-controls controls list-controls">
           <label class="search">
             <span class="sr-only">名前で検索</span>
             <input id="you-search" type="search" placeholder="名前で検索" autocomplete="off" value="${esc(youState.query)}" />
           </label>
-          <div class="you-sort" role="group" aria-label="並び順">
-            <button type="button" class="you-sort-btn${youState.sort === "count" ? " active" : ""}" data-you-sort="count" aria-pressed="${youState.sort === "count"}">同卓順</button>
-            <button type="button" class="you-sort-btn${youState.sort === "name" ? " active" : ""}" data-you-sort="name" aria-pressed="${youState.sort === "name"}">名前順</button>
+          <button type="button" class="pc-filter-reset" id="you-filter-reset">リセット</button>
+          <div class="pc-filter-tabs">
+            <button type="button" class="pc-filter-tab${youState.relationOpen ? " active" : ""}${relationSel.size ? " has-selection" : ""}"
+              data-you-relation-tab aria-expanded="${youState.relationOpen}" aria-controls="you-panel-relation"
+              aria-label="${relationSel.size ? `関係（${relationSel.size}件選択中）` : "関係"}">
+              <span class="pc-filter-tab-label">関係</span><span class="pc-filter-tab-badge"${relationSel.size ? "" : " hidden"}>${relationSel.size || ""}</span><span class="pc-filter-tab-caret" aria-hidden="true">▾</span>
+            </button>
           </div>
+        </div>
+        ${relationSel.size ? `<div class="list-subrow you-subrow"><div id="you-active-filters" class="active-filters"></div></div>` : ""}
+        <div class="pc-filter-bodies you-filter-bodies">
+          <section class="pc-chip-panel" id="you-panel-relation"${youState.relationOpen ? "" : " hidden"}>
+            <div class="pc-chips">
+              ${relationValues.map((v) => `<button type="button" class="pc-chip${relationSel.has(v) ? " selected" : ""}" data-you-relation="${esc(v)}" aria-pressed="${relationSel.has(v)}">${richTextHtml(v)}</button>`).join("")}
+              <button type="button" class="pc-chip pc-chip--allclear" data-you-relation-all aria-label="関係を全部選ぶ">全</button>
+              <button type="button" class="pc-chip pc-chip--allclear" data-you-relation-clear aria-label="関係の選択を全部外す">解</button>
+            </div>
+          </section>
         </div>
         <h3 class="you-current-group">${richTextHtml(heading)} <span class="you-current-count">${items.length}人</span></h3>
         ${items.length
@@ -1855,12 +1886,36 @@ function renderPeople(data) {
       renderPeople(data);
     });
   });
-  list.querySelectorAll("[data-you-sort]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      youState.sort = btn.dataset.youSort;
+  list.querySelector("[data-you-relation-tab]")?.addEventListener("click", () => {
+    youState.relationOpen = !youState.relationOpen;
+    renderPeople(data);
+  });
+  list.querySelectorAll("[data-you-relation]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const v = chip.dataset.youRelation;
+      if (youState.relations.has(v)) youState.relations.delete(v);
+      else youState.relations.add(v);
       renderPeople(data);
     });
   });
+  list.querySelector("[data-you-relation-all]")?.addEventListener("click", () => {
+    youState.relations = new Set(relationValues);
+    renderPeople(data);
+  });
+  list.querySelector("[data-you-relation-clear]")?.addEventListener("click", () => {
+    youState.relations = new Set();
+    renderPeople(data);
+  });
+  list.querySelector("#you-filter-reset")?.addEventListener("click", () => {
+    youState.query = "";
+    youState.relations = new Set();
+    renderPeople(data);
+  });
+  // 絞り込み中チップはSESSION／MEMO共通部品をそのまま使う。
+  if (relationSel.size) {
+    renderActiveFilters("you", [{ key: "relations", label: "関係" }], youState,
+      () => renderPeople(data), "you-filters-changed");
+  }
   const search = list.querySelector("#you-search");
   let searchTimer = null;
   search.addEventListener("input", () => {
