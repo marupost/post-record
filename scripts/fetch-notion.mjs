@@ -125,7 +125,9 @@ const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 // v3: column_list を平坦化せず、カラム構造（width_ratio 含む）を保持する。
 // v4: rich text の色指定（annotations.color）とブロック色を保持する。
 // v5: Notionへファイルとしてアップロードした動画を取り込む。
-const FLOW_VERSION = 5;
+// v6: ワンクッション内ページのアップロード動画も取り込む
+//     （平文ファイルとして置き、表示は警告画像クリック後だけ）。
+const FLOW_VERSION = 6;
 // アップロード動画の取り込み上限。GitHub Pages全体1GBを圧迫しないよう、
 // 1ファイル25MBまで、1回の同期で新規ダウンロードは30件・150MBまで。
 // 予算で見送った分は次回同期で取り直す（fetchPageBodies参照）。
@@ -930,7 +932,8 @@ async function fetchPageFlow(pageId, opts = {}) {
   const maxDepth = opts.maxDepth ?? 4;
   const maxCalls = opts.maxCalls ?? 25;
   const skipImages = Boolean(opts.skipImages);
-  // ワンクッション／外部URLページでは動画を平文ファイルにしない。
+  // 外部URLページでは動画を平文ファイルにしない（ワンクッション内は
+  // 画像と同様に平文ファイルとして置き、表示だけゲートで隠す）。
   const skipVideos = Boolean(opts.skipVideos);
   const videoDir = opts.videoDir ?? imageDir;
   const videoRel = opts.videoRel ?? imageRel;
@@ -1821,8 +1824,9 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
           maxDepth: 6,
           maxCalls: 60,
           skipImages: Boolean(c.externalUrl),
-          // ワンクッション内・外部URLページの動画は平文公開しない。
-          skipVideos: Boolean(c.externalUrl || c.cushion),
+          // 外部URLページの動画は取り込まない。ワンクッション内は
+          // 警告画像クリック後に再生できるよう取り込む。
+          skipVideos: Boolean(c.externalUrl),
           videoBudget, videoStats,
         });
       const images = flowMediaLocals(flow);
@@ -3079,7 +3083,8 @@ async function main() {
             continue;
           }
           const flow = await fetchTalkFlow(item.id, undefined, undefined, {
-            skipVideos: Boolean(item.cushion),
+            // ワンクッション内も警告画像クリック後に再生できるよう取り込む。
+            skipVideos: false,
             videoBudget: talkVideoBudget, videoStats: talkVideoStats,
           });
           item.display.flow = flow;

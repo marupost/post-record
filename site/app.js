@@ -609,6 +609,9 @@ function warningImageHtml(src) {
 }
 function cushionGateHtml(inner, warningImage = "", opts = {}) {
   const warnSrc = warningImageSrc(warningImage);
+  // ワンクッション内の動画は、警告画像を押して開くまで読み込まない
+  // （preload を止め、開いた時に bindLocks 側で metadata へ戻す）。
+  inner = String(inner ?? "").replaceAll('preload="metadata"', 'preload="none" data-cushion-video="1"');
   // MEMO・ILLUSTでは、警告画像そのものをクリックして開く（「表示する」ボタンは出さない）。
   // 警告画像が無い／読み込めない場合は「表示する」ボタンにフォールバックする。
   const gate = (opts.imageReveal && warnSrc)
@@ -5219,6 +5222,11 @@ function bindLocks() {
     if (!btn) return;
     const gate = btn.closest(".cushion-gate");
     gate?.querySelector(".cushion-body")?.removeAttribute("hidden");
+    gate?.querySelectorAll("video[data-cushion-video]").forEach((v) => {
+      v.preload = "metadata";
+      v.removeAttribute("data-cushion-video");
+      v.load?.();
+    });
     const heroBox = gate?.querySelector("[data-memo-hero]");
     const slot = document.getElementById("memo-hero-slot");
     if (heroBox && slot) { slot.innerHTML = heroBox.innerHTML; heroBox.remove(); }
