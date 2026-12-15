@@ -14,9 +14,9 @@
     try { localStorage.removeItem("post-record-theme"); } catch (e) {}
   </script>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261215-reactions3" />
-  <link rel="preload" href="panels.js?v=20261215-lighten1" as="script" />
-  <link rel="preload" href="app.js?v=20261215-lighten1" as="script" />
+  <link rel="stylesheet" href="styles.css?v=20261215-jp-password" />
+  <link rel="preload" href="panels.js?v=20261215-jp-password" as="script" />
+  <link rel="preload" href="app.js?v=20261215-jp-password" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -208,11 +208,11 @@
     <form method="dialog">
       <h3 id="lock-title">🔒 鍵付きページ</h3>
       <div class="warning-image" id="lock-warning" hidden><img alt="" decoding="async"></div>
-      <label>パスワード
-        <input id="lock-password" type="password" autocomplete="off" />
+      <label>合言葉
+        <input id="lock-password" type="text" class="lock-password-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="合言葉を入力" />
       </label>
       <p class="lock-hint" id="lock-hint" hidden></p>
-      <p class="lock-error" id="lock-error" hidden>パスワードが違います。もう一度お試しください。</p>
+      <p class="lock-error" id="lock-error" hidden>合言葉が違います。もう一度お試しください。</p>
       <div class="dialog-actions">
         <button value="cancel" formnovalidate>閉じる</button>
         <button id="lock-submit" value="default">開く</button>
@@ -227,8 +227,8 @@
   <script data-goatcounter="https://marupost.goatcounter.com/count"
           data-goatcounter-settings='{"no_onload":true}'
           async src="//gc.zgo.at/count.js"></script>
-  <script src="panels.js?v=20261215-lighten1"></script>
-  <script src="app.js?v=20261215-lighten1"></script>
+  <script src="panels.js?v=20261215-jp-password"></script>
+  <script src="app.js?v=20261215-jp-password"></script>
   <script src="reactions.js?v=20261215-reactions3"></script>
 </body>
 </html>

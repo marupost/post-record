@@ -1749,6 +1749,7 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   font: inherit;
 }
 .lock-dialog input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+/* 合言葉入力は伏せ字なし（日本語をそのまま打てる形）。 */
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .dialog-actions button {
   padding: 9px 14px;

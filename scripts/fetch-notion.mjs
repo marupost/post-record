@@ -2663,7 +2663,9 @@ function isHiddenSessionStatus(properties) {
 function getPassword(properties) {
   for (const name of PASSWORD_PROPS) {
     const value = plainText(properties?.[name]);
-    if (typeof value === "string" && value !== "") return value;
+    // 日本語パスワード対応: NFC正規化＋前後空白除去。ブラウザ側の
+    // 復号でも同じ正規化をするため、変換の揺れで開けなくならない。
+    if (typeof value === "string" && value.trim() !== "") return value.normalize("NFC").trim();
   }
   return null;
 }

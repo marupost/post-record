@@ -576,7 +576,7 @@ function latexParse(src, { plain }) {
 
 // パスワード付きは追加のバッジ・説明文を出さず、タイトル左の小さい鍵だけ。
 function lockIcon() {
-  return `<span class="lock-icon" role="img" aria-label="パスワード付き" title="パスワード付き">🔒</span>`;
+  return `<span class="lock-icon" role="img" aria-label="合言葉付き" title="合言葉付き">🔒</span>`;
 }
 function lockedTitleHtml(title, locked) {
   return `${locked ? lockIcon() : ""}${richTextHtml(title)}`;
@@ -653,20 +653,31 @@ function lockBoxHtml(db, id, title, hint = "", warningImage = "") {
   const warnAttr = asString(warningImage) ? ` data-warning-image="${esc(warningImage)}"` : "";
   return `<div class="lock-box">
     ${warningImageHtml(warningImage)}
-    <button type="button" class="lock-btn" data-lock-db="${esc(db)}" data-lock-id="${esc(id)}" data-title="${esc(title || "鍵付きページ")}"${hintAttr}${warnAttr} aria-label="パスワードを入力して開く">開く</button>
+    <button type="button" class="lock-btn" data-lock-db="${esc(db)}" data-lock-id="${esc(id)}" data-title="${esc(title || "鍵付きページ")}"${hintAttr}${warnAttr} aria-label="合言葉を入力して開く">開く</button>
     <div class="lock-body-target"></div>
   </div>`;
 }
 async function decryptPayload(enc, password) {
   const fromB64 = (v) => Uint8Array.from(atob(v), (c) => c.charCodeAt(0));
-  const baseKey = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
-  const key = await crypto.subtle.deriveKey(
-    { name: "PBKDF2", salt: fromB64(enc.salt), iterations: enc.iterations, hash: "SHA-256" },
-    baseKey, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-  const plain = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: fromB64(enc.iv) }, key, fromB64(enc.data));
-  return JSON.parse(new TextDecoder().decode(plain));
+  const tryDecrypt = async (pw) => {
+    const baseKey = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: fromB64(enc.salt), iterations: enc.iterations, hash: "SHA-256" },
+      baseKey, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: fromB64(enc.iv) }, key, fromB64(enc.data));
+    return JSON.parse(new TextDecoder().decode(plain));
+  };
+  // 日本語パスワード対応: 同期側と同じNFC正規化＋前後空白除去で試し、
+  // 修正前に暗号化された分のために生の入力でもフォールバックする。
+  const normalized = String(password ?? "").normalize("NFC").trim();
+  try {
+    return await tryDecrypt(normalized);
+  } catch (err) {
+    if (normalized === password) throw err;
+    return tryDecrypt(password);
+  }
 }
 
 function loadErrorHtml() {
@@ -1238,7 +1249,7 @@ function renderSessions(data) {
       </div>
       <div class="session-body">
         <h3 class="session-title">${lockedTitleHtml(r.title, true)}</h3>
-        <button class="lock-btn" data-title="${esc(latexPlainText(r.title))}" aria-label="パスワードを入力して開く">開く</button>
+        <button class="lock-btn" data-title="${esc(latexPlainText(r.title))}" aria-label="合言葉を入力して開く">開く</button>
       </div>
     </article>`;
     }
@@ -3837,7 +3848,7 @@ async function openPersonListPopup(db, id, trigger) {
   });
   const flowBox = backdrop.querySelector(".play-popup-flow");
   if (item.locked) {
-    flowBox.innerHTML = `<p class="hint">🔒 パスワード付きです。詳細ページで開いてください。</p>`;
+    flowBox.innerHTML = `<p class="hint">🔒 合言葉付きです。詳細ページで開いてください。</p>`;
     return;
   }
   if (item.cushion) {
@@ -4165,10 +4176,10 @@ async function showDetail(data, db, id) {
       };
       if (detail?.encrypted) {
         bodyBox.innerHTML = `${warningImageHtml(item.display?.warningImage)}<form class="lock-form" id="memo-lock-form">
-          <label>パスワード <input type="password" autocomplete="off" required></label>
+          <label>合言葉 <input type="text" class="lock-password-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="合言葉を入力" required></label>
           ${lockHintHtml(item.display?.hint)}
           <button type="submit" class="lock-btn">開く</button>
-          <p class="lock-error" hidden>パスワードが違います。もう一度お試しください。</p>
+          <p class="lock-error" hidden>合言葉が違います。もう一度お試しください。</p>
         </form>`;
         bodyBox.querySelector("#memo-lock-form").addEventListener("submit", async (e) => {
           e.preventDefault();
@@ -5291,6 +5302,8 @@ function bindTabs() {
 }
 
 function bindLocks() {
+  // 合言葉入力は伏せ字なしのテキスト入力（日本語の合言葉を
+  // そのままIME変換して打てるようにするため）。
   document.addEventListener("click", (e) => {
     const btn = e.target.closest?.(".cushion-reveal");
     if (!btn) return;
