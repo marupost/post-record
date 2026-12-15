@@ -52,10 +52,12 @@
   --you-avatar-1: #4f7699;
   --you-avatar-2: #a8892e;
   --quote-shadow: 0 1px 2px rgb(0 0 0 / .9), 0 0 12px rgb(0 0 0 / .75), 0 0 28px rgb(30 30 34 / .9);
-  /* 台詞マーカー（ダーク：少し濃いめの面＋黒文字で読めるように） */
-  --quote-ink: #1c1c1c;
-  --quote-marker-pct: 68%;
-  --quote-marker-mix: #f2f2f2;
+  /* 台詞マーカー（ダーク：白文字＋PCカラーを暗く寄せた面。
+   * マーカーは文字の半分にしか掛からないため、黒文字だと
+   * 掛かっていない半分が暗い背景に埋もれて読めない） */
+  --quote-ink: #ffffff;
+  --quote-marker-pct: 40%;
+  --quote-marker-mix: #141418;
   /* Notion色指定テキスト（ダーク：明るめに寄せて読める色） */
   --nt-gray: #a8a8a0; --nt-brown: #d29a6b; --nt-orange: #ffa04d;
   --nt-yellow: #ffd94d; --nt-green: #5fd68a; --nt-blue: #6db3ff;
