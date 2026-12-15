@@ -14,9 +14,9 @@
     try { localStorage.removeItem("post-record-theme"); } catch (e) {}
   </script>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261215-pc-uni-fixes2" />
-  <link rel="preload" href="panels.js?v=20261215-pc-uni-fixes2" as="script" />
-  <link rel="preload" href="app.js?v=20261215-pc-uni-fixes2" as="script" />
+  <link rel="stylesheet" href="styles.css?v=20261215-list-head-a" />
+  <link rel="preload" href="panels.js?v=20261215-list-head-a" as="script" />
+  <link rel="preload" href="app.js?v=20261215-list-head-a" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -107,16 +107,23 @@
 
     <div class="tab-panel" id="tab-session">
       <section id="session" class="section">
-        <h2>SESSION <span class="section-ja">卓履歴</span></h2>
-        <div class="controls">
+        <div class="list-head">
+          <h2>SESSION <span class="section-ja">卓履歴</span></h2>
+          <p class="count" id="session-count"></p>
+        </div>
+        <div class="controls list-controls">
           <label class="search">
             <span class="sr-only">SESSION を検索</span>
             <input id="session-search" type="search" placeholder="タイトルで検索" autocomplete="off" />
           </label>
           <button type="button" class="pc-filter-reset" id="session-filter-reset">リセット</button>
+          <div id="session-filter-tabs" class="pc-filter-tabs"></div>
         </div>
-        <div id="session-chip-panels" class="pc-chip-panels"></div>
-        <p class="count" id="session-count"></p>
+        <div class="list-subrow">
+          <div id="session-active-filters" class="active-filters"></div>
+          <div id="session-sort-host" class="list-sort-host"></div>
+        </div>
+        <div id="session-filter-bodies" class="pc-filter-bodies"></div>
         <div class="session-grid" id="session-list"></div>
       </section>
     </div>
@@ -146,7 +153,10 @@
 
     <div class="tab-panel" id="tab-memo">
       <section id="memo" class="section">
-        <h2>MEMO・ILLUST <span class="section-ja">感想・絵・動画</span></h2>
+        <div class="list-head">
+          <h2>MEMO・ILLUST <span class="section-ja">感想・絵・動画</span></h2>
+          <p class="count" id="memo-count"></p>
+        </div>
         <div class="sub-tabs" role="tablist" aria-label="MEMO・ILLUST の種類">
           <button type="button" class="sub-tab active" data-memo-tab="memo">MEMO</button>
           <button type="button" class="sub-tab" data-memo-tab="talk">TALK</button>
@@ -154,16 +164,20 @@
           <button type="button" class="sub-tab" data-memo-tab="movie">MOVIE</button>
         </div>
         <div id="memo-controls">
-          <div class="controls">
+          <div class="controls list-controls">
             <label class="search">
               <span class="sr-only">MEMO・ILLUST・MOVIE を検索</span>
               <input id="memo-search" type="search" placeholder="タイトルで検索" autocomplete="off" />
             </label>
             <button type="button" class="pc-filter-reset" id="memo-filter-reset">リセット</button>
+            <div id="memo-filter-tabs" class="pc-filter-tabs"></div>
           </div>
-          <div id="memo-chip-panels" class="pc-chip-panels"></div>
+          <div class="list-subrow">
+            <div id="memo-active-filters" class="active-filters"></div>
+            <div id="memo-sort-host" class="list-sort-host"></div>
+          </div>
+          <div id="memo-filter-bodies" class="pc-filter-bodies"></div>
         </div>
-        <p class="count" id="memo-count"></p>
         <div class="cards" id="memo-list"></div>
       </section>
     </div>
@@ -212,7 +226,7 @@
   <script data-goatcounter="https://marupost.goatcounter.com/count"
           data-goatcounter-settings='{"no_onload":true}'
           async src="//gc.zgo.at/count.js"></script>
-  <script src="panels.js?v=20261215-pc-uni-fixes2"></script>
-  <script src="app.js?v=20261215-pc-uni-fixes2"></script>
+  <script src="panels.js?v=20261215-list-head-a"></script>
+  <script src="app.js?v=20261215-list-head-a"></script>
 </body>
 </html>

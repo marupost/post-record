@@ -4396,6 +4396,60 @@ function buildPcFilterOptions() {
 }
 
 
+// ---- 絞り込み中チップ（SESSION／MEMO・ILLUST共通、案A 2行目）----
+// 選択中の条件を「ラベル：値 ×」チップで出し、×で個別解除、
+// 「すべて解除」で全フィルターを外す（検索文字列はリセットボタン側）。
+const ACTIVE_FILTER_COLORS = ["#2563eb", "#ea580c", "#16a34a", "#9333ea"];
+function renderActiveFilters(kind, filters, selections, syncPanel, eventName) {
+  const host = document.getElementById(`${kind}-active-filters`);
+  if (!host) return;
+  host.textContent = "";
+  const entries = [];
+  filters.forEach((f, i) => {
+    for (const v of selections[f.key]) entries.push({ f, v, color: ACTIVE_FILTER_COLORS[i % ACTIVE_FILTER_COLORS.length] });
+  });
+  host.hidden = !entries.length;
+  if (!entries.length) return;
+  const label = document.createElement("span");
+  label.className = "active-filters-label";
+  label.textContent = "絞り込み中：";
+  host.appendChild(label);
+  for (const { f, v, color } of entries) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "active-filter-chip";
+    chip.style.background = color;
+    chip.style.borderColor = color;
+    const text = f.key === "year" ? `${v}年` : v;
+    chip.textContent = `${f.label}：${text} ×`;
+    chip.setAttribute("aria-label", `${f.label}「${text}」の絞り込みを外す`);
+    chip.addEventListener("click", () => {
+      selections[f.key].delete(v);
+      syncPanel(f);
+      document.dispatchEvent(new CustomEvent(eventName));
+    });
+    host.appendChild(chip);
+  }
+  const clear = document.createElement("button");
+  clear.type = "button";
+  clear.className = "active-filter-clear";
+  clear.textContent = "すべて解除";
+  clear.addEventListener("click", () => {
+    for (const f of filters) {
+      selections[f.key] = new Set();
+      syncPanel(f);
+    }
+    document.dispatchEvent(new CustomEvent(eventName));
+  });
+  host.appendChild(clear);
+}
+function renderMemoActiveFilters() {
+  renderActiveFilters("memo", MEMO_FILTERS, memoFilterSelections, syncMemoFilterPanel, "memo-filters-changed");
+}
+function renderSessionActiveFilters() {
+  renderActiveFilters("session", SESSION_FILTERS, sessionFilterSelections, syncSessionFilterPanel, "session-filters-changed");
+}
+
 // ---- MEMO・ILLUST・MOVIE絞り込みパネル（PCタブと同じ見た目・操作）----
 let memoOpenFilter = null;
 
@@ -4432,6 +4486,7 @@ function syncMemoFilterPanel(f) {
     tab.setAttribute("aria-label",
       sel.size ? `${f.label}（${sel.size}件選択中）` : f.label);
   }
+  renderMemoActiveFilters();
 }
 
 function syncMemoSortPanel() {
@@ -4453,14 +4508,11 @@ function syncMemoSortPanel() {
 
 let memoChipPanelsBuilt = false;
 function buildMemoChipPanels() {
-  const host = document.getElementById("memo-chip-panels");
-  if (!host || memoChipPanelsBuilt) return;
+  const tabs = document.getElementById("memo-filter-tabs");
+  const bodies = document.getElementById("memo-filter-bodies");
+  const sortHost = document.getElementById("memo-sort-host");
+  if (!tabs || !bodies || !sortHost || memoChipPanelsBuilt) return;
   memoChipPanelsBuilt = true;
-
-  const tabs = document.createElement("div");
-  tabs.className = "pc-filter-tabs";
-  const bodies = document.createElement("div");
-  bodies.className = "pc-filter-bodies";
   for (const f of MEMO_FILTERS) {
     const tab = document.createElement("button");
     tab.type = "button";
@@ -4517,9 +4569,8 @@ function buildMemoChipPanels() {
     }
     bodies.appendChild(sec);
   }
-  host.append(tabs, bodies);
 
-  // 並び順（常時表示）＋降順／昇順の矢印トグル。
+  // 並び順（常時表示、2行目の右）＋降順／昇順の矢印トグル。
   const sortSec = document.createElement("section");
   sortSec.className = "pc-sort-panel";
   sortSec.id = "memo-panel-sort";
@@ -4551,8 +4602,9 @@ function buildMemoChipPanels() {
     document.dispatchEvent(new CustomEvent("memo-filters-changed"));
   });
   sortSec.querySelector(".pc-sort-dir").appendChild(dirBtn);
-  host.appendChild(sortSec);
+  sortHost.appendChild(sortSec);
   syncMemoSortPanel();
+  renderMemoActiveFilters();
 }
 
 const memoFilterOptionsBuilt = new Set();
@@ -4627,6 +4679,7 @@ function syncSessionFilterPanel(f) {
     tab.setAttribute("aria-label",
       sel.size ? `${f.label}（${sel.size}件選択中）` : f.label);
   }
+  renderSessionActiveFilters();
 }
 
 function syncSessionSortPanel() {
@@ -4648,14 +4701,11 @@ function syncSessionSortPanel() {
 
 let sessionChipPanelsBuilt = false;
 function buildSessionChipPanels() {
-  const host = document.getElementById("session-chip-panels");
-  if (!host || sessionChipPanelsBuilt) return;
+  const tabs = document.getElementById("session-filter-tabs");
+  const bodies = document.getElementById("session-filter-bodies");
+  const sortHost = document.getElementById("session-sort-host");
+  if (!tabs || !bodies || !sortHost || sessionChipPanelsBuilt) return;
   sessionChipPanelsBuilt = true;
-
-  const tabs = document.createElement("div");
-  tabs.className = "pc-filter-tabs";
-  const bodies = document.createElement("div");
-  bodies.className = "pc-filter-bodies";
   for (const f of SESSION_FILTERS) {
     const tab = document.createElement("button");
     tab.type = "button";
@@ -4695,9 +4745,8 @@ function buildSessionChipPanels() {
     }
     bodies.appendChild(sec);
   }
-  host.append(tabs, bodies);
 
-  // 並び順（常時表示）＋降順／昇順の矢印トグル。
+  // 並び順（常時表示、2行目の右）＋降順／昇順の矢印トグル。
   const sortSec = document.createElement("section");
   sortSec.className = "pc-sort-panel";
   sortSec.id = "session-panel-sort";
@@ -4729,7 +4778,7 @@ function buildSessionChipPanels() {
     document.dispatchEvent(new CustomEvent("session-filters-changed"));
   });
   sortSec.querySelector(".pc-sort-dir").appendChild(dirBtn);
-  host.appendChild(sortSec);
+  sortHost.appendChild(sortSec);
   for (const f of SESSION_FILTERS) syncSessionFilterPanel(f);
   syncSessionSortPanel();
 }
