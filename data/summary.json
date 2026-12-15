@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T15:28:04.697Z",
+  "generatedAt": "2026-12-15T17:13:50.074Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -101,21 +101,19 @@
     "total": 4344,
     "fetched": 300,
     "refetched": 300,
-    "kept": 2100,
-    "pending": 1944,
+    "kept": 2400,
+    "pending": 1644,
     "pendingByDb": {
-      "records": 1104,
-      "others-children": 578,
-      "games": 262
+      "records": 890,
+      "games": 256,
+      "others-children": 498
     },
     "fetchByDb": {
-      "games": 110,
-      "records": 59,
-      "others-children": 67,
-      "imagesongs": 63,
-      "people": 1
+      "records": 214,
+      "others-children": 80,
+      "games": 6
     },
-    "refetchPending": 1944,
+    "refetchPending": 1644,
     "failed": 0,
     "pruned": 0,
     "encrypted": 7,
