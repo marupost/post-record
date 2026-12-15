@@ -3862,7 +3862,8 @@ async function showDetail(data, db, id) {
       const color = pcColor(item);
       if (color) bodyBox.style.setProperty("--pc-color", color);
       else bodyBox.style.removeProperty("--pc-color");
-      bodyBox.innerHTML = parts.rest.length ? pcUnifiedBodyHtml(parts.rest, item) : "";
+      bodyBox.innerHTML = (parts.rest.length || detail?.childRows)
+        ? pcUnifiedBodyHtml(parts.rest, item, detail?.childRows) : "";
     } else if (db === "memos") {
       const renderMemoBody = (flowArg, coverOverride = "") => {
         const d = item.display ?? {};

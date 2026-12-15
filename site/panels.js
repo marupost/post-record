@@ -489,7 +489,12 @@ function pcUniBarLabel(it) {
   return m ? m[1] : "";
 }
 
-function pcUnifiedBodyHtml(rest, item) {
+// childRows は同期が詳細 JSON に残した「本文に欄が無い文・絵・動画」の
+// DB 紐づけ行（段階1。記録・同卓者・曲・パロは生やさない）。
+// 本文にそのセクションが既にあるラベルは生やさない（二重表示回避）。
+// 行の表示形式・並び・ワンクッション／鍵の扱いは既存パネルと同一
+// （childdb 行をそのまま talkFlowHtml へ渡すため）。
+function pcUnifiedBodyHtml(rest, item, childRows) {
   const rows = item ? pcDedupeRows(item) : new Map();
   const sections = new Map(); // key -> { label, items }
   const unknown = []; // { label|null, items } 原文順
@@ -582,6 +587,39 @@ function pcUnifiedBodyHtml(rest, item) {
     addUnknown(null, [it]);
   };
   (rest ?? []).forEach(processItem);
+
+  // 本文に欄が無い文・絵・動画を DB 紐づけから生やす（固定順・色は
+  // 既存パネルと同じ。動画は記録・動画・パロ側の位置に入る）。
+  // 文の MEMO 行は既存の文タブと同じく ILLUST 真下へ分ける。
+  // 既に MEMO セクションがある場合は MEMO 行を二重に出さない。
+  const generatedPanels = [
+    ["bun", "文", "TALK"],
+    ["e", "絵", "ILLUST"],
+    ["video", "動画", "動画"],
+  ];
+  for (const [key, srcLabel, displayLabel] of generatedPanels) {
+    if (sections.has(key)) continue;
+    let rows = Array.isArray(childRows?.[srcLabel]) ? childRows[srcLabel] : [];
+    if (!rows.length) continue;
+    if (key === "bun") {
+      if (sections.has("memo")) {
+        const isMemo = (r) => r.k === "memo"
+          || (String(r.href ?? "").startsWith("#memos/") && r.k !== "talk");
+        rows = rows.filter((r) => !isMemo(r));
+        if (!rows.length) continue;
+      }
+      const tabs = pcSplitTabsWithMemo([
+        { label: "文", items: [{ type: "childdb", label: "文", rows }] },
+      ]);
+      for (const t of tabs) {
+        const k = PC_UNI_TAB_KEYS[pcUniLabelOf(t)];
+        if (k && !sections.has(k)) addSection(k, String(t.label ?? "").trim() || displayLabel, t.items);
+        if (t.below && !sections.has("memo")) addSection("memo", "MEMO", t.below.items);
+      }
+    } else {
+      addSection(key, displayLabel, [{ type: "childdb", label: srcLabel, rows }]);
+    }
+  }
 
   // 振り分け先が1つも無いページ（例外型など）は従来表示のまま。
   if (!recognized) return talkFlowHtml(rest, { pcSplit: true });

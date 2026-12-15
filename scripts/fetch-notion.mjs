@@ -1759,6 +1759,35 @@ function extractSongVideoUrl(flow) {
   return walk(flow) || firstLink;
 }
 
+// 本文に欄が無くても DB 紐づけから生やすパネル（段階1：文・絵・動画。
+// 記録・同卓者・曲・パロは生やさない。まる承認 2026-12-15）。
+// 本文プレースホルダへ埋め込めたラベルは除き、残りの行だけを
+// 詳細 JSON の childRows に残して表示側（pcUnifiedBodyHtml）が拾う。
+// 表示側でも「本文にそのセクションがあれば生やさない」と二重に防ぐ。
+const PC_GENERATED_PANEL_LABELS = ["文", "絵", "動画"];
+function flowChildDbLabels(flow) {
+  const labels = new Set();
+  const walk = (items) => {
+    for (const item of items ?? []) {
+      if (item?.type === "childdb" && item.label) labels.add(String(item.label).trim());
+      walk(item?.items);
+      for (const t of item?.tabs ?? []) walk(t.items);
+      for (const c of item?.columns ?? []) walk(c.items);
+    }
+  };
+  walk(flow);
+  return labels;
+}
+function generatedChildRows(flow, rowsByLabel) {
+  const embedded = flowChildDbLabels(flow);
+  const out = {};
+  for (const label of PC_GENERATED_PANEL_LABELS) {
+    const rows = rowsByLabel?.[label] ?? [];
+    if (!embedded.has(label) && rows.length) out[label] = rows;
+  }
+  return out;
+}
+
 async function embedPcChildRows(itemsByDb, detailDir = DETAIL_DIR) {
   const songVideoById = new Map();
   try {
@@ -1775,7 +1804,7 @@ async function embedPcChildRows(itemsByDb, detailDir = DETAIL_DIR) {
   const dir = join(detailDir, "pc");
   let files = [];
   try { files = await readdir(dir); } catch { return { files: 0, rows: 0 }; }
-  let done = 0, rowTotal = 0;
+  let done = 0, rowTotal = 0, generatedFiles = 0, generatedRows = 0;
   for (const f of files) {
     if (!f.endsWith(".json")) continue;
     try {
@@ -1783,6 +1812,16 @@ async function embedPcChildRows(itemsByDb, detailDir = DETAIL_DIR) {
       const detail = JSON.parse(await readFile(path, "utf-8"));
       const rowsByLabel = byPc.get(detail.id) ?? {};
       detail.flow = embedChildRowsInFlow(detail.flow, rowsByLabel);
+      // 本文に欄が無い文・絵・動画は childRows に残し、表示側で生やす。
+      // 毎回作り直すので、紐づけが消えたら古い行も残らない。
+      const generated = generatedChildRows(detail.flow, rowsByLabel);
+      if (Object.keys(generated).length) {
+        detail.childRows = generated;
+        generatedFiles += 1;
+        generatedRows += Object.values(generated).reduce((n, r) => n + r.length, 0);
+      } else {
+        delete detail.childRows;
+      }
       await writeFile(path, JSON.stringify(detail), "utf-8");
       done += 1;
       rowTotal += Object.values(rowsByLabel).reduce((n, r) => n + r.length, 0);
@@ -1790,8 +1829,8 @@ async function embedPcChildRows(itemsByDb, detailDir = DETAIL_DIR) {
       console.warn(`  ⚠ PC パネルの埋め込みに失敗しました: ${f} ${err.message}`);
     }
   }
-  console.log(`  → PC 詳細パネル（文/絵/曲/記録/同卓者/動画/パロ）：${done} 件の詳細に計 ${rowTotal} 行を埋め込みました`);
-  return { files: done, rows: rowTotal };
+  console.log(`  → PC 詳細パネル（文/絵/曲/記録/同卓者/動画/パロ）：${done} 件の詳細に計 ${rowTotal} 行を埋め込みました（うち本文に欄が無い文/絵/動画 ${generatedFiles} 件・${generatedRows} 行は表示側で生やす用に childRows へ）`);
+  return { files: done, rows: rowTotal, generatedFiles, generatedRows };
 }
 
 function pcStandingIllustration(flow) {
@@ -2834,7 +2873,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, pageIconOf, downloadPeopleIcons };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, pageIconOf, downloadPeopleIcons };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
