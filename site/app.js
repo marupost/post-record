@@ -1128,15 +1128,15 @@ function sessionPeople(item, pcById, peopleById) {
   const props = item.properties ?? {};
   const resolveIds = (ids, map) => (Array.isArray(ids) ? ids : [])
     .map((id) => map.get(id)).filter(Boolean).join("、");
-  const gm = asString(d.gm ?? props["ɢᴍ"]) || resolveIds(props["GMLIST"], peopleById);
-  const pl = asString(d.pl ?? props["ᴘʟ"]) || resolveIds(props["PLLIST"], peopleById);
+  const gm = asString(d.gm ?? props["ɢᴍ"]) || resolveIds(d.gmIds ?? props["GMLIST"], peopleById);
+  const pl = asString(d.pl ?? props["ᴘʟ"]) || resolveIds(d.plIds ?? props["PLLIST"], peopleById);
   let pc = asArray(d.pcNames ?? props["ᴘᴄ"]);
   if (!pc.length) {
     const t = asString(d.pcText ?? props["PCテキスト用"]);
     if (t) pc = [t];
   }
   if (!pc.length) {
-    const names = resolveIds(props["自PCLIST"], pcById);
+    const names = resolveIds(d.pcIds ?? props["自PCLIST"], pcById);
     if (names) pc = [names];
   }
   return { gm, pl, pc: pc.join("、") };
@@ -2882,7 +2882,7 @@ function pcColorChipsHtml(item) {
 
 function pcScenarioHistory(records, pcId) {
   return (records ?? [])
-    .filter((r) => asArray(r.properties?.["自PCLIST"]).includes(pcId))
+    .filter((r) => asArray(r.display?.pcIds ?? r.properties?.["自PCLIST"]).includes(pcId))
     .map((r) => ({
       id: r.id,
       title: r.title,
@@ -3297,9 +3297,9 @@ function sessionLinkedNames(data, item) {
     const linked = fromIds("people", ids, peopleById);
     return linked.length ? linked : fromText("people", text, peopleByName);
   };
-  const gm = peopleRow(props["GMLIST"], d.gm ?? props["ɢᴍ"]);
-  const pl = peopleRow(props["PLLIST"], d.pl ?? props["ᴘʟ"]);
-  let pc = fromIds("pc", props["自PCLIST"], pcById);
+  const gm = peopleRow(d.gmIds ?? props["GMLIST"], d.gm ?? props["ɢᴍ"]);
+  const pl = peopleRow(d.plIds ?? props["PLLIST"], d.pl ?? props["ᴘʟ"]);
+  let pc = fromIds("pc", d.pcIds ?? props["自PCLIST"], pcById);
   if (!pc.length) {
     const names = asArray(d.pcNames ?? props["ᴘᴄ"]).map(asString).filter(Boolean);
     pc = names.flatMap((name) => fromText("pc", name, pcByName));

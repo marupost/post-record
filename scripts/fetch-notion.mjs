@@ -2764,21 +2764,13 @@ async function fetchEncryptedFlow(pageId, opts = {}) {
   });
 }
 
-// display に同じ値が入っているため、properties は display に無い
-// 紐づけ ID だけ残す（JSON の重複を削って読み込みを軽くする）。
-// サイト側の properties 参照はすべて display 優先のフォールバックで、
-// 自PCLIST（PC詳細の記録履歴）と ᴘᴄ（MEMO詳細のLinked PCs）だけが必須。
-const PROPERTY_WHITELIST = {
-  pc: [],
-  records: ["自PCLIST", "GMLIST", "PLLIST", "よその子LIST"],
-  memos: ["ᴘᴄ", "作品リスト", "関係よそPC", "関連卓", "関係者"],
-  tags: [],
-  people: ["PLリスト", "GMリスト"],
-  "others-children": ["PL", "通過済", "出力"],
-  games: ["一緒に遊んだ人"],
-  "misc-quotes": [],
-  talk: [],
-};
+// 紐づけ ID はすべて display（pcIds / gmIds / plIds / otherIds /
+// workIds / recordIds / peopleIds / relatedPcIds）にも入っているため、
+// properties は公開JSONに出さない（同じ ID 配列の二重持ちが
+// records.json 等の約3割を占めていた。サイト側の properties 参照は
+// すべて display 優先のフォールバックで、旧JSON向けに残してある）。
+// 人物の PLリスト / GMリスト はサイト側で未使用のため落とす。
+const PROPERTY_WHITELIST = {};
 
 function isEmptyPropertyValue(v) {
   return v === "" || v === null || v === undefined || (Array.isArray(v) && v.length === 0);
@@ -2799,6 +2791,17 @@ function trimItemForWrite(dbKey, item) {
     // 元カバーのURLを公開JSONに出さない（詳細本文の画像は別途ゲート内）。
     if (dbKey === "memos" && (out.locked || (out.cushion && display.warningImage))) {
       delete display.coverLocal;
+    }
+    // coverLocal と同じパスなら pageCoverLocal は重複（表示側は
+    // pageCoverLocal → coverLocal の順でフォールバックする）。
+    if (display.pageCoverLocal && display.pageCoverLocal === display.coverLocal) {
+      delete display.pageCoverLocal;
+    }
+    // 空の項目はキーごと落とす（表示側は未定義＝空として扱う。
+    // false / 0 は意味があるので残す）。
+    for (const [name, value] of Object.entries(display)) {
+      if (value === "" || value === null || value === undefined
+        || (Array.isArray(value) && value.length === 0)) delete display[name];
     }
     out.display = display;
   }

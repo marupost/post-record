@@ -1313,7 +1313,7 @@ function pcIconSrc(p) {
 // カバーが無い／共通プレースホルダのときだけアイコンで代替する。
 function pcPreviewSrc(p) {
   const d = p.display ?? {};
-  return asString(d.pageCoverLocal) || asString(d.iconImage);
+  return asString(d.pageCoverLocal) || asString(d.coverLocal) || asString(d.iconImage);
 }
 function pcSelectPick(items) {
   const found = (items ?? []).find((p) => p.id === pcSelectId);
