@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T19:06:57.519Z",
+  "generatedAt": "2026-12-15T20:58:06.774Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -18,7 +18,7 @@
     },
     "tags": {
       "name": "tag",
-      "count": 310,
+      "count": 311,
       "locked": 0,
       "cushion": 0,
       "hiddenWithoutPassword": 0
@@ -100,20 +100,19 @@
   "bodies": {
     "total": 4345,
     "fetched": 300,
-    "refetched": 299,
-    "kept": 2700,
-    "pending": 1345,
+    "refetched": 300,
+    "kept": 3000,
+    "pending": 1045,
     "pendingByDb": {
-      "games": 3,
-      "records": 852,
-      "others-children": 490
+      "records": 565,
+      "others-children": 480
     },
     "fetchByDb": {
-      "records": 38,
-      "games": 254,
-      "others-children": 8
+      "games": 3,
+      "records": 287,
+      "others-children": 10
     },
-    "refetchPending": 1345,
+    "refetchPending": 1045,
     "failed": 0,
     "pruned": 0,
     "encrypted": 7,
