@@ -58,6 +58,8 @@ Cloudflare Workers Builds でこのリポジトリを接続し、ルートディ
 
 手動の場合は `reactions/` で `npx wrangler deploy`。
 
+2026-12-15: Workers Builds 接続済み (Path `/reactions`)。この追記は初回ビルドのトリガー。
+
 前提: Cloudflare 側で D1 データベース `post-log-reactions` が作成済みで、
 Worker に変数名 `DB` でバインドされていること (`wrangler.toml` にも同じ設定あり)。
 
