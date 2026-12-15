@@ -234,7 +234,7 @@ function pcQuotesHtml(quote) {
   const groups = pcQuoteGroups(quote);
   const groupHtml = (side, bubbles) => (bubbles.length
     ? `<div class="pc-quotes pc-quotes--${side}${bubbles.some((b) => b.join("").length > 36) ? " pc-quotes--long" : ""}">`
-      + bubbles.map((bubble) => `<div class="pc-quote">${bubble.map((q) => `<p>${esc(q)}</p>`).join("")}</div>`).join("")
+      + bubbles.map((bubble) => `<div class="pc-quote">${bubble.map((q) => `<p><span class="pc-quote-marker">${esc(q)}</span></p>`).join("")}</div>`).join("")
       + "</div>"
     : "");
   return groupHtml("right", groups.right) + groupHtml("left", groups.left);

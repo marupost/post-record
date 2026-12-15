@@ -52,6 +52,10 @@
   --you-avatar-1: #4f7699;
   --you-avatar-2: #a8892e;
   --quote-shadow: 0 1px 2px rgb(0 0 0 / .9), 0 0 12px rgb(0 0 0 / .75), 0 0 28px rgb(30 30 34 / .9);
+  /* 台詞マーカー（ダーク：少し濃いめの面＋黒文字で読めるように） */
+  --quote-ink: #1c1c1c;
+  --quote-marker-pct: 68%;
+  --quote-marker-mix: #f2f2f2;
   /* Notion色指定テキスト（ダーク：明るめに寄せて読める色） */
   --nt-gray: #a8a8a0; --nt-brown: #d29a6b; --nt-orange: #ffa04d;
   --nt-yellow: #ffd94d; --nt-green: #5fd68a; --nt-blue: #6db3ff;
@@ -121,6 +125,10 @@
   --nb-yellow: #fff3bf; --nb-green: #d8f3e0; --nb-blue: #dbeafe;
   --nb-purple: #ece1fd; --nb-pink: #fde3ef; --nb-red: #ffe0dc;
   --quote-shadow: 0 1px 2px rgb(255 255 255 / .85), 0 0 12px rgb(255 255 255 / .95), 0 0 28px rgb(255 255 255 / .9);
+  /* 台詞マーカー（ライト：淡い半透明＋濃い文字） */
+  --quote-ink: #262626;
+  --quote-marker-pct: 45%;
+  --quote-marker-mix: transparent;
 }
 /* 玩具カラーの配り分け：タイトルは黒、タブは赤、フィルターは青、リセットは黄 */
 :root[data-theme="light"] .eyebrow { color: var(--ink-strong); text-shadow: none; }
@@ -2817,13 +2825,22 @@ body.lightbox-open { overflow: hidden; }
 .pc-quote {
   max-height: 100%;
   font-family: var(--display); font-weight: 400;
-  font-size: 25px; line-height: 1.85; letter-spacing: .03em;
-  color: color-mix(in srgb, var(--pc-color, var(--accent-text)) 62%, var(--ink-strong));
+  font-size: 21px; line-height: 1.85; letter-spacing: .03em;
+  color: var(--quote-ink);
   text-shadow: var(--quote-shadow);
 }
-.pc-quotes--long .pc-quote { font-size: 22px; }
+.pc-quotes--long .pc-quote { font-size: 19px; }
 .pc-quote p { margin: 0; }
 .pc-quote p + p { margin-left: 4px; }
+/* 台詞マーカー：文字の下半分（縦書きでは左半分）だけに
+ * PCカラーを淡く引く。台詞以外の配置・カードには触れない。 */
+.pc-quote-marker {
+  background-image: linear-gradient(to right,
+    color-mix(in srgb, var(--pc-color, #ffd400) var(--quote-marker-pct), var(--quote-marker-mix)) 0 58%,
+    transparent 58%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 .pc-section-title {
   margin: 26px 0 12px;
   padding-left: 10px;
@@ -3019,8 +3036,8 @@ body.lightbox-open { overflow: hidden; }
 }
 
 @media (max-width: 1100px) {
-  .pc-quote { font-size: 22px; }
-  .pc-quotes--long .pc-quote { font-size: 20px; }
+  .pc-quote { font-size: 19px; }
+  .pc-quotes--long .pc-quote { font-size: 17.5px; }
   .pc-quotes--right { left: calc(50% + 112px); }
   .pc-quotes--left { right: calc(50% + 112px); }
 }
@@ -3082,8 +3099,14 @@ body.lightbox-open { overflow: hidden; }
     gap: 8px;
     margin-top: 8px;
   }
-  .pc-quote { max-height: none; text-align: center; font-size: 19px; }
-  .pc-quotes--long .pc-quote { font-size: 17.5px; }
+  .pc-quote { max-height: none; text-align: center; font-size: 17px; }
+  .pc-quotes--long .pc-quote { font-size: 16px; }
+  /* 横書きではマーカーは文字の下半分に引く。 */
+  .pc-quote-marker {
+    background-image: linear-gradient(to bottom,
+      transparent 0 45%,
+      color-mix(in srgb, var(--pc-color, #ffd400) var(--quote-marker-pct), var(--quote-marker-mix)) 45%);
+  }
   .pc-quote p + p { margin-left: 0; margin-top: 2px; }
   /* 分割パネルはスマホでは1列に積む。 */
   .pc-split { grid-template-columns: minmax(0, 1fr); }
