@@ -244,6 +244,19 @@ body {
   transition: background-color .2s, color .2s;
 }
 .wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+/* 右端フローティングナビ（.side-nav、幅約136px）が本文右端に重ならないよう、
+ * ナビが本文へ食い込む画面幅では全ページ共通で右余白を確保する。
+ * 広い画面（約1476px超）ではナビが本文の外に収まるので余白は通常の20pxのみ。
+ * 個別要素（PC詳細・YOU・一覧上部等）には付けない（二重に空くため）。 */
+main.wrap, .site-footer .wrap {
+  padding-right: calc(20px + clamp(0px, calc(738px - 50vw), 138px));
+}
+@media (max-width: 900px) {
+  /* ナビが小さくなる分、確保する余白も少し減らす。 */
+  main.wrap, .site-footer .wrap {
+    padding-right: calc(20px + clamp(0px, calc(738px - 50vw), 106px));
+  }
+}
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 ::selection { background: var(--accent); color: var(--on-accent); }
 
@@ -752,9 +765,6 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   grid-template-columns: 180px minmax(0, 1fr);
   gap: 20px;
   align-items: start;
-  /* 右端フローティングナビ（幅約136px）がカード右端に重ならないよう、
-   * ナビが本文へ食い込む画面幅では右余白を確保する（SESSION上部と同じ式） */
-  padding-right: clamp(0px, calc(738px - 50vw), 138px);
 }
 .you-group-tabs {
   position: sticky;
@@ -863,9 +873,6 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 }
 .you-card-grid--tab { padding: 0; }
 @media (max-width: 1100px) { .you-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 900px) {
-  .you-layout { padding-right: clamp(0px, calc(738px - 50vw), 106px); }
-}
 /* スマホ幅では集合タブを上部の横スクロールに変える */
 @media (max-width: 760px) {
   .you-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
@@ -2100,9 +2107,9 @@ button.cal-entry--movie:hover, button.cal-entry--movie:focus-visible { color: #f
   top: 18px;
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--card);
-  padding: 18px;
+  padding: 22px;
 }
 .memo-detail-main { min-width: 0; margin-top: 0; }
 .memo-detail-main:empty { display: none; }
@@ -2115,36 +2122,47 @@ button.cal-entry--movie:hover, button.cal-entry--movie:focus-visible { color: #f
 .memo-detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
 .memo-detail-meta .badge-row { margin-top: 0; }
 .memo-detail-date { margin: 0; color: var(--muted); font-family: var(--mono); font-size: 13px; }
-.memo-relations { margin-top: 16px; display: grid; gap: 10px; }
-.memo-relation-row { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 10px; align-items: start; }
-.memo-relation-label { color: var(--accent-dim); font-family: var(--mono); font-size: 12.5px; font-weight: 700; letter-spacing: .04em; padding-top: 5px; }
-.memo-relation-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.memo-relation-chip {
-  font: inherit; font-family: var(--display); font-size: 13.5px; line-height: 1.4;
-  padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 999px;
-  background: var(--bg-panel); color: var(--ink); overflow-wrap: anywhere; text-align: left;
+/* 紐づけ（作品リスト・関連卓・関係よそPC・関係者）：案A改。
+ * ラベルを上にそろえ、区切り線で項目を分け、値は枠で囲わず
+ * リンク風テキストを「・」でつないで並べる（ごちゃごちゃ回避）。 */
+.memo-relations { margin-top: 18px; border-top: 1px solid var(--line); }
+.memo-relation-row { padding: 12px 0 13px; border-bottom: 1px solid var(--line); }
+.memo-relation-label {
+  display: block; margin-bottom: 5px;
+  color: var(--accent-dim); font-family: var(--mono); font-size: 12.5px;
+  font-weight: 700; letter-spacing: .04em;
 }
-button.memo-relation-chip { cursor: pointer; }
+.memo-relation-chips { display: block; min-width: 0; line-height: 1.9; }
+.memo-relation-chip {
+  font: inherit; font-family: var(--display); font-size: 14px; line-height: 1.5;
+  padding: 0; border: 0; border-radius: 0;
+  background: none; color: var(--ink); overflow-wrap: anywhere; text-align: left;
+}
+.memo-relation-chip:not(:last-child)::after {
+  content: "・"; color: var(--faint); margin: 0 1px;
+}
+button.memo-relation-chip { cursor: pointer; color: var(--green-dim); }
 button.memo-relation-chip:hover, button.memo-relation-chip:focus-visible {
-  border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+  text-decoration: underline; text-underline-offset: 3px; outline: none;
 }
 .session-popup-person { display: flex; align-items: center; gap: 12px; }
-.memo-linked { margin-top: 20px; }
-.memo-linked-head { margin: 0 0 10px; color: var(--accent-dim); font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
-.memo-linked-row { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Linked PCs：枠なしの縦並び行（アイコン＋名前）。 */
+.memo-linked { margin-top: 16px; }
+.memo-linked-head { margin: 0 0 6px; color: var(--accent-dim); font-family: var(--mono); font-size: 12.5px; font-weight: 700; letter-spacing: .04em; }
+.memo-linked-row { display: grid; gap: 2px; }
 .memo-linked-pc {
-  display: flex; align-items: center; gap: 8px; min-width: 140px; max-width: 220px;
-  padding: 6px 10px 6px 6px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--card); color: var(--ink); text-decoration: none;
+  display: flex; align-items: center; gap: 11px;
+  padding: 5px 8px; margin: 0 -8px; border-radius: 10px;
+  color: var(--ink); text-decoration: none;
 }
 .memo-linked-pc img, .memo-linked-pc-none {
-  flex: none; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: 50% 0;
+  flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: 50% 0;
   display: grid; place-items: center; background: var(--bg-panel); color: var(--faint); font-size: 9px; text-align: center;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pc-color, var(--line-strong)) 55%, transparent);
 }
-.memo-linked-pc-name { font-family: var(--display); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.memo-linked-pc-name { font-family: var(--display); font-size: 15px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
 a.memo-linked-pc:hover, a.memo-linked-pc:focus-visible {
-  border-color: var(--pc-color, var(--accent));
-  box-shadow: 0 0 0 1px var(--pc-color, var(--accent)), 0 0 14px color-mix(in srgb, var(--pc-color, var(--accent)) 35%, transparent);
+  background: var(--hover-wash); outline: none;
 }
 .memo-body-card {
   border: 1px solid var(--line); border-radius: 12px; background: var(--card);
@@ -2176,8 +2194,7 @@ a.memo-linked-pc:hover, a.memo-linked-pc:focus-visible {
   .memo-hero img { max-height: 52vh; }
 }
 @media (max-width: 640px) {
-  .memo-detail-side { padding: 14px; }
-  .memo-linked-pc { min-width: 0; flex: 1 1 120px; }
+  .memo-detail-side { padding: 16px; }
   .memo-body-card { padding: 14px; }
   .memo-thumb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .memo-thumb img { height: 110px; }
@@ -2519,17 +2536,7 @@ body.lightbox-open { overflow: hidden; }
 /* 真ん中に立ち絵を大きく置き、周りに情報カードを散らす。
  * 複数立ち絵は両サイドに縦長カード、‹ › で切り替え（panels.js）。
  * モバイルは 名前 → 立ち絵 → 各カード の順に縦積み。 */
-.detail.pc-detail {
-  max-width: 1160px;
-  /* 右端フローティングナビ（.side-nav、幅約136px）が本文右端に
-   * 重ならないよう、画面が狭い分だけ右に余白を確保する。
-   * 広い画面ではナビが本文の外に収まるので余白は0になる。 */
-  padding-right: clamp(0px, calc(738px - 50vw), 138px);
-}
-@media (max-width: 900px) {
-  /* ナビが小さくなる分、確保する余白も少し減らす。 */
-  .detail.pc-detail { padding-right: clamp(0px, calc(738px - 50vw), 106px); }
-}
+.detail.pc-detail { max-width: 1160px; }
 .pc-hero {
   position: relative;
   display: grid;
@@ -4104,17 +4111,7 @@ body.tag-popup-open { overflow: hidden; }
   font-family: var(--mono); font-size: 15px; font-weight: 700; line-height: 1.3;
   text-align: center;
 }
-/* 右端フローティングナビ（幅約136px）が上部行の右端に重ならないよう、
- * ナビが本文へ食い込む画面幅では上部行だけ右余白を確保する */
-.list-head, .list-controls, .list-subrow,
-#session-filter-bodies, #memo-filter-bodies {
-  padding-right: clamp(0px, calc(738px - 50vw), 138px);
-}
 @media (max-width: 900px) {
-  .list-head, .list-controls, .list-subrow,
-  #session-filter-bodies, #memo-filter-bodies {
-    padding-right: clamp(0px, calc(738px - 50vw), 106px);
-  }
   .list-controls .search { flex: 1 1 100%; }
   .list-controls .pc-filter-tab { padding: 8px 12px; font-size: 13px; }
   .list-sort-host { margin-left: 0; }
