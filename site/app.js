@@ -2377,7 +2377,126 @@ function isPcNumericStandingTabs(it) {
       && (t.items ?? []).every((x) => x.type === "image" || x.type === "spacer" || x.type === "divider"));
 }
 
-function pcBodyParts(flow) {
+// PC詳細：左の個人データ（プロパティ由来）と本文 DATA 等で同じ情報が
+// 重なる場合、本文側の「項目：値」行だけを隠す（まる承認 2026-12-15
+// 「完全一致する重複行だけ隠して」）。Notion 原文は変更せず表示側のみ。
+// 対象は構造化された行だけ：LaTeX チップ（\colorbox{…}{　年　齢　}　41歳）
+// と「項目：値」形式。説明文中の言及には触れない。項目名は空白除去、
+// 値は全角半角・空白・日付表記（03/01＝3月1日）・単位の有無だけを
+// 正規化し、それでも完全一致した場合のみ隠す。値が少しでも違う／
+// 補足付き／空欄の行は残す（どちらが新しいか分からないため）。
+function pcDedupeNormLabel(value) {
+  return latexPlainText(value).normalize("NFKC").replace(/[\s　]+/gu, "");
+}
+
+function pcDedupeNormValue(label, value) {
+  let v = latexPlainText(value).normalize("NFKC").replace(/[\s　]+/gu, "");
+  if (label === "誕生日") {
+    const m = v.match(/^(\d{1,2})[/-](\d{1,2})$/) || v.match(/^(\d{1,2})月(\d{1,2})日$/);
+    if (m) return `${Number(m[1])}/${Number(m[2])}`;
+  }
+  if (label === "直近稼働") {
+    const m = v.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+    if (m) return `${m[1]}/${Number(m[2])}/${Number(m[3])}`;
+  }
+  if (label === "年齢") v = v.replace(/歳$/u, "");
+  if (label === "身長") v = v.replace(/cm$/i, "");
+  if (label === "体重") v = v.replace(/kg$/i, "");
+  return v;
+}
+
+// 左の個人データ行を「正規化した項目名 → 正規化した値」に。左に出て
+// いない項目は本文側も隠さない（左に無い情報を失わないため）。
+function pcDedupeRows(item) {
+  const rows = new Map();
+  for (const [label, value] of pcPersonalRows(item)) {
+    const key = pcDedupeNormLabel(label);
+    if (key && value) rows.set(key, pcDedupeNormValue(key, value));
+  }
+  return rows;
+}
+
+// 1行が左と重複する構造化行なら true。
+function pcDedupeIsDupLine(line, rows) {
+  const chip = line.match(/^\s*(?:\\[A-Za-z]+(?:\{[^{}]*\})?\s*)*?\\(?:colorbox\{[^{}]*\}|fcolorbox\{[^{}]*\}\{[^{}]*\})\{([^{}]*)\}[\s　]*(.*)$/u);
+  const colon = chip ? null : line.match(/^[\s　]*(.{1,16}?)[\s　]*[：:][\s　]*(.+)$/u);
+  const m = chip || colon;
+  if (!m) return false;
+  const label = pcDedupeNormLabel(m[1]);
+  if (!label || !rows.has(label)) return false;
+  const value = pcDedupeNormValue(label, m[2]);
+  return value !== "" && value === rows.get(label);
+}
+
+function pcDedupeFlow(items, rows) {
+  if (!rows.size) return items ?? [];
+  const out = [];
+  let removedAny = false;
+  const push = (it) => { if (it) out.push(it); };
+  // 中身が全部消えた入れ物（タブ・カラム等）を畳んだとき、直前の
+  // 短い見出し（「- DATA -」等）が孤立したら一緒に畳む。
+  const dropOrphanHeading = () => {
+    const prev = out[out.length - 1];
+    if (prev?.type === "text" && (/^heading_[123]$/.test(prev.style ?? "") || prev.style === "quote")
+      && pcDedupeNormLabel(prev.text).length <= 20) out.pop();
+  };
+  for (const it of items ?? []) {
+    if (it.type === "text" && ["paragraph", "bulleted_list_item", "numbered_list_item"].includes(it.style ?? "paragraph")) {
+      const lines = String(it.text ?? "").split("\n");
+      const kept = lines.filter((line) => !pcDedupeIsDupLine(line, rows));
+      if (kept.length !== lines.length) removedAny = true;
+      if (!kept.length || kept.every((line) => !line.trim())) { removedAny = true; continue; }
+      push(kept.length === lines.length ? it : { ...it, text: kept.join("\n") });
+    } else if (it.type === "tabs") {
+      const tabs = (it.tabs ?? []).map((t) => ({ ...t, items: pcDedupeFlow(t.items, rows) }));
+      const keptTabs = tabs.filter((t, i) => (t.items ?? []).some((x) => x.type !== "divider" && x.type !== "spacer")
+        || !(it.tabs[i].items ?? []).length);
+      if (keptTabs.length !== tabs.length) removedAny = true;
+      if (!keptTabs.length) { removedAny = true; dropOrphanHeading(); continue; }
+      push({ ...it, tabs: keptTabs });
+    } else if (it.type === "columns") {
+      const cols = (it.columns ?? []).map((c) => ({ ...c, items: pcDedupeFlow(c.items, rows) }));
+      const keptCols = cols.filter((c, i) => (c.items ?? []).some((x) => x.type !== "divider" && x.type !== "spacer")
+        || !(it.columns[i].items ?? []).length);
+      if (keptCols.length !== cols.length) removedAny = true;
+      if (!keptCols.length) { removedAny = true; dropOrphanHeading(); continue; }
+      if (keptCols.length === 1 && cols.length > 1) keptCols[0].items.forEach(push);
+      else push({ ...it, columns: keptCols });
+    } else if (it.type === "callout" || it.type === "toggle") {
+      const inner = pcDedupeFlow(it.items, rows);
+      if (!it.text && !inner.length && (it.items ?? []).length) { removedAny = true; continue; }
+      push({ ...it, items: inner });
+    } else if (it.type === "table") {
+      const keptRows = (it.rows ?? []).filter((row) => {
+        if (!Array.isArray(row) || row.length !== 2) return true;
+        const label = pcDedupeNormLabel(row[0]);
+        if (!rows.has(label)) return true;
+        const value = pcDedupeNormValue(label, row[1]);
+        return !(value && value === rows.get(label));
+      });
+      if (keptRows.length !== (it.rows ?? []).length) removedAny = true;
+      if (!keptRows.length) { removedAny = true; continue; }
+      push({ ...it, rows: keptRows });
+    } else {
+      push(it);
+    }
+  }
+  if (!removedAny) return out;
+  // 行が消えたことで連続した区切り・空きを畳む（消えていない場所の
+  // レイアウトは触らない）。
+  const cleaned = [];
+  for (const it of out) {
+    const last = cleaned[cleaned.length - 1];
+    if ((it.type === "divider" || it.type === "spacer")
+      && last && (last.type === "divider" || last.type === "spacer")) continue;
+    cleaned.push(it);
+  }
+  while (cleaned.length && (cleaned[0].type === "divider" || cleaned[0].type === "spacer")) cleaned.shift();
+  while (cleaned.length && (cleaned[cleaned.length - 1].type === "divider" || cleaned[cleaned.length - 1].type === "spacer")) cleaned.pop();
+  return cleaned;
+}
+
+function pcBodyParts(flow, item) {
   let items = Array.isArray(flow) ? [...flow] : [];
   const remove = new Set();
   let quote = [];
@@ -2442,10 +2561,9 @@ function pcBodyParts(flow) {
     }
   }
 
-  // DATA（情報／嗜好／他）は消さない。職業・出身・一人称・好き嫌いなど
-  // 左の個人データに無い項目が入っているため、本文に残して読めるように
-  // する（年齢・性別など重なる項目も原文のまま。まるは DATA が取れて
-  // いること自体を歓迎している）。
+  // DATA（情報／嗜好／他）自体は消さない。職業・出身・一人称・好き嫌い
+  // など左の個人データに無い項目が入っているため、本文に残して読める
+  // ようにする。左と完全一致する行だけは最後に pcDedupeFlow で隠す。
   const dataIdx = items.findIndex((it) => it.type === "tabs"
     && (it.tabs ?? []).some((t) => t.label === "情報")
     && (it.tabs ?? []).some((t) => t.label === "嗜好" || t.label === "他"));
@@ -2506,7 +2624,8 @@ function pcBodyParts(flow) {
   }
   while (rest.length && (rest[0].type === "divider" || rest[0].type === "spacer")) rest.shift();
   while (rest.length && (rest[rest.length - 1].type === "divider" || rest[rest.length - 1].type === "spacer")) rest.pop();
-  return { quote, illustration, illustrations, rest, hidData };
+  const deduped = item ? pcDedupeFlow(rest, pcDedupeRows(item)) : rest;
+  return { quote, illustration, illustrations, rest: deduped, hidData };
 }
 
 function pcPersonalRows(item) {
@@ -3738,7 +3857,7 @@ async function showDetail(data, db, id) {
     if (seq !== detailRequestSeq) return;
     const flow = Array.isArray(detail?.flow) ? detail.flow : [];
     if (db === "pc") {
-      const parts = pcBodyParts(flow);
+      const parts = pcBodyParts(flow, item);
       document.getElementById("pc-head").innerHTML = pcDetailHeadHtml(data, item, parts);
       const color = pcColor(item);
       if (color) bodyBox.style.setProperty("--pc-color", color);
