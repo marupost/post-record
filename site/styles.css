@@ -4472,3 +4472,93 @@ body.tag-popup-open .rx-dock, body.lightbox-open .rx-dock { display: none; }
   .rx-chip, .rx-plus, .rx-picker-btn { transition: background .15s ease, transform .1s ease; }
   .rx-chip:active, .rx-plus:active { transform: scale(.94); }
 }
+
+/* ---- 全体スケール B+E（2026-12-16 まる選択）----
+ * B: 全体を約90%に（文字-1〜2px・余白-2割・TOPヒーロー460→400px）。
+ * E: 一覧だけ密度アップ（MEMO・ILLUST等を1列増やし、余白と画像高さを詰める）。
+ * 長文の行間1.95・段落間隔24pxと、DATA欄の詰めた表示は変えない。
+ * ここは上書き専用ブロック。戻す時はこのブロックごと消せばよい。 */
+body { font-size: 15px; }
+.header-inner { padding: 29px 20px 16px; }
+.eyebrow { font-size: clamp(25px, 4.5vw, 36px); }
+.theme-toggle { top: 29px; }
+.nav { padding: 0 20px 11px; }
+.nav a { padding: 5px 10px; font-size: 12px; }
+.notice { margin: 22px 0 6px; padding: 14px 16px; }
+.notice .ja { font-size: 13px; }
+.section { padding: 22px 0 6px; }
+.section h2 { margin: 0 0 6px; font-size: 20px; }
+.section-ja { font-size: 12px; }
+.hint { margin: 0 0 13px; font-size: 13px; }
+.count { font-size: 12px; }
+
+/* TOPヒーロー（B） */
+.hero { margin: 14px 0 2px; min-height: 400px; }
+#top-hero-cards { height: 400px; }
+.hero-carousel { height: 400px; }
+.hero-card { width: 194px; }
+.vcard-name { font-size: 17px; }
+.vcard--center .vcard-name { font-size: 20px; }
+@media (max-width: 900px) {
+  .hero { min-height: 370px; }
+  #top-hero-cards { height: 370px; }
+  .hero-carousel { height: 370px; }
+  .hero-card { width: 167px; }
+}
+@media (max-width: 640px) {
+  .theme-toggle { top: 24px; }
+  .hero { min-height: 340px; }
+  #top-hero-cards { height: 340px; }
+  .hero-carousel { height: 340px; }
+  .hero-card { width: 136px; }
+  .vcard-name { font-size: 14px; }
+  .vcard--center .vcard-name { font-size: 16px; }
+}
+
+/* カード・一覧の密度（E）: 260px→208pxで最大幅時に4列→5列。
+ * 狭い画面ではカードが潰れすぎないよう下限を戻す。 */
+.cards { grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 10px; }
+.card { padding: 13px; }
+.card h3 { font-size: 16px; }
+.card .reading { font-size: 12px; }
+.card .intro { margin: 8px 0 0; font-size: 13px; }
+.badge-row { gap: 5px; margin-top: 8px; }
+.memo-list-title { font-size: 15px; }
+.update-list li, .people-list li { padding: 10px 4px; }
+
+/* MEMO・ILLUST画像カード（E）: 240px→196pxで4列→5列、画像は少し低く。 */
+.update-pc-grid { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 10px; }
+.update-pc-cover { aspect-ratio: 16 / 9; }
+.update-pc-name { font-size: 15px; left: 9px; bottom: 7px; }
+@media (max-width: 640px) {
+  .cards { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .update-pc-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+}
+
+/* SESSION一覧（E）: 広い画面は4列→5列、中幅も1列ずつ増やす。
+ * スマホ（640px以下）は従来通り1列で、行が潰れないようにする。 */
+.session-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.session-card { padding: 10px 10px 13px; contain-intrinsic-size: auto 300px; }
+.session-body { padding: 10px 3px 0; }
+.session-title { margin: 0 0 6px; font-size: 17px; }
+.session-tags { gap: 5px; }
+.session-tag { padding: 2px 8px; font-size: 12px; }
+.session-rows { margin-top: 8px; }
+.session-row { padding: 5px 0; font-size: 12.5px; }
+@media (max-width: 1200px) { .session-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .session-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .session-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* YOU一覧（E）: 広い画面だけ3列→4列。それ以下は従来の折り返しを維持。 */
+.you-current-group { font-size: 18px; }
+@media (min-width: 1101px) { .you-card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } }
+
+/* 詳細ページ（B）: タイトルと本文を少し小さく。行間・段落間隔は維持。 */
+.detail-title, .memo-detail-title, .session-detail-title { font-size: clamp(24px, 3.6vw, 34px); }
+.detail-body .talk-text { font-size: 14px; }
+.talk-text { font-size: 13.5px; }
+.talk-heading { font-size: 15px; }
+.detail-row { font-size: 13.5px; }
+.detail-body { margin-top: 18px; }
+.pc-uni-body { padding: 16px 18px 16px 24px; }
+.rx-bottom { margin: 22px 0 6px; padding-top: 13px; }
