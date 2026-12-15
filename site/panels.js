@@ -1447,6 +1447,14 @@ let tagSelectRecordById = new Map();
 // null は初回描画前で、そのときだけ選択中タグのグループを開く。
 // それ以外は既定で全部折りたたみ、ユーザーの開閉を再描画でも保つ。
 let tagOpenGroups = null;
+// 大分類タブ（案D、2026-12-16）の選択状態。タグ／用語で別々に保つ。
+const tagMajorByMode = { tag: "", yougo: "" };
+// 大分類ごとに最後に選んだタグ（キーは JSON 化した [モード, 大分類]）。
+const tagSelectIdByMajor = {};
+// 大分類タブ切り替え時の再描画用に、直近の renderTagSelect 引数を保つ。
+let tagSelectRenderArgs = null;
+// 用語側の小分類は初回だけ全部開いておく（既に見たグループは開閉を保つ）。
+const tagYougoSeenGroups = new Set();
 // 概要・説明の冒頭にある LaTeX ラベル装飾
 // （例: \sf\footnotesize\fbox{　𝗘𝘅𝗽𝗹𝗮𝗻𝗮𝘁𝗶𝗼𝗻　}）を取り除く。
 // 箱の中身が英字だけのラベルらしいものに限り、本文は原文のまま残す。
@@ -1573,8 +1581,14 @@ function tagPreviewHtml(t) {
     ${relatedSections}`;
 }
 // groups: [[大分類, items], ...]（app.js の renderTags が並べた順）。
-// 大分類の中は小分類でさらに分ける（小分類が空のものは見出しなしで先頭）。
+// 大分類はタブ化して一度に1つだけ表示し（案D）、小分類は2列の
+// ボタンカードで、開いた小分類は全幅になって下にタグカードが出る（案C）。
+// バー・件数表示は付けない（2026-12-16 まる選択 D+C）。
+// 小分類が空のものは見出しなしで先頭に置く。
+// 用語側は大分類が「用語」1つだけなので大分類タブは出さず、
+// 小分類は同じ2列ボタン形で初回だけ全部開いておく。
 function renderTagSelect(list, groups, pcs, mode = "tag", extra = {}) {
+  tagSelectRenderArgs = [list, groups, pcs, mode, extra];
   tagSelectMode = mode === "yougo" ? "yougo" : "tag";
   tagSelectPcById = new Map((pcs ?? []).map((p) => [p.id, p]));
   tagSelectPeopleById = new Map((extra.people ?? []).map((p) => [p.id, p]));
@@ -1586,12 +1600,28 @@ function renderTagSelect(list, groups, pcs, mode = "tag", extra = {}) {
       tagSelectPcByTagName.get(name).push(p);
     }
   }
-  tagSelectItems = groups.flatMap(([, items]) => items);
-  // ポップアップから「TAGタブで見る」で来た選択（tagSelectId）はタグ側に反映する。
-  if (tagSelectId && tagSelectMode === "tag") tagSelectIdByMode.tag = tagSelectId;
-  const picked = tagSelectItems.find((t) => t.id === tagSelectIdByMode[tagSelectMode]) ?? tagSelectItems[0] ?? null;
+  const allItems = groups.flatMap(([, items]) => items);
+  const groupById = new Map(groups.flatMap(([g, items]) => items.map((t) => [t.id, g])));
+  // ポップアップから「TAGタブで見る」で来た選択（tagSelectId）はタグ側に反映し、
+  // そのタグの大分類タブへ切り替える。
+  let major = tagMajorByMode[tagSelectMode];
+  if (tagSelectId && tagSelectMode === "tag"
+      && tagSelectId !== tagSelectIdByMode.tag && groupById.has(tagSelectId)) {
+    tagSelectIdByMode.tag = tagSelectId;
+    major = groupById.get(tagSelectId);
+  }
+  if (!groups.some(([g]) => g === major)) {
+    major = groupById.get(tagSelectIdByMode[tagSelectMode]) ?? groups[0]?.[0] ?? "";
+  }
+  tagMajorByMode[tagSelectMode] = major;
+  const majorItems = groups.find(([g]) => g === major)?.[1] ?? [];
+  // 矢印キー移動の対象は表示中の大分類の中だけにする。
+  tagSelectItems = majorItems;
+  const picked = majorItems.find((t) => t.id === tagSelectIdByMode[tagSelectMode])
+    ?? majorItems[0] ?? null;
   tagSelectId = picked?.id ?? "";
   tagSelectIdByMode[tagSelectMode] = tagSelectId;
+  if (picked) tagSelectIdByMajor[JSON.stringify([tagSelectMode, major])] = picked.id;
   const subGroups = (items) => {
     const subs = new Map();
     for (const t of items) {
@@ -1602,37 +1632,43 @@ function renderTagSelect(list, groups, pcs, mode = "tag", extra = {}) {
     return [...subs.entries()].sort(([a], [b]) =>
       (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b, "ja")));
   };
-  const grouped = groups.map(([g, items]) => [g, items, subGroups(items)]);
-  if (tagOpenGroups === null) {
-    // 初回だけ、選択中タグの小分類を開いておく（他は全部折りたたみ）。
-    tagOpenGroups = new Set();
-    for (const [g, , subs] of grouped) {
-      for (const [s, subItems] of subs) {
-        if (picked && subItems.some((t) => t.id === picked.id)) {
-          tagOpenGroups.add(JSON.stringify([g, s]));
-        }
-      }
+  const subs = subGroups(majorItems);
+  if (tagOpenGroups === null) tagOpenGroups = new Set();
+  const yougo = tagSelectMode === "yougo";
+  for (const [s, subItems] of subs) {
+    if (!s) continue;
+    const key = JSON.stringify([major, s]);
+    // 選択中タグの小分類は開いておく（他は既定で折りたたみ、複数同時展開可）。
+    if (picked && subItems.some((t) => t.id === picked.id)) tagOpenGroups.add(key);
+    // 用語側は初回だけ全部開いておく（用語集として一覧できるように）。
+    if (yougo && !tagYougoSeenGroups.has(key)) {
+      tagYougoSeenGroups.add(key);
+      tagOpenGroups.add(key);
     }
   }
   const gallery = (subItems) =>
     `<div class="tag-gallery">${subItems.map((t) => tagCardHtml(t, picked && t.id === picked.id)).join("")}</div>`;
-  const yougo = tagSelectMode === "yougo";
-  list.innerHTML = tagSelectItems.length ? `
+  const majorTabs = groups.length > 1 ? `
+      <div class="sub-tabs tag-major-tabs" role="tablist" aria-label="大分類">
+        ${groups.map(([g]) => `<button type="button" class="sub-tab${g === major ? " active" : ""}"
+          data-tag-major="${esc(g)}" role="tab" aria-selected="${g === major ? "true" : "false"}">${richTextHtml(g)}</button>`).join("")}
+      </div>` : "";
+  list.innerHTML = allItems.length ? `
   <div class="tag-select">
     <div class="tag-select-left">
-      <div class="pc-select-head"><span>${yougo ? "用語" : "タグ"}選択 — ${tagSelectItems.length}件</span></div>
+      <div class="pc-select-head"><span>${yougo ? "用語" : "タグ"}選択</span></div>
+      ${majorTabs}
       <div class="tag-scroll">
-        ${grouped.map(([g, items, subs]) => `
-          ${yougo ? "" : `<div class="pc-icon-group-label">${richTextHtml(g)}（${items.length}件）</div>`}
+        <div class="tag-sub-grid">
           ${subs.map(([s, subItems]) => {
-            if (!s) return gallery(subItems);
-            if (yougo) return `<div class="pc-icon-group-label">${richTextHtml(s)}（${subItems.length}件）</div>${gallery(subItems)}`;
-            const key = JSON.stringify([g, s]);
+            if (!s) return `<div class="tag-sub-plain">${gallery(subItems)}</div>`;
+            const key = JSON.stringify([major, s]);
             return `<details class="tag-sub-group" data-tag-group="${esc(key)}"${tagOpenGroups.has(key) ? " open" : ""}>
-              <summary class="tag-sub-label"><span class="tag-sub-caret" aria-hidden="true">▸</span>${richTextHtml(s)}（${subItems.length}件）</summary>
+              <summary class="tag-sub-label"><span class="tag-sub-caret" aria-hidden="true">▸</span>${richTextHtml(s)}</summary>
               ${gallery(subItems)}
             </details>`;
-          }).join("")}`).join("")}
+          }).join("")}
+        </div>
       </div>
     </div>
     <aside class="tag-preview" aria-live="polite">${tagPreviewHtml(picked)}</aside>
@@ -1643,6 +1679,7 @@ function renderTagSelect(list, groups, pcs, mode = "tag", extra = {}) {
     if (!item) return;
     tagSelectId = item.id;
     tagSelectIdByMode[tagSelectMode] = item.id;
+    tagSelectIdByMajor[JSON.stringify([tagSelectMode, tagMajorByMode[tagSelectMode]])] = item.id;
     list.querySelectorAll(".tag-card").forEach((b) => {
       const on = b.dataset.tagCard === item.id;
       b.classList.toggle("tag-card--selected", on);
@@ -1670,6 +1707,21 @@ function renderTagSelect(list, groups, pcs, mode = "tag", extra = {}) {
     else tagOpenGroups.delete(group.dataset.tagGroup);
   }, true);
   list.addEventListener("click", (e) => {
+    const majorBtn = e.target.closest?.("[data-tag-major]");
+    if (majorBtn) {
+      const nextMajor = majorBtn.dataset.tagMajor;
+      if (nextMajor === tagMajorByMode[tagSelectMode] || !tagSelectRenderArgs) return;
+      tagMajorByMode[tagSelectMode] = nextMajor;
+      // その大分類で最後に選んだタグ（無ければ先頭）を選択状態にする。
+      // tagSelectId も揃えないと、再描画時にポップアップ経由の外部選択と
+      // 誤判定して元の大分類へ戻ってしまう。
+      tagSelectIdByMode[tagSelectMode] =
+        tagSelectIdByMajor[JSON.stringify([tagSelectMode, nextMajor])] ?? "";
+      tagSelectId = tagSelectIdByMode[tagSelectMode];
+      renderTagSelect(...tagSelectRenderArgs);
+      list.querySelector(`[data-tag-major="${CSS.escape(nextMajor)}"]`)?.focus();
+      return;
+    }
     const btn = e.target.closest?.("[data-tag-card]");
     if (btn) apply(tagSelectItems.find((t) => t.id === btn.dataset.tagCard), false);
   });

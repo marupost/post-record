@@ -3872,7 +3872,7 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
 }
 
 /* TAGタブ：グループギャラリー選択＋プレビュー（PC選択と同型）。
- * 左は大分類・小分類のグループ付きタグカード（スクロール）、
+ * 左は大分類タブ（案D）＋小分類2列ボタンカード（案C、バー・件数なし）、
  * 右は選択中タグの概要・説明・該当PC。選択中は黄緑枠＋チェック。 */
 .tag-select { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); gap: 18px; align-items: start; }
 .tag-select-left, .tag-preview {
@@ -3880,27 +3880,40 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
   border-radius: var(--radius); padding: 14px;
 }
 .tag-scroll { max-height: 720px; overflow-y: auto; padding-right: 10px; scrollbar-width: thin; }
-.tag-sub-label {
-  font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .1em;
-  color: var(--muted); margin: 10px 0 6px;
+/* 大分類タブ（案D）。サブタブと同じ形で、左パネル内に置く。 */
+.tag-major-tabs { margin-bottom: 10px; }
+/* 小分類は2列のボタンカード（案C）。開いた小分類は全幅＋黄緑枠になり、
+ * その下にタグカードが出る。複数同時展開可。 */
+.tag-sub-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px; align-items: start;
 }
-/* 小分類グループはトグルで折りたためる（既定は閉じた状態）。
- * summary が見出し行で、▸ が開くと回って ▾ 向きになる。 */
-.tag-sub-group { margin: 0; }
+.tag-sub-plain { grid-column: 1 / -1; }
+.tag-sub-group { margin: 0; min-width: 0; }
+.tag-sub-group[open] { grid-column: 1 / -1; }
 .tag-sub-group > summary.tag-sub-label {
   display: flex; align-items: center; gap: 6px;
   cursor: pointer; list-style: none; user-select: none;
-  padding: 4px 6px; margin: 6px 0 2px; border-radius: 6px;
+  padding: 10px 12px; margin: 0; border-radius: 10px;
+  background: var(--card); border: 2px solid var(--line);
+  color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.4;
+  overflow-wrap: anywhere;
+  transition: border-color .15s, box-shadow .15s;
 }
 .tag-sub-group > summary.tag-sub-label::-webkit-details-marker { display: none; }
 .tag-sub-group > summary.tag-sub-label:hover,
 .tag-sub-group > summary.tag-sub-label:focus-visible {
-  color: var(--ink); background: rgb(183 217 74 / .08); outline: none;
+  border-color: var(--accent); outline: none;
+  box-shadow: 0 0 0 1px var(--accent), 0 0 10px var(--accent-glow);
 }
-.tag-sub-caret { display: inline-block; font-size: 10px; transition: transform .15s; }
+.tag-sub-caret { display: inline-block; flex: none; font-size: 10px; color: var(--muted); transition: transform .15s; }
 .tag-sub-group[open] > summary .tag-sub-caret { transform: rotate(90deg); }
-.tag-sub-group[open] > summary.tag-sub-label { margin-bottom: 6px; }
-.tag-sub-group .tag-gallery { margin-bottom: 4px; }
+.tag-sub-group[open] > summary.tag-sub-label {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 10px var(--accent-glow);
+  margin-bottom: 8px;
+}
+.tag-sub-group .tag-gallery { margin-bottom: 2px; }
 .tag-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
 .tag-card {
   position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
