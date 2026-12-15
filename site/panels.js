@@ -389,7 +389,7 @@ function pcSplitTabsWithMemo(tabs) {
 // ---- PC 詳細本文の統一表示（B案＋空消し＋案1、まる承認 2026-12-15）----
 // 新テンプレ（DATA/CHARACTER/OTHER 見出し＋タブ）と旧テンプレ
 // （コールアウト DATA 3箱＋「▋」説明）を、表示側だけで固定順パネルに
-// 振り分ける：DATA → 説明 → 関係 → 文・絵 → 曲 → 記録・動画・パロ。
+// 振り分ける：DATA/説明 → 文・絵 → 関係 → 曲 → 記録・動画・パロ。
 // 最上段は DATA 左1/3・説明右2/3 の横並びで、説明が DATA 枠より
 // 長い場合は説明欄内だけスクロールして縦幅を揃える（CSS 側）。
 // 無いセクションは出さない。空のコールアウト・空の「▋」・値のない
@@ -651,8 +651,8 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
       <div class="${bodyCls}">${talkFlowHtml(sec.items, { pcSplit: true, rel: key === "relation" })}</div>
     </details>`;
   };
-  const pair = (left, right) => {
-    if (left && right) return `<div class="pc-uni-pair">${left}${right}</div>`;
+  const pair = (left, right, cls = "") => {
+    if (left && right) return `<div class="pc-uni-pair${cls}">${left}${right}</div>`;
     return left || right;
   };
 
@@ -667,10 +667,13 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
     top = panel("desc", { solo: true });
   }
 
+  // TALK と ILLUST/MEMO は DATA:説明 と同じ 1:2 の比率
+  // （MEMO カードが細くなりすぎないように。まる依頼 2026-12-15）。
   const bunE = pair(
     panel("bun"),
     sections.has("e") || sections.has("memo")
-      ? `<div class="pc-uni-stack">${panel("e")}${panel("memo")}</div>` : "");
+      ? `<div class="pc-uni-stack">${panel("e")}${panel("memo")}</div>` : "",
+    " pc-uni-pair--bun-e");
   const bottom = pair(
     panel("record"),
     sections.has("video") || sections.has("parody")
@@ -682,7 +685,9 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
       </details>`
     : `<div class="pc-uni-unknown">${talkFlowHtml(u.items, { pcSplit: true })}</div>`).join("");
 
-  return `<div class="pc-uni">${top}${panel("relation")}${bunE}${panel("song")}${bottom}${unknownHtml}</div>`;
+  // 固定順: DATA/説明 → 文・絵（TALK/ILLUST/MEMO）→ 関係 → 曲 →
+  // 記録・動画・パロ（関係は曲の上。まる依頼 2026-12-15）。
+  return `<div class="pc-uni">${top}${bunE}${panel("relation")}${panel("song")}${bottom}${unknownHtml}</div>`;
 }
 
 // 説明欄の内スクロールは「必要な時だけ」: 説明が DATA 枠より

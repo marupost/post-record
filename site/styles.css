@@ -2790,6 +2790,8 @@ body.lightbox-open { overflow: hidden; }
   gap: 20px;
   align-items: start;
 }
+/* TALK : ILLUST/MEMO は DATA:説明 と同じ 1:2 */
+.pc-uni-pair--bun-e { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 .pc-uni-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .pc-uni-panel {
   position: relative;
@@ -2845,7 +2847,12 @@ body.lightbox-open { overflow: hidden; }
 /* パネル内のカード・グリッドも少しゆったりさせる（PC詳細のみ）。 */
 .pc-uni-body .childdb-talk-list { gap: 14px; }
 .pc-uni-body .talk-item--panel { padding: 16px 18px; }
+/* TALK パネル本文は少し小さく（.detail-body .talk-text 15px より優先） */
+.pc-uni-panel--bun .talk-text { font-size: 12.5px; line-height: 1.7; }
+.pc-uni-panel--bun .talk-head { font-size: 12px; }
 .pc-uni-body .childdb-grid { gap: 14px; }
+/* MEMO は 4列だと細すぎるので統一パネル内では3列 */
+.pc-uni-body .childdb-grid--memo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pc-uni-body .flow-images { gap: 16px; }
 /* 説明が DATA より明らかに長い時だけ欄内スクロール（高さは
  * pcUniFitDesc が DATA 枠に合わせてインラインで指定する）。 */
@@ -2873,6 +2880,7 @@ body.lightbox-open { overflow: hidden; }
   .pc-uni-panel--desc.is-scroll .pc-uni-body { position: static; overflow-y: visible; }
   .pc-uni-panel--desc .pc-uni-body--solo { max-height: none; overflow-y: visible; }
   .pc-uni-panel--data .pc-uni-body--solo { columns: 2; }
+  .pc-uni-body .childdb-grid--memo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 1100px) {
