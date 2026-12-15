@@ -252,7 +252,7 @@ function relEntryHtml(image, quoteText, descText) {
   const pl = m ? m[2].trim() : "";
   const nick = lines.slice(1).join("\n").trim();
   const icon = image?.src
-    ? `<figure class="rel-icon"><img class="rel-icon-img" src="${esc(image.src)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.rel-icon').remove()">${image.caption ? `<figcaption class="talk-caption">${richTextHtml(image.caption)}</figcaption>` : ""}</figure>`
+    ? `<figure class="rel-icon"><img class="rel-icon-img" data-no-zoom="1" src="${esc(image.src)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.rel-icon').remove()">${image.caption ? `<figcaption class="talk-caption">${richTextHtml(image.caption)}</figcaption>` : ""}</figure>`
     : "";
   return `<div class="rel-entry">${icon}<div class="rel-main">
     <div class="rel-head"><span class="rel-name">${richTextHtml(name)}</span>${pl ? `<span class="rel-pl">PL : ${richTextHtml(pl)}</span>` : ""}</div>
@@ -268,6 +268,7 @@ function relEntryHtml(image, quoteText, descText) {
 function childDbLabel(rows, label) {
   if (label) return label;
   const list = rows ?? [];
+  if (list.some((r) => String(r.href ?? "").startsWith("#others-children/"))) return "同卓者";
   if (list.some((r) => String(r.href ?? "").startsWith("#records/"))) return "記録";
   if (list.some((r) => r.k === "talk") || list.some((r) => !r.href && (r.sub === "Talk" || r.sub === "Daily"))) return "文";
   if (list.some((r) => r.img)) return "絵";
@@ -288,6 +289,22 @@ function childDbListHtml(rows, limit = 8) {
   return `<div class="childdb">${head}${rest.length
     ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary>${rest.map(childDbRowHtml).join("")}</details>`
     : ""}</div>`;
+}
+// 同卓者は名前だけのグリッド表示（回数は出さない。まる依頼
+// 2026-12-15）。クリック先（よその子詳細）は従来の href のまま。
+function childDbNameGridHtml(rows, limit = 24) {
+  const list = rows ?? [];
+  const chip = (r) => {
+    const inner = `<span class="childdb-name-chip-name">${lockedTitleHtml(r.t || "", r.locked)}</span>`;
+    return r.href
+      ? `<a class="childdb-name-chip" href="${esc(r.href)}">${inner}</a>`
+      : `<span class="childdb-name-chip">${inner}</span>`;
+  };
+  const head = list.slice(0, limit).map(chip).join("");
+  const rest = list.slice(limit);
+  return `<div class="childdb-name-grid">${head}</div>${rest.length
+    ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary><div class="childdb-name-grid">${rest.map(chip).join("")}</div></details>`
+    : ""}`;
 }
 // 絵・記録のグリッドカード（ILLUST グリッドの小さい版）。
 // 記録はオンマウスで日付・システム・立場を小さく出す
@@ -775,6 +792,7 @@ function childDbHtml(rows, label) {
     }
     return childDbListHtml(list);
   }
+  if (kind === "同卓者") return childDbNameGridHtml(list);
   if (kind === "絵" || kind === "記録" || kind === "MEMO") return childDbGridHtml(list, kind);
   if (kind === "曲") return childDbSongListHtml(list);
   if (kind === "タグ") return "";

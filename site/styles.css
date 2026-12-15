@@ -2820,6 +2820,13 @@ body.lightbox-open { overflow: hidden; }
   font-size: 14px;
 }
 .pc-uni-panel:not([open]) > .pc-uni-title::after { content: "▸"; }
+/* 折りたたんだら枠もヘッダー分まで縮める（説明内スクロールの
+ * 絶対配置・インライン高さや、横並び相方の高さに引っ張られて
+ * 空の枠が残らないようにする）。 */
+.pc-uni-panel:not([open]) { height: auto !important; align-self: start; }
+.pc-uni-panel:not([open]) > .pc-uni-body { display: none !important; }
+.pc-split-panel:not([open]) { height: auto !important; align-self: start; }
+.pc-split-panel:not([open]) > .pc-split-body { display: none !important; }
 .pc-uni-panel--data { --uni-color: #f03228; }
 .pc-uni-panel--desc { --uni-color: #0066ff; }
 .pc-uni-panel--relation { --uni-color: #00a651; }
@@ -2970,25 +2977,47 @@ a.childdb-row:hover .childdb-title { color: var(--accent-text); }
 }
 .childdb-more > summary:hover { color: var(--accent-text); }
 
-/* PC 詳細「曲」：左に動画埋め込み（16:9）、右にタイトル/MUSIC・ここがポイ */
+/* 同卓者：名前だけのグリッド（回数は出さない） */
+.childdb-name-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+.childdb-name-chip {
+  display: flex; align-items: center;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13.5px; line-height: 1.45;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-text); }
+
+/* PC 詳細「曲」：左に動画埋め込み（16:9、記録カードと同じくらいの
+ * サイズ）、右にタイトル/MUSIC・ここがポイ */
 .childdb-songs { display: flex; flex-direction: column; }
 .childdb-song {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 14px;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 16px;
   align-items: start;
   padding: 10px 2px;
   border-bottom: 1px solid var(--line);
 }
 .childdb-song:last-child { border-bottom: none; }
 .childdb-song--nomedia { grid-template-columns: minmax(0, 1fr); }
-.childdb-song-media { min-width: 0; }
+.childdb-song-media { min-width: 0; max-width: 200px; }
 .childdb-song-media--link { overflow-wrap: anywhere; font-size: 12.5px; padding-top: 2px; }
 .childdb-song-main { min-width: 0; }
 .childdb-song-head { margin: 0 0 4px; font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
 .childdb-song-comment { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
 @media (max-width: 640px) {
   .childdb-song { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .childdb-song-media { max-width: 220px; }
 }
 
 /* PC 詳細「関係」欄：左に小さいアイコン、右に名前・呼び方・説明。
@@ -3007,6 +3036,7 @@ a.childdb-row:hover .childdb-title { color: var(--accent-text); }
   object-fit: cover;
   border-radius: 6px;
   border: 1px solid var(--line);
+  cursor: default;
 }
 .rel-main { flex: 1; min-width: 0; }
 .rel-head, .rel-nick {
@@ -3047,8 +3077,8 @@ a.childdb-row:hover .childdb-title { color: var(--accent-text); }
 }
 .rel-desc {
   margin: 8px 0 0;
-  font-size: 14px;
-  line-height: 1.8;
+  font-size: 12.5px;
+  line-height: 1.7;
   color: var(--ink-soft);
   white-space: pre-wrap;
   overflow-wrap: anywhere;

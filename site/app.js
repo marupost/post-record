@@ -1412,8 +1412,10 @@ function talkFlowHtml(items, opts = {}) {
     if (item.type === "image" && last?.type === "images") last.items.push(item);
     else grouped.push(item.type === "image" ? { type: "images", items: [item] } : item);
   }
+  // 関係欄（opts.rel）のアイコン画像は拡大表示しない（過去仕様。
+  // カラム・コールアウト等の形で来ても zoomable を付けない）。
   const figure = (item, cell = false) =>
-    `<figure class="talk-figure${cell ? " flow-image-cell" : ""}"><img class="talk-img zoomable" src="${esc(item.src)}" title="クリックで拡大" alt="" loading="lazy" decoding="async" onerror="this.closest('.talk-figure').remove()">${item.caption ? `<figcaption class="talk-caption">${richTextHtml(item.caption)}</figcaption>` : ""}</figure>`;
+    `<figure class="talk-figure${cell ? " flow-image-cell" : ""}"><img class="talk-img${opts.rel ? "" : " zoomable"}"${opts.rel ? ` data-no-zoom="1"` : ` title="クリックで拡大"`} src="${esc(item.src)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.talk-figure').remove()">${item.caption ? `<figcaption class="talk-caption">${richTextHtml(item.caption)}</figcaption>` : ""}</figure>`;
   return grouped.map((item) => {
     if (item.type !== "text" || item.style !== "numbered_list_item") numbered = 0;
     switch (item.type) {
@@ -3971,6 +3973,8 @@ function lightboxGallery(target) {
   const seen = new Set();
   const list = [];
   for (const el of scope.querySelectorAll("img.zoomable")) {
+    // 関係欄アイコンは拡大対象に含めない（念のための二重ガード）。
+    if (el.dataset.noZoom || el.closest(".rel-icon, .pc-uni-panel--relation")) continue;
     const src = el.currentSrc || el.src;
     if (!src || seen.has(src)) continue;
     if (el.closest("[hidden]")) continue;
@@ -4053,7 +4057,8 @@ function bindLightbox() {
       return;
     }
     const target = e.target.closest?.("img.zoomable");
-    if (target) {
+    if (target && !target.dataset.noZoom
+      && !target.closest(".rel-icon, .pc-uni-panel--relation")) {
       e.preventDefault();
       open(target);
     }
