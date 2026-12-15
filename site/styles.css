@@ -168,24 +168,41 @@
   border-color: #c9a100; background: #ffdd33; color: #161616;
   box-shadow: 0 0 8px rgb(255 212 0 / .45);
 }
-/* ライトではタグ／ラベルをちゃちプラ玩具のベタ塗り＋白文字にする（C案）。
- * --label-fg はベタ塗り面の上の白文字用。面の外で色そのものを使う場所
- * （TAGの#やホバー枠）は --label-accent を使う（白にならない）。 */
-:root[data-theme="light"] .notion-color--default { --label-fg: #ffffff; --label-bg: #8a8a8a; --label-border: #8a8a8a; --label-accent: #8a8a8a; }
-:root[data-theme="light"] .notion-color--gray { --label-fg: #ffffff; --label-bg: #737373; --label-border: #737373; --label-accent: #737373; }
-:root[data-theme="light"] .notion-color--brown { --label-fg: #ffffff; --label-bg: #9c5a2e; --label-border: #9c5a2e; --label-accent: #9c5a2e; }
-:root[data-theme="light"] .notion-color--orange { --label-fg: #ffffff; --label-bg: #e66a00; --label-border: #e66a00; --label-accent: #e66a00; }
-:root[data-theme="light"] .notion-color--yellow { --label-fg: #ffffff; --label-bg: #f2b705; --label-border: #f2b705; --label-accent: #f2b705; }
-:root[data-theme="light"] .notion-color--green { --label-fg: #ffffff; --label-bg: #00a651; --label-border: #00a651; --label-accent: #00a651; }
-:root[data-theme="light"] .notion-color--blue { --label-fg: #ffffff; --label-bg: #0066ff; --label-border: #0066ff; --label-accent: #0066ff; }
-:root[data-theme="light"] .notion-color--purple { --label-fg: #ffffff; --label-bg: #7c3aed; --label-border: #7c3aed; --label-accent: #7c3aed; }
-:root[data-theme="light"] .notion-color--pink { --label-fg: #ffffff; --label-bg: #ec407a; --label-border: #ec407a; --label-accent: #ec407a; }
-:root[data-theme="light"] .notion-color--red { --label-fg: #ffffff; --label-bg: #f03228; --label-border: #f03228; --label-accent: #f03228; }
+/* タグ／チップ表示（F+C案、まる指定 2026-12-16）:
+ * ライトは種別（ILLUST/MEMO/PC/MOVIE）だけベタ塗り、タグは
+ * 白背景＋色枠＋色文字。ダークは種別だけテーマカラーのベタ塗り、
+ * タグは従来の薄背景＋色枠＋明るい色文字（F案）。
+ * ライトの --label-fg は白地で読める濃さ（黄は茶寄り #856800 等）、
+ * --label-border / --label-accent は玩具カラーの原色。 */
+:root[data-theme="light"] .notion-color--default { --label-fg: #5c5c5c; --label-bg: #ffffff; --label-border: #8a8a8a; --label-accent: #8a8a8a; }
+:root[data-theme="light"] .notion-color--gray { --label-fg: #5c5c5c; --label-bg: #ffffff; --label-border: #737373; --label-accent: #737373; }
+:root[data-theme="light"] .notion-color--brown { --label-fg: #8a4b1f; --label-bg: #ffffff; --label-border: #9c5a2e; --label-accent: #9c5a2e; }
+:root[data-theme="light"] .notion-color--orange { --label-fg: #c25100; --label-bg: #ffffff; --label-border: #e66a00; --label-accent: #e66a00; }
+:root[data-theme="light"] .notion-color--yellow { --label-fg: #856800; --label-bg: #ffffff; --label-border: #f2b705; --label-accent: #f2b705; }
+:root[data-theme="light"] .notion-color--green { --label-fg: #0a7d3c; --label-bg: #ffffff; --label-border: #00a651; --label-accent: #00a651; }
+:root[data-theme="light"] .notion-color--blue { --label-fg: #0057d9; --label-bg: #ffffff; --label-border: #0066ff; --label-accent: #0066ff; }
+:root[data-theme="light"] .notion-color--purple { --label-fg: #6d28d9; --label-bg: #ffffff; --label-border: #7c3aed; --label-accent: #7c3aed; }
+:root[data-theme="light"] .notion-color--pink { --label-fg: #d81b74; --label-bg: #ffffff; --label-border: #ec407a; --label-accent: #ec407a; }
+:root[data-theme="light"] .notion-color--red { --label-fg: #d92318; --label-bg: #ffffff; --label-border: #f03228; --label-accent: #f03228; }
 :root[data-theme="light"] .badge:not([class*="notion-color--"]) {
-  background: #0099e6; border-color: #0099e6; color: #ffffff;
+  background: #ffffff; border-color: #0099e6; color: #006fa8;
+}
+/* ライトの種別色: ILLUST青・MEMO紫・PC黄色・MOVIE灰色。
+ * PCの黄色は白文字だと読めないため濃い文字にする。 */
+:root[data-theme="light"] .memo-label--illust {
+  background: #0066ff; border-color: #0066ff; color: #ffffff;
 }
 :root[data-theme="light"] .memo-label--memo {
+  background: #7c3aed; border-color: #7c3aed; color: #ffffff;
+}
+:root[data-theme="light"] .memo-label--pc {
+  background: #ffd400; border-color: #e0b800; color: #262626;
+}
+:root[data-theme="light"] .memo-label--movie {
   background: #737373; border-color: #737373; color: #ffffff;
+}
+:root[data-theme="light"] .session-tag--status {
+  --label-fg: #5c5c5c; --label-bg: #ffffff; --label-border: #737373;
 }
 /* UPDATE の日付ドットは赤・青・黄を繰り返す（ライトのみ、ダークは従来通り） */
 :root[data-theme="light"] .update-tl-group:nth-child(3n+1) .update-tl-dot {
@@ -1036,27 +1053,21 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .session-tag {
   display: inline-block;
   padding: 3px 10px;
+  border: 1px solid var(--label-border);
   border-radius: 6px;
-  color: #ffffff;
+  background: var(--label-bg);
+  color: var(--label-fg);
   font-family: var(--mono);
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: .03em;
   line-height: 1.5;
 }
-.session-tag--status { background: #737373; }
-/* システム／立場／形式は値ごとに固定色。Notion の選択肢色に対応させ、
- * ライトでもダークでも同じベタ塗り＋白文字にする。 */
-.session-tag.notion-color--default { background: #8a8a8a; }
-.session-tag.notion-color--gray { background: #737373; }
-.session-tag.notion-color--brown { background: #9c5a2e; }
-.session-tag.notion-color--orange { background: #e66a00; }
-.session-tag.notion-color--yellow { background: #f2b705; }
-.session-tag.notion-color--green { background: #00a651; }
-.session-tag.notion-color--blue { background: #0066ff; }
-.session-tag.notion-color--purple { background: #7c3aed; }
-.session-tag.notion-color--pink { background: #ec407a; }
-.session-tag.notion-color--red { background: #f03228; }
+/* システム／立場／形式／状態もタグ扱い: ライトは白背景＋色枠＋色文字、
+ * ダークは薄背景＋色枠＋明るい色文字（.badge と同じ --label-* 変数）。 */
+.session-tag--status {
+  --label-fg: #9a9a94; --label-bg: rgb(154 154 148 / .10); --label-border: rgb(154 154 148 / .35);
+}
 .session-rows { margin-top: 10px; border-top: 1px solid var(--line); }
 .session-row { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
 .session-row:last-child { border-bottom: none; }
@@ -1455,11 +1466,13 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 }
 .pc-card-lock .lock-btn { margin-top: 0; }
 
-/* UPDATEタブ：感想・絵・動画の種別ラベル（タイトルの横に目立つ形で）。
- * ILLUST はイエロー、MOVIE はグリーン、MEMO は控えめなグレー。 */
+/* 種別ラベル（ILLUST/MEMO/PC/MOVIE）。ダークは全種別を
+ * サイトのテーマカラー（主アクセント #b7d94a）のベタ塗りで統一し、
+ * ライトの色分けは上のライト用上書きで付ける。 */
 .memo-label {
   display: inline-block;
   padding: 2px 8px;
+  border: 1px solid transparent;
   border-radius: 3px;
   font-family: var(--mono);
   font-size: 11px;
@@ -1467,12 +1480,10 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   letter-spacing: .08em;
   white-space: nowrap;
 }
-.memo-label--illust { background: var(--accent); color: var(--on-accent); }
-.memo-label--movie { background: var(--green); color: var(--on-green); }
-.memo-label--memo {
-  background: transparent;
-  border: 1px solid var(--line-strong);
-  color: var(--muted);
+.memo-label--illust, .memo-label--movie, .memo-label--memo, .memo-label--pc {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 /* MEMO・ILLUSTタブ：ILLUST / MOVIE の画像カードの左上の種別ラベル。
@@ -4034,7 +4045,6 @@ body.tag-popup-open { overflow: hidden; }
 
 /* UPDATEタブ A案（タイムライン型）：左に日付レール、右に横長カード。
    PC＝イエロー、MEMO・ILLUST・MOVIE＝既存の種別ラベル色で見分ける。 */
-.memo-label--pc { background: var(--accent); color: var(--on-accent); }
 .update-timeline {
   position: relative;
   display: flex;
