@@ -2339,6 +2339,21 @@ details.session-timeline-entry > summary.session-timeline-head:hover,
 details.session-timeline-entry > summary.session-timeline-head:focus-visible { color: var(--accent-text); outline: none; }
 .session-timeline-content > :first-child { margin-top: 0; }
 .session-timeline-content > :last-child { margin-bottom: 0; }
+/* SESSION詳細「伏せ / 絵」：関連卓で紐づく感想・絵・動画の3列グリッド。 */
+.session-linked-memo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.session-linked-memo-grid > :first-child { margin-top: 0; }
+.session-linked-memo-grid .card { margin: 0; }
+@media (max-width: 900px) {
+  .session-linked-memo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .session-linked-memo-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .session-timeline-content .talk-tabs-wrap {
   border: 1px solid var(--line);
   border-radius: 10px;

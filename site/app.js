@@ -99,7 +99,7 @@ const TAB_KEYS = {
 };
 const DETAIL_KEYS = {
   pc: ["pc", "records"],
-  records: ["records", "pc", "people"],
+  records: ["records", "pc", "people", "memos"], // memos は「伏せ / 絵」欄の関連卓グリッド用
   memos: ["memos", "pc", "records", "others-children", "people", "works"], // 紐づくPC・関連卓・関係よそPC・関係者・作品リストの名前解決用
   people: ["people", "others-children", "records", "memos", "pc", "games"],
   "others-children": ["others-children", "people", "records", "memos", "pc"],
@@ -2230,7 +2230,7 @@ async function fillPlayPopupFlow(backdrop, db, id) {
     const flow = Array.isArray(detail?.flow) ? detail.flow : [];
     const box = backdrop.querySelector(".play-popup-flow");
     if (flow.length && backdrop.isConnected && box)
-      box.innerHTML = db === "records" ? sessionDetailBodyHtml(flow) : talkFlowHtml(flow);
+      box.innerHTML = db === "records" ? sessionDetailBodyHtml(flow, id) : talkFlowHtml(flow);
   } catch { /* 本文未取得ならプロパティだけ */ }
 }
 async function openPlayPopup(id, trigger) {
@@ -2243,7 +2243,7 @@ async function openPlayPopup(id, trigger) {
   let flowDb = "games";
   let flowId = item.id;
   if (target.db === "records") {
-    await ensureData(["records", "pc", "people"]);
+    await ensureData(["records", "pc", "people", "memos"]);
     const recs = target.ids
       .map((rid) => (data.records ?? []).find((r) => r.id === rid))
       .filter(Boolean);
@@ -3319,11 +3319,46 @@ function sessionFlowMeaningful(items) {
   return (items ?? []).some((it) => it && it.type !== "spacer" && it.type !== "divider");
 }
 
-function sessionDetailBodyHtml(flow) {
+// 「伏せ / 絵」欄：感想・絵・動画DBで「関連卓」にこの記録が
+// 紐づいているものを横3列グリッドで出す。警告・鍵付きは既存カード
+// （memoThumbSrc 経由で警告画像／ぼかし／鍵アイコン）のまま。
+function sessionLinkedMemos(sessionId) {
+  if (!sessionId) return [];
+  return sortMemosDesc((data.memos ?? []).filter((m) =>
+    relationIds(m, "recordIds", ["関連卓"]).includes(sessionId)));
+}
+function sessionLinkedMemoGridHtml(sessionId) {
+  const memos = sessionLinkedMemos(sessionId);
+  if (!memos.length) return "";
+  const cards = memos.map((m) => (memoIsImage(m) || memoIsVideo(m) || memoThumbSrc(m).src)
+    ? memoImageCardHtml(m, true, { popup: true })
+    : memoTextCardHtml(m, { popup: true })).join("");
+  return `<div class="session-linked-memo-grid">${cards}</div>`;
+}
+function isSessionHiddenArtTab(tab) {
+  const label = String(tab?.label ?? "").normalize("NFKC").replace(/\s+/g, "");
+  return label.includes("伏せ") && label.includes("絵");
+}
+// 伏せ/絵タブ内の「Untitled」子ページ等の空欄プレースホルダを除く。
+function sessionTabContentItems(tab) {
+  return (tab?.items ?? []).filter((it) => !(
+    it?.type === "text"
+    && (it.style === "child_page" || it.style === "child_database")
+    && /^untitled$/i.test(String(it.text ?? "").trim())));
+}
+
+function sessionDetailBodyHtml(flow, sessionId = "") {
   const list = Array.isArray(flow) ? flow : [];
+  const linkedGrid = sessionLinkedMemoGridHtml(sessionId);
   const hasTabs = list.some((it) => it?.type === "tabs" && (it.tabs ?? []).length);
   if (!hasTabs) {
-    return list.length ? `<div class="session-body-card">${talkFlowHtml(list)}</div>` : "";
+    const body = list.length ? talkFlowHtml(list) : "";
+    if (!body && !linkedGrid) return "";
+    if (!linkedGrid) return `<div class="session-body-card">${body}</div>`;
+    const dot = `<span class="session-timeline-dot session-timeline-dot--2" aria-hidden="true"></span>`;
+    return `<div class="session-body-card session-timeline">${body
+      ? `<section class="session-timeline-entry session-timeline-entry--plain"><span class="session-timeline-dot session-timeline-dot--plain" aria-hidden="true"></span><div class="session-timeline-content">${body}</div></section>`
+      : ""}<details class="session-timeline-entry"><summary class="session-timeline-head">${dot}伏せ / 絵</summary><div class="session-timeline-content">${linkedGrid}</div></details></div>`;
   }
   const entries = [];
   let plain = [];
@@ -3337,27 +3372,42 @@ function sessionDetailBodyHtml(flow) {
       <div class="session-timeline-content">${talkFlowHtml(items)}</div>
     </section>`);
   };
+  let linkedGridUsed = false;
   for (const it of list) {
     if (it?.type !== "tabs" || !(it.tabs ?? []).length) { plain.push(it); continue; }
     flushPlain();
     for (const tab of it.tabs ?? []) {
-      if (!sessionFlowMeaningful(tab.items)) continue;
+      const hiddenArt = isSessionHiddenArtTab(tab);
+      const items = hiddenArt ? sessionTabContentItems(tab) : (tab.items ?? []);
+      const grid = hiddenArt && !linkedGridUsed ? linkedGrid : "";
+      if (grid) linkedGridUsed = true;
+      // 紐づきも中身も無い伏せ/絵欄は、Untitled空欄を出さず欄ごと省く。
+      if (!sessionFlowMeaningful(items) && !grid) continue;
       const label = tab.label || `その${tabIndex + 1}`;
       const heading = `${tab.icon ? `${esc(tab.icon)} ` : ""}${richTextHtml(label)}`;
       const dot = `<span class="session-timeline-dot session-timeline-dot--${tabIndex % 3}" aria-hidden="true"></span>`;
       // 記録・感想等のセクションは基本折りたたみ（見出しを押すと開く）。
       // ネタバレ等の伏せタブも同じdetailsで、開くまで中身は出ない。
       const spoiler = isSpoilerTabLabel(tab);
+      const content = `${sessionFlowMeaningful(items) ? talkFlowHtml(items) : ""}${grid}`;
       // ドットはsummaryの中に入れる（外だと折りたたみ時にブラウザが隠してしまう）。
       entries.push(`<details class="session-timeline-entry${spoiler ? " session-timeline-entry--spoiler" : ""}">
           <summary class="session-timeline-head">${dot}${heading}</summary>
-          <div class="session-timeline-content">${talkFlowHtml(tab.items ?? [])}</div>
+          <div class="session-timeline-content">${content}</div>
         </details>`);
       tabIndex += 1;
     }
   }
   flushPlain();
-  if (!entries.length) return list.length ? `<div class="session-body-card">${talkFlowHtml(list)}</div>` : "";
+  // 伏せ/絵タブ自体が無くても、関連卓の紐づきがあれば欄を生やす。
+  if (linkedGrid && !linkedGridUsed) {
+    const dot = `<span class="session-timeline-dot session-timeline-dot--${tabIndex % 3}" aria-hidden="true"></span>`;
+    entries.push(`<details class="session-timeline-entry">
+          <summary class="session-timeline-head">${dot}伏せ / 絵</summary>
+          <div class="session-timeline-content">${linkedGrid}</div>
+        </details>`);
+  }
+  if (!entries.length) return "";
   return `<div class="session-body-card session-timeline">${entries.join("")}</div>`;
 }
 
@@ -3714,7 +3764,7 @@ async function openPersonListPopup(db, id, trigger) {
   // 紐づけ先の名前解決に必要なデータを揃えてから見出しを作る。
   try {
     if (db === "memos") await ensureData(["pc", "records", "others-children", "people", "works"]);
-    else if (db === "records") await ensureData(["pc", "people"]);
+    else if (db === "records") await ensureData(["pc", "people", "memos"]);
     else if (db === "others-children") await ensureData(["others-children", "people", "records", "memos", "pc"]);
     else if (["people", "works"].includes(db)) await ensureData([db]);
   } catch { /* 未取得なら下で未検出として出す */ }
@@ -3802,7 +3852,7 @@ async function openPersonListPopup(db, id, trigger) {
     const flow = Array.isArray(detail?.flow) ? detail.flow : [];
     if (!backdrop.isConnected) return;
     flowBox.innerHTML = flow.length
-      ? (db === "records" ? sessionDetailBodyHtml(flow) : talkFlowHtml(flow))
+      ? (db === "records" ? sessionDetailBodyHtml(flow, id) : talkFlowHtml(flow))
       : `<p class="hint">本文がありません。</p>`;
   } catch { /* 本文未取得なら見出しだけ */ }
 }
@@ -4121,7 +4171,7 @@ async function showDetail(data, db, id) {
         }
       }
     } else if (db === "records") {
-      bodyBox.innerHTML = sessionDetailBodyHtml(flow);
+      bodyBox.innerHTML = sessionDetailBodyHtml(flow, id);
     } else if (db === "people" || db === "others-children") {
       // 本文は人物の「概要」／よその子の「メモ」タブ内に入れる。
       // 取得済みで本文が空（Notion側が空ページ）の場合は、未取得と
