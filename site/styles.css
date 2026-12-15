@@ -3403,16 +3403,34 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
 }
 .rel-desc {
   margin: 8px 0 0;
-  font-size: 12.5px;
-  line-height: 1.7;
+  font-size: 12px;
+  line-height: 1.65;
   color: var(--ink-soft);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+/* 関係欄にカラム形式のまま残る画像も、基本形と同じ大きさに収める
+ * （カラム比率に引っ張られてアイコンが大きくならないように）。
+ * 引用外の説明文（段落）も rel-desc と同じ小さめに揃える。 */
+.pc-uni-panel--relation .flow-column .talk-img {
+  width: 88px;
+  height: 88px;
+  max-width: 88px;
+  object-fit: cover;
+}
+.pc-uni-panel--relation .flow-column .talk-text {
+  font-size: 12px;
+  line-height: 1.65;
 }
 @media (max-width: 640px) {
   .rel-entry { gap: 12px; }
   .rel-icon, .rel-icon-img { width: 64px; }
   .rel-icon-img { height: 64px; }
+  .pc-uni-panel--relation .flow-column .talk-img {
+    width: 64px;
+    height: 64px;
+    max-width: 64px;
+  }
 }
 
 /* ---- 縦長カードのカルーセル（TOP ヒーロー / PC 詳細の立ち絵）----

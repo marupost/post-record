@@ -1533,6 +1533,22 @@ function talkFlowHtml(items, opts = {}) {
     </div>`;
       }
       case "columns": {
+        // 関係欄で「左カラムにアイコン画像1枚・右カラムに引用＋説明」
+        // の形は、カラム比率（約19%）のまま出すとアイコンが大きく
+        // なるため、基本形（88px アイコン＋名前/呼び方/説明）へ寄せる。
+        if (opts.rel && (item.columns ?? []).length === 2) {
+          const [iconCol, textCol] = item.columns;
+          const iconItems = (iconCol.items ?? []).filter((it) => it.type !== "spacer");
+          const textItems = (textCol.items ?? []).filter((it) => it.type !== "spacer" && it.type !== "divider");
+          const quote = textItems.find((it) => it.type === "text" && it.style === "quote");
+          const descs = textItems.filter((it) => it !== quote && it.type === "text" && it.style === "paragraph");
+          if (iconItems.length === 1 && iconItems[0].type === "image" && quote
+            && textItems.length === descs.length + 1) {
+            return relEntryHtml(iconItems[0], quote.text,
+              descs.map((d) => d.text).join("\n\n"),
+              { quoteRich: quote.rich, descRich: descs.length === 1 ? descs[0].rich : null });
+          }
+        }
         // Notion のカラム配置をそのまま出す（小さいアイコン左・文章右など）。
         // width_ratio があればその比率、無ければ等分。画像はカラム幅までで、
         // 自然サイズより大きくはしない（CSS側）。
