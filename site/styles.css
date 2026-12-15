@@ -4424,8 +4424,8 @@ body.tag-popup-open .rx-dock, body.lightbox-open .rx-dock { display: none; }
 .rx-picker {
   display: flex; flex-wrap: wrap; gap: 2px;
   margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px;
-  /* 絵文字が多いのでパネル内で縦スクロール */
-  max-height: 224px; overflow-y: auto; overscroll-behavior: contain;
+  /* 48個がスクロールなしで収まる高さ（狭い画面ではスクロール） */
+  max-height: 264px; overflow-y: auto; overscroll-behavior: contain;
   padding-right: 2px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
 }
 .rx-picker-btn {
