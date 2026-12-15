@@ -1758,9 +1758,12 @@ function buildPcChildRows(itemsByDb, songVideoById = new Map()) {
       t: d.title ?? "", d: childRowDate(d.date), href: `#memos/${it.id}`, k: "memo",
       ...(it.cushion ? { cushion: 1 } : {}),
       ...(it.locked ? { locked: 1 } : {}),
+      // 警告画像があるワンクッション／鍵付きは、サムネイルに警告画像を
+      // 使うため wimg を付け、元画像（img）は行に入れない（漏れ防止）。
+      ...((it.cushion || it.locked) && d.warningImage ? { wimg: d.warningImage } : {}),
       ...(d.updatedLabel !== "" && d.updatedLabel != null ? { upd: String(d.updatedLabel) } : {}),
       ...(Array.isArray(d.type) && d.type.length ? { typ: d.type, typc: d.typeColors ?? [] } : {}),
-      ...(!it.locked && d.coverLocal ? { img: d.coverLocal } : {}),
+      ...(!it.locked && d.coverLocal && !(it.cushion && d.warningImage) ? { img: d.coverLocal } : {}),
       ...(d.imageCount > 1 ? { sub: `#${d.imageCount}` } : {}),
     });
   }
@@ -2569,6 +2572,11 @@ function trimItemForWrite(dbKey, item) {
     const display = { ...out.display };
     delete display.firstImageSource;
     delete display.coverSource;
+    // 鍵付き、および警告画像でサムネイルを差し替えるワンクッションは、
+    // 元カバーのURLを公開JSONに出さない（詳細本文の画像は別途ゲート内）。
+    if (dbKey === "memos" && (out.locked || (out.cushion && display.warningImage))) {
+      delete display.coverLocal;
+    }
     out.display = display;
   }
   if (out.properties && typeof out.properties === "object") {

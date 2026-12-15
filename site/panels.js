@@ -321,12 +321,17 @@ function childDbGridCardHtml(r, label) {
     ? `<div class="childdb-grid-hover">${meta.map((m) => `<span class="childdb-grid-meta">${richTextHtml(m)}</span>`).join("")}</div>`
     : "";
   const badge = label === "絵" && r.sub && !r.locked ? `<span class="memo-count-badge">${esc(r.sub)}</span>` : "";
+  // ワンクッション／鍵付きで警告画像（wimg）があれば、ぼかした元画像
+  // ではなく警告画像をサムネイルにする（元画像URLは出さない）。
+  const warn = (r.cushion || r.locked) ? warningImageSrc(r.wimg) : "";
+  const thumbSrc = warn || (r.locked ? "" : (r.img || ""));
+  const thumbBlur = Boolean(r.cushion && !warn && thumbSrc);
   // MEMO は画像エリアなしのテキストのみ（タイトル＋最終更新表示＋TYPE）。
   const inner = label === "MEMO"
     ? `<div class="childdb-memo-body"><span class="childdb-memo-title">${lockedTitleHtml(r.t || "", r.locked)}</span>${memoGridMetaHtml(r)}</div>`
     : `<div class="childdb-grid-cover">
       <div class="update-pc-cover--none"><span>NO COVER</span></div>
-      ${r.img && !r.locked ? `<img class="update-pc-cover-img${r.cushion ? " cushion-img" : ""}" src="${esc(r.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+      ${thumbSrc ? `<img class="update-pc-cover-img${thumbBlur ? " cushion-img" : ""}" src="${esc(thumbSrc)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
       ${badge}
       <span class="childdb-grid-name">${lockedTitleHtml(r.t || "", r.locked)}</span>
       ${hover}

@@ -580,6 +580,20 @@ function warningImageSrc(src) {
   const v = asString(src);
   return (!v || v === "NSFW" || v === "ネタバレ") ? "" : v;
 }
+// ILLUST等のサムネイル：ネタバレ・NSFW（ワンクッション）／鍵付きで
+// 「警告」画像が登録されていれば、ぼかした元画像ではなく警告画像を出す
+// （元画像のURLはHTMLに出さない）。警告が無ければ従来通り
+// （ワンクッションはぼかし、鍵付きは画像なし）。
+function memoThumbSrc(m) {
+  const d = m?.display ?? {};
+  const warn = warningImageSrc(d.warningImage);
+  if ((m?.cushion || m?.locked) && warn) return { src: warn, blur: false };
+  if (m?.locked) return { src: "", blur: false };
+  const cover = asString(d.coverLocal);
+  if (cover) return { src: cover, blur: Boolean(m?.cushion) };
+  if (asString(d.externalUrl) && warn) return { src: warn, blur: false };
+  return { src: "", blur: false };
+}
 function warningImageHtml(src) {
   const v = warningImageSrc(src);
   if (!v) return "";
@@ -1374,8 +1388,8 @@ function memoTextCardHtml(m, opts = {}) {
 
 function memoImageCardHtml(m, showCount = false, opts = {}) {
   const d = m.display ?? {};
-  const cover = m.locked ? ""
-    : asString(d.coverLocal) || (asString(d.externalUrl) ? asString(d.warningImage) : "");
+  const thumb = memoThumbSrc(m);
+  const cover = thumb.src;
   const date = asString(d.date) || jstDate(m.lastEdited);
   const genres = asArray(d.genre);
   const types = asArray(d.type);
@@ -1384,7 +1398,7 @@ function memoImageCardHtml(m, showCount = false, opts = {}) {
     <article class="update-pc-card${m.cushion && !m.locked ? " cushion-card" : ""}" tabindex="0" ${opts.popup ? `data-person-popup-db="memos" data-person-popup-id="${esc(m.id)}"` : `data-detail-db="memos" data-detail-id="${esc(m.id)}"`}>
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
-        ${cover ? `<img class="update-pc-cover-img${m.cushion ? " cushion-img" : ""}" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+        ${cover ? `<img class="update-pc-cover-img${thumb.blur ? " cushion-img" : ""}" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
         <span class="memo-cover-label">${memoTypeLabels(m)}</span>
         ${showCount && !m.locked && imageCount > 1 ? `<span class="memo-count-badge">#${imageCount}</span>` : ""}
         <span class="update-pc-name">${lockedTitleHtml(m.title, m.locked)}</span>
@@ -1923,8 +1937,8 @@ function updateEntries(data) {
       entries.push({
         db: "memos", id: item.id, title: item.title, locked: item.locked,
         date, time: updateEntryTime(raw, date),
-        thumb: item.locked ? "" : asString(d.coverLocal),
-        cushion: Boolean(item.cushion && !item.locked),
+        thumb: memoThumbSrc(item).src,
+        cushion: memoThumbSrc(item).blur,
         chips: memoTypeLabels(item),
         badges: `${colorBadges(d.genre, d.genreColors)}${colorBadges(d.type, d.typeColors)}`,
         sub: "",
@@ -3885,7 +3899,8 @@ function detailHeadHtml(data, db, item) {
     const { gm, pl, pc } = sessionPeople(item, pcById, peopleById);
     rows = [["GM", gm], ["PL", pl], ["PC", pc]];
   } else {
-    cover = asString(d.coverLocal);
+    // ワンクッション／鍵付きは元カバーを出さず、警告画像があればそれを出す。
+    cover = memoThumbSrc(item).src;
     badges = memoTypeLabels(item)
       + colorBadges(d.genre, d.genreColors) + colorBadges(d.type, d.typeColors);
     sub = asString(d.date) || jstDate(item.lastEdited);
@@ -3896,7 +3911,7 @@ function detailHeadHtml(data, db, item) {
   const rowsHtml = rows.filter(([, v]) => v).map(([label, v]) =>
     `<div class="detail-row"><span class="detail-row-label">${esc(label)}</span><span>${richTextHtml(v)}</span></div>`).join("");
   return `
-    ${cover ? `<div class="detail-cover"${style}><img class="zoomable" src="${esc(cover)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.detail-cover').remove()"></div>` : ""}
+    ${cover ? `<div class="detail-cover"${style}><img${item.cushion || item.locked ? "" : ` class="zoomable" title="クリックで拡大"`} src="${esc(cover)}" alt="" decoding="async" onerror="this.closest('.detail-cover').remove()"></div>` : ""}
     <h2 class="detail-title">${lockedTitleHtml(item.title, item.locked)}</h2>
     ${sub ? `<p class="detail-sub">${richTextHtml(sub)}</p>` : ""}
     ${badges ? `<div class="badge-row">${badges}</div>` : ""}
