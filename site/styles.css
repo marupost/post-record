@@ -36,6 +36,7 @@
   --on-accent: #1e1e22;      /* アクセント面の上の文字 */
   --on-green: #1e1e22;       /* グリーン面の上の文字 */
   --grid-line: rgb(255 255 255 / .012);
+  --pc-hero-grid: rgb(255 255 255 / .06); /* PC詳細立ち絵背景の格子（案C：現行とTOPの中間） */
   --scan-line: rgb(255 255 255 / .006);
   --panel-92: rgb(35 35 40 / .92);
   --panel-wide: rgb(35 35 40 / .85); /* 横長立ち絵の上に重ねるカード（ダーク：半透明の暗地） */
@@ -105,6 +106,7 @@
   --toy-yellow: #ffd400;      /* 玩具の黄 */
   --warn: #c9251d;
   --grid-line: rgb(38 38 38 / .035);
+  --pc-hero-grid: rgb(38 38 38 / .08); /* PC詳細立ち絵背景の格子（案C：現行とTOPの中間） */
   --scan-line: rgb(38 38 38 / .025);
   --panel-92: rgb(255 255 255 / .94);
   --panel-wide: rgb(255 255 255 / .85); /* 横長立ち絵の上に重ねるカード（ライト：半透明の白地） */
@@ -2588,8 +2590,8 @@ body.lightbox-open { overflow: hidden; }
     radial-gradient(52% 62% at 50% 46%,
       color-mix(in srgb, var(--pc-color, var(--accent)) 24%, transparent),
       transparent 72%),
-    linear-gradient(var(--line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line) 1px, transparent 1px),
+    linear-gradient(var(--pc-hero-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--pc-hero-grid) 1px, transparent 1px),
     var(--bg-panel);
   background-size: auto, 44px 44px, 44px 44px, auto;
 }
