@@ -28,13 +28,16 @@ function carouselApply(root) {
     card.dataset.offset = String(offset);
     card.classList.toggle("vcard--center", offset === 0);
     card.tabIndex = offset === 0 ? 0 : -1;
-    card.setAttribute("aria-hidden", Math.abs(offset) > 3 ? "true" : "false");
+    card.setAttribute("aria-hidden",
+      (root.classList.contains("pc-illust-stack") ? offset !== 0 : Math.abs(offset) > 3)
+        ? "true" : "false");
     const img = card.querySelector("img");
     if (img) img.classList.toggle("zoomable", offset === 0 && card.dataset.zoom === "1");
   });
   const count = root.querySelector(".vcard-count");
   if (count) count.textContent = `${index + 1} / ${cards.length}`;
   pcIllustWideSync(root);
+  pcIllustSelectorSync(root);
 }
 function carouselStep(root, delta) {
   const cards = root.querySelectorAll(".vcard");
@@ -189,14 +192,17 @@ async function renderTopHero(data) {
   });
 }
 
-// PC 詳細の立ち絵：縦長カードのメイン表示＋両側のカード。
-// 1枚だけのときも同じカードで出す（矢印・枚数表示は出さない）。
+// PC 詳細の立ち絵：中央に表示中の1枚だけを出す（両脇の覗き
+// カードと ‹ › は廃止し、右下の細め長方形サムネイルで選ぶ
+// 選択式に置き換えた。案E改1、まる依頼 2026-12-15）。
+// 1枚だけのときも同じ表示で、選択欄は出さない。
 // 全体が切れずに見えるよう画像は contain。
 // 横長（幅 ≧ 高さ）の立ち絵は中心枠だと小さく寂しくなるため、
 // 案Dとして左右カードの下まで全幅に伸ばす（CSS の
 // .pc-hero--wide-illust）。判定は画像の実寸が分かる読み込み後に
 // 行い、中心の絵が横長のときだけヒーローにクラスを付ける。
 // 切り替えで縦長に戻ればクラスが外れて従来表示に戻る。
+// 選択欄はカードに収めず、長方形の画像をそのまま縦並びに置く。
 const PC_ILLUST_WIDE_RATIO = 1;
 function pcIllustWideMark(img) {
   const card = img?.closest?.(".illust-card");
@@ -217,20 +223,42 @@ function pcIllustWideCheck(img) {
   if (card) pcIllustWideSync(card.closest(".pc-illust-stack"));
 }
 function pcIllustStackHtml(srcs) {
-  const cards = srcs.map((src, i) => `<article class="vcard illust-card" data-offset="${carouselOffset(i, 0, srcs.length)}" data-zoom="1" tabindex="${i === 0 ? 0 : -1}">
+  const cards = srcs.map((src, i) => `<article class="vcard illust-card" data-offset="${carouselOffset(i, 0, srcs.length)}" data-zoom="1" tabindex="${i === 0 ? 0 : -1}" aria-hidden="${i === 0 ? "false" : "true"}">
     <img class="vcard-img vcard-img--contain${i === 0 ? " zoomable" : ""}" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onload="pcIllustWideCheck(this)" onerror="this.closest('.vcard').remove()">
-    ${srcs.length >= 2 ? `<div class="vcard-plate"><span class="vcard-name">${i + 1}</span></div>` : ""}
   </article>`).join("");
-  return `<div class="vcarousel pc-illust-stack${srcs.length === 1 ? " pc-illust-stack--single" : ""}" data-index="0" data-count="${srcs.length}" tabindex="0" aria-label="立ち絵">${cards}`
-    + (srcs.length >= 2
-      ? vcardNavHtml("立ち絵").replaceAll('class="vcard-nav ', 'class="vcard-nav pc-illust-nav ')
-        + `<span class="vcard-count pc-illust-count">1 / ${srcs.length}</span>`
-      : "")
-    + `</div>`;
+  return `<div class="vcarousel pc-illust-stack${srcs.length === 1 ? " pc-illust-stack--single" : ""}" data-index="0" data-count="${srcs.length}" tabindex="0" aria-label="立ち絵">${cards}</div>`;
 }
-// 立ち絵切り替えは最初の形に戻し、TOPカルーセルと同じく
-// offset の変更に伴う横スライド（CSS transition）だけで行う。
-// スピード線などの追加演出は付けないので、ダークでも浮かない。
+// 右下（タグカードの下）の選択欄。カード枠・見出しは付けず、
+// 細めの横長長方形サムネイルをそのまま縦並びに置く。
+// 1枚だけの PC では出さない。
+function pcIllustSelectorHtml(srcs) {
+  if (!srcs || srcs.length < 2) return "";
+  const buttons = srcs.map((src, i) => `<button type="button" class="pc-illust-select-btn${i === 0 ? " is-active" : ""}" data-illust-index="${i}" aria-pressed="${i === 0 ? "true" : "false"}" aria-label="立ち絵 ${i + 1} を表示">
+      <img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.pc-illust-select-btn')?.remove()">
+      <span class="pc-illust-select-num" aria-hidden="true">${i + 1}</span>
+    </button>`).join("");
+  return `<div class="pc-illust-select" role="group" aria-label="立ち絵を選ぶ">${buttons}</div>`;
+}
+function pcIllustSelectorSync(stack) {
+  if (!stack?.classList?.contains("pc-illust-stack")) return;
+  const hero = stack.closest(".pc-hero");
+  if (!hero) return;
+  const index = Number(stack.dataset.index) || 0;
+  hero.querySelectorAll(".pc-illust-select-btn").forEach((btn) => {
+    const on = Number(btn.dataset.illustIndex) === index;
+    btn.classList.toggle("is-active", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+function pcIllustSelect(stack, index) {
+  const cards = stack?.querySelectorAll(".vcard");
+  if (!cards || index < 0 || index >= cards.length) return;
+  stack.dataset.index = String(index);
+  carouselApply(stack);
+}
+// 立ち絵切り替えは offset の変更に伴う横スライド
+// （CSS transition）だけで行う。中心以外は見せないので、
+// 選んだ絵が中央へ寄ってくる動きだけが残る。
 function pcIllustStackStep(stack, delta) {
   carouselStep(stack, delta);
 }

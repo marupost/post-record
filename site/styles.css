@@ -2546,7 +2546,8 @@ body.lightbox-open { overflow: hidden; }
 
 /* ---- PC 詳細ページ（ソシャゲ風） ---- */
 /* 真ん中に立ち絵を大きく置き、周りに情報カードを散らす。
- * 複数立ち絵は両サイドに縦長カード、‹ › で切り替え（panels.js）。
+ * 複数立ち絵は中央に1枚だけ出し、右下の細め長方形
+ * サムネイルで選ぶ（案E改1、panels.js）。
  * モバイルは 名前 → 立ち絵 → 各カード の順に縦積み。 */
 .detail.pc-detail { max-width: 1160px; }
 .pc-hero {
@@ -2785,21 +2786,54 @@ body.lightbox-open { overflow: hidden; }
 .pc-illust-stack .illust-card:not([data-offset="0"]) .vcard-name {
   font-size: 14px;
 }
-/* 矢印はサイド枠より前に出して常に見えるようにする。 */
-.pc-illust-stack .pc-illust-nav {
-  z-index: 20;
-  background: rgb(30 30 34 / .85);
-}
-.pc-illust-stack .vcard-nav--prev { left: 2px; }
-.pc-illust-stack .vcard-nav--next { right: 2px; }
-.pc-illust-count {
-  position: absolute; right: 10px; bottom: 8px; z-index: 8;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgb(30 30 34 / .72);
-  color: #d8d8d0;
-  font-family: var(--mono); font-size: 12px;
+/* メイン以外は中央左右に出さない（選択式、案E改1）。
+ * 切り替えの横スライド中だけ薄く寄ってくる動きが残る。 */
+.pc-illust-stack .illust-card:not([data-offset="0"]) {
+  opacity: 0;
   pointer-events: none;
+}
+/* 右下の選択欄：カードに収めず、細めの横長長方形の画像を
+ * そのまま縦並びに置く（見出し・カード枠なし）。 */
+.pc-illust-select {
+  position: relative; z-index: 6;
+  display: flex; flex-direction: column; gap: 8px;
+  min-width: 0;
+}
+.pc-illust-select-btn {
+  position: relative;
+  display: block; width: 100%; height: 56px;
+  padding: 0; overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  box-shadow: 0 6px 18px rgb(0 0 0 / .28);
+  cursor: pointer;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+.pc-illust-select-btn img {
+  display: block; width: 100%; height: 100%;
+  object-fit: cover; object-position: center 18%;
+}
+.pc-illust-select-btn:hover, .pc-illust-select-btn:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+  transform: translateX(-2px);
+}
+.pc-illust-select-btn.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 6px 18px rgb(0 0 0 / .28);
+}
+.pc-illust-select-num {
+  position: absolute; left: 6px; bottom: 6px;
+  min-width: 20px; height: 20px; padding: 0 5px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px;
+  background: rgb(20 20 24 / .82); color: #fff;
+  font-family: var(--mono); font-size: 11px; font-weight: 700; line-height: 1;
+  pointer-events: none;
+}
+.pc-illust-select-btn.is-active .pc-illust-select-num {
+  background: var(--accent); color: var(--on-accent);
 }
 /* 横長立ち絵（案D：左右カードの下まで伸ばす）。
  * 中心の絵が横長（幅 ≧ 高さ、panels.js が判定）のときだけ
@@ -2808,9 +2842,9 @@ body.lightbox-open { overflow: hidden; }
  * 大きく見せる。高さはステージ基準（min-height 720px）のまま
  * なので、複数立ち絵で横長／縦長が混ざっても画面は跳ねない。
  * 左右カードは半透明にして絵がうっすら覗くようにし、文字は
- * 読める濃さを保つ（ぼかしは軽く）。両サイドの覗きカードは
- * 全幅の絵と重なって煩くなるため隠し、‹ › と枚数表示で
- * 切り替えは維持する。縦長立ち絵は従来表示のまま。 */
+ * 読める濃さを保つ（ぼかしは軽く）。右下の選択サムネイルは
+ * 画像そのものが不透明なので、全幅の絵の上でもそのまま読める。
+ * 縦長立ち絵は従来表示のまま。 */
 .pc-hero--wide-illust .pc-illust-stack .illust-card:not([data-offset="0"]) {
   opacity: 0;
   pointer-events: none;
@@ -3088,12 +3122,19 @@ body.lightbox-open { overflow: hidden; }
 @media (max-width: 900px) {
   .pc-hero {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "name" "stage" "personal" "notes" "colors" "scenario" "history" "tags";
+    grid-template-areas: "name" "illusts" "stage" "personal" "notes" "colors" "scenario" "history" "tags";
     gap: 10px;
     padding: 48px 12px 14px;
   }
   .pc-hero-col { display: contents; }
   .pc-hero-col--left { padding-top: 0; }
+  /* 狭い画面では名前カードの下に横一列で並べる。 */
+  .pc-illust-select {
+    grid-area: illusts;
+    flex-direction: row;
+  }
+  .pc-illust-select-btn { flex: 1 1 0; height: 48px; min-width: 0; }
+  .pc-illust-select-btn:hover, .pc-illust-select-btn:focus-visible { transform: none; }
   .pc-stage {
     display: flex; flex-direction: column;
     min-height: 0;

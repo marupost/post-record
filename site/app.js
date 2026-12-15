@@ -2904,6 +2904,7 @@ function pcDetailHeadHtml(data, item, parts) {
     <section class="pc-float-card pc-card-tags">
       <div class="pc-tags">${tags.map((t, i) => `<button type="button" class="badge pc-tag-btn ${notionColorClass((d.attributeTagColors ?? [])[i])}" data-tag-popup="${esc(t)}" title="タグの説明を見る">${richTextHtml(t)}</button>`).join("")}</div>
     </section>` : ""}
+    ${pcIllustSelectorHtml(illustSrcs)}
     </div>
   </div>`;
 }
@@ -4207,16 +4208,10 @@ function bindDetailLinks() {
       else location.hash = backBtn.dataset.detailBack;
       return;
     }
-    const illustNav = e.target.closest?.(".pc-illust-nav");
-    if (illustNav) {
-      const stack = illustNav.closest(".pc-illust-stack");
-      if (stack) pcIllustStackStep(stack, Number(illustNav.dataset.carouselStep) || 0);
-      return;
-    }
-    const illustCard = e.target.closest?.(".illust-card");
-    if (illustCard && !illustCard.classList.contains("vcard--center")) {
-      const stack = illustCard.closest(".pc-illust-stack");
-      if (stack) pcIllustStackGoTo(stack, illustCard);
+    const illustSelectBtn = e.target.closest?.(".pc-illust-select-btn");
+    if (illustSelectBtn) {
+      const stack = illustSelectBtn.closest(".pc-hero")?.querySelector(".pc-illust-stack");
+      if (stack) pcIllustSelect(stack, Number(illustSelectBtn.dataset.illustIndex) || 0);
       return;
     }
     const moreBtn = e.target.closest?.(".pc-history-more");
