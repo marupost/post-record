@@ -2399,6 +2399,14 @@ details.session-timeline-entry > summary.session-timeline-head:focus-visible { c
   white-space: pre-wrap;
 }
 .flow-video { position: relative; aspect-ratio: 16 / 9; }
+.flow-video-file {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  margin: 0 auto;
+  background: #000;
+  border-radius: 8px;
+}
 .flow-video iframe {
   position: absolute;
   inset: 0;

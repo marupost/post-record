@@ -1551,6 +1551,10 @@ function talkFlowHtml(items, opts = {}) {
         return `<div class="flow-table-wrap"><table class="flow-table">${(item.rows ?? []).map((row, ri) =>
           `<tr>${(row ?? []).map((cell, ci) => `<td>${flowRichHtml(item.richRows?.[ri]?.[ci], cell)}</td>`).join("")}</tr>`).join("")}</table></div>`;
       case "video": {
+        // Notionへアップロードした動画（サイト内ファイル／暗号文内のdata URI）
+        if (/^(images\/|data:video\/)/.test(String(item.src ?? ""))) {
+          return `<figure class="talk-figure"><video class="flow-video-file" controls preload="metadata" playsinline src="${esc(item.src)}"></video>${item.caption ? `<figcaption class="talk-caption">${flowRichHtml(item.captionRich, item.caption)}</figcaption>` : ""}</figure>`;
+        }
         const embed = youtubeEmbedUrl(item.src);
         if (embed) {
           const tweet = embed.includes("platform.twitter.com");

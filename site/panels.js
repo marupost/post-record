@@ -943,7 +943,9 @@ function childDbSongRowHtml(r) {
   }
   const videoUrl = String(r.v ?? "").trim();
   const embed = videoUrl ? mediaEmbedUrl(videoUrl) : "";
-  const media = embed
+  const media = /^(images\/|data:video\/)/.test(videoUrl)
+    ? `<div class="childdb-song-media"><video class="flow-video-file" controls preload="metadata" playsinline src="${esc(videoUrl)}"></video></div>`
+    : embed
     ? `<div class="childdb-song-media"><div class="flow-video"><iframe src="${esc(embed)}" title="${esc(r.t || "曲")}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>`
     : videoUrl && /^https?:\/\//i.test(videoUrl)
       ? `<div class="childdb-song-media childdb-song-media--link"><a class="flow-link" href="${esc(videoUrl)}" target="_blank" rel="noopener noreferrer">${richTextHtml(videoUrl)}</a></div>`

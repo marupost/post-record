@@ -1,4 +1,7 @@
 import { writeFile, mkdir, readFile, readdir, unlink, stat } from "node:fs/promises";
+import { createWriteStream } from "node:fs";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { createHash } from "node:crypto";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -121,7 +124,15 @@ const DETAIL_IMAGES_DIR = join(SESSIONS_DIR, "detail");
 const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 // v3: column_list を平坦化せず、カラム構造（width_ratio 含む）を保持する。
 // v4: rich text の色指定（annotations.color）とブロック色を保持する。
-const FLOW_VERSION = 4;
+// v5: Notionへファイルとしてアップロードした動画を取り込む。
+const FLOW_VERSION = 5;
+// アップロード動画の取り込み上限。GitHub Pages全体1GBを圧迫しないよう、
+// 1ファイル25MBまで、1回の同期で新規ダウンロードは30件・150MBまで。
+// 予算で見送った分は次回同期で取り直す（fetchPageBodies参照）。
+const VIDEO_MAX_BYTES = Number(process.env.VIDEO_MAX_BYTES) || 25 * 1024 * 1024;
+const VIDEO_SYNC_MAX_FILES = Number(process.env.VIDEO_SYNC_MAX_FILES) || 30;
+const VIDEO_SYNC_MAX_BYTES = Number(process.env.VIDEO_SYNC_MAX_BYTES) || 150 * 1024 * 1024;
+const VIDEO_ENCRYPTED_MAX_BYTES = 3 * 1024 * 1024;
 // 人物・よその子を詳細対象に加えた際、未取得が680件残り、150件/同期では
 // 5回かかった。本文が空のページも1回の取得で確定できるよう300件にする。
 const BODY_NEW_PER_SYNC = 300;
@@ -369,6 +380,108 @@ async function downloadImageTo(url, dir, id, relPrefix, opts = {}) {
   return `${relPrefix}/${file}`;
 }
 
+const VIDEO_EXTS = ["mp4", "webm", "mov", "m4v", "ogv"];
+function videoExtFromUrl(url, contentType = "") {
+  let path = String(url);
+  try { path = decodeURIComponent(new URL(path).pathname); } catch { /* そのまま */ }
+  const m = path.match(/\.(mp4|webm|mov|m4v|ogv)$/i);
+  if (m) return m[1].toLowerCase();
+  const ct = String(contentType).toLowerCase();
+  if (ct.includes("mp4")) return "mp4";
+  if (ct.includes("webm")) return "webm";
+  if (ct.includes("quicktime")) return "mov";
+  if (ct.includes("ogg")) return "ogv";
+  return null;
+}
+
+// Notionへアップロードした動画をローカルへ保存する。署名URLは期限切れに
+// なるため、URLではなくブロックID由来のファイル名でキャッシュし、
+// 既存ファイルがあれば再ダウンロードしない。
+// 戻り値: { src, bytes, cached } / { tooLarge: true, bytes } /
+//         { deferred: true }（同期予算切れ。次回同期で再試行）/ null
+async function downloadVideoTo(url, dir, id, relPrefix, opts = {}) {
+  if (!url) return null;
+  await mkdir(dir, { recursive: true });
+  const stats = opts.stats ?? null;
+  try {
+    const files = await readdir(dir);
+    const existing = files.find((f) => VIDEO_EXTS.some((e) => f === `${id}.${e}`));
+    if (existing) {
+      const size = (await stat(join(dir, existing))).size;
+      if (size > 0) {
+        if (stats) stats.cached += 1;
+        return { src: `${relPrefix}/${existing}`, bytes: size, cached: true };
+      }
+    }
+  } catch { /* 無ければダウンロードへ */ }
+  const budget = opts.budget ?? null;
+  if (budget && (budget.files >= VIDEO_SYNC_MAX_FILES
+      || budget.bytes >= VIDEO_SYNC_MAX_BYTES)) {
+    if (stats) stats.deferred += 1;
+    return { deferred: true };
+  }
+  const res = await fetch(url, {
+    signal: AbortSignal.timeout(180000),
+    headers: { "User-Agent": "post-record-sync/1.0" },
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const ext = videoExtFromUrl(url, res.headers.get("content-type") ?? "");
+  if (!ext) return null;
+  const declared = Number(res.headers.get("content-length")) || 0;
+  if (declared > VIDEO_MAX_BYTES) {
+    try { await res.body?.cancel(); } catch { /* noop */ }
+    if (stats) stats.tooLarge += 1;
+    return { tooLarge: true, bytes: declared };
+  }
+  if (budget && declared > 0 && budget.bytes + declared > VIDEO_SYNC_MAX_BYTES
+      && budget.files > 0) {
+    try { await res.body?.cancel(); } catch { /* noop */ }
+    if (stats) stats.deferred += 1;
+    return { deferred: true };
+  }
+  const file = `${id}.${ext}`;
+  const tmp = join(dir, `${file}.part`);
+  let bytes = 0;
+  const counter = new TransformStream({
+    transform(chunk, controller) {
+      bytes += chunk.byteLength;
+      if (bytes > VIDEO_MAX_BYTES) {
+        throw new Error("video too large");
+      }
+      controller.enqueue(chunk);
+    },
+  });
+  try {
+    await pipeline(Readable.fromWeb(res.body.pipeThrough(counter)),
+      createWriteStream(tmp));
+  } catch (err) {
+    try { await unlink(tmp); } catch { /* noop */ }
+    if (String(err?.message).includes("video too large")) {
+      if (stats) stats.tooLarge += 1;
+      return { tooLarge: true, bytes };
+    }
+    throw err;
+  }
+  if (!bytes) { try { await unlink(tmp); } catch { /* noop */ } return null; }
+  const { rename } = await import("node:fs/promises");
+  await rename(tmp, join(dir, file));
+  if (budget) { budget.files += 1; budget.bytes += bytes; }
+  if (stats) { stats.downloaded += 1; stats.bytes += bytes; }
+  return { src: `${relPrefix}/${file}`, bytes, cached: false };
+}
+
+function newVideoStats() {
+  return { downloaded: 0, bytes: 0, cached: 0, tooLarge: 0, deferred: 0, failed: 0 };
+}
+function logVideoStats(label, stats) {
+  if (!stats || !(stats.downloaded || stats.cached || stats.tooLarge
+      || stats.deferred || stats.failed)) return;
+  const mb = (n) => `${(n / 1024 / 1024).toFixed(1)}MB`;
+  console.log(`  → アップロード動画（${label}）：新規 ${stats.downloaded} 件 ${mb(stats.bytes)}、`
+    + `キャッシュ再利用 ${stats.cached} 件、上限超過で見送り ${stats.tooLarge} 件、`
+    + `同期予算で次回へ ${stats.deferred} 件、失敗 ${stats.failed} 件`);
+}
+
 // ---- 既存画像の一括 WebP 移行（段階的） ----
 // 本文画像など、再ダウンロードされない既存ファイル（詳細本文の使い回し等）を
 // 大きい順に WebP 化し、JSON 内の参照も書き換える。1回の同期で処理する量に
@@ -427,6 +540,7 @@ async function migrateExistingImages(opts = {}) {
   for (const full of files) {
     let size = 0;
     try { size = (await stat(full)).size; } catch { continue; }
+    if (!/\.(png|jpe?g|webp|avif|gif|svg)$/i.test(full)) continue; // 動画等は対象外
     stats.scanned += 1;
     stats.totalBytes += size;
     const rel = relative(imagesDir, full);
@@ -816,6 +930,18 @@ async function fetchPageFlow(pageId, opts = {}) {
   const maxDepth = opts.maxDepth ?? 4;
   const maxCalls = opts.maxCalls ?? 25;
   const skipImages = Boolean(opts.skipImages);
+  // ワンクッション／外部URLページでは動画を平文ファイルにしない。
+  const skipVideos = Boolean(opts.skipVideos);
+  const videoDir = opts.videoDir ?? imageDir;
+  const videoRel = opts.videoRel ?? imageRel;
+  const videoStats = opts.videoStats ?? null;
+  const downloadVideo = opts.downloadVideo
+    ?? (async (url, block) => {
+      const r = await downloadVideoTo(url, videoDir,
+        `${pageId}-v-${block.id}`, videoRel,
+        { budget: opts.videoBudget ?? null, stats: videoStats });
+      return r?.src ?? null;
+    });
   let calls = 0;
   let imgIndex = 0;
   function blockText(block) {
@@ -890,6 +1016,31 @@ async function fetchPageFlow(pageId, opts = {}) {
       cursor = res.has_more ? res.next_cursor : null;
     } while (cursor);
     return children;
+  }
+  async function uploadedVideoItem(block, url) {
+    const caption = captionText(block).trim();
+    if (url && !skipVideos) {
+      try {
+        const src = await downloadVideo(url, block);
+        if (src) {
+          const vItem = { type: "video", src, caption };
+          const capRich = captionRich(block);
+          if (capRich) vItem.captionRich = capRich;
+          return vItem;
+        }
+      } catch {
+        if (videoStats) videoStats.failed += 1;
+        // 動画1件の失敗で全体を止めない。次回取り直し対象にはしない
+        // （署名URL切れ等で毎回失敗し続けるのを避ける）。
+      }
+    }
+    if (caption) {
+      const capItem = { type: "text", style: "paragraph", text: caption };
+      const capRich = captionRich(block);
+      if (capRich) capItem.rich = capRich;
+      return capItem;
+    }
+    return null;
   }
   async function collectTabs(block, depth) {
     if (!block.has_children) return null;
@@ -974,18 +1125,29 @@ async function fetchPageFlow(pageId, opts = {}) {
         continue;
       }
       if (block.type === "video") {
-        const url = block.video?.type === "external" ? block.video.external?.url : null;
-        if (url) {
-          const vItem = { type: "video", src: url, caption: captionText(block).trim() };
+        if (block.video?.type === "external" && block.video.external?.url) {
+          const vItem = { type: "video", src: block.video.external.url, caption: captionText(block).trim() };
           const capRich = captionRich(block);
           if (capRich) vItem.captionRich = capRich;
           items.push(vItem);
+        } else if (block.video?.type === "file" && block.video.file?.url) {
+          // Notionへアップロードした動画。署名URLは期限切れになるので
+          // 同期時にダウンロードしてサイト内ファイルとして再生する。
+          const item = await uploadedVideoItem(block, block.video.file.url);
+          if (item) items.push(item);
+        } else if (captionText(block).trim()) {
+          items.push({ type: "text", style: "paragraph", text: captionText(block).trim() });
         }
-        else if (captionText(block).trim()) items.push({ type: "text", style: "paragraph", text: captionText(block).trim() });
         continue;
       }
       if (["embed", "bookmark", "link_preview", "audio", "file", "pdf"].includes(block.type)) {
         const v = block[block.type] ?? {};
+        const fileUrl = v.type === "file" ? v.file?.url : null;
+        if (fileUrl && videoExtFromUrl(fileUrl)) {
+          const item = await uploadedVideoItem(block, fileUrl);
+          if (item) items.push(item);
+          continue;
+        }
         const url = v.url ?? (v.type === "external" ? v.external?.url : null);
         if (url) {
           // 動画・ポスト埋め込みとして表示できるサービスは video として保存する
@@ -1095,8 +1257,8 @@ const cells = row.table_row?.cells ?? [];
   return collect(pageId, 0);
 }
 
-async function fetchTalkFlow(pageId, listChildren, download) {
-  return fetchPageFlow(pageId, { listChildren, download });
+async function fetchTalkFlow(pageId, listChildren, download, opts = {}) {
+  return fetchPageFlow(pageId, { listChildren, download, ...opts });
 }
 
 function talkFlowText(items) {
@@ -1498,6 +1660,17 @@ function planBodyFetches(candidates, manifest, cap = BODY_NEW_PER_SYNC) {
   };
 }
 
+function flowMediaLocals(items, out = []) {
+  for (const item of items ?? []) {
+    if ((item.type === "image" || item.type === "video") && item.src
+        && String(item.src).startsWith("images/")) out.push(item.src);
+    if (Array.isArray(item.items)) flowMediaLocals(item.items, out);
+    if (item.type === "tabs") for (const t of item.tabs ?? []) flowMediaLocals(t.items, out);
+    if (item.type === "columns") for (const c of item.columns ?? []) flowMediaLocals(c.items, out);
+  }
+  return out;
+}
+
 function flowImageLocals(items, out = []) {
   for (const item of items ?? []) {
     if (item.type === "image" && item.src) out.push(item.src);
@@ -1634,8 +1807,11 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
   let fetched = 0;
   let refetched = 0;
   let failed = 0;
+  const videoBudget = { files: 0, bytes: 0 };
+  const videoStats = newVideoStats();
   for (const c of plan.fetch) {
     try {
+      const deferredBefore = videoStats.deferred;
       const flow = fetchFlow
         ? await fetchFlow(c)
         : await fetchPageFlow(c.id, {
@@ -1645,11 +1821,18 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
           maxDepth: 6,
           maxCalls: 60,
           skipImages: Boolean(c.externalUrl),
+          // ワンクッション内・外部URLページの動画は平文公開しない。
+          skipVideos: Boolean(c.externalUrl || c.cushion),
+          videoBudget, videoStats,
         });
-      const images = flowImageLocals(flow);
+      const images = flowMediaLocals(flow);
+      // 同期予算で動画を見送ったページは、次回同期で取り直せるよう
+      // 旧flowVersionのまま記録する。
+      const flowVersion = videoStats.deferred > deferredBefore
+        ? FLOW_VERSION - 1 : FLOW_VERSION;
       const detail = {
         id: c.id, db: c.db, lastEdited: c.lastEdited ?? null,
-        fetchedAt: new Date().toISOString(), flowVersion: FLOW_VERSION, flow,
+        fetchedAt: new Date().toISOString(), flowVersion, flow,
       };
       await writeFile(join(DETAIL_DIR, c.db, `${c.id}.json`), JSON.stringify(detail), "utf-8");
       const oldImages = manifest.pages[c.id]?.images ?? [];
@@ -1660,7 +1843,7 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
       }
       manifest.pages[c.id] = {
         db: c.db, lastEdited: c.lastEdited ?? null,
-        fetchedAt: detail.fetchedAt, flowVersion: FLOW_VERSION, images,
+        fetchedAt: detail.fetchedAt, flowVersion: detail.flowVersion, images,
       };
       fetched += 1;
       if (c.refetch) refetched += 1;
@@ -1703,6 +1886,7 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
     await sleep(250);
   }
 
+  logVideoStats("詳細ページ", videoStats);
   await writeFile(BODY_MANIFEST, JSON.stringify(manifest, null, 2), "utf-8");
   const stats = {
     total: plan.total, fetched, refetched, kept: plan.kept,
@@ -2536,11 +2720,30 @@ async function downloadEncryptedImage(url) {
   }
   return `data:${mime};base64,${buf.toString("base64")}`;
 }
+async function downloadEncryptedVideo(url) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(120000),
+    headers: { "User-Agent": "post-record-sync/1.0" } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const ext = videoExtFromUrl(url, res.headers.get("content-type") ?? "");
+  if (!ext) return null;
+  const declared = Number(res.headers.get("content-length")) || 0;
+  if (declared > VIDEO_ENCRYPTED_MAX_BYTES) {
+    try { await res.body?.cancel(); } catch { /* noop */ }
+    return null; // 大きい動画は暗号文に入れない（キャプションのみ）
+  }
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (!buf.length || buf.length > VIDEO_ENCRYPTED_MAX_BYTES) return null;
+  const mime = ext === "mov" ? "video/quicktime" : `video/${ext}`;
+  return `data:${mime};base64,${buf.toString("base64")}`;
+}
 async function fetchEncryptedFlow(pageId, opts = {}) {
   return fetchPageFlow(pageId, {
     download: (url) => downloadEncryptedImage(url),
+    // パスワード付き動画は平文ファイルにせず、小さいものだけ暗号文へ。
+    downloadVideo: (url) => downloadEncryptedVideo(url),
     maxDepth: opts.maxDepth ?? 6, maxCalls: opts.maxCalls ?? 60,
     skipImages: Boolean(opts.skipImages),
+    skipVideos: Boolean(opts.skipImages),
   });
 }
 
@@ -2814,6 +3017,7 @@ async function main() {
       for (const item of items) {
         detailCandidates.push({ db: db.key, id: item.id, lastEdited: item.lastEdited ?? null,
           locked: Boolean(item.locked), password: pagePasswords.get(item.id) ?? null,
+          cushion: Boolean(item.cushion),
           externalUrl: item.externalUrl ?? "",
           coverUrl: db.key === "memos" && !item.externalUrl
             ? (memoCoverCandidates.get(item.id) ?? null) : null });
@@ -2861,6 +3065,8 @@ async function main() {
     }
     if (db.key === "talk" && talkShared) {
       let done = 0, withImages = 0, withDividers = 0, withTabs = 0;
+      const talkVideoBudget = { files: 0, bytes: 0 };
+      const talkVideoStats = newVideoStats();
       const visible = items;
       for (const item of visible) {
         try {
@@ -2872,7 +3078,10 @@ async function main() {
             await new Promise((r) => setTimeout(r, 350));
             continue;
           }
-          const flow = await fetchTalkFlow(item.id);
+          const flow = await fetchTalkFlow(item.id, undefined, undefined, {
+            skipVideos: Boolean(item.cushion),
+            videoBudget: talkVideoBudget, videoStats: talkVideoStats,
+          });
           item.display.flow = flow;
           item.display.text = talkFlowText(flow);
           if (talkFlowHas(flow, "image")) withImages += 1;
@@ -2885,6 +3094,7 @@ async function main() {
         await new Promise((r) => setTimeout(r, 350));
       }
       console.log(`  → 壁打ちの本文を ${done} / ${visible.length} 件取得しました（区切り線あり ${withDividers} 件、タブ付き ${withTabs} 件、画像付き ${withImages} 件）`);
+      logVideoStats("壁打ち", talkVideoStats);
     }
     if (db.key === "records" && hiddenSessionStatus > 0) {
       console.log(`  → 状態（未着手／進行中 等）のため伏せた ${hiddenSessionStatus} 件`);
@@ -2976,7 +3186,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, pageIconOf, downloadPeopleIcons };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
