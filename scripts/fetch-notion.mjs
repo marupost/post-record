@@ -127,7 +127,14 @@ const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 // v5: Notionへファイルとしてアップロードした動画を取り込む。
 // v6: ワンクッション内ページのアップロード動画も取り込む
 //     （平文ファイルとして置き、表示は警告画像クリック後だけ）。
-const FLOW_VERSION = 6;
+// v7: 本文取得のAPI呼び出し上限（旧60回）で大きいページが途中で
+//     打ち切られていた不具合の修正。上限を上げ、打ち切られた
+//     ページも取り直せるよう全詳細ページを再取得対象にする。
+const FLOW_VERSION = 7;
+// 詳細本文1ページ分のブロック取得API呼び出し上限。コールアウト＋
+// カラム等の入れ子が多いページは1項目で4回程度使うため、
+// 65人分並ぶようなページでは300回近く必要になる。
+const DETAIL_MAX_CALLS = 1500;
 // アップロード動画の取り込み上限。GitHub Pages全体1GBを圧迫しないよう、
 // 1ファイル25MBまで、1回の同期で新規ダウンロードは30件・150MBまで。
 // 予算で見送った分は次回同期で取り直す（fetchPageBodies参照）。
@@ -946,6 +953,7 @@ async function fetchPageFlow(pageId, opts = {}) {
       return r?.src ?? null;
     });
   let calls = 0;
+  let truncated = false;
   let imgIndex = 0;
   function blockText(block) {
     const rich = block?.[block.type]?.rich_text ?? [];
@@ -1012,7 +1020,7 @@ async function fetchPageFlow(pageId, opts = {}) {
     const children = [];
     let cursor;
     do {
-      if (calls >= maxCalls) break;
+      if (calls >= maxCalls) { truncated = true; break; }
       calls += 1;
       const res = await listChildren(blockId, cursor);
       children.push(...(res.results ?? []));
@@ -1257,7 +1265,9 @@ const cells = row.table_row?.cells ?? [];
     }
     return normalizeSpacers(items);
   }
-  return collect(pageId, 0);
+  const flow = await collect(pageId, 0);
+  if (truncated && typeof opts.onTruncate === "function") opts.onTruncate(calls);
+  return flow;
 }
 
 async function fetchTalkFlow(pageId, listChildren, download, opts = {}) {
@@ -1822,7 +1832,9 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
           imageRel: "images/sessions/detail",
           imageId: (url) => `${c.id}-${hashUrl(url)}`,
           maxDepth: 6,
-          maxCalls: 60,
+          maxCalls: DETAIL_MAX_CALLS,
+          onTruncate: (calls) => console.warn(
+            `  ⚠ 本文が大きすぎて取得を打ち切りました（${calls}回）: ${c.id} (${c.db})`),
           skipImages: Boolean(c.externalUrl),
           // 外部URLページの動画は取り込まない。ワンクッション内は
           // 警告画像クリック後に再生できるよう取り込む。
@@ -2745,7 +2757,8 @@ async function fetchEncryptedFlow(pageId, opts = {}) {
     download: (url) => downloadEncryptedImage(url),
     // パスワード付き動画は平文ファイルにせず、小さいものだけ暗号文へ。
     downloadVideo: (url) => downloadEncryptedVideo(url),
-    maxDepth: opts.maxDepth ?? 6, maxCalls: opts.maxCalls ?? 60,
+    maxDepth: opts.maxDepth ?? 6, maxCalls: opts.maxCalls ?? DETAIL_MAX_CALLS,
+    onTruncate: opts.onTruncate,
     skipImages: Boolean(opts.skipImages),
     skipVideos: Boolean(opts.skipImages),
   });
@@ -3076,13 +3089,16 @@ async function main() {
         try {
           item.display = item.display ?? {};
           if (item.locked) {
-            const flow = await fetchEncryptedFlow(item.id, { maxDepth: 4, maxCalls: 25 });
+            const flow = await fetchEncryptedFlow(item.id, { maxDepth: 6, maxCalls: 300 });
             item.encrypted = await encryptPayload(pagePasswords.get(item.id), { flow });
             done += 1;
             await new Promise((r) => setTimeout(r, 350));
             continue;
           }
           const flow = await fetchTalkFlow(item.id, undefined, undefined, {
+            maxDepth: 6, maxCalls: 300,
+            onTruncate: (calls) => console.warn(
+              `  ⚠ 壁打ち本文が大きすぎて取得を打ち切りました（${calls}回）: ${item.id}`),
             // ワンクッション内も警告画像クリック後に再生できるよう取り込む。
             skipVideos: false,
             videoBudget: talkVideoBudget, videoStats: talkVideoStats,
