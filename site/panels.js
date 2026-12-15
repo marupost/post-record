@@ -34,6 +34,7 @@ function carouselApply(root) {
   });
   const count = root.querySelector(".vcard-count");
   if (count) count.textContent = `${index + 1} / ${cards.length}`;
+  pcIllustWideSync(root);
 }
 function carouselStep(root, delta) {
   const cards = root.querySelectorAll(".vcard");
@@ -191,9 +192,33 @@ async function renderTopHero(data) {
 // PC 詳細の立ち絵：縦長カードのメイン表示＋両側のカード。
 // 1枚だけのときも同じカードで出す（矢印・枚数表示は出さない）。
 // 全体が切れずに見えるよう画像は contain。
+// 横長（幅 ≧ 高さ）の立ち絵は中心枠だと小さく寂しくなるため、
+// 案Dとして左右カードの下まで全幅に伸ばす（CSS の
+// .pc-hero--wide-illust）。判定は画像の実寸が分かる読み込み後に
+// 行い、中心の絵が横長のときだけヒーローにクラスを付ける。
+// 切り替えで縦長に戻ればクラスが外れて従来表示に戻る。
+const PC_ILLUST_WIDE_RATIO = 1;
+function pcIllustWideMark(img) {
+  const card = img?.closest?.(".illust-card");
+  if (!card || !img.naturalWidth || !img.naturalHeight) return null;
+  card.dataset.wide = img.naturalWidth >= img.naturalHeight * PC_ILLUST_WIDE_RATIO ? "1" : "0";
+  return card;
+}
+function pcIllustWideSync(root) {
+  if (!root?.classList?.contains("pc-illust-stack")) return;
+  const center = root.querySelector('.illust-card[data-offset="0"]');
+  const img = center?.querySelector("img");
+  if (img) pcIllustWideMark(img);
+  root.closest(".pc-hero")?.classList.toggle(
+    "pc-hero--wide-illust", center?.dataset.wide === "1");
+}
+function pcIllustWideCheck(img) {
+  const card = pcIllustWideMark(img);
+  if (card) pcIllustWideSync(card.closest(".pc-illust-stack"));
+}
 function pcIllustStackHtml(srcs) {
   const cards = srcs.map((src, i) => `<article class="vcard illust-card" data-offset="${carouselOffset(i, 0, srcs.length)}" data-zoom="1" tabindex="${i === 0 ? 0 : -1}">
-    <img class="vcard-img vcard-img--contain${i === 0 ? " zoomable" : ""}" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.vcard').remove()">
+    <img class="vcard-img vcard-img--contain${i === 0 ? " zoomable" : ""}" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onload="pcIllustWideCheck(this)" onerror="this.closest('.vcard').remove()">
     ${srcs.length >= 2 ? `<div class="vcard-plate"><span class="vcard-name">${i + 1}</span></div>` : ""}
   </article>`).join("");
   return `<div class="vcarousel pc-illust-stack${srcs.length === 1 ? " pc-illust-stack--single" : ""}" data-index="0" data-count="${srcs.length}" tabindex="0" aria-label="立ち絵">${cards}`

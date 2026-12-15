@@ -38,6 +38,7 @@
   --grid-line: rgb(255 255 255 / .012);
   --scan-line: rgb(255 255 255 / .006);
   --panel-92: rgb(35 35 40 / .92);
+  --panel-wide: rgb(35 35 40 / .85); /* 横長立ち絵の上に重ねるカード（ダーク：半透明の暗地） */
   --hover-wash: rgb(255 255 255 / .02);
   --bar-track: rgb(255 255 255 / .08);
   --raised: #34343b;         /* 一段持ち上げた面 */
@@ -106,6 +107,7 @@
   --grid-line: rgb(38 38 38 / .035);
   --scan-line: rgb(38 38 38 / .025);
   --panel-92: rgb(255 255 255 / .94);
+  --panel-wide: rgb(255 255 255 / .85); /* 横長立ち絵の上に重ねるカード（ライト：半透明の白地） */
   --hover-wash: rgb(38 38 38 / .04);
   --bar-track: rgb(38 38 38 / .10);
   --raised: #eeeeee;
@@ -2799,6 +2801,32 @@ body.lightbox-open { overflow: hidden; }
   font-family: var(--mono); font-size: 12px;
   pointer-events: none;
 }
+/* 横長立ち絵（案D：左右カードの下まで伸ばす）。
+ * 中心の絵が横長（幅 ≧ 高さ、panels.js が判定）のときだけ
+ * .pc-hero--wide-illust が付き、中心カードをステージ幅＋左右
+ * カード列（254px×2＋gap 28px ≒ 536px）ぶん広げて絵を切らずに
+ * 大きく見せる。高さはステージ基準（min-height 720px）のまま
+ * なので、複数立ち絵で横長／縦長が混ざっても画面は跳ねない。
+ * 左右カードは半透明にして絵がうっすら覗くようにし、文字は
+ * 読める濃さを保つ（ぼかしは軽く）。両サイドの覗きカードは
+ * 全幅の絵と重なって煩くなるため隠し、‹ › と枚数表示で
+ * 切り替えは維持する。縦長立ち絵は従来表示のまま。 */
+.pc-hero--wide-illust .pc-illust-stack .illust-card:not([data-offset="0"]) {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (min-width: 901px) {
+  .pc-hero--wide-illust .pc-illust-stack .illust-card[data-offset="0"],
+  .pc-hero--wide-illust .pc-illust-stack--single .illust-card[data-offset="0"] {
+    width: calc(100% + 500px);
+  }
+  .pc-hero--wide-illust .pc-float-card {
+    background: var(--panel-wide);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    transition: background-color .45s ease;
+  }
+}
 /* 台詞は真ん中の立ち絵の両脇に縦書きで置く（右が先、左が後）。
  * 矢印（ステージ両端）と重ならないよう幅を制限し、長い台詞は
  * 高さで折り返して次の列へ回す。クリックは立ち絵へ通す。 */
@@ -3080,6 +3108,12 @@ body.lightbox-open { overflow: hidden; }
   .pc-illust-stack--single .illust-card[data-offset="0"] {
     width: min(88%, 340px);
     height: 100%;
+  }
+  /* 横長立ち絵はスマホでもステージ幅いっぱいに広げる
+   * （カードは縦積みのまま重ねない。高さ基準は 560px のまま）。 */
+  .pc-hero--wide-illust .pc-illust-stack .illust-card[data-offset="0"],
+  .pc-hero--wide-illust .pc-illust-stack--single .illust-card[data-offset="0"] {
+    width: 100%;
   }
   .pc-illust-stack .illust-card[data-offset="0"] .vcard-img {
     transform: none;
