@@ -1233,7 +1233,12 @@ async function openTagPopup(name, id, trigger) {
   backdrop.addEventListener("click", (e) => {
     if (e.target === backdrop || e.target.closest?.(".tag-popup-close, [data-tag-popup-close]")) closeTagPopup();
     const toTag = e.target.closest?.("[data-tag-popup-tag]");
-    if (toTag) { tagSelectId = toTag.dataset.tagPopupTag; closeTagPopup(); }
+    if (toTag) {
+      tagSelectId = toTag.dataset.tagPopupTag;
+      // TAGタブが描画済みでも再描画して該当大分類へ切り替えるための印。
+      tagSelectJumpId = tagSelectId;
+      closeTagPopup();
+    }
   });
   try { await ensureData(["tags", "pc"]); } catch { /* 下で未検出として出す */ }
   if (!backdrop.isConnected) return;
@@ -1435,6 +1440,9 @@ function renderPcSelect(list, groups) {
 // 概要・説明と紐づく PC 全員。紐づく PC は display.pcIds（PCリスト）が
 // 正で、無い古い JSON では PC の属性タグ名から逆引きする。
 let tagSelectId = "";
+// ポップアップ「TAGタブで見る」で指定されたタグ。描画済みタブの
+// 再描画判定（app.js）と、該当カードを視界へ寄せるのに使う。
+let tagSelectJumpId = "";
 let tagSelectItems = [];
 // TAGタブのサブタブ（タグ／用語）ごとに選択を覚える。
 let tagSelectMode = "tag";
@@ -1602,10 +1610,19 @@ function renderTagSelect(list, groups, pcs, mode = "tag", extra = {}) {
   }
   const allItems = groups.flatMap(([, items]) => items);
   const groupById = new Map(groups.flatMap(([g, items]) => items.map((t) => [t.id, g])));
-  // ポップアップから「TAGタブで見る」で来た選択（tagSelectId）はタグ側に反映し、
-  // そのタグの大分類タブへ切り替える。
+  // ポップアップから「TAGタブで見る」で来た選択はタグ側に反映し、
+  // そのタグの大分類タブへ切り替える（小分類は下で開く）。
   let major = tagMajorByMode[tagSelectMode];
-  if (tagSelectId && tagSelectMode === "tag"
+  let jumped = false;
+  if (tagSelectMode === "tag" && tagSelectJumpId) {
+    if (groupById.has(tagSelectJumpId)) {
+      tagSelectId = tagSelectJumpId;
+      tagSelectIdByMode.tag = tagSelectJumpId;
+      major = groupById.get(tagSelectJumpId);
+      jumped = true;
+    }
+    tagSelectJumpId = "";
+  } else if (tagSelectId && tagSelectMode === "tag"
       && tagSelectId !== tagSelectIdByMode.tag && groupById.has(tagSelectId)) {
     tagSelectIdByMode.tag = tagSelectId;
     major = groupById.get(tagSelectId);
@@ -1673,6 +1690,20 @@ function renderTagSelect(list, groups, pcs, mode = "tag", extra = {}) {
     </div>
     <aside class="tag-preview" aria-live="polite">${tagPreviewHtml(picked)}</aside>
   </div>` : `<p>${yougo ? "用語" : "タグ"}がありません。</p>`;
+  if (jumped) {
+    // 左パネルのスクロール位置が前のままだと該当カードが見えないので寄せる。
+    // 描画直後はレイアウトがずれることがあるので、確定後にもう一度寄せる。
+    const align = () => {
+      const sc = list.querySelector(".tag-scroll");
+      const card = list.querySelector(".tag-card--selected");
+      if (!sc || !card) return;
+      const scRect = sc.getBoundingClientRect();
+      const cardRect = card.getBoundingClientRect();
+      sc.scrollTop = Math.max(0, sc.scrollTop + cardRect.top - scRect.top - 8);
+    };
+    align();
+    requestAnimationFrame(() => requestAnimationFrame(align));
+  }
   if (list.dataset.tagSelectBound) return;
   list.dataset.tagSelectBound = "1";
   const apply = (item, focus) => {

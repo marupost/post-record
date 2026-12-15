@@ -5222,6 +5222,16 @@ function requestTopRender() {
 
 function requestTabRender(tab) {
   if (tab === "top") { requestTopRender(); return; }
+  if (tab === "tag" && tagSelectJumpId) {
+    // ポップアップ「TAGタブで見る」: 用語サブタブに居てもタグ側へ戻し、
+    // 描画済みでも再描画しないと直前の大分類・選択のままになる。
+    if (tagSubTab !== "tag") {
+      tagSubTab = "tag";
+      document.querySelectorAll(".sub-tab[data-tag-tab]").forEach((b) =>
+        b.classList.toggle("active", b.dataset.tagTab === "tag"));
+    }
+    if (renderedTabs.has(tab)) { renderTags(data); return; }
+  }
   if (renderedTabs.has(tab)) return;
   if (pendingTabs.has(tab)) return;
   pendingTabs.add(tab);
