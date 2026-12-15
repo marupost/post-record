@@ -206,43 +206,43 @@ body {
  * 対象はページ全体と、内部スクロールする領域（PCアイコン一覧、
  * ライトボックス、コード・表・数式）。つまみは掴みやすい太さを残す。 */
 html, .pc-icon-scroll, .lightbox-scroll,
-.flow-code, .flow-table-wrap, .flow-equation, .pc-uni-body--scroll {
+.flow-code, .flow-table-wrap, .flow-equation, .pc-uni-panel--desc.is-scroll .pc-uni-body, .pc-uni-panel--desc .pc-uni-body--solo {
   scrollbar-width: thin;
   scrollbar-color: var(--accent-dim) var(--bg-panel);
 }
 html::-webkit-scrollbar, .pc-icon-scroll::-webkit-scrollbar,
 .lightbox-scroll::-webkit-scrollbar, .flow-code::-webkit-scrollbar,
-.flow-table-wrap::-webkit-scrollbar, .flow-equation::-webkit-scrollbar, .pc-uni-body--scroll::-webkit-scrollbar {
+.flow-table-wrap::-webkit-scrollbar, .flow-equation::-webkit-scrollbar, .pc-uni-panel--desc.is-scroll .pc-uni-body::-webkit-scrollbar, .pc-uni-panel--desc .pc-uni-body--solo::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 html::-webkit-scrollbar-track, .pc-icon-scroll::-webkit-scrollbar-track,
 .lightbox-scroll::-webkit-scrollbar-track, .flow-code::-webkit-scrollbar-track,
-.flow-table-wrap::-webkit-scrollbar-track, .flow-equation::-webkit-scrollbar-track, .pc-uni-body--scroll::-webkit-scrollbar-track {
+.flow-table-wrap::-webkit-scrollbar-track, .flow-equation::-webkit-scrollbar-track, .pc-uni-panel--desc.is-scroll .pc-uni-body::-webkit-scrollbar-track, .pc-uni-panel--desc .pc-uni-body--solo::-webkit-scrollbar-track {
   background: var(--bg-panel);
   border-left: 1px solid var(--line);
 }
 html::-webkit-scrollbar-thumb, .pc-icon-scroll::-webkit-scrollbar-thumb,
 .lightbox-scroll::-webkit-scrollbar-thumb, .flow-code::-webkit-scrollbar-thumb,
-.flow-table-wrap::-webkit-scrollbar-thumb, .flow-equation::-webkit-scrollbar-thumb, .pc-uni-body--scroll::-webkit-scrollbar-thumb {
+.flow-table-wrap::-webkit-scrollbar-thumb, .flow-equation::-webkit-scrollbar-thumb, .pc-uni-panel--desc.is-scroll .pc-uni-body::-webkit-scrollbar-thumb, .pc-uni-panel--desc .pc-uni-body--solo::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, var(--accent-dim), var(--green-dim));
   border: 2px solid var(--bg-panel);
   border-radius: 999px;
 }
 html::-webkit-scrollbar-thumb:hover, .pc-icon-scroll::-webkit-scrollbar-thumb:hover,
 .lightbox-scroll::-webkit-scrollbar-thumb:hover, .flow-code::-webkit-scrollbar-thumb:hover,
-.flow-table-wrap::-webkit-scrollbar-thumb:hover, .flow-equation::-webkit-scrollbar-thumb:hover, .pc-uni-body--scroll::-webkit-scrollbar-thumb:hover {
+.flow-table-wrap::-webkit-scrollbar-thumb:hover, .flow-equation::-webkit-scrollbar-thumb:hover, .pc-uni-panel--desc.is-scroll .pc-uni-body::-webkit-scrollbar-thumb:hover, .pc-uni-panel--desc .pc-uni-body--solo::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, var(--accent), var(--green));
   box-shadow: 0 0 6px var(--accent-glow);
 }
 html::-webkit-scrollbar-thumb:active, .pc-icon-scroll::-webkit-scrollbar-thumb:active,
 .lightbox-scroll::-webkit-scrollbar-thumb:active, .flow-code::-webkit-scrollbar-thumb:active,
-.flow-table-wrap::-webkit-scrollbar-thumb:active, .flow-equation::-webkit-scrollbar-thumb:active, .pc-uni-body--scroll::-webkit-scrollbar-thumb:active {
+.flow-table-wrap::-webkit-scrollbar-thumb:active, .flow-equation::-webkit-scrollbar-thumb:active, .pc-uni-panel--desc.is-scroll .pc-uni-body::-webkit-scrollbar-thumb:active, .pc-uni-panel--desc .pc-uni-body--solo::-webkit-scrollbar-thumb:active {
   background: var(--accent);
 }
 html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .lightbox-scroll::-webkit-scrollbar-corner, .flow-code::-webkit-scrollbar-corner,
-.flow-table-wrap::-webkit-scrollbar-corner, .flow-equation::-webkit-scrollbar-corner, .pc-uni-body--scroll::-webkit-scrollbar-corner {
+.flow-table-wrap::-webkit-scrollbar-corner, .flow-equation::-webkit-scrollbar-corner, .pc-uni-panel--desc.is-scroll .pc-uni-body::-webkit-scrollbar-corner, .pc-uni-panel--desc .pc-uni-body--solo::-webkit-scrollbar-corner {
   background: var(--bg-panel);
 }
 
@@ -2391,7 +2391,17 @@ body.lightbox-open { overflow: hidden; }
 /* 真ん中に立ち絵を大きく置き、周りに情報カードを散らす。
  * 複数立ち絵は両サイドに縦長カード、‹ › で切り替え（panels.js）。
  * モバイルは 名前 → 立ち絵 → 各カード の順に縦積み。 */
-.detail.pc-detail { max-width: 1160px; }
+.detail.pc-detail {
+  max-width: 1160px;
+  /* 右端フローティングナビ（.side-nav、幅約136px）が本文右端に
+   * 重ならないよう、画面が狭い分だけ右に余白を確保する。
+   * 広い画面ではナビが本文の外に収まるので余白は0になる。 */
+  padding-right: clamp(0px, calc(738px - 50vw), 138px);
+}
+@media (max-width: 900px) {
+  /* ナビが小さくなる分、確保する余白も少し減らす。 */
+  .detail.pc-detail { padding-right: clamp(0px, calc(738px - 50vw), 106px); }
+}
 .pc-hero {
   position: relative;
   display: grid;
@@ -2762,23 +2772,25 @@ body.lightbox-open { overflow: hidden; }
 .pc-split-panel .pc-split-title { font-size: 15px; }
 
 /* PC 詳細本文の統一パネル（B案＋空消し＋案1）：固定順の色ヘッダー
- * パネル。最上段は DATA 左1/3・説明右2/3 で、説明が DATA 枠より
- * 長い場合は説明欄内だけスクロールして縦幅を揃える。説明パネルは
- * 絶対配置のスクロール領域にし、行の高さは DATA 側で決まる。 */
-.pc-uni { display: flex; flex-direction: column; gap: 14px; margin: 14px 0 22px; }
+ * パネル。最上段は DATA 左1/3・説明右2/3。説明欄の内スクロールは
+ * 必要な時だけ（panels.js の pcUniFitDesc が、説明が DATA より
+ * 明らかに長い場合だけ .is-scroll を付けて高さを DATA に揃える）。
+ * 内スクロール時も上下端でページスクロールへ連鎖させるため
+ * overscroll-behavior は止めない。 */
+.pc-uni { display: flex; flex-direction: column; gap: 22px; margin: 20px 0 30px; }
 .pc-uni-top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: 14px;
-  align-items: stretch;
+  gap: 20px;
+  align-items: start;
 }
 .pc-uni-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 20px;
   align-items: start;
 }
-.pc-uni-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pc-uni-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .pc-uni-panel {
   position: relative;
   min-width: 0;
@@ -2788,8 +2800,8 @@ body.lightbox-open { overflow: hidden; }
   overflow: hidden;
 }
 .pc-uni-title {
-  padding: 10px 16px;
-  padding-right: 38px;
+  padding: 12px 20px;
+  padding-right: 42px;
   position: relative;
   cursor: pointer;
   list-style: none;
@@ -2803,7 +2815,7 @@ body.lightbox-open { overflow: hidden; }
 .pc-uni-title::-webkit-details-marker { display: none; }
 .pc-uni-title::after {
   content: "▾";
-  position: absolute; right: 14px; top: 50%;
+  position: absolute; right: 16px; top: 50%;
   transform: translateY(-50%);
   font-size: 14px;
 }
@@ -2818,36 +2830,40 @@ body.lightbox-open { overflow: hidden; }
 .pc-uni-panel--record { --uni-color: #039be5; }
 .pc-uni-panel--video, .pc-uni-panel--parody { --uni-color: #333333; }
 .pc-uni-panel--unknown { --uni-color: var(--chip-neutral); }
-.pc-uni-body { padding: 14px 16px; }
+.pc-uni-body { padding: 20px 22px; }
 .pc-uni-body > :first-child { margin-top: 0; }
 .pc-uni-body > :last-child { margin-bottom: 0; }
-.pc-uni-body .talk-divider { margin: 10px 0; }
-.pc-uni-body .pc-split { margin: 0; }
-.pc-uni-panel--paired { min-height: 240px; }
-.pc-uni-panel--paired .pc-uni-body--scroll {
+.pc-uni-body .talk-divider { margin: 14px 0; }
+.pc-uni-body .pc-split { margin: 0; gap: 18px; }
+/* パネル内のカード・グリッドも少しゆったりさせる（PC詳細のみ）。 */
+.pc-uni-body .childdb-talk-list { gap: 14px; }
+.pc-uni-body .talk-item--panel { padding: 16px 18px; }
+.pc-uni-body .childdb-grid { gap: 14px; }
+.pc-uni-body .flow-images { gap: 16px; }
+/* 説明が DATA より明らかに長い時だけ欄内スクロール（高さは
+ * pcUniFitDesc が DATA 枠に合わせてインラインで指定する）。 */
+.pc-uni-panel--desc.is-scroll .pc-uni-body {
   position: absolute;
-  top: 44px; right: 0; bottom: 0; left: 0;
+  top: 48px; right: 0; bottom: 0; left: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
 }
 /* DATA だけ／説明だけのとき：DATA は中身を多カラム化して間延びを
- * 防ぎ、説明は妥当な上限で内側スクロールにする。 */
-.pc-uni-panel--data .pc-uni-body--solo { columns: 3; column-gap: 28px; }
+ * 防ぎ、説明は上限を超えた分だけ内側スクロールにする
+ * （上下端ではページスクロールへ連鎖する）。 */
+.pc-uni-panel--data .pc-uni-body--solo { columns: 3; column-gap: 32px; }
 .pc-uni-panel--data .pc-uni-body--solo > * { break-inside: avoid; }
 .pc-uni-panel--data .pc-uni-body--solo .talk-divider { display: none; }
 .pc-uni-panel--desc .pc-uni-body--solo {
   max-height: min(720px, 80vh);
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
 }
 @media (max-width: 900px) {
   /* 狭い画面では縦積み。説明内スクロールは解除してページに任せる。 */
   .pc-uni-top, .pc-uni-pair { grid-template-columns: minmax(0, 1fr); }
-  .pc-uni-panel--paired { min-height: 0; }
-  .pc-uni-panel--paired .pc-uni-body--scroll {
-    position: static;
-    overflow-y: visible;
-  }
+  .pc-uni-panel--desc.is-scroll { height: auto !important; }
+  .pc-uni-panel--desc.is-scroll .pc-uni-body { position: static; overflow-y: visible; }
   .pc-uni-panel--desc .pc-uni-body--solo { max-height: none; overflow-y: visible; }
   .pc-uni-panel--data .pc-uni-body--solo { columns: 2; }
 }

@@ -628,8 +628,8 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
     const sec = sections.get(key);
     if (!sec) return "";
     const label = opts.label ?? sec.label;
-    const bodyCls = `pc-uni-body${opts.scroll ? " pc-uni-body--scroll" : ""}${opts.solo ? " pc-uni-body--solo" : ""}`;
-    return `<details class="pc-uni-panel pc-uni-panel--${key}${opts.paired ? " pc-uni-panel--paired" : ""}" open>
+    const bodyCls = `pc-uni-body${opts.solo ? " pc-uni-body--solo" : ""}`;
+    return `<details class="pc-uni-panel pc-uni-panel--${key}" open>
       <summary class="pc-uni-title">${richTextHtml(label)}</summary>
       <div class="${bodyCls}">${talkFlowHtml(sec.items, { pcSplit: true, rel: key === "relation" })}</div>
     </details>`;
@@ -643,11 +643,11 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
   const hasDesc = sections.has("desc");
   let top = "";
   if (hasData && hasDesc) {
-    top = `<div class="pc-uni-top">${panel("data")}${panel("desc", { paired: true, scroll: true })}</div>`;
+    top = `<div class="pc-uni-top">${panel("data")}${panel("desc")}</div>`;
   } else if (hasData) {
     top = panel("data", { solo: true });
   } else if (hasDesc) {
-    top = panel("desc", { scroll: true, solo: true });
+    top = panel("desc", { solo: true });
   }
 
   const bunE = pair(
@@ -666,6 +666,39 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
     : `<div class="pc-uni-unknown">${talkFlowHtml(u.items, { pcSplit: true })}</div>`).join("");
 
   return `<div class="pc-uni">${top}${panel("relation")}${bunE}${panel("song")}${bottom}${unknownHtml}</div>`;
+}
+
+// 説明欄の内スクロールは「必要な時だけ」: 説明が DATA 枠より
+// 明らかに長い（1.3倍かつ160px超）場合だけ、説明パネルの高さを
+// DATA に揃えて欄内スクロールにする。同程度以下なら自然に伸ばし、
+// ページスクロールを邪魔しない。内スクロール時も上下端で
+// ページスクロールへ連鎖する（CSS 側で overscroll を止めない）。
+// 狭い画面（縦積み）では常に自然表示。
+function pcUniFitDesc(root) {
+  const top = root?.querySelector?.(".pc-uni-top");
+  if (!top) return;
+  const data = top.querySelector(".pc-uni-panel--data");
+  const desc = top.querySelector(".pc-uni-panel--desc");
+  if (!data || !desc) return;
+  const fit = () => {
+    if (!desc.isConnected) return;
+    desc.classList.remove("is-scroll");
+    desc.style.height = "";
+    if (window.innerWidth <= 900 || !data.open || !desc.open) return;
+    const dataH = data.offsetHeight;
+    const descH = desc.offsetHeight;
+    if (descH > Math.max(dataH * 1.3, dataH + 160)) {
+      desc.style.height = `${dataH}px`;
+      desc.classList.add("is-scroll");
+    }
+  };
+  requestAnimationFrame(fit);
+  document.fonts?.ready?.then(fit).catch(() => {});
+  if (root._pcUniFitResize) window.removeEventListener("resize", root._pcUniFitResize);
+  root._pcUniFitResize = fit;
+  window.addEventListener("resize", fit);
+  data.addEventListener("toggle", fit);
+  desc.addEventListener("toggle", fit);
 }
 
 // TALK カードの見出し（TALK タブと PC 詳細「文」パネルで共通）。

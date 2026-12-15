@@ -3864,6 +3864,7 @@ async function showDetail(data, db, id) {
       else bodyBox.style.removeProperty("--pc-color");
       bodyBox.innerHTML = (parts.rest.length || detail?.childRows)
         ? pcUnifiedBodyHtml(parts.rest, item, detail?.childRows) : "";
+      pcUniFitDesc(bodyBox);
     } else if (db === "memos") {
       const renderMemoBody = (flowArg, coverOverride = "") => {
         const d = item.display ?? {};
