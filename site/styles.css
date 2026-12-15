@@ -4424,6 +4424,9 @@ body.tag-popup-open .rx-dock, body.lightbox-open .rx-dock { display: none; }
 .rx-picker {
   display: flex; flex-wrap: wrap; gap: 2px;
   margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px;
+  /* 絵文字が多いのでパネル内で縦スクロール */
+  max-height: 224px; overflow-y: auto; overscroll-behavior: contain;
+  padding-right: 2px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
 }
 .rx-picker-btn {
   border: 0; background: transparent; font-size: 21px;
@@ -4432,7 +4435,7 @@ body.tag-popup-open .rx-dock, body.lightbox-open .rx-dock { display: none; }
 .rx-picker-btn:hover { background: var(--hover-wash); }
 .rx-picker-btn--on { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .rx-bottom { margin: 28px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
-.rx-bottom .rx-picker { border-top: 0; margin-top: 8px; padding-top: 0; max-width: 520px; }
+.rx-bottom .rx-picker { border-top: 0; margin-top: 8px; padding-top: 0; max-width: 520px; max-height: 280px; }
 .rx-add {
   border: 1px dashed var(--line-strong); background: transparent;
   color: var(--muted); border-radius: 999px;
