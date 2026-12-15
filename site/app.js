@@ -1500,12 +1500,21 @@ function talkFlowHtml(items, opts = {}) {
       case "video": {
         const embed = youtubeEmbedUrl(item.src);
         if (embed) {
-          return `<figure class="talk-figure"><div class="flow-video"><iframe src="${esc(embed)}" title="video" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${item.caption ? `<figcaption class="talk-caption">${richTextHtml(item.caption)}</figcaption>` : ""}</figure>`;
+          const tweet = embed.includes("platform.twitter.com");
+          return `<figure class="talk-figure"><div class="${tweet ? "flow-tweet" : "flow-video"}"><iframe src="${esc(embed)}" title="${tweet ? "post" : "video"}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${item.caption ? `<figcaption class="talk-caption">${richTextHtml(item.caption)}</figcaption>` : ""}</figure>`;
         }
         return `<p class="talk-text"><a class="flow-link" href="${esc(item.src)}" target="_blank" rel="noopener noreferrer">${richTextHtml(item.caption || item.src)}</a></p>`;
       }
-      case "link":
+      case "link": {
+        // embed/bookmark由来の動画・ポスト埋め込みは、対応サービスだけ
+        // iframe化する（同期済みJSONではlinkとして保存されている分も拾う）。
+        const embed = youtubeEmbedUrl(item.src);
+        if (embed) {
+          const tweet = embed.includes("platform.twitter.com");
+          return `<figure class="talk-figure"><div class="${tweet ? "flow-tweet" : "flow-video"}"><iframe src="${esc(embed)}" title="${tweet ? "post" : "video"}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${item.text ? `<figcaption class="talk-caption">${richTextHtml(item.text)}</figcaption>` : ""}</figure>`;
+        }
         return `<p class="talk-text"><a class="flow-link" href="${esc(item.src)}" target="_blank" rel="noopener noreferrer">${richTextHtml(item.text || item.src)}</a></p>`;
+      }
       case "text": {
         if (item.style === "to_do") return `<p class="talk-text talk-li"><span class="talk-li-mark">${item.checked ? "☑" : "☐"}</span>${richTextHtml(item.text)}</p>`;
         if (item.style === "equation") return `<p class="talk-text flow-equation">${richTextHtml(item.text, { equation: true })}</p>`;
@@ -3157,19 +3166,14 @@ function sessionDetailBodyHtml(flow) {
       const label = tab.label || `その${tabIndex + 1}`;
       const heading = `${tab.icon ? `${esc(tab.icon)} ` : ""}${richTextHtml(label)}`;
       const dot = `<span class="session-timeline-dot session-timeline-dot--${tabIndex % 3}" aria-hidden="true"></span>`;
-      if (isSpoilerTabLabel(tab)) {
-        entries.push(`<details class="session-timeline-entry session-timeline-entry--spoiler">
+      // 記録・感想等のセクションは基本折りたたみ（見出しを押すと開く）。
+      // ネタバレ等の伏せタブも同じdetailsで、開くまで中身は出ない。
+      const spoiler = isSpoilerTabLabel(tab);
+      entries.push(`<details class="session-timeline-entry${spoiler ? " session-timeline-entry--spoiler" : ""}">
           ${dot}
           <summary class="session-timeline-head">${heading}</summary>
           <div class="session-timeline-content">${talkFlowHtml(tab.items ?? [])}</div>
         </details>`);
-      } else {
-        entries.push(`<section class="session-timeline-entry">
-          ${dot}
-          <h3 class="session-timeline-head">${heading}</h3>
-          <div class="session-timeline-content">${talkFlowHtml(tab.items ?? [])}</div>
-        </section>`);
-      }
       tabIndex += 1;
     }
   }

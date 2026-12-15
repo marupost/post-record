@@ -3991,3 +3991,10 @@ body.tag-popup-open { overflow: hidden; }
   .list-controls .pc-filter-tab { padding: 8px 12px; font-size: 13px; }
   .list-sort-host { margin-left: 0; }
 }
+
+/* Xポスト埋め込み（SESSION詳細等のembed由来） */
+.flow-tweet { max-width: 550px; margin: 0 auto; }
+.flow-tweet iframe {
+  width: 100%; height: 600px; border: 0; border-radius: var(--radius);
+  background: var(--card);
+}

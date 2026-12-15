@@ -920,7 +920,13 @@ async function fetchPageFlow(pageId, opts = {}) {
       if (["embed", "bookmark", "link_preview", "audio", "file", "pdf"].includes(block.type)) {
         const v = block[block.type] ?? {};
         const url = v.url ?? (v.type === "external" ? v.external?.url : null);
-        if (url) items.push({ type: "link", src: url, text: captionText(block).trim() });
+        if (url) {
+          // 動画・ポスト埋め込みとして表示できるサービスは video として保存する
+          // （表示側でも link から拾うので、既存JSONの再取得は不要）。
+          const media = /(?:youtube\.com|youtu\.be|nicovideo\.jp|nico\.ms|vimeo\.com|open\.spotify\.com|soundcloud\.com|(?:x|twitter)\.com\/[^/]+\/status\/\d+)/i.test(url);
+          if (media) items.push({ type: "video", src: url, caption: captionText(block).trim() });
+          else items.push({ type: "link", src: url, text: captionText(block).trim() });
+        }
         continue;
       }
       if (block.type === "code") {

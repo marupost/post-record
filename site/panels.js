@@ -836,6 +836,10 @@ function mediaEmbedUrl(raw) {
     const m = path.match(/^\/(?:intl-[\w-]+\/)?(track|album|playlist|episode|show)\/([A-Za-z0-9]{10,30})/);
     return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : "";
   }
+  if (host === "x.com" || host === "twitter.com" || host === "mobile.twitter.com") {
+    const id = path.match(/^\/[^/]+\/status\/(\d{5,25})/)?.[1] || "";
+    return id ? `https://platform.twitter.com/embed/Tweet.html?id=${id}` : "";
+  }
   if (host === "soundcloud.com") {
     return `https://w.soundcloud.com/player/?url=${encodeURIComponent(u.href)}&auto_play=false&visual=true`;
   }
