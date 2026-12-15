@@ -2923,8 +2923,10 @@ body.lightbox-open { overflow: hidden; }
 .pc-split-panel .pc-split-panel { background: var(--card); padding: 11px 13px; }
 .pc-split-panel .pc-split-title { font-size: 15px; }
 
-/* PC 詳細本文の統一パネル（B案＋空消し＋案1）：固定順の色ヘッダー
- * パネル。最上段は DATA 左1/3・説明右2/3。説明欄の内スクロールは
+/* PC 詳細本文の統一パネル（B案＋空消し＋案1）：固定順パネル。
+ * 色は左端の縦バーだけに控え、ヘッダーは白地＋濃い文字
+ * （全面ベタ塗りだと派手で文章が目が滑るため、案A左バー化）。
+ * 最上段は DATA 左1/3・説明右2/3。説明欄の内スクロールは
  * 必要な時だけ（panels.js の pcUniFitDesc が、説明が DATA より
  * 明らかに長い場合だけ .is-scroll を付けて高さを DATA に揃える）。
  * 内スクロール時も上下端でページスクロールへ連鎖させるため
@@ -2953,14 +2955,25 @@ body.lightbox-open { overflow: hidden; }
   background: var(--bg-panel);
   overflow: hidden;
 }
+/* 左端の色バー（欄の高さ全体。折りたたみ時もヘッダー分に追従） */
+.pc-uni-panel::before {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: 0;
+  width: 6px;
+  background: var(--uni-color, var(--chip-neutral));
+  z-index: 1;
+  pointer-events: none;
+}
 .pc-uni-title {
-  padding: 12px 20px;
+  padding: 12px 20px 12px 26px;
   padding-right: 42px;
   position: relative;
   cursor: pointer;
   list-style: none;
-  background: var(--uni-color, var(--chip-neutral));
-  color: #fff;
+  background: transparent;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-strong);
   font-family: var(--display);
   font-weight: 400;
   font-size: 17px;
@@ -2978,6 +2991,7 @@ body.lightbox-open { overflow: hidden; }
  * 絶対配置・インライン高さや、横並び相方の高さに引っ張られて
  * 空の枠が残らないようにする）。 */
 .pc-uni-panel:not([open]) { height: auto !important; align-self: start; }
+.pc-uni-panel:not([open]) > .pc-uni-title { border-bottom: none; }
 .pc-uni-panel:not([open]) > .pc-uni-body { display: none !important; }
 .pc-split-panel:not([open]) { height: auto !important; align-self: start; }
 .pc-split-panel:not([open]) > .pc-split-body { display: none !important; }
@@ -2991,7 +3005,7 @@ body.lightbox-open { overflow: hidden; }
 .pc-uni-panel--record { --uni-color: #039be5; }
 .pc-uni-panel--video, .pc-uni-panel--parody { --uni-color: #333333; }
 .pc-uni-panel--unknown { --uni-color: var(--chip-neutral); }
-.pc-uni-body { padding: 20px 22px; }
+.pc-uni-body { padding: 20px 22px 20px 28px; }
 .pc-uni-body > :first-child { margin-top: 0; }
 .pc-uni-body > :last-child { margin-bottom: 0; }
 .pc-uni-body .talk-divider { margin: 14px 0; }
