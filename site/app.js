@@ -3293,9 +3293,9 @@ function sessionDetailBodyHtml(flow) {
       // 記録・感想等のセクションは基本折りたたみ（見出しを押すと開く）。
       // ネタバレ等の伏せタブも同じdetailsで、開くまで中身は出ない。
       const spoiler = isSpoilerTabLabel(tab);
+      // ドットはsummaryの中に入れる（外だと折りたたみ時にブラウザが隠してしまう）。
       entries.push(`<details class="session-timeline-entry${spoiler ? " session-timeline-entry--spoiler" : ""}">
-          ${dot}
-          <summary class="session-timeline-head">${heading}</summary>
+          <summary class="session-timeline-head">${dot}${heading}</summary>
           <div class="session-timeline-content">${talkFlowHtml(tab.items ?? [])}</div>
         </details>`);
       tabIndex += 1;
