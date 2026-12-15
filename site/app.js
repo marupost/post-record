@@ -4227,6 +4227,24 @@ async function showDetail(data, db, id) {
 
 // 同じページ（詳細／表示中タブ）内の拡大可能画像を、重複 src を除いて集める。
 function lightboxGallery(target) {
+  // PC詳細の立ち絵を拡大したときは、表示中の1枚だけが zoomable なため
+  // そのままだと拡大表示で ←→ が効かない。立ち絵全部を順番通りに
+  // ギャラリーへ入れ、拡大表示の切り替えと選択を同期できるよう
+  // スタックも返す。
+  const illustStack = target.closest?.(".pc-illust-stack");
+  if (illustStack) {
+    const cards = [...illustStack.querySelectorAll(".illust-card")];
+    const list = cards
+      .map((card) => card.querySelector("img"))
+      .map((el) => el?.currentSrc || el?.src || "")
+      .filter(Boolean);
+    if (list.length > 1) {
+      const cardIndex = cards.indexOf(target.closest(".illust-card"));
+      const index = cardIndex >= 0 && cardIndex < list.length
+        ? cardIndex : Math.max(0, list.indexOf(target.currentSrc || target.src));
+      return { list, index, illustStack };
+    }
+  }
   const scope = target.closest?.("#detail")
     || target.closest?.(".tab-panel.active, section.active")
     || document;
@@ -4270,6 +4288,7 @@ function bindLightbox() {
   const count = box.querySelector(".lightbox-count");
   let gallery = [];
   let index = 0;
+  let illustStack = null;
   const show = () => {
     img.classList.remove("lightbox-img--actual");
     img.src = gallery[index] ?? "";
@@ -4281,16 +4300,20 @@ function bindLightbox() {
   const step = (dir) => {
     if (gallery.length < 2) return;
     index = (index + dir + gallery.length) % gallery.length;
+    // 立ち絵の拡大表示では、閉じた後も同じ絵が選ばれているよう同期する。
+    if (illustStack?.isConnected && typeof pcIllustSelect === "function")
+      pcIllustSelect(illustStack, index);
     show();
   };
   const close = () => {
     box.hidden = true;
     img.removeAttribute("src");
     gallery = [];
+    illustStack = null;
     document.body.classList.remove("lightbox-open");
   };
   const open = (target) => {
-    ({ list: gallery, index } = lightboxGallery(target));
+    ({ list: gallery, index, illustStack = null } = lightboxGallery(target));
     if (!gallery.length) return;
     show();
     box.hidden = false;
@@ -4368,11 +4391,43 @@ function bindDetailLinks() {
     location.hash = `${card.dataset.detailDb}/${card.dataset.detailId}`;
   });
   document.addEventListener("keydown", (e) => {
-    const stack = e.target.closest?.(".pc-illust-stack");
-    if (stack && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-      e.preventDefault();
-      pcIllustStackStep(stack, e.key === "ArrowRight" ? 1 : -1);
-      return;
+    if ((e.key === "ArrowLeft" || e.key === "ArrowRight")
+      && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // 立ち絵の ←→ 切り替え。選択サムネイルはスタックの外
+      // （.pc-hero の右列）にあるため、スタック内フォーカスだけでは
+      // サムネイル選択中・ホバー中（フォーカス無し）に効かなかった。
+      // ヒーロー内ならどこでも効かせ、フォーカスが無いときは
+      // ヒーローが画面内に見えている場合だけ効かせる。入力欄・
+      // タブ・動画操作・ポップアップ／拡大表示中は横取りしない。
+      const blocked = e.target.closest?.(
+        "input, textarea, select, video, audio, [contenteditable], .talk-tab-btn");
+      const overlayOpen = document.querySelector(
+        ".tag-popup-backdrop, .play-popup-backdrop, .session-popup-backdrop,"
+        + " .person-list-popup-backdrop, dialog[open]")
+        || document.getElementById("lightbox")?.hidden === false;
+      if (!blocked && !overlayOpen) {
+        let stack = e.target.closest?.(".pc-hero")
+          ?.querySelector(".pc-illust-stack");
+        if (!stack && (e.target === document.body
+          || e.target === document.documentElement)) {
+          const heroStack = document.querySelector(
+            "#detail .pc-hero .pc-illust-stack");
+          const rect = heroStack?.getBoundingClientRect?.();
+          if (rect && rect.bottom > 0 && rect.top < window.innerHeight)
+            stack = heroStack;
+        }
+        if (stack && stack.querySelectorAll(".illust-card").length > 1) {
+          e.preventDefault();
+          pcIllustStackStep(stack, e.key === "ArrowRight" ? 1 : -1);
+          // サムネイルにフォーカスがあるときは、選ばれた絵の
+          // サムネイルへフォーカスも移して表示と揃える。
+          if (e.target.closest?.(".pc-illust-select-btn")) {
+            stack.closest(".pc-hero")
+              ?.querySelector(".pc-illust-select-btn.is-active")?.focus();
+          }
+          return;
+        }
+      }
     }
     if (e.key !== "Enter") return;
     const popupCard = e.target.closest?.("[data-person-popup-id]");
