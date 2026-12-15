@@ -244,7 +244,7 @@ function pcQuotesHtml(quote) {
 // Notion では左に小さいアイコン、右に色付き縦線＋名前、
 // 「呼び方」、PL ラベル、説明文が並ぶ形。flow ではカラムが
 // ほぐれて 画像→引用（名前 PL：…／「呼び方」）→説明 の順で来る。
-function relEntryHtml(image, quoteText, descText) {
+function relEntryHtml(image, quoteText, descText, richOpts = {}) {
   const lines = String(quoteText ?? "").split("\n");
   const first = (lines[0] ?? "").trim();
   const m = first.match(/^(.*?)[\u3000\s]{2,}PL[：:]\s*(.+?)[\u3000\s]*$/);
@@ -257,7 +257,7 @@ function relEntryHtml(image, quoteText, descText) {
   return `<div class="rel-entry">${icon}<div class="rel-main">
     <div class="rel-head"><span class="rel-name">${richTextHtml(name)}</span>${pl ? `<span class="rel-pl">PL : ${richTextHtml(pl)}</span>` : ""}</div>
     ${nick ? `<div class="rel-nick">${richTextHtml(nick)}</div>` : ""}
-    ${descText ? `<p class="rel-desc">${richTextHtml(descText)}</p>` : ""}
+    ${descText ? `<p class="rel-desc">${flowRichHtml(richOpts.descRich, descText)}</p>` : ""}
   </div></div>`;
 }
 

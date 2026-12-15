@@ -120,7 +120,8 @@ const DETAIL_DIR = join(__dirname, "..", "site", "data", "detail");
 const DETAIL_IMAGES_DIR = join(SESSIONS_DIR, "detail");
 const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 // v3: column_list を平坦化せず、カラム構造（width_ratio 含む）を保持する。
-const FLOW_VERSION = 3;
+// v4: rich text の色指定（annotations.color）とブロック色を保持する。
+const FLOW_VERSION = 4;
 // 人物・よその子を詳細対象に加えた際、未取得が680件残り、150件/同期では
 // 5回かかった。本文が空のページも1回の取得で確定できるよう300件にする。
 const BODY_NEW_PER_SYNC = 300;
@@ -825,6 +826,56 @@ async function fetchPageFlow(pageId, opts = {}) {
     const cap = block?.[block.type]?.caption ?? [];
     return (cap ?? []).map((t) => t.plain_text ?? "").join("");
   }
+  // Notionの色指定を保持する。色付きセグメントがある時だけ rich を付け、
+  // 通常テキストのJSONは今まで通り text だけにする（容量を増やさない）。
+  const RICH_COLORS = new Set(["gray", "brown", "orange", "yellow", "green",
+    "blue", "purple", "pink", "red"]);
+  function richSegments(rich) {
+    const segs = [];
+    for (const t of rich ?? []) {
+      const text = t.plain_text ?? "";
+      if (!text) continue;
+      const raw = String(t.annotations?.color ?? "default");
+      const color = RICH_COLORS.has(raw) || (raw.endsWith("_background")
+        && RICH_COLORS.has(raw.slice(0, -"_background".length))) ? raw : "default";
+      const last = segs.at(-1);
+      if (last && last.c === color) last.t += text;
+      else segs.push({ t: text, c: color });
+    }
+    if (!segs.some((seg) => seg.c !== "default")) return null;
+    // text 側の trim と揃える
+    while (segs.length) {
+      segs[0].t = segs[0].t.replace(/^\s+/, "");
+      if (segs[0].t) break;
+      segs.shift();
+    }
+    while (segs.length) {
+      const last = segs.at(-1);
+      last.t = last.t.replace(/\s+$/, "");
+      if (last.t) break;
+      segs.pop();
+    }
+    return segs.length ? segs : null;
+  }
+  function blockRich(block) {
+    return richSegments(block?.[block.type]?.rich_text);
+  }
+  function captionRich(block) {
+    return richSegments(block?.[block.type]?.caption);
+  }
+  // ブロック全体の色（quote のピンク文字＋左バー等）
+  function blockColor(block) {
+    const raw = String(block?.[block.type]?.color ?? "default");
+    return RICH_COLORS.has(raw) || (raw.endsWith("_background")
+      && RICH_COLORS.has(raw.slice(0, -"_background".length))) ? raw : null;
+  }
+  const withColor = (item, block) => {
+    const rich = blockRich(block);
+    if (rich) item.rich = rich;
+    const color = blockColor(block);
+    if (color) item.color = color;
+    return item;
+  };
   function emojiIcon(icon) {
     return icon?.type === "emoji" && icon.emoji ? icon.emoji : null;
   }
@@ -852,7 +903,10 @@ async function fetchPageFlow(pageId, opts = {}) {
       if (tab.has_children) {
         try { items = await collect(tab.id, depth + 1); } catch { /* 子の取得失敗は無視 */ }
       }
-      out.push({ label: blockText(tab).trim(), icon: emojiIcon(tab.paragraph?.icon ?? tab.icon), items });
+      const tabItem = { label: blockText(tab).trim(), icon: emojiIcon(tab.paragraph?.icon ?? tab.icon), items };
+      const labelRich = blockRich(tab);
+      if (labelRich) tabItem.labelRich = labelRich;
+      out.push(tabItem);
     }
     return { type: "tabs", tabs: out };
   }
@@ -871,14 +925,22 @@ async function fetchPageFlow(pageId, opts = {}) {
           try {
             const local = await download(url, imageDir, imageId(url, imgIndex), imageRel);
             if (local) {
-              items.push({ type: "image", src: local, caption: captionText(block).trim() });
+              const imgItem = { type: "image", src: local, caption: captionText(block).trim() };
+              const capRich = captionRich(block);
+              if (capRich) imgItem.captionRich = capRich;
+              items.push(imgItem);
               imgIndex += 1;
               continue;
             }
           } catch { /* 画像1件の失敗で全体を止めない */ }
         }
         const caption = captionText(block).trim();
-        if (caption) items.push({ type: "text", style: "paragraph", text: caption });
+        if (caption) {
+          const capItem = { type: "text", style: "paragraph", text: caption };
+          const capRich = captionRich(block);
+          if (capRich) capItem.rich = capRich;
+          items.push(capItem);
+        }
         continue;
       }
       if (block.type === "tab" || block.type === "unsupported") {
@@ -896,7 +958,7 @@ async function fetchPageFlow(pageId, opts = {}) {
         }
         const text = blockText(block).trim();
         if (text || inner.length) {
-          items.push({ type: "callout", icon: emojiIcon(block.callout?.icon), text, items: inner });
+          items.push(withColor({ type: "callout", icon: emojiIcon(block.callout?.icon), text, items: inner }, block));
         }
         continue;
       }
@@ -907,13 +969,18 @@ async function fetchPageFlow(pageId, opts = {}) {
         }
         const text = blockText(block).trim();
         if (text || inner.length) {
-          items.push({ type: "toggle", style: block.type, text, items: inner });
+          items.push(withColor({ type: "toggle", style: block.type, text, items: inner }, block));
         }
         continue;
       }
       if (block.type === "video") {
         const url = block.video?.type === "external" ? block.video.external?.url : null;
-        if (url) items.push({ type: "video", src: url, caption: captionText(block).trim() });
+        if (url) {
+          const vItem = { type: "video", src: url, caption: captionText(block).trim() };
+          const capRich = captionRich(block);
+          if (capRich) vItem.captionRich = capRich;
+          items.push(vItem);
+        }
         else if (captionText(block).trim()) items.push({ type: "text", style: "paragraph", text: captionText(block).trim() });
         continue;
       }
@@ -924,8 +991,16 @@ async function fetchPageFlow(pageId, opts = {}) {
           // 動画・ポスト埋め込みとして表示できるサービスは video として保存する
           // （表示側でも link から拾うので、既存JSONの再取得は不要）。
           const media = /(?:youtube\.com|youtu\.be|nicovideo\.jp|nico\.ms|vimeo\.com|open\.spotify\.com|soundcloud\.com|(?:x|twitter)\.com\/[^/]+\/status\/\d+)/i.test(url);
-          if (media) items.push({ type: "video", src: url, caption: captionText(block).trim() });
-          else items.push({ type: "link", src: url, text: captionText(block).trim() });
+const capRich = captionRich(block);
+          if (media) {
+            const vItem = { type: "video", src: url, caption: captionText(block).trim() };
+            if (capRich) vItem.captionRich = capRich;
+            items.push(vItem);
+          } else {
+            const lItem = { type: "link", src: url, text: captionText(block).trim() };
+            if (capRich) lItem.rich = capRich;
+            items.push(lItem);
+          }
         }
         continue;
       }
@@ -941,7 +1016,7 @@ async function fetchPageFlow(pageId, opts = {}) {
       }
       if (block.type === "to_do") {
         const text = blockText(block).trim();
-        if (text) items.push({ type: "text", style: "to_do", text, checked: Boolean(block.to_do?.checked) });
+        if (text) items.push(withColor({ type: "text", style: "to_do", text, checked: Boolean(block.to_do?.checked) }, block));
         if (block.has_children && depth < maxDepth) {
           try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
         }
@@ -949,16 +1024,24 @@ async function fetchPageFlow(pageId, opts = {}) {
       }
       if (block.type === "table") {
         const rows = [];
+        const richRows = [];
         if (block.has_children && depth < maxDepth) {
           try {
             for (const row of await listAll(block.id)) {
               if (row.type !== "table_row") continue;
-              rows.push((row.table_row?.cells ?? []).map((cell) =>
+const cells = row.table_row?.cells ?? [];
+              rows.push(cells.map((cell) =>
                 (cell ?? []).map((t) => t.plain_text ?? "").join("").trim()));
+              const richCells = cells.map((cell) => richSegments(cell));
+              richRows.push(richCells.some(Boolean) ? richCells : null);
             }
           } catch { /* 表の取得失敗は無視 */ }
         }
-        if (rows.length) items.push({ type: "table", rows });
+        if (rows.length) {
+          const tableItem = { type: "table", rows };
+          if (richRows.some(Boolean)) tableItem.richRows = richRows;
+          items.push(tableItem);
+        }
         continue;
       }
       if (block.type === "child_page" || block.type === "child_database") {
@@ -1002,7 +1085,7 @@ async function fetchPageFlow(pageId, opts = {}) {
         continue;
       }
       const text = blockText(block).trim();
-      if (text) items.push({ type: "text", style: block.type, text });
+      if (text) items.push(withColor({ type: "text", style: block.type, text }, block));
       if (block.has_children && depth < maxDepth) {
         try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
       }
@@ -1384,6 +1467,9 @@ function planBodyFetches(candidates, manifest, cap = BODY_NEW_PER_SYNC) {
     ...freshOrdered.filter((c) => c.externalUrl),
     ...freshOrdered.filter((c) => !c.externalUrl),
   ];
+  // 形式の取り直し（stale）は最近編集されたページから。色指定の反映など、
+  // まるが今見ているページから先に新形式になる。
+  stale.sort(byExternalThenNewest);
   const priority = [...edited, ...stale]
     .sort((a, b) => Number(Boolean(b.externalUrl)) - Number(Boolean(a.externalUrl)));
   const need = [...priority, ...freshSorted];

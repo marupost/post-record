@@ -52,6 +52,13 @@
   --you-avatar-1: #4f7699;
   --you-avatar-2: #a8892e;
   --quote-shadow: 0 1px 2px rgb(0 0 0 / .9), 0 0 12px rgb(0 0 0 / .75), 0 0 28px rgb(30 30 34 / .9);
+  /* Notion色指定テキスト（ダーク：明るめに寄せて読める色） */
+  --nt-gray: #a8a8a0; --nt-brown: #d29a6b; --nt-orange: #ffa04d;
+  --nt-yellow: #ffd94d; --nt-green: #5fd68a; --nt-blue: #6db3ff;
+  --nt-purple: #c39bff; --nt-pink: #ff8fc0; --nt-red: #ff7a6e;
+  --nb-gray: #3a3a3a; --nb-brown: #4a3220; --nb-orange: #54350f;
+  --nb-yellow: #544a12; --nb-green: #17452a; --nb-blue: #173a5e;
+  --nb-purple: #37245e; --nb-pink: #571f3a; --nb-red: #5c211c;
   --radius: 6px;             /* ほぼ直角、少しだけ丸める */
   --shadow: 0 0 0 1px var(--line);
   --mono: "SF Mono", "Cascadia Code", Consolas, "Roboto Mono", "Noto Sans Mono CJK JP", monospace;
@@ -106,6 +113,13 @@
   --you-avatar-0: #c94f47;
   --you-avatar-1: #4a7fab;
   --you-avatar-2: #c79a12;
+  /* Notion色指定テキスト（ライト：ちゃちプラ玩具寄りで白地に読める濃さ） */
+  --nt-gray: #6b6b6b; --nt-brown: #8a4b1f; --nt-orange: #c25100;
+  --nt-yellow: #856800; --nt-green: #0a7d3c; --nt-blue: #0057d9;
+  --nt-purple: #6d28d9; --nt-pink: #d81b74; --nt-red: #d92318;
+  --nb-gray: #ececec; --nb-brown: #f3e4d8; --nb-orange: #ffe8d1;
+  --nb-yellow: #fff3bf; --nb-green: #d8f3e0; --nb-blue: #dbeafe;
+  --nb-purple: #ece1fd; --nb-pink: #fde3ef; --nb-red: #ffe0dc;
   --quote-shadow: 0 1px 2px rgb(255 255 255 / .85), 0 0 12px rgb(255 255 255 / .95), 0 0 28px rgb(255 255 255 / .9);
 }
 /* 玩具カラーの配り分け：タイトルは黒、タブは赤、フィルターは青、リセットは黄 */
@@ -173,6 +187,38 @@
 :root[data-theme="light"] .latex-color {
   color: color-mix(in srgb, var(--latex-color) 48%, #161610) !important;
 }
+
+/* Notionの色指定（文字色・背景色・ブロック色） */
+.notion-text--gray, .notion-block--gray { color: var(--nt-gray); }
+.notion-text--brown, .notion-block--brown { color: var(--nt-brown); }
+.notion-text--orange, .notion-block--orange { color: var(--nt-orange); }
+.notion-text--yellow, .notion-block--yellow { color: var(--nt-yellow); }
+.notion-text--green, .notion-block--green { color: var(--nt-green); }
+.notion-text--blue, .notion-block--blue { color: var(--nt-blue); }
+.notion-text--purple, .notion-block--purple { color: var(--nt-purple); }
+.notion-text--pink, .notion-block--pink { color: var(--nt-pink); }
+.notion-text--red, .notion-block--red { color: var(--nt-red); }
+.notion-bg--gray, .notion-block-bg--gray { background: var(--nb-gray); }
+.notion-bg--brown, .notion-block-bg--brown { background: var(--nb-brown); }
+.notion-bg--orange, .notion-block-bg--orange { background: var(--nb-orange); }
+.notion-bg--yellow, .notion-block-bg--yellow { background: var(--nb-yellow); }
+.notion-bg--green, .notion-block-bg--green { background: var(--nb-green); }
+.notion-bg--blue, .notion-block-bg--blue { background: var(--nb-blue); }
+.notion-bg--purple, .notion-block-bg--purple { background: var(--nb-purple); }
+.notion-bg--pink, .notion-block-bg--pink { background: var(--nb-pink); }
+.notion-bg--red, .notion-block-bg--red { background: var(--nb-red); }
+[class*="notion-bg--"] { border-radius: 3px; padding: 0 2px; }
+[class*="notion-block-bg--"] { border-radius: var(--radius); padding-left: 8px; padding-right: 8px; }
+/* 引用ブロックの色は左バーにも出す（Notionと同じ見え方） */
+.talk-quote.notion-block--gray { border-left-color: var(--nt-gray); }
+.talk-quote.notion-block--brown { border-left-color: var(--nt-brown); }
+.talk-quote.notion-block--orange { border-left-color: var(--nt-orange); }
+.talk-quote.notion-block--yellow { border-left-color: var(--nt-yellow); }
+.talk-quote.notion-block--green { border-left-color: var(--nt-green); }
+.talk-quote.notion-block--blue { border-left-color: var(--nt-blue); }
+.talk-quote.notion-block--purple { border-left-color: var(--nt-purple); }
+.talk-quote.notion-block--pink { border-left-color: var(--nt-pink); }
+.talk-quote.notion-block--red { border-left-color: var(--nt-red); }
 /* TOP注意書き：ライトでは黒いぼかし影と半透明をやめ、はっきり読めるようにする */
 :root[data-theme="light"] .hero-notice {
   opacity: 1;
