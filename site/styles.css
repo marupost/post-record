@@ -3136,6 +3136,19 @@ body.lightbox-open { overflow: hidden; }
 /* TALK パネル本文は少し小さく（.detail-body .talk-text 15px より優先） */
 .pc-uni-panel--bun .talk-text { font-size: 12.5px; line-height: 1.95; }
 .pc-uni-panel--bun .talk-head { font-size: 12px; }
+/* DATA は項目チップ＋値の短い行の集まりなので、長文用の
+ * 行間1.95＋段落間隔24px（案B）を効かせない。説明パネルや
+ * SESSION感想・MEMO・TALK の長文は案Bのまま。 */
+.pc-uni-panel--data .talk-text,
+.pc-uni-panel--data .talk-quote { line-height: 1.65; }
+.pc-uni-panel--data .talk-text + .talk-text,
+.pc-uni-panel--data .talk-text + .talk-quote,
+.pc-uni-panel--data .talk-quote + .talk-text { margin-top: 8px; }
+.pc-uni-panel--data .talk-text + .talk-heading { margin-top: 14px; }
+.pc-uni-panel--data .talk-heading + .talk-text { margin-top: 6px; }
+.pc-uni-panel--data .talk-li + .talk-text:not(.talk-li) { margin-top: 8px; }
+.pc-uni-panel--data .talk-callout { margin: 8px 0; }
+.pc-uni-panel--data .pc-uni-body .talk-divider { margin: 10px 0; }
 .pc-uni-body .childdb-grid { gap: 14px; }
 /* MEMO は 4列だと細すぎるので統一パネル内では3列 */
 .pc-uni-body .childdb-grid--memo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
