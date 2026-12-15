@@ -25,6 +25,14 @@ function asString(v) {
   return v ?? "";
 }
 
+// 名前検索：Notionの名前は「墓下 乙巴」のように空白入りが多いので、
+// 空白（全角含む）を除いて比べる。「墓下乙巴」でも当たる。
+function searchTextIncludes(haystack, query) {
+  const compact = (v) => String(v ?? "").toLowerCase().replace(/\s+/g, "");
+  const q = compact(query);
+  return !q || compact(haystack).includes(q);
+}
+
 function parsePcColor(v) {
   if (!v) return "";
   const m = String(v).match(/\\textbf\{([^}]*)\}/);
@@ -1018,7 +1026,7 @@ function renderPc(data, query, filters) {
   });
   const filtered = pool.filter((p) => {
     const d = p.display;
-    if (q && !`${p.title} ${d.reading} ${d.intro}`.toLowerCase().includes(q)) return false;
+    if (q && !searchTextIncludes(`${p.title} ${d.reading} ${d.intro}`, q)) return false;
     // 絞り込み内はOR（どれか1つに当てはまればよい）、絞り込み同士はAND。
     return PC_FILTERS.every((f) => {
       const sel = active[f.key];
@@ -1180,7 +1188,7 @@ function applySessionFilters(items) {
   const q = sessionSearchQuery();
   return items.filter((r) => {
     if (isHiddenSession(r)) return false;
-    if (q && !String(r.title ?? "").toLowerCase().includes(q)) return false;
+    if (q && !searchTextIncludes(r.title, q)) return false;
     return SESSION_FILTERS.every((f) => {
       const sel = sessionFilterSelections[f.key];
       if (!sel.size) return true;
@@ -1305,7 +1313,7 @@ function memoSearchQuery() {
 function applyMemoFilters(items) {
   const q = memoSearchQuery();
   return items.filter((m) => {
-    if (q && !String(m.title ?? "").toLowerCase().includes(q)) return false;
+    if (q && !searchTextIncludes(m.title, q)) return false;
     return MEMO_FILTERS.every((f) => {
       const sel = memoFilterSelections[f.key];
       if (!sel.size) return true;
@@ -1804,7 +1812,7 @@ function renderPeople(data) {
   const query = youState.query.trim().toLowerCase();
   const searching = query.length > 0;
   let items = searching
-    ? data.people.filter((p) => String(p.title ?? "").toLowerCase().includes(query))
+    ? data.people.filter((p) => searchTextIncludes(p.title, query))
     : youState.group === "全員"
       ? [...data.people]
       : [...(groups.find((g) => g.label === youState.group)?.items ?? [])];
