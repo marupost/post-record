@@ -2378,7 +2378,7 @@ function flushAnalytics() {
   if (gc && typeof gc.count === "function") {
     while (analyticsQueue.length) {
       const path = analyticsQueue.shift();
-      try { gc.count({ path, title: `${ANALYTICS_TITLES[path]} — Post Record` }); } catch (e) { /* 解析失敗で画面を止めない */ }
+      try { gc.count({ path, title: `${ANALYTICS_TITLES[path]} — POST LOG` }); } catch (e) { /* 解析失敗で画面を止めない */ }
     }
     if (analyticsTimer) { clearInterval(analyticsTimer); analyticsTimer = null; }
     analyticsWaited = 0;
@@ -2442,7 +2442,7 @@ function showTab(name) {
 
 // ---- 各ページ詳細 ----
 const DETAIL_PARENT_TAB = { pc: "pc", records: "session", memos: "memo", people: "you", "others-children": "you" };
-const SITE_TITLE = "Post Record — まる｜ポスト";
+const SITE_TITLE = "POST LOG — maru / post";
 let detailRequestSeq = 0;
 
 function parseDetailHash(hash) {
