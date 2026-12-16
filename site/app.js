@@ -4397,6 +4397,7 @@ async function showDetail(data, db, id) {
     if (db === "pc") {
       const parts = pcBodyParts(flow, item);
       document.getElementById("pc-head").innerHTML = pcDetailHeadHtml(data, item, parts);
+      initPcQuoteRotation(document.getElementById("pc-head"));
       const color = pcColor(item);
       if (color) bodyBox.style.setProperty("--pc-color", color);
       else bodyBox.style.removeProperty("--pc-color");

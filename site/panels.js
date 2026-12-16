@@ -268,11 +268,12 @@ function pcIllustStackGoTo(stack, card) {
   return carouselGoTo(stack, card);
 }
 
-// PC 詳細の台詞：立ち絵の両脇に縦書きで置く。右側が先（縦書きの
-// 読み順）、左側が後。1つなら右だけ、2つなら左右1つずつ、
-// 3〜4つは右に半分（切り上げ）・左に残りを分ける。
+// PC 詳細の台詞：左側だけに縦書きで置く（B＋E＋G＋H案、
+// 2026-12-17 まる決定）。右下ステッカーと右カードを隠さないため
+// 右側には出さない。台詞が複数ある場合は1つずつフェードで
+// 自動入れ替えし、小さなドットだけ控えめに出す（回数表示なし）。
 // 同じ台詞が連続して重なっている場合は1つだけ出す。
-function pcQuoteGroups(quote) {
+function pcQuoteBubbles(quote) {
   const bubbles = [];
   for (const bubble of quote ?? []) {
     const lines = (bubble ?? []).map((line) => String(line ?? ""))
@@ -282,17 +283,84 @@ function pcQuoteGroups(quote) {
     if (prev && prev.join("\n") === lines.join("\n")) continue;
     bubbles.push(lines);
   }
-  const rightCount = Math.ceil(bubbles.length / 2);
-  return { right: bubbles.slice(0, rightCount), left: bubbles.slice(rightCount) };
+  return bubbles;
 }
 function pcQuotesHtml(quote) {
-  const groups = pcQuoteGroups(quote);
-  const groupHtml = (side, bubbles) => (bubbles.length
-    ? `<div class="pc-quotes pc-quotes--${side}${bubbles.some((b) => b.join("").length > 36) ? " pc-quotes--long" : ""}">`
-      + bubbles.map((bubble) => `<div class="pc-quote">${bubble.map((q) => `<p><span class="pc-quote-marker">${esc(q)}</span></p>`).join("")}</div>`).join("")
-      + "</div>"
-    : "");
-  return groupHtml("right", groups.right) + groupHtml("left", groups.left);
+  const bubbles = pcQuoteBubbles(quote);
+  if (!bubbles.length) return "";
+  const longest = Math.max(...bubbles.map((b) => b.join("").length));
+  const sizeClass = longest > 90 ? " pc-quotes--xlong"
+    : longest > 36 ? " pc-quotes--long" : "";
+  const quotes = bubbles.map((bubble, i) =>
+    `<div class="pc-quote${i === 0 ? " is-active" : ""}" data-quote-len="${bubble.join("").length}"${i === 0 ? "" : " hidden"}>`
+    + bubble.map((q) => `<p><span class="pc-quote-marker">${esc(q)}</span></p>`).join("")
+    + "</div>").join("");
+  const dots = bubbles.length > 1
+    ? `<div class="pc-quote-dots" aria-hidden="true">${bubbles.map((_, i) =>
+      `<span class="pc-quote-dot${i === 0 ? " is-active" : ""}"></span>`).join("")}</div>`
+    : "";
+  return `<div class="pc-quotes pc-quotes--left${sizeClass}">${quotes}${dots}</div>`;
+}
+// 台詞の自動入れ替え。表示時間は基本8秒、長文は文字数に応じて
+// 延ばす（5秒＋1文字0.15秒、上限20秒）。ステージにホバー／
+// フォーカスしている間とタブが隠れている間は止める。
+// 台詞が1つだけなら何もしない（ドットも出ていない）。
+function initPcQuoteRotation(root) {
+  const box = root?.querySelector?.(".pc-quotes--left");
+  if (!box || box.dataset.quoteBound) return;
+  const quotes = [...box.querySelectorAll(".pc-quote")];
+  if (quotes.length < 2) return;
+  box.dataset.quoteBound = "1";
+  const dots = [...box.querySelectorAll(".pc-quote-dot")];
+  const stage = box.closest(".pc-stage") ?? box;
+  let idx = 0;
+  let timer = null;
+  let paused = false;
+  const duration = () => {
+    const len = Number(quotes[idx].dataset.quoteLen) || 0;
+    return Math.min(20000, Math.max(8000, 5000 + len * 150));
+  };
+  const schedule = () => {
+    clearTimeout(timer);
+    if (paused || document.hidden || !box.isConnected) return;
+    timer = setTimeout(advance, duration());
+  };
+  const advance = () => {
+    if (!box.isConnected) return;
+    if (paused || document.hidden) { schedule(); return; }
+    const current = quotes[idx];
+    current.classList.add("is-fading");
+    setTimeout(() => {
+      if (!box.isConnected) return;
+      current.classList.remove("is-active", "is-fading");
+      current.hidden = true;
+      idx = (idx + 1) % quotes.length;
+      const next = quotes[idx];
+      next.hidden = false;
+      next.classList.add("is-fading");
+      // フェードインを効かせるため1フレーム置いてから外す
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        next.classList.add("is-active");
+        next.classList.remove("is-fading");
+      }));
+      dots.forEach((dot, i) => dot.classList.toggle("is-active", i === idx));
+      schedule();
+    }, 380);
+  };
+  const setPaused = (value) => {
+    if (paused === value) return;
+    paused = value;
+    if (paused) clearTimeout(timer);
+    else schedule();
+  };
+  stage.addEventListener("mouseenter", () => setPaused(true));
+  stage.addEventListener("mouseleave", () => setPaused(false));
+  stage.addEventListener("focusin", () => setPaused(true));
+  stage.addEventListener("focusout", (e) => {
+    if (!stage.contains(e.relatedTarget)) setPaused(false);
+  });
+  document.addEventListener("visibilitychange", schedule);
+  schedule();
 }
 
 // PC 詳細「関係」欄の1件（アイコン＋名前/呼び方/説明）。

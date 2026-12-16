@@ -3502,28 +3502,23 @@ body.lightbox-open { overflow: hidden; }
   .pc-sticker-bubble { max-width: min(220px, 68vw); }
 }
 
-/* 台詞は真ん中の立ち絵の両脇に縦書きで置く（右が先、左が後）。
- * 矢印（ステージ両端）と重ならないよう幅を制限し、長い台詞は
- * 高さで折り返して次の列へ回す。クリックは立ち絵へ通す。 */
+/* 台詞は左側だけに縦書きで置く（B＋E＋G＋H案、2026-12-17
+ * まる決定）。右下ステッカーと右カードを隠さないため右には
+ * 出さない。左2列までで折り返し、左カードへはみ出さない。
+ * 複数ある場合は1つずつフェードで自動入れ替え（panels.js）。
+ * クリックは立ち絵へ通す。 */
 .pc-quotes {
   position: absolute; top: 10px; bottom: 10px; z-index: 7;
   display: flex; flex-direction: column; align-items: flex-start;
   justify-content: center; gap: 14px;
-  max-width: calc(50% - 104px);
+  max-width: 96px;
   writing-mode: vertical-rl;
   text-orientation: mixed;
   pointer-events: none;
 }
 /* 台詞は大きくした中心の立ち絵に少しだけ重ねて置く
  * （人物の実幅は透明余白の分だけ箱より細い）。 */
-.pc-quotes--right { left: calc(50% + 132px); }
 .pc-quotes--left { right: calc(50% + 132px); }
-.pc-stage:has(.pc-illust-stack--single) .pc-quotes {
-  max-width: calc(50% - 104px);
-}
-.pc-stage:has(.pc-illust-stack--single) .pc-quotes--right {
-  left: calc(50% + 140px);
-}
 .pc-stage:has(.pc-illust-stack--single) .pc-quotes--left {
   right: calc(50% + 140px);
 }
@@ -3533,8 +3528,28 @@ body.lightbox-open { overflow: hidden; }
   font-size: 21px; line-height: 1.85; letter-spacing: .03em;
   color: var(--quote-ink);
   text-shadow: var(--quote-shadow);
+  opacity: 1;
+  transition: opacity .38s ease;
 }
+.pc-quote.is-fading { opacity: 0; }
 .pc-quotes--long .pc-quote { font-size: 19px; }
+.pc-quotes--xlong .pc-quote { font-size: 16.5px; }
+/* 入れ替えの控えめなドット（回数表示は出さない）。
+ * 縦書きの流れに乗らないよう横書きに戻して下端に置く。 */
+.pc-quote-dots {
+  position: absolute; left: 2px; bottom: 2px;
+  display: flex; gap: 6px;
+  writing-mode: horizontal-tb;
+}
+.pc-quote-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  border: 1.5px solid var(--quote-ink);
+  opacity: .45;
+}
+.pc-quote-dot.is-active {
+  background: var(--pc-color, var(--accent));
+  opacity: 1;
+}
 .pc-quote p { margin: 0; }
 .pc-quote p + p { margin-left: 4px; }
 /* 台詞マーカー：文字の下半分（縦書きでは左半分）だけに
@@ -3787,7 +3802,8 @@ body.lightbox-open { overflow: hidden; }
 @media (max-width: 1100px) {
   .pc-quote { font-size: 19px; }
   .pc-quotes--long .pc-quote { font-size: 17.5px; }
-  .pc-quotes--right { left: calc(50% + 112px); }
+  .pc-quotes--xlong .pc-quote { font-size: 15.5px; }
+  .pc-quotes { max-width: 88px; }
   .pc-quotes--left { right: calc(50% + 112px); }
 }
 @media (max-width: 900px) {
@@ -3865,10 +3881,10 @@ body.lightbox-open { overflow: hidden; }
   .pc-hero--wide-illust .pc-illust-stack .illust-card:not([data-offset="0"]) {
     width: 100%;
   }
-  /* スマホでは縦書きの両脇配置は窮屈なので、立ち絵の下に横書きで出す。 */
+  /* スマホでは立ち絵の下に横書き帯で出し、フェードで入れ替える。 */
   .pc-quotes, .pc-stage:has(.pc-illust-stack--single) .pc-quotes {
-    position: static;
-    top: auto; bottom: auto;
+    position: relative;
+    top: auto; bottom: auto; right: auto;
     writing-mode: horizontal-tb;
     max-width: none;
     align-items: center;
@@ -3877,6 +3893,11 @@ body.lightbox-open { overflow: hidden; }
   }
   .pc-quote { max-height: none; text-align: center; font-size: 17px; }
   .pc-quotes--long .pc-quote { font-size: 16px; }
+  .pc-quotes--xlong .pc-quote { font-size: 15px; }
+  .pc-quote-dots {
+    position: static;
+    justify-content: center;
+  }
   /* 横書きではマーカーは文字の下半分に引く。 */
   .pc-quote-marker {
     background-image: linear-gradient(to bottom,
