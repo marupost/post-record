@@ -5,9 +5,40 @@ import { pipeline } from "node:stream/promises";
 import { createHash } from "node:crypto";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = join(__dirname, "..", "data");
+
+// GitHub Actions では、キュー待ちした定期実行のチェックアウト先が
+// 実行作成時点の古いコミットに固定される。前の同期がその間に
+// data をコミットしていると、生成後に git pull --rebase が競合して
+// 同期全体が失敗する（2026-12-17 sync #135）。
+// そのため取得を始める前に、作業ツリーがきれいな場合だけ
+// 最新の main に追随してから生成する。失敗しても従来通り続行する。
+function syncCheckoutToLatestMain() {
+  if (process.env.GITHUB_ACTIONS !== "true") return;
+  const root = join(__dirname, "..");
+  try {
+    const status = execFileSync("git", ["status", "--porcelain"], {
+      cwd: root, encoding: "utf8",
+    });
+    if (status.trim()) {
+      console.log("作業ツリーに変更があるため、最新 main への追随を省略します。");
+      return;
+    }
+    execFileSync("git", ["fetch", "--no-tags", "origin", "main"], {
+      cwd: root, stdio: "inherit",
+    });
+    execFileSync("git", ["reset", "--hard", "FETCH_HEAD"], {
+      cwd: root, stdio: "inherit",
+    });
+    console.log("最新の main に合わせてから同期します。");
+  } catch (err) {
+    console.warn("最新 main への追随に失敗しました。従来通り続行します。", err?.message);
+  }
+}
+syncCheckoutToLatestMain();
 
 export const DATABASES = [
   { key: "pc", name: "PC", databaseId: "bc69786e-5f92-4c98-bb7f-9bd5dee011ad" },
