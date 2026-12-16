@@ -397,6 +397,17 @@ async function downloadImageTo(url, dir, id, relPrefix, opts = {}) {
   } catch { /* ディレクトリが無い等。後で mkdir 済みなので通常ここには来ない */ }
   if (existing && trackSource) {
     manifest = await loadSourceManifest(dir);
+    if (manifest[id] === undefined && opts?.verifyOnBootstrap) {
+      // 立ち絵用は初回だけ中身を照合する。記録が無い状態で先に
+      // Notion 側を直されても、古い既存画像を現在の登録として
+      // 記録してしまわないため（全197枚・約7MBで一度だけ）。
+      try {
+        return await fetchAndStoreImage(url, dir, id, relPrefix, maxDim, quality, manifest, sourceHash, existing);
+      } catch (err) {
+        console.warn(`  ⚠ 画像の照合取得に失敗しました（既存画像を使います）: ${id} ${err.message}`);
+        return `${relPrefix}/${existing}`;
+      }
+    }
     if (manifest[id] === undefined) {
       // 初回は既存画像を現在の登録として記録するだけ（全件取り直しを避ける）。
       // 次回以降、Notion 側で差し替え・並び替え・削除で別ファイルが
@@ -425,7 +436,7 @@ async function downloadImageTo(url, dir, id, relPrefix, opts = {}) {
   return fetchAndStoreImage(url, dir, id, relPrefix, maxDim, quality, manifest, sourceHash);
 }
 
-async function fetchAndStoreImage(url, dir, id, relPrefix, maxDim, quality, manifest, sourceHash) {
+async function fetchAndStoreImage(url, dir, id, relPrefix, maxDim, quality, manifest, sourceHash, existing = null) {
   const res = await fetch(url, {
     signal: AbortSignal.timeout(20000),
     headers: { "User-Agent": "post-record-sync/1.0" },
@@ -445,7 +456,13 @@ async function fetchAndStoreImage(url, dir, id, relPrefix, maxDim, quality, mani
     } catch { /* 縮小の失敗では止めない。元の画像を保存する */ }
   }
   const file = `${id}.${ext}`;
-  await writeFile(join(dir, file), buf);
+  // 中身が既存と全く同じなら書き換えない（初回照合で全件が
+  // 同期コミットに乗るのを避ける）。
+  let sameAsExisting = false;
+  if (existing === file) {
+    try { sameAsExisting = (await readFile(join(dir, existing))).equals(buf); } catch { /* 無ければ書く */ }
+  }
+  if (!sameAsExisting) await writeFile(join(dir, file), buf);
   // 拡張子が変わった場合に古い同枠ファイルが残らないよう片付ける。
   try {
     for (const f of await readdir(dir)) {
@@ -2242,7 +2259,7 @@ async function applyStandingIllustrations(pcItems, candidates) {
     const locals = [];
     for (const [i, url] of urls.entries()) {
       try {
-        const local = await downloadImageTo(url, PC_ILLUST_DIR, `${item.id}-${i + 1}`, "images/sessions/illustrations", { maxDim: 1400, quality: 85, keepAlpha: true, trackSource: true });
+        const local = await downloadImageTo(url, PC_ILLUST_DIR, `${item.id}-${i + 1}`, "images/sessions/illustrations", { maxDim: 1400, quality: 85, keepAlpha: true, trackSource: true, verifyOnBootstrap: true });
         if (local) locals.push(local);
       } catch (err) {
         console.warn(`  ⚠ 立ち絵用 画像取得に失敗しました: ${item.id} ${err.message}`);
