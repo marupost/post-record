@@ -153,7 +153,13 @@ const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 //     そのままでは同期できない。関係欄の形（アイコン画像＋名前の
 //     引用）で名前がPC／よその子のタイトルと一意に一致する場合は、
 //     その詳細ページへのリンクとして補完する。
-const FLOW_VERSION = 11;
+// v12: アイコン＋名前の自動リンクを関係欄以外にも広げる。カード形
+//     （左カラムにアイコン・右カラム先頭に名前の段落／見出し＋
+//     説明の引用等）や、画像の直後に名前の段落／見出し／引用が
+//     続く形でも、名前がPC／よその子のタイトルと一意に一致する
+//     場合だけ詳細ページへのリンクとして補完する（まる質問
+//     2026-12-17、墓下 乙巴・猫宮 与七のカード例）。
+const FLOW_VERSION = 12;
 // 詳細本文1ページ分のブロック取得API呼び出し上限。コールアウト＋
 // カラム等の入れ子が多いページは1項目で4回程度使うため、
 // 65人分並ぶようなページでは300回近く必要になる。
@@ -1073,42 +1079,76 @@ function notionPageIdFromUrl(url) {
 }
 
 
-// 関係欄アイコンのリンク補完（FLOW_VERSION v11 のコメント参照）。
-// 「左カラムにアイコン画像1枚・右カラムに名前の引用＋説明」と
-// 「画像→名前の引用」の並びで、引用1行目の名前（PL部分を除く）が
-// PC／よその子のタイトルと一意に一致する場合だけ href を付ける。
-// 同名が複数ある場合や、既に href がある場合は触らない。
-function linkRelationIcons(items, linkTargets) {
+// アイコン＋名前の自動リンク補完（FLOW_VERSION v11／v12 のコメント参照）。
+// 次の形で、名前（1行目、PL部分を除く）がPC／よその子のタイトルと
+// 一意に一致する場合だけ href を付ける。
+//   - 画像の直後（空行を挟んでもよい）に名前の段落／見出し／引用
+//   - カラム形: 左カラムにアイコン画像1枚、隣のカラム先頭が名前
+//     （関係欄の「名前の引用＋説明」も、カード形の「名前の段落＋
+//     説明の引用」もこれに含まれる。コールアウト／トグル／タブの
+//     中にある場合も再帰して拾う）
+//   - コールアウト／トグルの見出し自体が名前で、中の先頭が画像
+// 同名が複数ある場合、既に href がある場合、自分自身のページへの
+// リンクになる場合は触らない（立ち絵の拡大表示を壊さないため）。
+function linkRelationIcons(items, linkTargets, pageId = "") {
   if (!Array.isArray(items) || !(linkTargets instanceof Map) || !linkTargets.size) return;
+  const normalizeName = (value) => String(value ?? "")
+    .normalize("NFKC").replace(/[\u3000\s]+/g, " ").trim();
   const byName = new Map();
   for (const t of linkTargets.values()) {
     if (!["pc", "others-children"].includes(t.db) || !t.title) continue;
-    byName.set(t.title, byName.has(t.title) ? null : t.href);
+    const key = normalizeName(t.title);
+    if (!key) continue;
+    byName.set(key, byName.has(key) ? null : t.href);
   }
-  const nameOf = (quote) => {
-    const first = String(quote?.text ?? "").split("\n")[0].trim();
+  const nameOf = (text) => {
+    const first = String(text ?? "").split("\n")[0].trim();
     const m = first.match(/^(.*?)[\u3000\s]{2,}PL[：:]\s*(.+?)[\u3000\s]*$/);
-    return (m ? m[1] : first).trim();
+    return normalizeName(m ? m[1] : first);
   };
-  const apply = (image, quote) => {
-    if (!image || image.type !== "image" || image.href || !quote) return;
-    const href = byName.get(nameOf(quote));
-    if (href) image.href = href;
+  const selfId = normalizeNotionPageId(pageId);
+  const apply = (image, nameText) => {
+    if (!image || image.type !== "image" || image.href) return;
+    const href = byName.get(nameOf(nameText));
+    if (!href) return;
+    if (selfId && href.endsWith(`/${selfId}`)) return;
+    image.href = href;
+  };
+  const NAME_STYLES = new Set(["quote", "paragraph",
+    "heading_1", "heading_2", "heading_3", "heading_4"]);
+  const meaningful = (list) => (Array.isArray(list) ? list : [])
+    .filter((it) => it && it.type !== "spacer" && it.type !== "divider");
+  const firstNameItem = (list) => {
+    const first = meaningful(list)[0];
+    return first?.type === "text" && NAME_STYLES.has(first.style) ? first : null;
   };
   const walk = (list) => {
     if (!Array.isArray(list)) return;
     for (let i = 0; i < list.length; i++) {
       const item = list[i];
       if (!item || typeof item !== "object") continue;
-      if (item.type === "image" && list[i + 1]?.type === "text"
-        && list[i + 1].style === "quote") apply(item, list[i + 1]);
-      if (item.type === "columns" && (item.columns ?? []).length === 2) {
-        const iconItems = (item.columns[0].items ?? [])
-          .filter((it) => it.type !== "spacer");
-        const textItems = (item.columns[1].items ?? [])
-          .filter((it) => it.type !== "spacer" && it.type !== "divider");
-        if (iconItems.length === 1 && textItems[0]?.style === "quote") {
-          apply(iconItems[0], textItems[0]);
+      if (item.type === "image") {
+        let j = i + 1;
+        while (list[j]?.type === "spacer") j += 1;
+        const next = list[j];
+        if (next?.type === "text" && NAME_STYLES.has(next.style)) {
+          apply(item, next.text);
+        }
+      }
+      if (item.type === "columns" && (item.columns ?? []).length >= 2) {
+        const iconItems = meaningful(item.columns[0].items);
+        const nameItem = firstNameItem(item.columns[1].items);
+        if (iconItems.length === 1 && nameItem) {
+          apply(iconItems[0], nameItem.text);
+        }
+      }
+      if ((item.type === "callout" || item.type === "toggle") && item.text) {
+        const inner = meaningful(item.items);
+        if (inner[0]?.type === "image") apply(inner[0], item.text);
+        else if (inner[0]?.type === "columns"
+          && (inner[0].columns ?? []).length >= 2) {
+          const iconItems = meaningful(inner[0].columns[0].items);
+          if (iconItems.length === 1) apply(iconItems[0], item.text);
         }
       }
       walk(item.items);
@@ -1118,7 +1158,6 @@ function linkRelationIcons(items, linkTargets) {
   };
   walk(items);
 }
-
 async function fetchPageFlow(pageId, opts = {}) {
   const listChildren = opts.listChildren ?? ((blockId, cursor) => listNotionBlocks(blockId, cursor));
   const download = opts.download
@@ -1551,7 +1590,7 @@ const cells = row.table_row?.cells ?? [];
   }
   const flow = await collect(pageId, 0);
   if (truncated && typeof opts.onTruncate === "function") opts.onTruncate(calls);
-  linkRelationIcons(flow, linkTargets);
+  linkRelationIcons(flow, linkTargets, pageId);
   return flow;
 }
 
@@ -3723,7 +3762,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, extractTopProfileFlow, findTopProfileImage, fetchTopProfile };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
