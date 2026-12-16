@@ -76,6 +76,8 @@
    * 読めないときは丸ゴシック寄りのシステムフォントにフォールバックする。 */
   --display: "WDXL Lubrifont JP N", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
   --body: "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+  /* ステッカー吹き出し台詞専用のドットフォント（K1案）。1ウェイトのみ。 */
+  --dot: "DotGothic16", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
 }
 
 /* ライトモード：誰が開いても最初はライト。ヘッダーのボタンでその場では
@@ -1951,20 +1953,22 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   transform-origin: 88% 100%;
   transition: opacity .16s ease, transform .2s cubic-bezier(.34, 1.56, .64, 1),
     visibility 0s linear .2s;
-  filter: drop-shadow(3px 4px 0 rgb(0 0 0 / .16));
+  filter: drop-shadow(4px 4px 0 rgb(0 0 0 / .28));
 }
 .profile-trigger-bubble polygon {
   fill: #ffd400;
   stroke: #262626;
   stroke-width: 3;
-  stroke-linejoin: round;
+  /* K1案：縁を階段状（ピクセル段差）にする */
+  stroke-linejoin: miter;
+  shape-rendering: crispEdges;
 }
 .profile-trigger-bubble text {
   fill: #262626;
-  font-family: var(--body);
-  font-size: 23px;
-  font-weight: 700;
-  letter-spacing: .04em;
+  font-family: var(--dot);
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: 0;
   text-anchor: middle;
   dominant-baseline: central;
 }
@@ -1983,7 +1987,7 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   }
 }
 :root:not([data-theme="light"]) .profile-trigger-bubble {
-  filter: drop-shadow(3px 4px 0 rgb(0 0 0 / .45));
+  filter: drop-shadow(4px 4px 0 rgb(0 0 0 / .55));
 }
 @media (max-width: 640px) {
   .profile-trigger-bubble { width: 96px; right: 14px; }
@@ -3418,13 +3422,25 @@ body.lightbox-open { overflow: hidden; }
 .pc-sticker-frame img.is-active { display: block; }
 :root:not([data-theme="light"]) .pc-sticker { --sticker-shadow: rgb(0 0 0 / .6); }
 .pc-sticker-bubble {
-  position: absolute; right: 52%; bottom: calc(100% - 4px); z-index: 2;
+  position: absolute; right: 52%; bottom: calc(100% + 2px); z-index: 2;
   width: max-content; max-width: 220px;
-  padding: 9px 13px;
+  padding: 8px 12px;
   background: #ffffff; color: #262626;
-  border: 2px solid #262626; border-radius: 14px;
-  box-shadow: 0 6px 16px rgb(0 0 0 / .22);
-  font-size: 14px; line-height: 1.55; text-align: left;
+  border: 0; border-radius: 0;
+  /* K1案：box-shadow の重ねで階段状の縁（白地を十字に広げ、その外側に
+   * 黒枠を十字に広げる。角は段差で欠ける）＋ぼかさない硬い影 */
+  box-shadow:
+    -2px -2px 0 0 #ffffff, 2px -2px 0 0 #ffffff,
+    -2px 2px 0 0 #ffffff, 2px 2px 0 0 #ffffff,
+    0 -4px 0 0 #ffffff, 0 4px 0 0 #ffffff,
+    -4px 0 0 0 #ffffff, 4px 0 0 0 #ffffff,
+    -3px -3px 0 0 #262626, 3px -3px 0 0 #262626,
+    -3px 3px 0 0 #262626, 3px 3px 0 0 #262626,
+    0 -6px 0 0 #262626, 0 6px 0 0 #262626,
+    -6px 0 0 0 #262626, 6px 0 0 0 #262626,
+    10px 10px 0 0 rgb(0 0 0 / .25);
+  font-family: var(--dot);
+  font-size: 16px; line-height: 1.5; text-align: left;
   white-space: pre-line; overflow-wrap: anywhere;
   opacity: 0; transform: translateY(6px) scale(.96);
   transform-origin: 85% 100%;
@@ -3432,11 +3448,27 @@ body.lightbox-open { overflow: hidden; }
   transition: opacity .18s ease, transform .18s ease;
 }
 .pc-sticker-bubble::after {
-  content: ""; position: absolute; right: 20px; bottom: -8px;
-  width: 13px; height: 13px;
+  /* しっぽも階段状のピクセル三角。輪郭は drop-shadow で付ける */
+  content: ""; position: absolute; right: 22px; bottom: -16px;
+  width: 20px; height: 12px;
   background: #ffffff;
-  border-right: 2px solid #262626; border-bottom: 2px solid #262626;
-  transform: rotate(45deg);
+  clip-path: polygon(0 0, 100% 0, 100% 33%, 75% 33%, 75% 66%, 62% 66%,
+    62% 100%, 38% 100%, 38% 66%, 25% 66%, 25% 33%, 0 33%);
+  filter:
+    drop-shadow(2px 0 0 #262626) drop-shadow(-2px 0 0 #262626)
+    drop-shadow(0 2px 0 #262626);
+}
+:root:not([data-theme="light"]) .pc-sticker-bubble {
+  box-shadow:
+    -2px -2px 0 0 #ffffff, 2px -2px 0 0 #ffffff,
+    -2px 2px 0 0 #ffffff, 2px 2px 0 0 #ffffff,
+    0 -4px 0 0 #ffffff, 0 4px 0 0 #ffffff,
+    -4px 0 0 0 #ffffff, 4px 0 0 0 #ffffff,
+    -3px -3px 0 0 #262626, 3px -3px 0 0 #262626,
+    -3px 3px 0 0 #262626, 3px 3px 0 0 #262626,
+    0 -6px 0 0 #262626, 0 6px 0 0 #262626,
+    -6px 0 0 0 #262626, 6px 0 0 0 #262626,
+    10px 10px 0 0 rgb(0 0 0 / .55);
 }
 .pc-sticker:hover .pc-sticker-bubble,
 .pc-sticker:focus-visible .pc-sticker-bubble,
