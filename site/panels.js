@@ -450,8 +450,9 @@ function pcSplitTabsWithMemo(tabs) {
 // 新テンプレ（DATA/CHARACTER/OTHER 見出し＋タブ）と旧テンプレ
 // （コールアウト DATA 3箱＋「▋」説明）を、表示側だけで固定順パネルに
 // 振り分ける：DATA/説明 → 文・絵 → 関係 → 曲 → 記録・動画・パロ。
-// 最上段は DATA 左1/3・説明右2/3 の横並びで、説明が DATA 枠より
-// 長い場合は説明欄内だけスクロールして縦幅を揃える（CSS 側）。
+// 表示は W2（まる決定 2026-12-16）：DATA 左1/3・説明右2/3 だけ横並び
+// （それぞれ縦レール＋ドット）、他欄は枠なし縦ライン1列＋高さ上限＋
+// 個別スクロール（CSS 側）。情報量の差で縦の空白が目立たないように。
 // 無いセクションは出さない。空のコールアウト・空の「▋」・値のない
 // DATA 行は消す。振り分けできない未知ブロックは末尾に原文順のまま
 // 残す（消さない）。トグル（伏せ）・ワンクッション・パスワード内は
@@ -741,11 +742,6 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
       <div class="${bodyCls}">${body}</div>
     </details>`;
   };
-  const pair = (left, right, cls = "") => {
-    if (left && right) return `<div class="pc-uni-pair${cls}">${left}${right}</div>`;
-    return left || right;
-  };
-
   const hasData = sections.has("data");
   const hasDesc = sections.has("desc");
   let top = "";
@@ -757,17 +753,9 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
     top = panel("desc", { solo: true });
   }
 
-  // TALK と ILLUST/MEMO は DATA:説明 と同じ 1:2 の比率
-  // （MEMO カードが細くなりすぎないように。まる依頼 2026-12-15）。
-  const bunE = pair(
-    panel("bun"),
-    sections.has("e") || sections.has("memo")
-      ? `<div class="pc-uni-stack">${panel("e")}${panel("memo")}</div>` : "",
-    " pc-uni-pair--bun-e");
-  const bottom = pair(
-    panel("record"),
-    sections.has("video") || sections.has("parody")
-      ? `<div class="pc-uni-stack">${panel("video")}${panel("parody")}</div>` : "");
+  // W2：DATA/説明以外は横並びにせず、固定順のまま1列に積む。
+  const restPanels = ["bun", "e", "memo", "relation", "song", "record", "video", "parody"]
+    .map((key) => panel(key)).join("");
   const unknownHtml = unknown.map((u) => u.label
     ? `<details class="pc-uni-panel pc-uni-panel--unknown" open>
         <summary class="pc-uni-title">${richTextHtml(u.label)}</summary>
@@ -777,42 +765,12 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
 
   // 固定順: DATA/説明 → 文・絵（TALK/ILLUST/MEMO）→ 関係 → 曲 →
   // 記録・動画・パロ（関係は曲の上。まる依頼 2026-12-15）。
-  return `<div class="pc-uni">${top}${bunE}${panel("relation")}${panel("song")}${bottom}${unknownHtml}</div>`;
+  return `<div class="pc-uni">${top}${restPanels}${unknownHtml}</div>`;
 }
 
-// 説明欄の内スクロールは「必要な時だけ」: 説明が DATA 枠より
-// 明らかに長い（1.3倍かつ160px超）場合だけ、説明パネルの高さを
-// DATA に揃えて欄内スクロールにする。同程度以下なら自然に伸ばし、
-// ページスクロールを邪魔しない。内スクロール時も上下端で
-// ページスクロールへ連鎖する（CSS 側で overscroll を止めない）。
-// 狭い画面（縦積み）では常に自然表示。
-function pcUniFitDesc(root) {
-  const top = root?.querySelector?.(".pc-uni-top");
-  if (!top) return;
-  const data = top.querySelector(".pc-uni-panel--data");
-  const desc = top.querySelector(".pc-uni-panel--desc");
-  if (!data || !desc) return;
-  const fit = () => {
-    if (!desc.isConnected) return;
-    desc.classList.remove("is-scroll");
-    desc.style.height = "";
-    if (window.innerWidth <= 900 || !data.open || !desc.open) return;
-    const dataH = data.offsetHeight;
-    const descH = desc.offsetHeight;
-    if (descH > Math.max(dataH * 1.3, dataH + 160)) {
-      desc.style.height = `${dataH}px`;
-      desc.classList.add("is-scroll");
-    }
-  };
-  requestAnimationFrame(fit);
-  document.fonts?.ready?.then(fit).catch(() => {});
-  if (root._pcUniFitResize) window.removeEventListener("resize", root._pcUniFitResize);
-  root._pcUniFitResize = fit;
-  window.addEventListener("resize", fit);
-  data.addEventListener("toggle", fit);
-  desc.addEventListener("toggle", fit);
-}
-
+// W2 では DATA・説明とも CSS の高さ上限＋個別スクロールで揃えるため、
+// JS での高さ合わせは不要（app.js の呼び出し互換のため残す）。
+function pcUniFitDesc() {}
 // TALK カードの見出し（TALK タブと PC 詳細「文」パネルで共通）。
 // 種別ラベル＋日付に、Notion プロパティ ᴘᴄ（名前、押すと PC 詳細へ）と
 // ᴍᴇᴍᴏʀʏ（数式の結果）を添える。値が無い項目は出さない。

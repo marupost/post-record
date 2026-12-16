@@ -36,7 +36,6 @@
   --on-accent: #1e1e22;      /* アクセント面の上の文字 */
   --on-green: #1e1e22;       /* グリーン面の上の文字 */
   --grid-line: rgb(255 255 255 / .012);
-  --pc-hero-grid: rgb(255 255 255 / .06); /* PC詳細立ち絵背景の格子（案C：現行とTOPの中間） */
   --pc-card-shadow: 0 6px 20px rgb(0 0 0 / .28); /* 立ち絵左右カードの影（枠なしC案：柔らかく弱く） */
   --scan-line: rgb(255 255 255 / .006);
   --panel-92: rgb(35 35 40 / .92);
@@ -107,7 +106,6 @@
   --toy-yellow: #ffd400;      /* 玩具の黄 */
   --warn: #c9251d;
   --grid-line: rgb(38 38 38 / .035);
-  --pc-hero-grid: rgb(38 38 38 / .08); /* PC詳細立ち絵背景の格子（案C：現行とTOPの中間） */
   --pc-card-shadow: 0 6px 20px rgb(0 0 0 / .13); /* 立ち絵左右カードの影（枠なしC案：柔らかく弱く） */
   --scan-line: rgb(38 38 38 / .025);
   --panel-92: rgb(255 255 255 / .94);
@@ -315,43 +313,43 @@ main.wrap, .site-footer .wrap {
  * 対象はページ全体と、内部スクロールする領域（PCアイコン一覧、
  * ライトボックス、コード・表・数式）。つまみは掴みやすい太さを残す。 */
 html, .pc-icon-scroll, .lightbox-scroll,
-.flow-code, .flow-table-wrap, .flow-equation, .pc-uni-panel--desc.is-scroll .pc-uni-body, .pc-uni-panel--desc .pc-uni-body--solo {
+.flow-code, .flow-table-wrap, .flow-equation, .pc-uni-body {
   scrollbar-width: thin;
   scrollbar-color: var(--accent-dim) var(--bg-panel);
 }
 html::-webkit-scrollbar, .pc-icon-scroll::-webkit-scrollbar,
 .lightbox-scroll::-webkit-scrollbar, .flow-code::-webkit-scrollbar,
-.flow-table-wrap::-webkit-scrollbar, .flow-equation::-webkit-scrollbar, .pc-uni-panel--desc.is-scroll .pc-uni-body::-webkit-scrollbar, .pc-uni-panel--desc .pc-uni-body--solo::-webkit-scrollbar {
+.flow-table-wrap::-webkit-scrollbar, .flow-equation::-webkit-scrollbar, .pc-uni-body::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 html::-webkit-scrollbar-track, .pc-icon-scroll::-webkit-scrollbar-track,
 .lightbox-scroll::-webkit-scrollbar-track, .flow-code::-webkit-scrollbar-track,
-.flow-table-wrap::-webkit-scrollbar-track, .flow-equation::-webkit-scrollbar-track, .pc-uni-panel--desc.is-scroll .pc-uni-body::-webkit-scrollbar-track, .pc-uni-panel--desc .pc-uni-body--solo::-webkit-scrollbar-track {
+.flow-table-wrap::-webkit-scrollbar-track, .flow-equation::-webkit-scrollbar-track, .pc-uni-body::-webkit-scrollbar-track {
   background: var(--bg-panel);
   border-left: 1px solid var(--line);
 }
 html::-webkit-scrollbar-thumb, .pc-icon-scroll::-webkit-scrollbar-thumb,
 .lightbox-scroll::-webkit-scrollbar-thumb, .flow-code::-webkit-scrollbar-thumb,
-.flow-table-wrap::-webkit-scrollbar-thumb, .flow-equation::-webkit-scrollbar-thumb, .pc-uni-panel--desc.is-scroll .pc-uni-body::-webkit-scrollbar-thumb, .pc-uni-panel--desc .pc-uni-body--solo::-webkit-scrollbar-thumb {
+.flow-table-wrap::-webkit-scrollbar-thumb, .flow-equation::-webkit-scrollbar-thumb, .pc-uni-body::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, var(--accent-dim), var(--green-dim));
   border: 2px solid var(--bg-panel);
   border-radius: 999px;
 }
 html::-webkit-scrollbar-thumb:hover, .pc-icon-scroll::-webkit-scrollbar-thumb:hover,
 .lightbox-scroll::-webkit-scrollbar-thumb:hover, .flow-code::-webkit-scrollbar-thumb:hover,
-.flow-table-wrap::-webkit-scrollbar-thumb:hover, .flow-equation::-webkit-scrollbar-thumb:hover, .pc-uni-panel--desc.is-scroll .pc-uni-body::-webkit-scrollbar-thumb:hover, .pc-uni-panel--desc .pc-uni-body--solo::-webkit-scrollbar-thumb:hover {
+.flow-table-wrap::-webkit-scrollbar-thumb:hover, .flow-equation::-webkit-scrollbar-thumb:hover, .pc-uni-body::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, var(--accent), var(--green));
   box-shadow: 0 0 6px var(--accent-glow);
 }
 html::-webkit-scrollbar-thumb:active, .pc-icon-scroll::-webkit-scrollbar-thumb:active,
 .lightbox-scroll::-webkit-scrollbar-thumb:active, .flow-code::-webkit-scrollbar-thumb:active,
-.flow-table-wrap::-webkit-scrollbar-thumb:active, .flow-equation::-webkit-scrollbar-thumb:active, .pc-uni-panel--desc.is-scroll .pc-uni-body::-webkit-scrollbar-thumb:active, .pc-uni-panel--desc .pc-uni-body--solo::-webkit-scrollbar-thumb:active {
+.flow-table-wrap::-webkit-scrollbar-thumb:active, .flow-equation::-webkit-scrollbar-thumb:active, .pc-uni-body::-webkit-scrollbar-thumb:active {
   background: var(--accent);
 }
 html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .lightbox-scroll::-webkit-scrollbar-corner, .flow-code::-webkit-scrollbar-corner,
-.flow-table-wrap::-webkit-scrollbar-corner, .flow-equation::-webkit-scrollbar-corner, .pc-uni-panel--desc.is-scroll .pc-uni-body::-webkit-scrollbar-corner, .pc-uni-panel--desc .pc-uni-body--solo::-webkit-scrollbar-corner {
+.flow-table-wrap::-webkit-scrollbar-corner, .flow-equation::-webkit-scrollbar-corner, .pc-uni-body::-webkit-scrollbar-corner {
   background: var(--bg-panel);
 }
 
@@ -2374,6 +2372,19 @@ a.memo-linked-pc:hover, a.memo-linked-pc:focus-visible {
 .session-timeline-dot--1 { background: #0066ff; }
 .session-timeline-dot--2 { background: #ffd400; }
 .session-timeline-dot--plain { background: var(--line-strong); width: 14px; height: 14px; left: 4px; top: 5px; }
+/* ダークの丸は X1 ネオン同調（まる決定 2026-12-16）：色相は現行の
+ * 赤→青→黄のまま、彩度・明度をテーマカラー #b7d94a に合わせて
+ * 統一し、薄い発光を付ける。ライトは現行カラフルのまま。
+ * UPDATE のドットはダークでは元々テーマカラー統一なので変更なし。 */
+:root:not([data-theme="light"]) .session-timeline-dot--0 {
+  background: #fa4e42; box-shadow: 0 0 10px rgb(250 78 66 / .55);
+}
+:root:not([data-theme="light"]) .session-timeline-dot--1 {
+  background: #428cfa; box-shadow: 0 0 10px rgb(66 140 250 / .55);
+}
+:root:not([data-theme="light"]) .session-timeline-dot--2 {
+  background: #fadb42; box-shadow: 0 0 10px rgb(250 219 66 / .55);
+}
 .session-timeline-head {
   margin: 0 0 8px;
   font-family: var(--display);
@@ -2630,7 +2641,9 @@ body.lightbox-open { overflow: hidden; }
   align-items: stretch;
   padding: 42px 16px 14px;
   /* C案（2026-12-16 まる決定）：灰色の外枠と薄灰色の背景面を全部なし。
-   * 格子とPCカラーの光だけを ::before に残し、端でフェードさせる。 */
+   * PCカラーの光だけを ::before に残し、端でフェードさせる。
+   * 立ち絵エリアの格子はページ背景格子と間隔がずれて二重に見えるため
+   * 消した（まる決定 2026-12-16、格子なし）。 */
   overflow: hidden;
 }
 .pc-hero::before {
@@ -2640,10 +2653,7 @@ body.lightbox-open { overflow: hidden; }
   background:
     radial-gradient(52% 62% at 50% 46%,
       color-mix(in srgb, var(--pc-color, var(--accent)) 24%, transparent),
-      transparent 72%),
-    linear-gradient(var(--pc-hero-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--pc-hero-grid) 1px, transparent 1px);
-  background-size: auto, 44px 44px, 44px 44px;
+      transparent 72%);
   -webkit-mask-image: radial-gradient(78% 72% at 50% 46%, #000 52%, transparent 98%);
   mask-image: radial-gradient(78% 72% at 50% 46%, #000 52%, transparent 98%);
 }
@@ -3095,75 +3105,82 @@ body.lightbox-open { overflow: hidden; }
 .pc-split-panel .pc-split-panel { background: var(--card); padding: 11px 13px; }
 .pc-split-panel .pc-split-title { font-size: 15px; }
 
-/* PC 詳細本文の統一パネル（B案＋空消し＋案1）：固定順パネル。
- * 色は左端の縦バーだけに控え、ヘッダーは白地＋濃い文字
- * （全面ベタ塗りだと派手で文章が目が滑るため、案A左バー化）。
- * 最上段は DATA 左1/3・説明右2/3。説明欄の内スクロールは
- * 必要な時だけ（panels.js の pcUniFitDesc が、説明が DATA より
- * 明らかに長い場合だけ .is-scroll を付けて高さを DATA に揃える）。
- * 内スクロール時も上下端でページスクロールへ連鎖させるため
- * overscroll-behavior は止めない。 */
-.pc-uni { display: flex; flex-direction: column; gap: 22px; margin: 20px 0 30px; }
+/* PC 詳細本文の統一パネル（W2、まる決定 2026-12-16）：
+ * DATA 左1/3・説明右2/3 だけ横並びで、それぞれ縦レール＋ドット
+ * （双子レール）。他欄は箱をやめ、色ドット＋縦ライン＋見出しの
+ * 1列にし、高さ上限（他欄 約310px、2列部分 約350px）を超えた
+ * 欄だけ中でスクロールする。情報量の差で縦の空白が目立たない
+ * ようにするため。DATA 側にも個別スクロールを付ける（2列の
+ * 高さを揃えるため）。内スクロール時も上下端でページ
+ * スクロールへ連鎖させるため overscroll-behavior は止めない。
+ * ダークのドットは X1 ネオン同調（色相は現行のまま、彩度・明度を
+ * テーマカラー #b7d94a に合わせて統一＋薄い発光）。ライトは
+ * 現行カラフルのまま。 */
+.pc-uni { display: flex; flex-direction: column; gap: 6px; margin: 20px 0 30px; }
 .pc-uni-top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: 20px;
+  gap: 28px;
   align-items: start;
 }
-.pc-uni-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-  align-items: start;
-}
-/* TALK : ILLUST/MEMO は DATA:説明 と同じ 1:2 */
-.pc-uni-pair--bun-e { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
-.pc-uni-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .pc-uni-panel {
   position: relative;
   min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg-panel);
-  overflow: hidden;
+  padding-left: 30px;
 }
-/* 左端の色バー（欄の高さ全体。折りたたみ時もヘッダー分に追従） */
+/* 縦レール（見出しのドットから下へ） */
 .pc-uni-panel::before {
   content: "";
   position: absolute;
-  top: 0; bottom: 0; left: 0;
-  width: 6px;
-  background: var(--uni-color, var(--chip-neutral));
-  z-index: 1;
+  top: 22px; bottom: 6px; left: 7px;
+  width: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--uni-color, var(--chip-neutral)) 38%, transparent);
+  pointer-events: none;
+}
+/* 説明レールの下端の小ドット（双子レールの終わり） */
+.pc-uni-top .pc-uni-panel--desc::after {
+  content: "";
+  position: absolute;
+  left: 4px; bottom: 0;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
   pointer-events: none;
 }
 .pc-uni-title {
-  padding: 12px 20px 12px 26px;
-  padding-right: 42px;
+  padding: 10px 42px 6px 0;
   position: relative;
   cursor: pointer;
   list-style: none;
-  background: transparent;
-  border-bottom: 1px solid var(--line);
   color: var(--ink-strong);
   font-family: var(--display);
   font-weight: 400;
   font-size: 17px;
   line-height: 1.4;
 }
+/* 見出し頭の色ドット */
+.pc-uni-title::before {
+  content: "";
+  position: absolute;
+  left: -30px; top: 50%;
+  transform: translateY(-50%);
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  border: 3px solid var(--bg);
+  box-sizing: border-box;
+  background: var(--uni-color, var(--chip-neutral));
+}
 .pc-uni-title::-webkit-details-marker { display: none; }
 .pc-uni-title::after {
   content: "▾";
-  position: absolute; right: 16px; top: 50%;
+  position: absolute; right: 6px; top: 50%;
   transform: translateY(-50%);
   font-size: 14px;
+  color: var(--muted);
 }
 .pc-uni-panel:not([open]) > .pc-uni-title::after { content: "▸"; }
-/* 折りたたんだら枠もヘッダー分まで縮める（説明内スクロールの
- * 絶対配置・インライン高さや、横並び相方の高さに引っ張られて
- * 空の枠が残らないようにする）。 */
-.pc-uni-panel:not([open]) { height: auto !important; align-self: start; }
-.pc-uni-panel:not([open]) > .pc-uni-title { border-bottom: none; }
+.pc-uni-panel:not([open])::before { display: none; }
 .pc-uni-panel:not([open]) > .pc-uni-body { display: none !important; }
 .pc-split-panel:not([open]) { height: auto !important; align-self: start; }
 .pc-split-panel:not([open]) > .pc-split-body { display: none !important; }
@@ -3177,7 +3194,28 @@ body.lightbox-open { overflow: hidden; }
 .pc-uni-panel--record { --uni-color: #039be5; }
 .pc-uni-panel--video, .pc-uni-panel--parody { --uni-color: #333333; }
 .pc-uni-panel--unknown { --uni-color: var(--chip-neutral); }
-.pc-uni-body { padding: 20px 22px 20px 28px; }
+/* ダーク：X1 ネオン同調（色相維持、彩度・明度統一＋発光） */
+:root:not([data-theme="light"]) .pc-uni-panel--data { --uni-color: #fa4e42; }
+:root:not([data-theme="light"]) .pc-uni-panel--desc { --uni-color: #428cfa; }
+:root:not([data-theme="light"]) .pc-uni-panel--relation { --uni-color: #42faa4; }
+:root:not([data-theme="light"]) .pc-uni-panel--bun { --uni-color: #8642fa; }
+:root:not([data-theme="light"]) .pc-uni-panel--e { --uni-color: #fa4281; }
+:root:not([data-theme="light"]) .pc-uni-panel--memo { --uni-color: #fa4293; }
+:root:not([data-theme="light"]) .pc-uni-panel--song { --uni-color: #fa9f42; }
+:root:not([data-theme="light"]) .pc-uni-panel--record { --uni-color: #42befa; }
+:root:not([data-theme="light"]) .pc-uni-panel--video,
+:root:not([data-theme="light"]) .pc-uni-panel--parody { --uni-color: #a8a8b0; }
+:root:not([data-theme="light"]) .pc-uni-title::before {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--uni-color, var(--chip-neutral)) 60%, transparent);
+}
+.pc-uni-body {
+  padding: 4px 10px 20px 0;
+  max-height: 310px;
+  overflow-y: auto;
+  overscroll-behavior: auto;
+}
+/* 2列部分（DATA／説明）は上限を少し大きくする */
+.pc-uni-top .pc-uni-body { max-height: 350px; }
 .pc-uni-body > :first-child { margin-top: 0; }
 .pc-uni-body > :last-child { margin-bottom: 0; }
 .pc-uni-body .talk-divider { margin: 14px 0; }
@@ -3202,34 +3240,23 @@ body.lightbox-open { overflow: hidden; }
 .pc-uni-panel--data .talk-callout { margin: 8px 0; }
 .pc-uni-panel--data .pc-uni-body .talk-divider { margin: 10px 0; }
 .pc-uni-body .childdb-grid { gap: 14px; }
-/* MEMO は 4列だと細すぎるので統一パネル内では3列 */
+/* MEMO は統一パネル内では3列（全幅になった分、細くなりすぎない） */
 .pc-uni-body .childdb-grid--memo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pc-uni-body .flow-images { gap: 16px; }
-/* 説明が DATA より明らかに長い時だけ欄内スクロール（高さは
- * pcUniFitDesc が DATA 枠に合わせてインラインで指定する）。 */
-.pc-uni-panel--desc.is-scroll .pc-uni-body {
-  position: absolute;
-  top: 48px; right: 0; bottom: 0; left: 0;
-  overflow-y: auto;
-  overscroll-behavior: auto;
-}
 /* DATA だけ／説明だけのとき：DATA は中身を多カラム化して間延びを
- * 防ぎ、説明は上限を超えた分だけ内側スクロールにする
- * （上下端ではページスクロールへ連鎖する）。 */
-.pc-uni-panel--data .pc-uni-body--solo { columns: 3; column-gap: 32px; }
+ * 防ぐ（多カラムと高さ上限は相性が悪いので上限は付けない）。
+ * 説明だけのときは他欄と同じ上限＋個別スクロール。 */
+.pc-uni-panel--data .pc-uni-body--solo {
+  columns: 3; column-gap: 32px;
+  max-height: none; overflow-y: visible;
+}
 .pc-uni-panel--data .pc-uni-body--solo > * { break-inside: avoid; }
 .pc-uni-panel--data .pc-uni-body--solo .talk-divider { display: none; }
-.pc-uni-panel--desc .pc-uni-body--solo {
-  max-height: min(720px, 80vh);
-  overflow-y: auto;
-  overscroll-behavior: auto;
-}
 @media (max-width: 900px) {
-  /* 狭い画面では縦積み。説明内スクロールは解除してページに任せる。 */
-  .pc-uni-top, .pc-uni-pair { grid-template-columns: minmax(0, 1fr); }
-  .pc-uni-panel--desc.is-scroll { height: auto !important; }
-  .pc-uni-panel--desc.is-scroll .pc-uni-body { position: static; overflow-y: visible; }
-  .pc-uni-panel--desc .pc-uni-body--solo { max-height: none; overflow-y: visible; }
+  /* 狭い画面では DATA・説明も縦積み、縦ライン1本。高さ上限と
+   * 個別スクロールはそのまま（ページが長くなりすぎないように）。 */
+  .pc-uni-top { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .pc-uni-top .pc-uni-body { max-height: 310px; }
   .pc-uni-panel--data .pc-uni-body--solo { columns: 2; }
   .pc-uni-body .childdb-grid--memo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -4638,7 +4665,7 @@ body { font-size: 15px; }
 .talk-heading { font-size: 15px; }
 .detail-row { font-size: 13.5px; }
 .detail-body { margin-top: 18px; }
-.pc-uni-body { padding: 16px 18px 16px 24px; }
+.pc-uni-body { padding: 4px 10px 20px 0; }
 .rx-bottom { margin: 22px 0 6px; padding-top: 13px; }
 
 /* 用語プレビューの関係者・関係セッション行（ライト/ダーク共通の変数色） */
