@@ -486,7 +486,8 @@ function pcUniLabelOf(tab) {
 function pcUniMeaningful(items) {
   return (items ?? []).some((it) => {
     if (!it || it.type === "divider" || it.type === "spacer") return false;
-    if (it.type === "text") return Boolean(String(it.text ?? "").trim());
+    if (it.type === "text")
+      return Boolean(String(it.text ?? "").trim()) || pcUniMeaningful(it.items);
     if (it.type === "callout" || it.type === "toggle")
       return Boolean(String(it.text ?? "").trim()) || pcUniMeaningful(it.items);
     if (it.type === "tabs") return (it.tabs ?? []).some((t) => pcUniMeaningful(t.items));
@@ -502,7 +503,8 @@ function pcUniClean(items) {
   const out = [];
   for (const it of items ?? []) {
     if (!it || it.type === "spacer") continue;
-    if (it.type === "text" && !String(it.text ?? "").trim()) continue;
+    if (it.type === "text" && !String(it.text ?? "").trim()
+      && !pcUniMeaningful(it.items)) continue;
     if ((it.type === "callout" || it.type === "toggle")
       && !String(it.text ?? "").trim() && !pcUniMeaningful(it.items)) continue;
     if (it.type === "tabs" && !pcUniMeaningful(it.tabs?.flatMap((t) => t.items ?? []))) continue;
@@ -540,7 +542,8 @@ function pcUniDataClean(items, rows) {
   const isRowLine = (it) => it?.type === "text" && pcUniRowParts(String(it.text ?? ""));
   const out = [];
   flat.forEach((it, i) => {
-    if (isRowLine(it)) {
+    // 子ブロックを持つ引用は項目行として消さない（中身ごと残す）。
+    if (isRowLine(it) && !pcUniMeaningful(it.items)) {
       const { value } = pcUniRowParts(String(it.text ?? ""));
       if (rows?.size && pcDedupeIsDupLine(String(it.text ?? ""), rows)) return;
       if (!value) {

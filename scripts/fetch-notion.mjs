@@ -144,7 +144,10 @@ const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 //     仕様にはリンク欄が明記されていないため、返ってくる可能性の
 //     ある欄（image.link / image.href / format.image_hyperlink 等）を
 //     すべて拾い、内部リンクは本文リンクと同じ変換を通す。
-const FLOW_VERSION = 9;
+// v10: 引用ブロックの子ブロックを引用アイテムの items として保持する。
+//     従来は子テキストが引用の外に平坦化され、左バー・色の範囲から
+//     外れて表示されていた。
+const FLOW_VERSION = 10;
 // 詳細本文1ページ分のブロック取得API呼び出し上限。コールアウト＋
 // カラム等の入れ子が多いページは1項目で4回程度使うため、
 // 65人分並ぶようなページでは300回近く必要になる。
@@ -1316,6 +1319,21 @@ async function fetchPageFlow(pageId, opts = {}) {
         }
         continue;
       }
+      if (block.type === "quote") {
+        // 引用の中に入れたテキスト等は、引用の外へ平坦化せず
+        // items として保持する（左バー・引用色の範囲に収める）。
+        let inner = [];
+        if (block.has_children && depth < maxDepth) {
+          try { inner = await collect(block.id, depth + 1); } catch { /* 子の取得失敗は無視 */ }
+        }
+        const text = blockText(block).trim();
+        if (text || inner.length) {
+          const item = { type: "text", style: "quote", text };
+          if (inner.length) item.items = inner;
+          items.push(withColor(item, block));
+        }
+        continue;
+      }
       if (block.type === "toggle" || block[block.type]?.is_toggleable) {
         let inner = [];
         if (block.has_children && depth < maxDepth) {
@@ -1485,8 +1503,11 @@ async function fetchTalkFlow(pageId, listChildren, download, opts = {}) {
 function talkFlowText(items) {
   const parts = [];
   for (const item of items ?? []) {
-    if (item.type === "text" && item.text) parts.push(item.text);
-    else if (item.type === "callout" || item.type === "toggle") {
+    if (item.type === "text") {
+      if (item.text) parts.push(item.text);
+      const inner = talkFlowText(item.items);
+      if (inner) parts.push(inner);
+    } else if (item.type === "callout" || item.type === "toggle") {
       if (item.text) parts.push(item.text);
       const inner = talkFlowText(item.items);
       if (inner) parts.push(inner);
@@ -1513,7 +1534,7 @@ function talkFlowText(items) {
 function talkFlowHas(items, type) {
   for (const item of items ?? []) {
     if (item.type === type) return true;
-    if ((item.type === "callout" || item.type === "toggle") && talkFlowHas(item.items, type)) return true;
+    if (Array.isArray(item.items) && talkFlowHas(item.items, type)) return true;
     if (item.type === "tabs" && (item.tabs ?? []).some((t) => talkFlowHas(t.items, type))) return true;
     if (item.type === "columns" && (item.columns ?? []).some((c) => talkFlowHas(c.items, type))) return true;
   }
@@ -3091,7 +3112,8 @@ function topProfileToggleLabels(items, out = []) {
 function topProfileMeaningful(items) {
   return (items ?? []).some((it) => {
     if (!it || it.type === "divider" || it.type === "spacer") return false;
-    if (it.type === "text") return Boolean(String(it.text ?? "").trim());
+    if (it.type === "text")
+      return Boolean(String(it.text ?? "").trim()) || topProfileMeaningful(it.items);
     if (it.type === "callout" || it.type === "toggle")
       return topProfileMeaningful(it.items);
     if (it.type === "tabs") return (it.tabs ?? []).some((t) => topProfileMeaningful(t.items));
@@ -3107,8 +3129,9 @@ function cleanTopProfileItems(items) {
       // DB リンクと、TOP で既にグラフ表示している THIS YEAR 見出しは除く。
       if (["child_database", "child_page", "link_to_page"].includes(it.style)) continue;
       if (/THIS[\s~]*YEAR/.test(topProfileLabel(it.text))) continue;
-      if (!String(it.text ?? "").trim()) continue;
-      out.push(it);
+      const inner = cleanTopProfileItems(it.items);
+      if (!String(it.text ?? "").trim() && !topProfileMeaningful(inner)) continue;
+      out.push(inner.length ? { ...it, items: inner } : it);
       continue;
     }
     if (it.type === "callout" || it.type === "toggle") {

@@ -269,6 +269,18 @@
 .talk-quote.notion-block--purple { border-left-color: var(--nt-purple); }
 .talk-quote.notion-block--pink { border-left-color: var(--nt-pink); }
 .talk-quote.notion-block--red { border-left-color: var(--nt-red); }
+/* 引用の色は引用内の子テキストにも継承する（子自体に色指定が
+ * ある場合はそちらを優先）。 .talk-text の色指定に負けないよう
+ * 引用側で明示する。 */
+.talk-quote.notion-block--gray, .talk-quote.notion-block--gray :is(.talk-text, .talk-heading):not([class*="notion-block--"]) { color: var(--nt-gray); }
+.talk-quote.notion-block--brown, .talk-quote.notion-block--brown :is(.talk-text, .talk-heading):not([class*="notion-block--"]) { color: var(--nt-brown); }
+.talk-quote.notion-block--orange, .talk-quote.notion-block--orange :is(.talk-text, .talk-heading):not([class*="notion-block--"]) { color: var(--nt-orange); }
+.talk-quote.notion-block--yellow, .talk-quote.notion-block--yellow :is(.talk-text, .talk-heading):not([class*="notion-block--"]) { color: var(--nt-yellow); }
+.talk-quote.notion-block--green, .talk-quote.notion-block--green :is(.talk-text, .talk-heading):not([class*="notion-block--"]) { color: var(--nt-green); }
+.talk-quote.notion-block--blue, .talk-quote.notion-block--blue :is(.talk-text, .talk-heading):not([class*="notion-block--"]) { color: var(--nt-blue); }
+.talk-quote.notion-block--purple, .talk-quote.notion-block--purple :is(.talk-text, .talk-heading):not([class*="notion-block--"]) { color: var(--nt-purple); }
+.talk-quote.notion-block--pink, .talk-quote.notion-block--pink :is(.talk-text, .talk-heading):not([class*="notion-block--"]) { color: var(--nt-pink); }
+.talk-quote.notion-block--red, .talk-quote.notion-block--red :is(.talk-text, .talk-heading):not([class*="notion-block--"]) { color: var(--nt-red); }
 /* TOP注意書き：ライトでは黒いぼかし影と半透明をやめ、はっきり読めるようにする */
 :root[data-theme="light"] .hero-notice {
   opacity: 1;
@@ -1642,6 +1654,12 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   line-height: 1.95;
   color: var(--ink-soft);
 }
+.talk-quote-text { margin: 0; white-space: pre-wrap; }
+.talk-quote > :first-child { margin-top: 0; }
+.talk-quote > :last-child { margin-bottom: 0; }
+/* 引用内は段落間隔を少し詰める（引用の塊として読めるように）。 */
+.talk-quote > .talk-text + .talk-text,
+.talk-quote > .talk-quote-text + .talk-text { margin-top: 12px; }
 .talk-figure { margin: 12px 0 0; text-align: center; }
 .talk-figure .talk-img { margin-top: 0; }
 .talk-caption { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: var(--muted); text-align: center; }

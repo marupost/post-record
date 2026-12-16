@@ -1490,8 +1490,17 @@ function talkFlowHtml(items, opts = {}) {
     for (let i = 0; i < list.length; i++) {
       const a = list[i], b = list[i + 1], c = list[i + 2];
       if (a?.type === "image" && b?.type === "text" && b.style === "quote") {
-        const hasDesc = c?.type === "text" && c.style === "paragraph";
-        merged.push({ type: "relentry", image: a, quote: b.text, quoteRich: b.rich, color: b.color, desc: hasDesc ? c.text : "", descRich: hasDesc ? c.rich : null });
+        // 説明文が引用の子ブロックに入っている形も関係欄として拾う。
+        const inner = (b.items ?? []).filter((it) => it.type !== "spacer" && it.type !== "divider");
+        const innerDescs = inner.filter((it) => it.type === "text" && it.style === "paragraph");
+        if (inner.length && inner.length !== innerDescs.length) {
+          merged.push(a);
+          continue;
+        }
+        const hasDesc = !innerDescs.length && c?.type === "text" && c.style === "paragraph";
+        merged.push({ type: "relentry", image: a, quote: b.text, quoteRich: b.rich, color: b.color,
+          desc: innerDescs.length ? innerDescs.map((d) => d.text).join("\n\n") : hasDesc ? c.text : "",
+          descRich: innerDescs.length === 1 ? innerDescs[0].rich : hasDesc ? c.rich : null });
         i += hasDesc ? 2 : 1;
       } else merged.push(a);
     }
@@ -1605,9 +1614,20 @@ function talkFlowHtml(items, opts = {}) {
           const iconItems = (iconCol.items ?? []).filter((it) => it.type !== "spacer");
           const textItems = (textCol.items ?? []).filter((it) => it.type !== "spacer" && it.type !== "divider");
           const quote = textItems.find((it) => it.type === "text" && it.style === "quote");
-          const descs = textItems.filter((it) => it !== quote && it.type === "text" && it.style === "paragraph");
+          // 引用より前の段落（名前の見出し等）がある形は関係欄の
+          // 基本形ではないので、説明文は引用の後ろの段落だけを見る。
+          const outerDescs = quote
+            ? textItems.slice(textItems.indexOf(quote) + 1)
+              .filter((it) => it.type === "text" && it.style === "paragraph")
+            : [];
+          // 説明文が引用の子ブロックに入っている形も関係欄として拾う。
+          const inner = (quote?.items ?? []).filter((it) => it.type !== "spacer" && it.type !== "divider");
+          const innerDescs = inner.filter((it) => it.type === "text" && it.style === "paragraph");
+          const descs = innerDescs.length && inner.length === innerDescs.length
+            ? [...outerDescs, ...innerDescs] : outerDescs;
           if (iconItems.length === 1 && iconItems[0].type === "image" && quote
-            && textItems.length === descs.length + 1) {
+            && (!inner.length || inner.length === innerDescs.length)
+            && textItems.length === outerDescs.length + 1) {
             return relEntryHtml(iconItems[0], quote.text,
               descs.map((d) => d.text).join("\n\n"),
               { quoteRich: quote.rich, color: quote.color, descRich: descs.length === 1 ? descs[0].rich : null });
@@ -1662,7 +1682,7 @@ function talkFlowHtml(items, opts = {}) {
         if (/^heading_[123]$/.test(item.style ?? "")) return `<p class="talk-heading${notionBlockColorClass(item.color)}">${flowRichHtml(item.rich, item.text)}</p>`;
         if (item.style === "bulleted_list_item") return `<p class="talk-text talk-li${notionBlockColorClass(item.color)}"><span class="talk-li-mark">•</span>${flowRichHtml(item.rich, item.text)}</p>`;
         if (item.style === "numbered_list_item") { numbered += 1; return `<p class="talk-text talk-li${notionBlockColorClass(item.color)}"><span class="talk-li-mark">${numbered}.</span>${flowRichHtml(item.rich, item.text)}</p>`; }
-        if (item.style === "quote") return `<blockquote class="talk-quote${notionBlockColorClass(item.color)}">${flowRichHtml(item.rich, item.text)}</blockquote>`;
+        if (item.style === "quote") return `<blockquote class="talk-quote${notionBlockColorClass(item.color)}">${item.text ? `<p class="talk-quote-text">${flowRichHtml(item.rich, item.text)}</p>` : ""}${talkFlowHtml(item.items, opts)}</blockquote>`;
         return `<p class="talk-text${notionBlockColorClass(item.color)}">${flowRichHtml(item.rich, item.text)}</p>`;
       }
       default:
@@ -2886,7 +2906,8 @@ function pcDedupeFlow(items, rows) {
       if (!keptCols.length) { removedAny = true; dropOrphanHeading(); continue; }
       if (keptCols.length === 1 && cols.length > 1) keptCols[0].items.forEach(push);
       else push({ ...it, columns: keptCols });
-    } else if (it.type === "callout" || it.type === "toggle") {
+    } else if (it.type === "callout" || it.type === "toggle"
+      || (it.type === "text" && it.style === "quote" && (it.items ?? []).length)) {
       const inner = pcDedupeFlow(it.items, rows);
       if (!it.text && !inner.length && (it.items ?? []).length) { removedAny = true; continue; }
       push({ ...it, items: inner });
@@ -3302,7 +3323,8 @@ function findFlowImage(items, src, hidden = false) {
 // 画像は元々その中身として残っている。
 function memoBodyFlow(flow) {
   const cleaned = (flow ?? []).filter((it) => !(
-    ((it?.type === "callout" || it?.type === "toggle") && !it.text && !(it.items ?? []).length)
+    (((it?.type === "callout" || it?.type === "toggle")
+      || (it?.type === "text" && it.style === "quote")) && !it.text && !(it.items ?? []).length)
     || (it?.type === "tabs" && (it.tabs ?? []).every((t) => !(t.items ?? []).length))));
   while (cleaned[0]?.type === "spacer" || cleaned[0]?.type === "divider") cleaned.shift();
   while (cleaned.at(-1)?.type === "spacer" || cleaned.at(-1)?.type === "divider") cleaned.pop();
