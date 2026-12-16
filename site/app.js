@@ -1505,8 +1505,16 @@ function talkFlowHtml(items, opts = {}) {
   }
   // 関係欄（opts.rel）のアイコン画像は拡大表示しない（過去仕様。
   // カラム・コールアウト等の形で来ても zoomable を付けない）。
-  const figure = (item, cell = false) =>
-    `<figure class="talk-figure${cell ? " flow-image-cell" : ""}"><img class="talk-img${opts.rel ? "" : " zoomable"}"${opts.rel ? ` data-no-zoom="1"` : ` title="クリックで拡大"`} src="${esc(item.src)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.talk-figure').remove()">${item.caption ? `<figcaption class="talk-caption">${flowRichHtml(item.captionRich, item.caption)}</figcaption>` : ""}</figure>`;
+  const figure = (item, cell = false) => {
+    // Notionで画像に付けられたリンクがある場合は、拡大ではなく
+    // リンク先へ飛ぶ（Notionと同じ挙動）。許可形だけを通す。
+    const href = flowSegmentHref({ href: item.href });
+    const img = `<img class="talk-img${opts.rel || href ? "" : " zoomable"}"${opts.rel ? ` data-no-zoom="1"` : href ? "" : ` title="クリックで拡大"`} src="${esc(item.src)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.talk-figure').remove()">`;
+    const linked = href
+      ? `<a class="flow-image-link" href="${esc(href)}"${href.startsWith("#") ? "" : ` target="_blank" rel="noopener noreferrer"`}>${img}</a>`
+      : img;
+    return `<figure class="talk-figure${cell ? " flow-image-cell" : ""}">${linked}${item.caption ? `<figcaption class="talk-caption">${flowRichHtml(item.captionRich, item.caption)}</figcaption>` : ""}</figure>`;
+  };
   return grouped.map((item) => {
     if (item.type !== "text" || item.style !== "numbered_list_item") numbered = 0;
     switch (item.type) {
@@ -2126,7 +2134,7 @@ function updateCardHtml(e) {
   const style = e.color ? ` style="--pc-color:${esc(e.color)}"` : "";
   // TAG は詳細ページが無いので、押すとタグのポップアップを開く。
   const attrs = e.db === "tags"
-    ? ` data-tag-popup="${esc(e.title)}" data-tag-id="${esc(e.id)}" title="タグの説明を見る"`
+    ? ` data-tag-popup="${esc(e.title)}" data-tag-id="${esc(e.id)}" role="button" title="タグの説明を見る"`
     : ` data-detail-db="${esc(e.db)}" data-detail-id="${esc(e.id)}"`;
   const thumbInner = e.db === "tags"
     ? `<span class="update-tl-tag-mark${e.tagMark === "yougo" ? " update-tl-tag-mark--yougo" : ""}" aria-hidden="true">${e.tagMark === "yougo" && typeof yougoIconHtml === "function" ? yougoIconHtml() : "#"}</span>`

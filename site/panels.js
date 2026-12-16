@@ -1217,11 +1217,15 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && document.querySelector(".tag-popup-backdrop")) closeTagPopup();
-  // UPDATE の TAG カード（article）でも Enter でポップアップを開けるように。
-  if (e.key === "Enter") {
+  // UPDATE の TAG カード（article）でも Enter／Space でポップアップを
+  // 開けるように。preventDefault が無いと、開いたポップアップの
+  // ×ボタンへ移ったフォーカスに Enter の既定動作（クリック）が働き、
+  // 開いた直後に閉じてしまう。
+  if (e.key === "Enter" || e.key === " ") {
     const card = e.target.closest?.("[data-tag-popup]");
-    if (card && !e.target.closest?.("a, button, summary, input, select")) {
-      openTagPopup(card.dataset.tagPopup, card.dataset.tagId || "", card);
+    if (card && !e.target.closest?.("a, button, summary, input, select, textarea")) {
+      e.preventDefault();
+      if (!e.repeat) openTagPopup(card.dataset.tagPopup, card.dataset.tagId || "", card);
     }
   }
 });

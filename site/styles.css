@@ -26,6 +26,7 @@
   --accent-soft: rgb(183 217 74 / .10); /* イエローの薄い面 */
   --accent-glow: rgb(183 217 74 / .14);
   --green: #4cc38a;          /* くすみグリーン（副） */
+  --flow-link-line: #7a7a80; /* 色指定なし本文リンクの下線（J5-B1） */
   --green-soft: rgb(76 195 138 / .10);
   --green-dim: #3fae7a;
   --warn: #e07070;           /* 警告・ネタバレ：彩度を落とした赤 */
@@ -100,6 +101,7 @@
   --accent-glow: rgb(240 50 40 / .28);
   --on-accent: #ffffff;
   --green: #0066ff;           /* 玩具の青（副） */
+  --flow-link-line: #a3a3a3; /* 色指定なし本文リンクの下線（J5-B1） */
   --green-soft: rgb(0 102 255 / .10);
   --green-dim: #0052cc;
   --on-green: #ffffff;
@@ -2631,8 +2633,32 @@ details.session-timeline-entry > summary.session-timeline-head:focus-visible { c
 .flow-link { color: var(--green); word-break: break-all; }
 .flow-link:hover { color: var(--accent-text); }
 .flow-inline-link { text-decoration: underline; text-underline-offset: 2px; }
-.flow-inline-link:not([class*="notion-text--"]) { color: var(--green); }
-.flow-inline-link:hover { opacity: .75; }
+/* 色指定なし本文リンク J5-B1（まる指定 2026-12-16）:
+ * 通常時は黒文字（ダークは白文字）＋中灰の細い下線、
+ * ホバー／フォーカス時だけ下線が玩具カラーの虹になる。
+ * 色指定ありリンクは従来通りその色のまま。 */
+.flow-inline-link:not([class*="notion-text--"]):not([class*="notion-bg--"]) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--flow-link-line);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.flow-inline-link:not([class*="notion-text--"]):not([class*="notion-bg--"]):hover,
+.flow-inline-link:not([class*="notion-text--"]):not([class*="notion-bg--"]):focus-visible {
+  color: var(--ink);
+  text-decoration: none;
+  background-image: linear-gradient(90deg,
+    #f03228 0 20%, #f2b705 20% 40%, #00a651 40% 60%,
+    #0066ff 60% 80%, #7c3aed 80% 100%);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 4px;
+  padding-bottom: 3px;
+}
+.flow-inline-link[class*="notion-text--"]:hover,
+.flow-inline-link[class*="notion-bg--"]:hover { opacity: .75; }
+.flow-image-link { display: block; cursor: pointer; }
 /* LaTeX 装飾（app.js の richTextHtml が生成）。
  * 色箱はラベルチップとして読みやすく、長いセリフでも行をまたいで包む。 */
 .flow-equation { overflow-x: auto; }

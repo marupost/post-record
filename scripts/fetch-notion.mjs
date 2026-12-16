@@ -139,7 +139,12 @@ const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 //     メンション）を rich セグメントの href として保持する。
 //     Notion内部リンクはサイト内詳細ページへ変換し、変換できない
 //     内部リンクはリンクだけ落として文字・色は残す。
-const FLOW_VERSION = 8;
+// v9: 画像ブロックに付けられたリンク（「リンクを追加」）を
+//     image アイテムの href として保持する。公式APIの画像ブロック
+//     仕様にはリンク欄が明記されていないため、返ってくる可能性の
+//     ある欄（image.link / image.href / format.image_hyperlink 等）を
+//     すべて拾い、内部リンクは本文リンクと同じ変換を通す。
+const FLOW_VERSION = 9;
 // 詳細本文1ページ分のブロック取得API呼び出し上限。コールアウト＋
 // カラム等の入れ子が多いページは1項目で4回程度使うため、
 // 65人分並ぶようなページでは300回近く必要になる。
@@ -1119,6 +1124,38 @@ async function fetchPageFlow(pageId, opts = {}) {
     if (["https:", "http:", "mailto:", "tel:"].includes(url.protocol)) return raw;
     return null;
   }
+  function rawHref(rawValue) {
+    const raw = String(rawValue ?? "").trim();
+    if (!raw) return null;
+    let url;
+    try { url = new URL(raw, "https://www.notion.so"); } catch { return null; }
+    const host = url.hostname.toLowerCase();
+    const isNotion = host === "notion.so" || host.endsWith(".notion.so")
+      || host === "app.notion.com" || host.endsWith(".notion.com");
+    if (isNotion) {
+      const id = notionPageIdFromUrl(url);
+      return (id && linkTargets.get(id)?.href) || null;
+    }
+    if (["https:", "http:", "mailto:", "tel:"].includes(url.protocol)) return raw;
+    return null;
+  }
+  // 画像ブロックの「リンクを追加」。公式API仕様に欄が無いため、
+  // 返却されうる形を防御的にすべて見る（無ければ null）。
+  function imageHref(block) {
+    const img = block?.image ?? {};
+    const candidates = [
+      img.link?.url, img.link, img.href, img.hyperlink?.url, img.hyperlink,
+      img.format?.image_hyperlink, block?.format?.image_hyperlink,
+      block?.link?.url, block?.link,
+    ];
+    for (const c of candidates) {
+      if (typeof c === "string" && c.trim()) {
+        const href = rawHref(c);
+        if (href) return href;
+      }
+    }
+    return null;
+  }
   function richSegments(rich) {
     const segs = [];
     for (const t of rich ?? []) {
@@ -1243,6 +1280,8 @@ async function fetchPageFlow(pageId, opts = {}) {
               const imgItem = { type: "image", src: local, caption: captionText(block).trim() };
               const capRich = captionRich(block);
               if (capRich) imgItem.captionRich = capRich;
+              const imgHref = imageHref(block);
+              if (imgHref) imgItem.href = imgHref;
               items.push(imgItem);
               imgIndex += 1;
               continue;
