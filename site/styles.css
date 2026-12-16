@@ -2272,7 +2272,9 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .top-sticker { margin: 0; }
 .top-sticker[hidden] { display: none; }
 .top-sticker-frame {
-  --sticker-shadow: rgb(0 0 0 / .28);
+  /* A案：影はぼかさず、テーマカラー（#b7d94a）ベタで右下へ6px
+   * ずらした硬い影。ライト／ダークとも同じ色。 */
+  --sticker-shadow: #b7d94a;
   display: block;
   /* 白フチと影が切れないよう、透明な余白だけ確保する。 */
   padding: 10px;
@@ -2283,13 +2285,13 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   width: 100%;
   height: auto;
   /* 透過部分には何も描かず、不透明な絵の輪郭にだけ白フチが付く。
-   * 最後の drop-shadow が白フチ込みの形に柔らかい影を落とす。 */
+   * 最後の drop-shadow が白フチ込みの形に硬い色影を落とす。 */
   filter:
     drop-shadow(2px 0 0 #fff) drop-shadow(1.5px 1.5px 0 #fff)
     drop-shadow(0 2px 0 #fff) drop-shadow(-1.5px 1.5px 0 #fff)
     drop-shadow(-2px 0 0 #fff) drop-shadow(-1.5px -1.5px 0 #fff)
     drop-shadow(0 -2px 0 #fff) drop-shadow(1.5px -1.5px 0 #fff)
-    drop-shadow(0 6px 9px var(--sticker-shadow));
+    drop-shadow(6px 6px 0 var(--sticker-shadow));
 }
 .top-sticker figcaption {
   margin-top: 2px;
@@ -2312,9 +2314,6 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 }
 .top-sticker--2 .top-sticker-frame { transform: rotate(2.5deg); }
 .top-sticker:hover .top-sticker-frame { transform: rotate(0deg) scale(1.02); }
-:root:not([data-theme="light"]) .top-sticker-frame {
-  --sticker-shadow: rgb(0 0 0 / .55);
-}
 @media (max-width: 900px) {
   /* スマホ幅は縦積み。1枚目は左寄り、2枚目は右端に寄せて流れを作る。 */
   .top-sticker--1 { align-self: flex-start; margin-left: 6%; }
@@ -3392,7 +3391,10 @@ body.lightbox-open { overflow: hidden; }
  * 白フチ（drop-shadow 8方向）＋影。台詞はホバー／フォーカス／
  * タップ（.is-open）時だけ白い丸角吹き出しに出す。 */
 .pc-sticker {
-  --sticker-shadow: rgb(0 0 0 / .3);
+  /* A案：影はぼかさず、そのPCのイメージカラー（.pc-hero の
+   * --pc-color）ベタで右下へ6pxずらした硬い影。色なしPCは
+   * テーマカラー（#b7d94a）。ライト／ダークとも同じ色。 */
+  --sticker-shadow: var(--pc-color, #b7d94a);
   position: absolute; right: 1%; bottom: 14px; z-index: 8;
   width: 140px; margin: 0; padding: 10px;
   border: 0; background: none; cursor: pointer;
@@ -3417,10 +3419,9 @@ body.lightbox-open { overflow: hidden; }
     drop-shadow(0 2px 0 #fff) drop-shadow(-1.5px 1.5px 0 #fff)
     drop-shadow(-2px 0 0 #fff) drop-shadow(-1.5px -1.5px 0 #fff)
     drop-shadow(0 -2px 0 #fff) drop-shadow(1.5px -1.5px 0 #fff)
-    drop-shadow(0 6px 9px var(--sticker-shadow));
+    drop-shadow(6px 6px 0 var(--sticker-shadow));
 }
 .pc-sticker-frame img.is-active { display: block; }
-:root:not([data-theme="light"]) .pc-sticker { --sticker-shadow: rgb(0 0 0 / .6); }
 .pc-sticker-bubble {
   position: absolute; right: 52%; bottom: calc(100% + 2px); z-index: 2;
   width: max-content; max-width: 220px;
