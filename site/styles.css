@@ -5498,3 +5498,25 @@ a.tag-related-row:hover, a.tag-related-row:focus-visible {
   .tag-related-row { gap: 7px; padding: 6px 8px; }
   .tag-related-row .you-avatar { width: 28px; height: 28px; font-size: 13px; }
 }
+
+/* PC詳細TALK欄を右列（ILLUST＋MEMO）の高さまで伸ばす
+ * （2026-12-17 まる報告）。TALK本文の上限370pxはILLUST1欄分と
+ * 同じため、右にILLUSTとMEMOが積み重なるとTALKの下だけ
+ * 大きな空白になっていた。PC幅ではTALKパネルを右列の高さ
+ * いっぱいに広げ、本文スクロール領域もそこまで伸ばす。
+ * 右列が短い場合は従来通り見出し＋370pxを下限にする。
+ * 折りたたみ時は伸ばさない。スマホ幅（縦積み）は従来通り。 */
+@media (min-width: 901px) {
+  .pc-uni-works { align-items: stretch; }
+  .pc-uni-works-talk { position: relative; min-height: 410px; }
+  .pc-uni-works-talk > .pc-uni-panel {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+  }
+  .pc-uni-works-talk .pc-uni-title { flex: none; }
+  .pc-uni-works-talk .pc-uni-body {
+    flex: 1 1 auto; min-height: 0; max-height: none;
+  }
+  .pc-uni-works-talk:has(> .pc-uni-panel:not([open])) { min-height: 0; }
+  .pc-uni-works-talk > .pc-uni-panel:not([open]) { position: static; }
+}
