@@ -2561,8 +2561,10 @@ function renderQuotes(data) {
 // 「なう ろーでぃんぐ…▼」画像（trigger）。レイアウトはE案
 // ステッカー風で、ヘッダー画像（header）を大きく上に置き、
 // 入口キャラを白フチ・少し傾けたステッカーで重ね、トグルは
-// 下に2列（スマホ幅は縦積み）。トグル以外の flow（Pathfinder
-// 画像等）はトグルの下に元の順序で出す。トグルは閉じた状態
+// 下に2列（スマホ幅は縦積み）。Pathfinder と「こういう雑な絵」
+// の2枚は TOP 右列ステッカーへ移したため、プロフィール側には
+// 出さない。それ以外のトグル以外の flow はトグルの下に元の
+// 順序で出す。トグルは閉じた状態
 // （details）なので、開くまで中身は隠れる。TOP下部の欄は
 // 入口に一本化して置かない。
 let topProfilePromise = null;
@@ -2582,8 +2584,9 @@ function renderTopProfile() {
       const flow = Array.isArray(value?.flow) ? value.flow : [];
       if (!flow.length) return;
       // TOP右列のステッカー2枚（A案）。プロフィール flow の中から
-      // キャプションで該当画像を拾って貼る。プロフィール側の表示は
-      // 元のまま残し、TOPにも両方置く。見つからなければ出さない。
+      // キャプションで該当画像を拾って貼る。この2枚は TOP だけに
+      // 置き、プロフィールポップアップ側からは外す（下の rest
+      // 整形で除去）。見つからなければ出さない。
       const profileImages = [];
       const collectImages = (items) => {
         for (const it of items ?? []) {
@@ -2632,10 +2635,30 @@ function renderTopProfile() {
           rest.push(item);
         }
       }
+      // TOP へ移した2枚（Pathfinder／こういう雑な絵）は
+      // プロフィール側に出さない。入れ子の中にあっても除去し、
+      // それ以外の項目は元の順序のまま残す。
+      const isTopStickerImage = (it) => it?.type === "image"
+        && ["Pathfinder", "こういう雑な絵"].some((s) =>
+          String(it.caption ?? "").normalize("NFKC").includes(s));
+      const stripTopStickers = (items) => (items ?? [])
+        .filter((it) => !isTopStickerImage(it))
+        .map((it) => {
+          let out = it;
+          if (Array.isArray(it?.items)) out = { ...out, items: stripTopStickers(it.items) };
+          if (Array.isArray(it?.tabs)) {
+            out = { ...out, tabs: it.tabs.map((t) => ({ ...t, items: stripTopStickers(t.items) })) };
+          }
+          if (Array.isArray(it?.columns)) {
+            out = { ...out, columns: it.columns.map((c) => ({ ...c, items: stripTopStickers(c.items) })) };
+          }
+          return out;
+        });
+      const restShown = stripTopStickers(rest);
       box.innerHTML = toggles.length
         ? `<div class="profile-toggle-grid">${toggles.map((t) => talkFlowHtml([t])).join("")}</div>`
-          + (rest.length ? `<div class="profile-dialog-rest">${talkFlowHtml(rest)}</div>` : "")
-        : talkFlowHtml(flow);
+          + (restShown.length ? `<div class="profile-dialog-rest">${talkFlowHtml(restShown)}</div>` : "")
+        : talkFlowHtml(stripTopStickers(flow));
       // モーダル内では拡大表示（ライトボックス）がダイアログの下に
       // 隠れてしまうため、ポップアップ内の画像は拡大対象から外す。
       box.querySelectorAll("img.zoomable").forEach((img) => {
