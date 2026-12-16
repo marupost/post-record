@@ -3808,7 +3808,7 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
 
 /* PCタブ：アイコン選択＋プレビュー（キャラセレクト風）。
  * 左に小さい四角アイコンのグリッド（スクロール）、右に選択中 PC の
- * プレビューを固定表示。選択中アイコンは黄緑枠＋チェック。 */
+ * プレビューを固定表示。選択中アイコンはPCカラーの枠＋同色チェック。 */
 .pc-select { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); gap: 18px; align-items: start; }
 .pc-select-left, .pc-preview {
   background: var(--bg-panel); border: 1px solid var(--line-strong);
@@ -3823,6 +3823,7 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
 .pc-icon-group-label:first-child { margin-top: 0; }
 .pc-icon-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 .pc-icon {
+  --selected-color: var(--pc-color, var(--accent));
   position: relative; aspect-ratio: 1; padding: 0; overflow: hidden; cursor: pointer;
   background: var(--card); border: 2px solid var(--line); border-radius: 10px;
   transition: border-color .15s, box-shadow .15s, transform .15s;
@@ -3837,15 +3838,19 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
   text-shadow: 0 1px 3px rgb(0 0 0 / .9); pointer-events: none;
 }
 .pc-icon:hover, .pc-icon:focus-visible {
-  border-color: var(--pc-color, var(--accent)); outline: none;
-  box-shadow: 0 0 0 1px var(--pc-color, var(--accent)), 0 0 10px color-mix(in srgb, var(--pc-color, var(--accent)) 30%, transparent);
+  border-color: var(--selected-color); outline: none;
+  box-shadow: 0 0 0 1px var(--selected-color), 0 0 10px color-mix(in srgb, var(--selected-color) 30%, transparent);
   transform: translateY(-2px);
 }
-.pc-icon--selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 0 14px var(--accent-glow); }
+/* 選択中の枠・影・チェックは全部同じ色（PCカラー、無ければアクセント）。 */
+.pc-icon--selected {
+  border-color: var(--selected-color);
+  box-shadow: 0 0 0 2px var(--selected-color), 0 0 14px color-mix(in srgb, var(--selected-color) 35%, transparent);
+}
 .pc-icon--selected::after {
   content: "✓"; position: absolute; top: -2px; right: -2px; z-index: 2;
   width: 22px; height: 22px; border-radius: 0 8px 0 10px;
-  background: var(--accent); color: var(--on-accent);
+  background: var(--selected-color); color: var(--on-selected, var(--on-accent));
   font-size: 14px; font-weight: 700; line-height: 22px; text-align: center;
 }
 .pc-preview { position: sticky; top: 16px; border-color: color-mix(in srgb, var(--green) 55%, var(--line-strong)); }
@@ -3906,7 +3911,7 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
 
 /* TAGタブ：グループギャラリー選択＋プレビュー（PC選択と同型）。
  * 左は大分類タブ（案D）＋小分類の縦タブとタグ一覧（案H、2026-12-16）、
- * 右は選択中タグの概要・説明・該当PC。選択中は黄緑枠＋チェック。
+ * 右は選択中タグの概要・説明・該当PC。選択中はタグ色の枠＋同色チェック。
  * スマホ幅では小分類タブを上部の横スクロールに変える。 */
 .tag-select { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); gap: 18px; align-items: start; }
 .tag-select-left, .tag-preview {
@@ -3947,6 +3952,7 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
 .tag-gallery { margin-bottom: 2px; }
 .tag-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
 .tag-card {
+  --selected-color: var(--label-accent, var(--accent));
   position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
   padding: 10px 12px; text-align: left; cursor: pointer;
   background: var(--card); border: 2px solid var(--line); border-radius: 10px; color: var(--ink);
@@ -3955,17 +3961,24 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
 .tag-card-hash { font-family: var(--mono); font-size: 18px; font-weight: 700; line-height: 1; color: var(--label-accent, var(--accent-text)); }
 .tag-card-name { font-size: 13px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
 .tag-card:hover, .tag-card:focus-visible {
-  border-color: var(--label-accent, var(--accent-text)); outline: none;
-  box-shadow: 0 0 0 1px var(--label-accent, var(--accent-text)), 0 0 10px color-mix(in srgb, var(--label-accent, var(--accent-text)) 30%, transparent);
+  border-color: var(--selected-color); outline: none;
+  box-shadow: 0 0 0 1px var(--selected-color), 0 0 10px color-mix(in srgb, var(--selected-color) 30%, transparent);
   transform: translateY(-2px);
 }
-.tag-card--selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 0 14px var(--accent-glow); }
+/* 選択中の枠・影・チェックは全部同じ色（タグ色、無ければアクセント）。
+ * チェックの文字は、ライトは白（黄だけ濃い文字）、ダークは濃い文字。 */
+.tag-card--selected {
+  border-color: var(--selected-color);
+  box-shadow: 0 0 0 2px var(--selected-color), 0 0 14px color-mix(in srgb, var(--selected-color) 35%, transparent);
+}
 .tag-card--selected::after {
   content: "✓"; position: absolute; top: -2px; right: -2px; z-index: 2;
   width: 22px; height: 22px; border-radius: 0 8px 0 10px;
-  background: var(--accent); color: var(--on-accent);
+  background: var(--selected-color); color: #ffffff;
   font-size: 14px; font-weight: 700; line-height: 22px; text-align: center;
 }
+:root[data-theme="light"] .tag-card.notion-color--yellow.tag-card--selected::after { color: #262626; }
+:root:not([data-theme="light"]) .tag-card--selected::after { color: #1e1e22; }
 .tag-preview { position: sticky; top: 16px; border-color: color-mix(in srgb, var(--green) 55%, var(--line-strong)); }
 .tag-preview-name {
   margin: 4px 0 0; font-family: var(--display); font-weight: 400;

@@ -1361,10 +1361,21 @@ function pcPreviewHtml(p) {
       : `${asString(d.intro) ? `<p class="pc-preview-intro">${richTextHtml(d.intro)}</p>` : ""}
          <a class="pc-preview-btn" href="#pc/${esc(p.id)}"${style} title="${esc(latexPlainText(p.title))}">詳細プロフィール</a>`}`;
 }
+// 選択中チェック（PCカラーの面）の上に読める文字色を選ぶ。
+function checkTextColor(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex ?? "");
+  if (!m) return "#ffffff";
+  const lin = [0, 2, 4].map((i) => {
+    const x = parseInt(m[1].slice(i, i + 2), 16) / 255;
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+  return lum > 0.179 ? "#262626" : "#ffffff";
+}
 function pcIconHtml(p, selected) {
   const src = p.locked ? "" : pcIconSrc(p);
   const color = pcColor(p);
-  const style = color ? ` style="--pc-color:${esc(color)}"` : "";
+  const style = color ? ` style="--pc-color:${esc(color)};--on-selected:${checkTextColor(color)}"` : "";
   return `<button type="button" class="pc-icon${selected ? " pc-icon--selected" : ""}" data-pc-icon="${esc(p.id)}"${style}
       aria-pressed="${selected ? "true" : "false"}" title="${esc(latexPlainText(p.title))}">
     ${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="pc-icon-none">?</span>`}
