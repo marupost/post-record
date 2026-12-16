@@ -4048,7 +4048,14 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
   background: var(--bg-panel); border: 1px solid var(--line-strong);
   border-radius: var(--radius); padding: 14px;
 }
-.tag-scroll { max-height: 720px; overflow-y: auto; padding-right: 10px; scrollbar-width: thin; }
+/* スクロール領域の内側に余白を持たせ、最上段カードの選択枠・影と
+ * ホバー時の浮き上がり（translateY(-2px)）が上端で見切れないようにする。
+ * 負のマージンで相殺するので、カード自体の位置は従来通り。 */
+.tag-scroll {
+  max-height: 720px; overflow-y: auto; scrollbar-width: thin;
+  margin: -6px 0 -6px -4px; padding: 6px 10px 0 4px;
+  scroll-padding-top: 6px;
+}
 /* 「タグ／用語」サブタブと大分類タブの色分け（案D、2026-12-16）。
  * 色は選択中の大分類／小分類だけに付け、非選択は無彩色にする。
  * 選択中の色は大分類ごとの固定色（属性=青・所属=緑・固有=紫・
@@ -4099,7 +4106,10 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
 .tag-sub-tabs {
   position: sticky; top: 16px;
   display: flex; flex-direction: column; gap: 8px;
-  max-height: 720px; overflow-y: auto; padding-right: 2px; scrollbar-width: thin;
+  max-height: 720px; overflow-y: auto; scrollbar-width: thin;
+  /* 選択中タブの影がスクロール領域の上端・左端で見切れないよう
+   * 内側に余白を持たせ、負のマージンで位置を相殺する。 */
+  margin: -6px -4px -6px -4px; padding: 6px 6px 6px 4px;
 }
 .tag-sub-tab {
   padding: 9px 12px; text-align: left;
@@ -4120,7 +4130,8 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
   margin: 2px 0 10px; font-size: 15px; font-weight: 700; color: var(--ink-strong);
   overflow-wrap: anywhere;
 }
-.tag-gallery { margin-bottom: 2px; }
+/* 下端も選択枠・影が見切れないよう余白を持つ（.tag-scroll の負マージンと相殺）。 */
+.tag-gallery { margin-bottom: 2px; padding-bottom: 6px; }
 .tag-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
 .tag-card {
   --selected-color: var(--label-accent, var(--accent));
@@ -4205,7 +4216,7 @@ a.tag-pc-card:hover, a.tag-pc-card:focus-visible {
   .tag-h-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .tag-sub-tabs {
     position: static; flex-direction: row;
-    overflow-x: auto; overflow-y: hidden; max-height: none; padding-bottom: 4px;
+    overflow-x: auto; overflow-y: hidden; max-height: none; padding-bottom: 10px;
   }
   .tag-sub-tab { flex: none; padding: 8px 12px; white-space: nowrap; }
 }
