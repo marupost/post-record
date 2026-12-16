@@ -2066,7 +2066,8 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 }
 #tab-top > .top-row > .section,
 #tab-top > #anniversaries,
-#tab-top > .play-row > .section {
+#tab-top > .play-row > .section,
+#tab-top > .play-row > .top-side > .section {
   padding-top: 0;
   padding-bottom: 0;
 }
@@ -2142,9 +2143,60 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 
 /* TOP：PLAY LOG と THIS YEAR を 3:1 で横並び。 */
 .play-row {
-  display: grid; grid-template-columns: 3fr 1fr; gap: 44px; align-items: start;
+  display: grid; grid-template-columns: 3fr 1fr; gap: 44px; align-items: stretch;
 }
 @media (max-width: 900px) { .play-row { grid-template-columns: 1fr; gap: 8px; } }
+
+/* TOP右列：THIS YEAR グラフの下にプロフィールの2枚をステッカー風に
+ * 貼る（A案：右列の流れ）。1枚目はグラフ下・中央、2枚目は列の下端
+ * （フッター上）・右端。白フチ＋影＋少し傾け、キャプションは下に
+ * 灰文字。プロフィール側にも元のまま残して両方に置く。 */
+.top-side { display: flex; flex-direction: column; min-width: 0; }
+.top-sticker { margin: 0; }
+.top-sticker[hidden] { display: none; }
+.top-sticker-frame {
+  display: block;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / .18);
+  transition: transform .25s ease;
+}
+.top-sticker-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.top-sticker figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+  text-align: center;
+}
+.top-sticker--1 {
+  align-self: center;
+  width: min(224px, 86%);
+  margin-top: 36px;
+}
+.top-sticker--1 .top-sticker-frame { transform: rotate(-3deg); }
+.top-sticker--2 {
+  align-self: flex-end;
+  width: min(196px, 78%);
+  margin-top: auto;
+  padding-top: 36px;
+}
+.top-sticker--2 .top-sticker-frame { transform: rotate(2.5deg); }
+.top-sticker:hover .top-sticker-frame { transform: rotate(0deg) scale(1.02); }
+:root:not([data-theme="light"]) .top-sticker-frame {
+  box-shadow: 0 8px 22px rgb(0 0 0 / .45);
+}
+@media (max-width: 900px) {
+  /* スマホ幅は縦積み。1枚目は左寄り、2枚目は右端に寄せて流れを作る。 */
+  .top-sticker--1 { align-self: flex-start; margin-left: 6%; }
+  .top-sticker--2 { margin-top: 36px; padding-top: 0; }
+}
 
 /* PLAY LOG：タイトルは枠付きボタン。押すと詳細ポップアップ。 */
 button.cal-entry {

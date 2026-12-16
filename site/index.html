@@ -14,9 +14,9 @@
     try { localStorage.removeItem("post-record-theme"); } catch (e) {}
   </script>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261217-relation-icon-link" />
-  <link rel="preload" href="panels.js?v=20261217-relation-icon-link" as="script" />
-  <link rel="preload" href="app.js?v=20261217-relation-icon-link" as="script" />
+  <link rel="stylesheet" href="styles.css?v=20261217-top-sticker" />
+  <link rel="preload" href="panels.js?v=20261217-top-sticker" as="script" />
+  <link rel="preload" href="app.js?v=20261217-top-sticker" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -100,10 +100,24 @@
           <div class="calendar" id="calendar"></div>
         </section>
 
-        <section id="this-year" class="section" aria-label="今年のTRPG">
-          <h2>THIS YEAR <span class="section-ja">今年のTRPG</span></h2>
-          <div class="this-year-chart" id="this-year-chart"></div>
-        </section>
+        <div class="top-side">
+          <section id="this-year" class="section" aria-label="今年のTRPG">
+            <h2>THIS YEAR <span class="section-ja">今年のTRPG</span></h2>
+            <div class="this-year-chart" id="this-year-chart"></div>
+          </section>
+
+          <!-- プロフィールの2枚をステッカー風に貼る（A案：右列の流れ）。
+               画像とキャプションは同期済み top-profile.json の flow から
+               app.js が拾って入れる。プロフィール側にも元のまま残す。 -->
+          <figure class="top-sticker top-sticker--1" id="top-sticker-1" hidden>
+            <span class="top-sticker-frame"><img alt="" loading="lazy" decoding="async"></span>
+            <figcaption></figcaption>
+          </figure>
+          <figure class="top-sticker top-sticker--2" id="top-sticker-2" hidden>
+            <span class="top-sticker-frame"><img alt="" loading="lazy" decoding="async"></span>
+            <figcaption></figcaption>
+          </figure>
+        </div>
       </div>
 
     </div>
@@ -258,8 +272,8 @@
   <script data-goatcounter="https://marupost.goatcounter.com/count"
           data-goatcounter-settings='{"no_onload":true}'
           async src="//gc.zgo.at/count.js"></script>
-  <script src="panels.js?v=20261217-relation-icon-link"></script>
-  <script src="app.js?v=20261217-relation-icon-link"></script>
+  <script src="panels.js?v=20261217-top-sticker"></script>
+  <script src="app.js?v=20261217-top-sticker"></script>
   <script src="reactions.js?v=20261215-reactions3"></script>
 </body>
 </html>

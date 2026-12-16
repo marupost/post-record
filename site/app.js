@@ -2581,6 +2581,36 @@ function renderTopProfile() {
       const value = await r.json();
       const flow = Array.isArray(value?.flow) ? value.flow : [];
       if (!flow.length) return;
+      // TOP右列のステッカー2枚（A案）。プロフィール flow の中から
+      // キャプションで該当画像を拾って貼る。プロフィール側の表示は
+      // 元のまま残し、TOPにも両方置く。見つからなければ出さない。
+      const profileImages = [];
+      const collectImages = (items) => {
+        for (const it of items ?? []) {
+          if (it?.type === "image" && it.src) profileImages.push(it);
+          collectImages(it?.items);
+          for (const t of it?.tabs ?? []) collectImages(t.items);
+          for (const c of it?.columns ?? []) collectImages(c.items);
+        }
+      };
+      collectImages(flow);
+      const fillTopSticker = (id, captionIncludes) => {
+        const fig = document.getElementById(id);
+        if (!fig) return;
+        const item = profileImages.find((it) =>
+          String(it.caption ?? "").normalize("NFKC").includes(captionIncludes));
+        if (!item) return;
+        const img = fig.querySelector("img");
+        const cap = fig.querySelector("figcaption");
+        img.onerror = () => { fig.hidden = true; };
+        img.src = item.src;
+        // キャプションはプロフィール側と同じ整形で出す
+        // （\scriptsize\sf 等の LaTeX 接頭辞をそのまま出さない）。
+        if (cap) cap.innerHTML = flowRichHtml(item.captionRich, item.caption);
+        fig.hidden = false;
+      };
+      fillTopSticker("top-sticker-1", "Pathfinder");
+      fillTopSticker("top-sticker-2", "こういう雑な絵");
       // トグルはコールアウトの箱から取り出して2列グリッドへ。
       // 色指定の無いトグル（PROFILE / TRPG）は箱の色を引き継ぐ。
       // トグル以外の項目は元の順序のままグリッドの下へ出す。
