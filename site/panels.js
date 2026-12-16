@@ -330,8 +330,17 @@ function relEntryHtml(image, quoteText, descText, richOpts = {}) {
   // 呼び方の色指定／リンクは引用の rich から切り出して残す。
   const nickOffset = lines[0] ? lines[0].length + 1 : 0;
   const nickRich = nick ? parodyRichSlice(richOpts.quoteRich, nickOffset) : null;
+  // Notionでアイコン画像に付けられたリンク（同期が href として保持、
+  // 関係欄では名前一致で補完した分も含む）がある場合は、アイコンを
+  // リンクにする。従来は relEntryHtml が href を捨てていたため、
+  // 関係欄のアイコンだけ押せなかった（2026-12-17 ワタヌキの例）。
+  const iconHref = typeof flowSegmentHref === "function"
+    ? flowSegmentHref({ href: image?.href }) : "";
+  const iconImg = image?.src
+    ? `<img class="rel-icon-img" data-no-zoom="1" src="${esc(image.src)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.rel-icon').remove()">`
+    : "";
   const icon = image?.src
-    ? `<figure class="rel-icon"><img class="rel-icon-img" data-no-zoom="1" src="${esc(image.src)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.rel-icon').remove()">${image.caption ? `<figcaption class="talk-caption">${richTextHtml(image.caption)}</figcaption>` : ""}</figure>`
+    ? `<figure class="rel-icon">${iconHref ? `<a class="flow-image-link" href="${esc(iconHref)}"${iconHref.startsWith("#") ? "" : ` target="_blank" rel="noopener noreferrer"`}>${iconImg}</a>` : iconImg}${image.caption ? `<figcaption class="talk-caption">${richTextHtml(image.caption)}</figcaption>` : ""}</figure>`
     : "";
   return `<div class="rel-entry${colorCls}">${icon}<div class="rel-main">
     <div class="rel-head"><span class="rel-name">${richTextHtml(name)}</span>${pl ? `<span class="rel-pl">PL : ${richTextHtml(pl)}</span>` : ""}</div>

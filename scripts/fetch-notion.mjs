@@ -147,7 +147,13 @@ const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 // v10: 引用ブロックの子ブロックを引用アイテムの items として保持する。
 //     従来は子テキストが引用の外に平坦化され、左バー・色の範囲から
 //     外れて表示されていた。
-const FLOW_VERSION = 10;
+// v11: 関係欄アイコンのリンク補完。公式APIの画像ブロックには
+//     「リンクを追加」の欄が無く（2026-12-17 ワタヌキの関係欄
+//     アイコンで確認。Notion MCPのMarkdownでもリンクは出ない）、
+//     そのままでは同期できない。関係欄の形（アイコン画像＋名前の
+//     引用）で名前がPC／よその子のタイトルと一意に一致する場合は、
+//     その詳細ページへのリンクとして補完する。
+const FLOW_VERSION = 11;
 // 詳細本文1ページ分のブロック取得API呼び出し上限。コールアウト＋
 // カラム等の入れ子が多いページは1項目で4回程度使うため、
 // 65人分並ぶようなページでは300回近く必要になる。
@@ -1050,6 +1056,7 @@ function buildLinkTargets(itemsByDb) {
       const id = normalizeNotionPageId(item?.id);
       if (!id || targets.has(id)) continue;
       targets.set(id, {
+        db,
         href: `#${db}/${id}`,
         title: String(item.display?.title ?? item.title ?? "").trim(),
       });
@@ -1063,6 +1070,53 @@ function notionPageIdFromUrl(url) {
   if (hyphenated) return normalizeNotionPageId(hyphenated[0]);
   const compact = [...path.matchAll(/[0-9a-f]{32}/gi)].at(-1);
   return compact ? normalizeNotionPageId(compact[0]) : null;
+}
+
+
+// 関係欄アイコンのリンク補完（FLOW_VERSION v11 のコメント参照）。
+// 「左カラムにアイコン画像1枚・右カラムに名前の引用＋説明」と
+// 「画像→名前の引用」の並びで、引用1行目の名前（PL部分を除く）が
+// PC／よその子のタイトルと一意に一致する場合だけ href を付ける。
+// 同名が複数ある場合や、既に href がある場合は触らない。
+function linkRelationIcons(items, linkTargets) {
+  if (!Array.isArray(items) || !(linkTargets instanceof Map) || !linkTargets.size) return;
+  const byName = new Map();
+  for (const t of linkTargets.values()) {
+    if (!["pc", "others-children"].includes(t.db) || !t.title) continue;
+    byName.set(t.title, byName.has(t.title) ? null : t.href);
+  }
+  const nameOf = (quote) => {
+    const first = String(quote?.text ?? "").split("\n")[0].trim();
+    const m = first.match(/^(.*?)[\u3000\s]{2,}PL[：:]\s*(.+?)[\u3000\s]*$/);
+    return (m ? m[1] : first).trim();
+  };
+  const apply = (image, quote) => {
+    if (!image || image.type !== "image" || image.href || !quote) return;
+    const href = byName.get(nameOf(quote));
+    if (href) image.href = href;
+  };
+  const walk = (list) => {
+    if (!Array.isArray(list)) return;
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      if (!item || typeof item !== "object") continue;
+      if (item.type === "image" && list[i + 1]?.type === "text"
+        && list[i + 1].style === "quote") apply(item, list[i + 1]);
+      if (item.type === "columns" && (item.columns ?? []).length === 2) {
+        const iconItems = (item.columns[0].items ?? [])
+          .filter((it) => it.type !== "spacer");
+        const textItems = (item.columns[1].items ?? [])
+          .filter((it) => it.type !== "spacer" && it.type !== "divider");
+        if (iconItems.length === 1 && textItems[0]?.style === "quote") {
+          apply(iconItems[0], textItems[0]);
+        }
+      }
+      walk(item.items);
+      for (const tab of item.tabs ?? []) walk(tab.items);
+      for (const col of item.columns ?? []) walk(col.items);
+    }
+  };
+  walk(items);
 }
 
 async function fetchPageFlow(pageId, opts = {}) {
@@ -1156,6 +1210,10 @@ async function fetchPageFlow(pageId, opts = {}) {
         const href = rawHref(c);
         if (href) return href;
       }
+    }
+    for (const t of img.caption ?? []) {
+      const href = segmentHref(t);
+      if (href) return href;
     }
     return null;
   }
@@ -1493,6 +1551,7 @@ const cells = row.table_row?.cells ?? [];
   }
   const flow = await collect(pageId, 0);
   if (truncated && typeof opts.onTruncate === "function") opts.onTruncate(calls);
+  linkRelationIcons(flow, linkTargets);
   return flow;
 }
 
