@@ -291,12 +291,25 @@ function notionBlockColorClass(color) {
   }
   return "";
 }
-// 色付きセグメント（item.rich 等）があれば色付きで、無ければ従来通り。
-function flowRichHtml(segments, fallbackText) {
+// 色付き／リンク付きセグメント（item.rich 等）があればその形で、
+// 無ければ従来通り。リンクは同期側でサイト内ルート（#memos/… 等）か
+// 外部URLに変換済みだが、表示側でも許可形だけを通す。
+function flowSegmentHref(seg) {
+  const href = String(seg?.href ?? "").trim();
+  if (/^#(pc|records|memos|people|others-children)\/[0-9a-f-]{36}$/i.test(href)) return href;
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(href)) return href;
+  return "";
+}
+function flowRichHtml(segments, fallbackText, options = {}) {
   if (!Array.isArray(segments) || !segments.length) return richTextHtml(fallbackText);
   return segments.map((seg) => {
     const cls = notionTextColorClass(seg?.c);
     const html = richTextHtml(seg?.t ?? "");
+    const href = options.noLink ? "" : flowSegmentHref(seg);
+    if (href) {
+      const external = !href.startsWith("#");
+      return `<a class="flow-inline-link${cls ? ` ${cls}` : ""}" href="${esc(href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${html}</a>`;
+    }
     return cls ? `<span class="${cls}">${html}</span>` : html;
   }).join("");
 }
@@ -1538,7 +1551,7 @@ function talkFlowHtml(items, opts = {}) {
         const gid = ++flowTabSeq;
         return `<div class="talk-tabs-wrap">
       <div class="talk-tabs" role="tablist" aria-label="内容の切り替え">
-        ${tabs.map((t, i) => `<button type="button" class="talk-tab-btn${i === activeIdx ? " active" : ""}${isSpoilerTabLabel(t) ? " talk-tab-btn--spoiler" : ""}" id="flow-tab-${gid}-${i}" data-sec="${i}" role="tab" aria-selected="${i === activeIdx}" aria-controls="flow-panel-${gid}-${i}" tabindex="${i === activeIdx ? 0 : -1}">${esc(t.icon ? `${t.icon} ` : "")}${t.labelRich ? flowRichHtml(t.labelRich, t.label) : richTextHtml(t.label || `その${i + 1}`)}</button>`).join("")}
+        ${tabs.map((t, i) => `<button type="button" class="talk-tab-btn${i === activeIdx ? " active" : ""}${isSpoilerTabLabel(t) ? " talk-tab-btn--spoiler" : ""}" id="flow-tab-${gid}-${i}" data-sec="${i}" role="tab" aria-selected="${i === activeIdx}" aria-controls="flow-panel-${gid}-${i}" tabindex="${i === activeIdx ? 0 : -1}">${esc(t.icon ? `${t.icon} ` : "")}${t.labelRich ? flowRichHtml(t.labelRich, t.label, { noLink: true }) : richTextHtml(t.label || `その${i + 1}`)}</button>`).join("")}
       </div>
       ${tabs.map((t, i) => `
       <div class="talk-sec${i === activeIdx ? " active" : ""}" id="flow-panel-${gid}-${i}" data-sec="${i}" role="tabpanel" aria-labelledby="flow-tab-${gid}-${i}"${i === activeIdx ? "" : " hidden"}>
@@ -1603,7 +1616,7 @@ function talkFlowHtml(items, opts = {}) {
           const tweet = embed.includes("platform.twitter.com");
           return `<figure class="talk-figure"><div class="${tweet ? "flow-tweet" : "flow-video"}"><iframe src="${esc(embed)}" title="${tweet ? "post" : "video"}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${item.text ? `<figcaption class="talk-caption">${flowRichHtml(item.rich, item.text)}</figcaption>` : ""}</figure>`;
         }
-        return `<p class="talk-text"><a class="flow-link" href="${esc(item.src)}" target="_blank" rel="noopener noreferrer">${item.text ? flowRichHtml(item.rich, item.text) : esc(item.src)}</a></p>`;
+        return `<p class="talk-text"><a class="flow-link" href="${esc(item.src)}" target="_blank" rel="noopener noreferrer">${item.text ? flowRichHtml(item.rich, item.text, { noLink: true }) : esc(item.src)}</a></p>`;
       }
       case "text": {
         if (item.style === "to_do") return `<p class="talk-text talk-li${notionBlockColorClass(item.color)}"><span class="talk-li-mark">${item.checked ? "☑" : "☐"}</span>${flowRichHtml(item.rich, item.text)}</p>`;

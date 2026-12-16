@@ -130,7 +130,11 @@ const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 // v7: 本文取得のAPI呼び出し上限（旧60回）で大きいページが途中で
 //     打ち切られていた不具合の修正。上限を上げ、打ち切られた
 //     ページも取り直せるよう全詳細ページを再取得対象にする。
-const FLOW_VERSION = 7;
+// v8: 本文中のリンク（外部URL／Notionページへのリンク／ページ
+//     メンション）を rich セグメントの href として保持する。
+//     Notion内部リンクはサイト内詳細ページへ変換し、変換できない
+//     内部リンクはリンクだけ落として文字・色は残す。
+const FLOW_VERSION = 8;
 // 詳細本文1ページ分のブロック取得API呼び出し上限。コールアウト＋
 // カラム等の入れ子が多いページは1項目で4回程度使うため、
 // 65人分並ぶようなページでは300回近く必要になる。
@@ -1017,6 +1021,37 @@ function normalizeSpacers(items) {
   return out;
 }
 
+// 本文リンクの変換先。サイトに詳細ページがあるDBだけを対象にし、
+// 非表示化されたページ（⚠️ネガ寄り・最終更新空欄・非表示状態の卓等）は
+// itemsByDb に入っていないため、リンク先として出てこない。
+const LINK_ROUTE_DBS = ["pc", "records", "memos", "people", "others-children"];
+function normalizeNotionPageId(value) {
+  const hex = String(value ?? "").replace(/-/g, "").toLowerCase();
+  if (!/^[0-9a-f]{32}$/.test(hex)) return null;
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+function buildLinkTargets(itemsByDb) {
+  const targets = new Map();
+  for (const db of LINK_ROUTE_DBS) {
+    for (const item of itemsByDb?.[db] ?? []) {
+      const id = normalizeNotionPageId(item?.id);
+      if (!id || targets.has(id)) continue;
+      targets.set(id, {
+        href: `#${db}/${id}`,
+        title: String(item.display?.title ?? item.title ?? "").trim(),
+      });
+    }
+  }
+  return targets;
+}
+function notionPageIdFromUrl(url) {
+  const path = decodeURIComponent(url.pathname ?? "");
+  const hyphenated = path.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+  if (hyphenated) return normalizeNotionPageId(hyphenated[0]);
+  const compact = [...path.matchAll(/[0-9a-f]{32}/gi)].at(-1);
+  return compact ? normalizeNotionPageId(compact[0]) : null;
+}
+
 async function fetchPageFlow(pageId, opts = {}) {
   const listChildren = opts.listChildren ?? ((blockId, cursor) => listNotionBlocks(blockId, cursor));
   const download = opts.download
@@ -1052,10 +1087,33 @@ async function fetchPageFlow(pageId, opts = {}) {
     const cap = block?.[block.type]?.caption ?? [];
     return (cap ?? []).map((t) => t.plain_text ?? "").join("");
   }
-  // Notionの色指定を保持する。色付きセグメントがある時だけ rich を付け、
-  // 通常テキストのJSONは今まで通り text だけにする（容量を増やさない）。
+  // Notionの色指定とリンクを保持する。色付き／リンク付きセグメントが
+  // ある時だけ rich を付け、通常テキストのJSONは今まで通り text だけに
+  // する（容量を増やさない）。
   const RICH_COLORS = new Set(["gray", "brown", "orange", "yellow", "green",
     "blue", "purple", "pink", "red"]);
+  const linkTargets = opts.linkTargets instanceof Map ? opts.linkTargets : new Map();
+  function segmentHref(t) {
+    if (t?.type === "mention" && t.mention?.type === "page") {
+      const id = normalizeNotionPageId(t.mention.page?.id);
+      return (id && linkTargets.get(id)?.href) || null;
+    }
+    const raw = String(t?.href ?? t?.text?.link?.url ?? "").trim();
+    if (!raw) return null;
+    let url;
+    try { url = new URL(raw, "https://www.notion.so"); } catch { return null; }
+    const host = url.hostname.toLowerCase();
+    const isNotion = host === "notion.so" || host.endsWith(".notion.so")
+      || host === "app.notion.com" || host.endsWith(".notion.com");
+    if (isNotion) {
+      // 変換できない内部リンク（サイト外ページ・非表示ページ等）は
+      // 私的ワークスペースへのリンクを公開しないため落とす。
+      const id = notionPageIdFromUrl(url);
+      return (id && linkTargets.get(id)?.href) || null;
+    }
+    if (["https:", "http:", "mailto:", "tel:"].includes(url.protocol)) return raw;
+    return null;
+  }
   function richSegments(rich) {
     const segs = [];
     for (const t of rich ?? []) {
@@ -1064,11 +1122,12 @@ async function fetchPageFlow(pageId, opts = {}) {
       const raw = String(t.annotations?.color ?? "default");
       const color = RICH_COLORS.has(raw) || (raw.endsWith("_background")
         && RICH_COLORS.has(raw.slice(0, -"_background".length))) ? raw : "default";
+      const href = segmentHref(t);
       const last = segs.at(-1);
-      if (last && last.c === color) last.t += text;
-      else segs.push({ t: text, c: color });
+      if (last && last.c === color && (last.href ?? null) === href) last.t += text;
+      else segs.push(href ? { t: text, c: color, href } : { t: text, c: color });
     }
-    if (!segs.some((seg) => seg.c !== "default")) return null;
+    if (!segs.some((seg) => seg.c !== "default" || seg.href)) return null;
     // text 側の trim と揃える
     while (segs.length) {
       segs[0].t = segs[0].t.replace(/^\s+/, "");
@@ -1308,7 +1367,23 @@ const cells = row.table_row?.cells ?? [];
       }
       if (block.type === "child_page" || block.type === "child_database") {
         const title = String(block[block.type]?.title ?? "").trim();
-        if (title) items.push({ type: "text", style: block.type, text: title });
+        if (title) {
+          const target = block.type === "child_page"
+            ? linkTargets.get(normalizeNotionPageId(block.id) ?? "") : null;
+          const item = { type: "text", style: block.type, text: title };
+          if (target?.href) item.rich = [{ t: title, c: "default", href: target.href }];
+          items.push(item);
+        }
+        continue;
+      }
+      if (block.type === "link_to_page") {
+        const linkedId = normalizeNotionPageId(
+          block.link_to_page?.page_id ?? block.link_to_page?.database_id);
+        const target = linkedId ? linkTargets.get(linkedId) : null;
+        if (target?.href && target.title) {
+          items.push({ type: "text", style: "link_to_page", text: target.title,
+            rich: [{ t: target.title, c: "default", href: target.href }] });
+        }
         continue;
       }
       if (block.type === "synced_block") {
@@ -1895,7 +1970,7 @@ async function pruneDetailFiles(visibleIds, manifest) {
   return pruned;
 }
 
-async function fetchPageBodies(candidates, fetchFlow = null) {
+async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
   const manifest = await loadBodyManifest();
   const visible = (candidates ?? []).filter((c) => c && c.id && !c.locked);
   const encryptedCandidates = (candidates ?? []).filter((c) => c && c.id && c.locked && c.password && c.db === "memos");
@@ -1929,6 +2004,7 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
           // 警告画像クリック後に再生できるよう取り込む。
           skipVideos: Boolean(c.externalUrl),
           videoBudget, videoStats,
+          linkTargets: opts.linkTargets,
         });
       const images = flowMediaLocals(flow);
       // 同期予算で動画を見送ったページは、次回同期で取り直せるよう
@@ -1963,7 +2039,8 @@ async function fetchPageBodies(candidates, fetchFlow = null) {
   for (const c of encryptedCandidates) {
     try {
       const flow = fetchFlow ? await fetchFlow(c)
-        : await fetchEncryptedFlow(c.id, { skipImages: Boolean(c.externalUrl) });
+        : await fetchEncryptedFlow(c.id, { skipImages: Boolean(c.externalUrl),
+            linkTargets: opts.linkTargets });
       let cover = "";
       if (c.coverUrl && !c.externalUrl) {
         try { cover = await downloadEncryptedImage(c.coverUrl); } catch { /* カバー無しで続行 */ }
@@ -2864,6 +2941,7 @@ async function fetchEncryptedFlow(pageId, opts = {}) {
     onTruncate: opts.onTruncate,
     skipImages: Boolean(opts.skipImages),
     skipVideos: Boolean(opts.skipImages),
+    linkTargets: opts.linkTargets,
   });
 }
 
@@ -3188,6 +3266,7 @@ async function main() {
     }
     if (db.key === "talk" && talkShared) {
       let done = 0, withImages = 0, withDividers = 0, withTabs = 0;
+      const linkTargets = buildLinkTargets(itemsByDb);
       const talkVideoBudget = { files: 0, bytes: 0 };
       const talkVideoStats = newVideoStats();
       const visible = items;
@@ -3195,7 +3274,8 @@ async function main() {
         try {
           item.display = item.display ?? {};
           if (item.locked) {
-            const flow = await fetchEncryptedFlow(item.id, { maxDepth: 6, maxCalls: 300 });
+            const flow = await fetchEncryptedFlow(item.id,
+              { maxDepth: 6, maxCalls: 300, linkTargets });
             item.encrypted = await encryptPayload(pagePasswords.get(item.id), { flow });
             done += 1;
             await new Promise((r) => setTimeout(r, 350));
@@ -3207,6 +3287,7 @@ async function main() {
               `  ⚠ 壁打ち本文が大きすぎて取得を打ち切りました（${calls}回）: ${item.id}`),
             // ワンクッション内も警告画像クリック後に再生できるよう取り込む。
             skipVideos: false,
+            linkTargets,
             videoBudget: talkVideoBudget, videoStats: talkVideoStats,
           });
           item.display.flow = flow;
@@ -3253,7 +3334,8 @@ async function main() {
     console.log(`  → PC の属性タグに tag アイコンの色を付けました（${n} 件）`);
   }
 
-  summary.bodies = await fetchPageBodies(detailCandidates);
+  summary.bodies = await fetchPageBodies(detailCandidates, null,
+    { linkTargets: buildLinkTargets(itemsByDb) });
   if (itemsByDb.memos) {
     // 本文が揃った後でカバーと本文画像を照合し、結果を memos.json へ反映する。
     summary.coverBodyMatch = await applyMemoCoverBodyMatch(itemsByDb.memos);
@@ -3313,7 +3395,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

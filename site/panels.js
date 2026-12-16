@@ -860,7 +860,8 @@ function parodyRichSlice(segments, offset) {
       t = t.slice(rest);
       rest = 0;
     }
-    if (t) out.push({ t, c: seg?.c ?? "default" });
+    if (t) out.push(seg?.href ? { t, c: seg?.c ?? "default", href: seg.href }
+      : { t, c: seg?.c ?? "default" });
   }
   return out.length ? out : null;
 }

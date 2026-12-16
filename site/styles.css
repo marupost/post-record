@@ -2489,6 +2489,9 @@ details.session-timeline-entry > summary.session-timeline-head:focus-visible { c
 }
 .flow-link { color: var(--green); word-break: break-all; }
 .flow-link:hover { color: var(--accent-text); }
+.flow-inline-link { text-decoration: underline; text-underline-offset: 2px; }
+.flow-inline-link:not([class*="notion-text--"]) { color: var(--green); }
+.flow-inline-link:hover { opacity: .75; }
 /* LaTeX 装飾（app.js の richTextHtml が生成）。
  * 色箱はラベルチップとして読みやすく、長いセリフでも行をまたいで包む。 */
 .flow-equation { overflow-x: auto; }
