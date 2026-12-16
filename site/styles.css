@@ -4964,3 +4964,49 @@ a.tag-related-row:hover, a.tag-related-row:focus-visible {
 @media (max-width: 520px) {
   #memo-list.cards { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- 2026-12-16 PC詳細並び替え（まる決定） ----
+ * DATA｜せつめい → TALK左｜ILLUST・MEMO右 → 関係 → 記録5列 →
+ * 曲 → パロ（項目数で2列/4列）。もっと見るは無くし全部表示
+ * （欄内スクロール）。スマホ幅は縦積み。 */
+.pc-uni-works {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 28px;
+  align-items: start;
+}
+.pc-uni-works-talk, .pc-uni-works-right { min-width: 0; }
+.pc-uni-works-right { display: flex; flex-direction: column; gap: 10px; }
+.pc-uni-panel--e .childdb-grid,
+.pc-uni-panel--memo .childdb-grid--memo {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pc-uni-panel--record .childdb-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.parody-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) {
+  .pc-uni-works { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .pc-uni-panel--e .childdb-grid,
+  .pc-uni-panel--memo .childdb-grid--memo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pc-uni-panel--record .childdb-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .parody-grid, .parody-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 関係よそ欄：Notion本文の色指定を縦バーとPLチップに出す。
+ * 色指定が無い件は従来通りページのPCカラー。 */
+.rel-entry[class*="notion-color--"] .rel-head,
+.rel-entry[class*="notion-color--"] .rel-nick {
+  border-left-color: var(--label-accent);
+}
+.rel-entry[class*="notion-color--"] .rel-name { color: var(--ink-strong); }
+.rel-entry[class*="notion-color--"] .rel-pl {
+  background: color-mix(in srgb, var(--label-accent) 16%, transparent);
+  border-color: color-mix(in srgb, var(--label-accent) 45%, transparent);
+}

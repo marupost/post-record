@@ -1480,7 +1480,7 @@ function talkFlowHtml(items, opts = {}) {
       const a = list[i], b = list[i + 1], c = list[i + 2];
       if (a?.type === "image" && b?.type === "text" && b.style === "quote") {
         const hasDesc = c?.type === "text" && c.style === "paragraph";
-        merged.push({ type: "relentry", image: a, quote: b.text, quoteRich: b.rich, desc: hasDesc ? c.text : "", descRich: hasDesc ? c.rich : null });
+        merged.push({ type: "relentry", image: a, quote: b.text, quoteRich: b.rich, color: b.color, desc: hasDesc ? c.text : "", descRich: hasDesc ? c.rich : null });
         i += hasDesc ? 2 : 1;
       } else merged.push(a);
     }
@@ -1515,7 +1515,7 @@ function talkFlowHtml(items, opts = {}) {
         if (opts.pcSplit && !item.text && inner.length === 3 && inner[0].type === "image"
           && inner[1].type === "text" && inner[2].type === "text"
           && /関係|PL[：:]/.test(inner[1].text ?? "")) {
-          return relEntryHtml(inner[0], inner[1].text, inner[2].text, { quoteRich: inner[1].rich, descRich: inner[2].rich });
+          return relEntryHtml(inner[0], inner[1].text, inner[2].text, { quoteRich: inner[1].rich, color: inner[1].color, descRich: inner[2].rich });
         }
         return `<div class="talk-callout${notionBlockColorClass(item.color)}">${item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${flowRichHtml(item.rich, item.text)}</p>` : ""}${talkFlowHtml(item.items, opts)}</div></div>`;
       }
@@ -1591,7 +1591,7 @@ function talkFlowHtml(items, opts = {}) {
             && textItems.length === descs.length + 1) {
             return relEntryHtml(iconItems[0], quote.text,
               descs.map((d) => d.text).join("\n\n"),
-              { quoteRich: quote.rich, descRich: descs.length === 1 ? descs[0].rich : null });
+              { quoteRich: quote.rich, color: quote.color, descRich: descs.length === 1 ? descs[0].rich : null });
           }
         }
         // Notion のカラム配置をそのまま出す（小さいアイコン左・文章右など）。

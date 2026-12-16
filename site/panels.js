@@ -299,19 +299,43 @@ function pcQuotesHtml(quote) {
 // Notion では左に小さいアイコン、右に色付き縦線＋名前、
 // 「呼び方」、PL ラベル、説明文が並ぶ形。flow ではカラムが
 // ほぐれて 画像→引用（名前 PL：…／「呼び方」）→説明 の順で来る。
+// 関係欄の色は Notion 本文の色指定から取る（まる希望 2026-12-16）。
+// PL 部分の背景色指定（red_background 等）を最優先し、次に引用内の
+// 文字色、最後に引用ブロック自体の色。どれも無ければ従来通り
+// ページの PC カラー（CSS の --pc-color）に任せる。
+function relColorOf(richOpts = {}) {
+  const names = ["gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red"];
+  const base = (raw) => {
+    const c = String(raw ?? "");
+    const b = c.endsWith("_background") ? c.slice(0, -"_background".length) : c;
+    return names.includes(b) ? b : "";
+  };
+  const segs = Array.isArray(richOpts.quoteRich) ? richOpts.quoteRich : [];
+  const bg = segs.find((s) => String(s?.c ?? "").endsWith("_background") && base(s.c));
+  if (bg) return base(bg.c);
+  const fg = segs.find((s) => base(s?.c));
+  if (fg) return base(fg.c);
+  return base(richOpts.color) || base(richOpts.quoteColor);
+}
 function relEntryHtml(image, quoteText, descText, richOpts = {}) {
-  const lines = String(quoteText ?? "").split("\n");
+  const rawQuote = String(quoteText ?? "");
+  const lines = rawQuote.split("\n");
   const first = (lines[0] ?? "").trim();
   const m = first.match(/^(.*?)[\u3000\s]{2,}PL[：:]\s*(.+?)[\u3000\s]*$/);
   const name = m ? m[1].trim() : first;
   const pl = m ? m[2].trim() : "";
   const nick = lines.slice(1).join("\n").trim();
+  const color = relColorOf(richOpts);
+  const colorCls = color ? ` notion-color--${color}` : "";
+  // 呼び方の色指定／リンクは引用の rich から切り出して残す。
+  const nickOffset = lines[0] ? lines[0].length + 1 : 0;
+  const nickRich = nick ? parodyRichSlice(richOpts.quoteRich, nickOffset) : null;
   const icon = image?.src
     ? `<figure class="rel-icon"><img class="rel-icon-img" data-no-zoom="1" src="${esc(image.src)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.rel-icon').remove()">${image.caption ? `<figcaption class="talk-caption">${richTextHtml(image.caption)}</figcaption>` : ""}</figure>`
     : "";
-  return `<div class="rel-entry">${icon}<div class="rel-main">
+  return `<div class="rel-entry${colorCls}">${icon}<div class="rel-main">
     <div class="rel-head"><span class="rel-name">${richTextHtml(name)}</span>${pl ? `<span class="rel-pl">PL : ${richTextHtml(pl)}</span>` : ""}</div>
-    ${nick ? `<div class="rel-nick">${richTextHtml(nick)}</div>` : ""}
+    ${nick ? `<div class="rel-nick">${nickRich ? flowRichHtml(nickRich, nick) : richTextHtml(nick)}</div>` : ""}
     ${descText ? `<p class="rel-desc">${flowRichHtml(richOpts.descRich, descText)}</p>` : ""}
   </div></div>`;
 }
@@ -336,18 +360,13 @@ function childDbRowHtml(r) {
     ? `<a class="childdb-row${cls}" href="${esc(r.href)}">${inner}</a>`
     : `<div class="childdb-row${cls}">${inner}</div>`;
 }
-// 一覧（8件＋もっと見る）。文のグループ分けでも使う。
-function childDbListHtml(rows, limit = 8) {
-  const list = rows ?? [];
-  const head = list.slice(0, limit).map(childDbRowHtml).join("");
-  const rest = list.slice(limit);
-  return `<div class="childdb">${head}${rest.length
-    ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary>${rest.map(childDbRowHtml).join("")}</details>`
-    : ""}</div>`;
+// 一覧は全部出す（欄内スクロール。まる希望 2026-12-16）。
+function childDbListHtml(rows) {
+  return `<div class="childdb">${(rows ?? []).map(childDbRowHtml).join("")}</div>`;
 }
 // 同卓者は名前だけのグリッド表示（回数は出さない。まる依頼
 // 2026-12-15）。クリック先（よその子詳細）は従来の href のまま。
-function childDbNameGridHtml(rows, limit = 24) {
+function childDbNameGridHtml(rows) {
   const list = rows ?? [];
   const chip = (r) => {
     const inner = `<span class="childdb-name-chip-name">${lockedTitleHtml(r.t || "", r.locked)}</span>`;
@@ -355,11 +374,7 @@ function childDbNameGridHtml(rows, limit = 24) {
       ? `<a class="childdb-name-chip" href="${esc(r.href)}">${inner}</a>`
       : `<span class="childdb-name-chip">${inner}</span>`;
   };
-  const head = list.slice(0, limit).map(chip).join("");
-  const rest = list.slice(limit);
-  return `<div class="childdb-name-grid">${head}</div>${rest.length
-    ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary><div class="childdb-name-grid">${rest.map(chip).join("")}</div></details>`
-    : ""}`;
+  return `<div class="childdb-name-grid">${list.map(chip).join("")}</div>`;
 }
 // 絵・記録のグリッドカード（ILLUST グリッドの小さい版）。
 // 記録はオンマウスで日付・システム・立場を小さく出す
@@ -403,14 +418,9 @@ function memoGridMetaHtml(r) {
   if (!upd && !types.length) return "";
   return `<div class="childdb-memo-meta">${upd ? `<time class="childdb-memo-upd" title="最終更新表示">${richTextHtml(upd)}</time>` : ""}${types.length ? `<span class="badge-row childdb-memo-types" title="ᴛʏᴘᴇ">${colorBadges(types, r.typc)}</span>` : ""}</div>`;
 }
-function childDbGridHtml(rows, label, limit = 9) {
-  const list = rows ?? [];
+function childDbGridHtml(rows, label) {
   const cls = label === "MEMO" ? "childdb-grid childdb-grid--memo" : "childdb-grid";
-  const head = list.slice(0, limit).map((r) => childDbGridCardHtml(r, label)).join("");
-  const rest = list.slice(limit);
-  return `<div class="${cls}">${head}</div>${rest.length
-    ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary><div class="${cls}">${rest.map((r) => childDbGridCardHtml(r, label)).join("")}</div></details>`
-    : ""}`;
+  return `<div class="${cls}">${(rows ?? []).map((r) => childDbGridCardHtml(r, label)).join("")}</div>`;
 }
 // PC 詳細：見出しは「文」→「TALK」、「絵」→「ILLUST」と表示する
 // （中身の childdb ラベルは元のまま）。文パネルの MEMO 行は抜き出し、
@@ -449,7 +459,7 @@ function pcSplitTabsWithMemo(tabs) {
 // ---- PC 詳細本文の統一表示（B案＋空消し＋案1、まる承認 2026-12-15）----
 // 新テンプレ（DATA/CHARACTER/OTHER 見出し＋タブ）と旧テンプレ
 // （コールアウト DATA 3箱＋「▋」説明）を、表示側だけで固定順パネルに
-// 振り分ける：DATA/説明 → 文・絵 → 関係 → 曲 → 記録・動画・パロ。
+// 振り分ける：DATA/せつめい → TALK｜ILLUST・MEMO → 関係 → 記録 → 曲 → パロ。
 // 表示は W2（まる決定 2026-12-16）：DATA 左1/3・説明右2/3 だけ横並び
 // （それぞれ縦レール＋ドット）、他欄は枠なし縦ライン1列＋高さ上限＋
 // 個別スクロール（CSS 側）。情報量の差で縦の空白が目立たないように。
@@ -753,9 +763,16 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
     top = panel("desc", { solo: true });
   }
 
-  // W2：DATA/説明以外は横並びにせず、固定順のまま1列に積む。
-  const restPanels = ["bun", "e", "memo", "relation", "song", "record", "video", "parody"]
-    .map((key) => panel(key)).join("");
+  // 並び（まる決定 2026-12-16）：DATA｜せつめい → TALK左｜
+  // ILLUST・MEMO右 → 関係 → 記録 → 曲 → パロ。区切り線は
+  // グループ同士の間（CSS .pc-uni > * + *）。動画は記録の次。
+  const worksRight = panel("e") + panel("memo");
+  const works = sections.has("bun") && worksRight
+    ? `<div class="pc-uni-works"><div class="pc-uni-works-talk">${panel("bun")}</div>`
+      + `<div class="pc-uni-works-right">${worksRight}</div></div>`
+    : panel("bun") + worksRight;
+  const restPanels = [works, panel("relation"), panel("record"), panel("video"),
+    panel("song"), panel("parody")].filter(Boolean).join("");
   const unknownHtml = unknown.map((u) => u.label
     ? `<details class="pc-uni-panel pc-uni-panel--unknown" open>
         <summary class="pc-uni-title">${richTextHtml(u.label)}</summary>
@@ -763,8 +780,8 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
       </details>`
     : `<div class="pc-uni-unknown">${talkFlowHtml(u.items, { pcSplit: true })}</div>`).join("");
 
-  // 固定順: DATA/説明 → 文・絵（TALK/ILLUST/MEMO）→ 関係 → 曲 →
-  // 記録・動画・パロ（関係は曲の上。まる依頼 2026-12-15）。
+  // 固定順: DATA/せつめい → TALK｜ILLUST・MEMO → 関係 → 記録 →
+  // 動画 → 曲 → パロ（まる決定 2026-12-16）。
   return `<div class="pc-uni">${top}${restPanels}${unknownHtml}</div>`;
 }
 
@@ -821,13 +838,8 @@ function childDbTalkCardHtml(r) {
   if (r.cushion && !r.locked && body) body = cushionGateHtml(body, r.wimg);
   return `<article class="talk-item talk-item--panel">${head}${body}</article>`;
 }
-function childDbTalkListHtml(rows, limit = 5) {
-  const list = rows ?? [];
-  const head = list.slice(0, limit).map(childDbTalkCardHtml).join("");
-  const rest = list.slice(limit);
-  return `<div class="childdb-talk-list">${head}${rest.length
-    ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary><div class="childdb-talk-list">${rest.map(childDbTalkCardHtml).join("")}</div></details>`
-    : ""}</div>`;
+function childDbTalkListHtml(rows) {
+  return `<div class="childdb-talk-list">${(rows ?? []).map(childDbTalkCardHtml).join("")}</div>`;
 }
 // PC 詳細「パロ」欄の整理表示（案C：左バー＋チップグリッド、
 // まる承認 2026-12-15）。パロは DB 紐づけ行の sub（作品ごとの
@@ -947,9 +959,11 @@ function parodySectionsHtml(sections) {
     const items = sec.items.map((it) => it.label
       ? `<div class="parody-item"><span class="parody-label">${esc(it.label)}</span><span class="parody-value">${it.valueRich ? flowRichHtml(it.valueRich, it.value) : richTextHtml(it.value)}</span></div>`
       : `<div class="parody-note">${it.noteRich ? flowRichHtml(it.noteRich, it.note) : richTextHtml(it.note)}</div>`).join("");
+    // 項目が多い作品は4列、少ない作品は2列（まる希望 2026-12-16）。
+    const gridCls = sec.items.length >= 9 ? "parody-grid parody-grid--4" : "parody-grid";
     return `<section class="parody-group" style="--parody-color:${color}">`
       + (sec.title ? `<h5 class="parody-group-title">${esc(sec.title)}</h5>` : "")
-      + `<div class="parody-grid">${items}</div></section>`;
+      + `<div class="${gridCls}">${items}</div></section>`;
   }).join("");
   return `<div class="parody-groups">${groups}</div>`;
 }
@@ -1108,13 +1122,8 @@ function childDbSongRowHtml(r) {
     ${comment ? `<p class="childdb-song-comment">${richTextHtml(comment)}</p>` : ""}
   </div></div>`;
 }
-function childDbSongListHtml(rows, limit = 8) {
-  const list = rows ?? [];
-  const head = list.slice(0, limit).map(childDbSongRowHtml).join("");
-  const rest = list.slice(limit);
-  return `<div class="childdb-songs">${head}${rest.length
-    ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary>${rest.map(childDbSongRowHtml).join("")}</details>`
-    : ""}</div>`;
+function childDbSongListHtml(rows) {
+  return `<div class="childdb-songs">${(rows ?? []).map(childDbSongRowHtml).join("")}</div>`;
 }
 
 // PC 詳細のタグ（本文パネルは廃止。ポップアップは立ち絵右側の
@@ -1129,13 +1138,8 @@ function childDbTagRowHtml(r) {
     <span class="childdb-main"><span class="childdb-title"># ${richTextHtml(r.t || "")}</span>${r.sub ? `<span class="childdb-sub">${richTextHtml(r.sub)}</span>` : ""}${desc ? `<span class="childdb-tag-desc">${richTextHtml(desc)}</span>` : ""}</span>
   </button>`;
 }
-function childDbTagListHtml(rows, limit = 8) {
-  const list = rows ?? [];
-  const head = list.slice(0, limit).map(childDbTagRowHtml).join("");
-  const rest = list.slice(limit);
-  return `<div class="childdb">${head}${rest.length
-    ? `<details class="childdb-more"><summary>もっと見る（残り ${rest.length} 件）</summary>${rest.map(childDbTagRowHtml).join("")}</details>`
-    : ""}</div>`;
+function childDbTagListHtml(rows) {
+  return `<div class="childdb">${(rows ?? []).map(childDbTagRowHtml).join("")}</div>`;
 }
 let tagPopupReturnFocus = null;
 function closeTagPopup() {
