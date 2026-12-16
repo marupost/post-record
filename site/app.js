@@ -2558,15 +2558,14 @@ function renderQuotes(data) {
 // プロフィール。Notion ルートページ右カラムの PROFILE / TRPG /
 // LIKE 等のトグルと貼り付け画像を、同期が data/top-profile.json
 // へ入れた flow からポップアップに出す。入口はタブ右側の
-// 「なう ろーでぃんぐ…▼」画像（trigger）。レイアウトはE案
-// ステッカー風で、ヘッダー画像（header）を大きく上に置き、
-// 入口キャラを白フチ・少し傾けたステッカーで重ね、トグルは
-// 下に2列（スマホ幅は縦積み）。Pathfinder と「こういう雑な絵」
+// 「なう ろーでぃんぐ…▼」画像（trigger）。ヘッダー画像
+// （header）を上に置き、入口キャラを白フチ・少し傾けた
+// ステッカーで重ねる。トグルはB案タブ式で、見出しを
+// 3列×2段のタブにし、中身は下のパネルに1つだけ大きく出す
+// （初期表示は PROFILE）。Pathfinder と「こういう雑な絵」
 // の2枚は TOP 右列ステッカーへ移したため、プロフィール側には
-// 出さない。それ以外のトグル以外の flow はトグルの下に元の
-// 順序で出す。トグルは閉じた状態
-// （details）なので、開くまで中身は隠れる。TOP下部の欄は
-// 入口に一本化して置かない。
+// 出さない。それ以外のトグル以外の flow はタブの下に元の
+// 順序で出す。TOP下部の欄は入口に一本化して置かない。
 let topProfilePromise = null;
 function renderTopProfile() {
   if (topProfilePromise) return topProfilePromise;
@@ -2614,9 +2613,9 @@ function renderTopProfile() {
       };
       fillTopSticker("top-sticker-1", "Pathfinder");
       fillTopSticker("top-sticker-2", "こういう雑な絵");
-      // トグルはコールアウトの箱から取り出して2列グリッドへ。
+      // トグルはコールアウトの箱から取り出してタブへ。
       // 色指定の無いトグル（PROFILE / TRPG）は箱の色を引き継ぐ。
-      // トグル以外の項目は元の順序のままグリッドの下へ出す。
+      // トグル以外の項目は元の順序のままタブの下へ出す。
       const toggles = [];
       const rest = [];
       for (const item of flow) {
@@ -2655,8 +2654,26 @@ function renderTopProfile() {
           return out;
         });
       const restShown = stripTopStickers(rest);
+      // B案タブ式：見出しを3列×2段のタブにし、中身は下の
+      // パネルに1つだけ大きく出す。初期表示は PROFILE
+      // （無ければ先頭）。切り替えは既存の talk タブ仕組み
+      // （bindTalkTabs の委譲）をそのまま使うため、構造は
+      // talk-tabs-wrap > talk-tabs + talk-sec に揃える。
+      // タブとパネルの色はトグルの Notion 色（色指定の無い
+      // PROFILE / TRPG はコールアウトの箱の紫を引き継ぎ済み）。
+      const profileTabIdx = Math.max(0, toggles.findIndex((t) =>
+        String(t.text ?? "").normalize("NFKC").trim().toUpperCase() === "PROFILE"));
+      const profileTabsHtml = toggles.length ? `<div class="talk-tabs-wrap profile-tabs-wrap">
+        <div class="talk-tabs profile-tabs" role="tablist" aria-label="プロフィールの切り替え">
+          ${toggles.map((t, i) => `<button type="button" class="talk-tab-btn profile-tab-btn${notionBlockColorClass(t.color)}${i === profileTabIdx ? " active" : ""}" id="profile-tab-${i}" data-sec="${i}" role="tab" aria-selected="${i === profileTabIdx}" aria-controls="profile-panel-${i}" tabindex="${i === profileTabIdx ? 0 : -1}">${esc(t.text || `その${i + 1}`)}</button>`).join("")}
+        </div>
+        ${toggles.map((t, i) => `<section class="talk-sec profile-tab-panel${notionBlockColorClass(t.color)}${i === profileTabIdx ? " active" : ""}" id="profile-panel-${i}" data-sec="${i}" role="tabpanel" aria-labelledby="profile-tab-${i}"${i === profileTabIdx ? "" : " hidden"}>
+          <h3 class="profile-tab-panel-title">${esc(t.text || `その${i + 1}`)}</h3>
+          <div class="profile-tab-panel-body">${talkFlowHtml(t.items)}</div>
+        </section>`).join("")}
+      </div>` : "";
       box.innerHTML = toggles.length
-        ? `<div class="profile-toggle-grid">${toggles.map((t) => talkFlowHtml([t])).join("")}</div>`
+        ? profileTabsHtml
           + (restShown.length ? `<div class="profile-dialog-rest">${talkFlowHtml(restShown)}</div>` : "")
         : talkFlowHtml(stripTopStickers(flow));
       // モーダル内では拡大表示（ライトボックス）がダイアログの下に

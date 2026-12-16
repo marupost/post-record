@@ -1940,10 +1940,10 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   .profile-trigger:focus-visible img { animation: none; }
 }
 
-/* プロフィールポップアップ：E案ステッカー風。ヘッダー画像を
- * 大きく上に置き、入口キャラを白フチ・少し傾けたステッカーで
- * 右下に重ね、トグルは下に2列（スマホ幅は縦積み）。
- * トグル見出し（PROFILE 等）は Notion と同じく太字で目立たせる。 */
+/* プロフィールポップアップ：ヘッダー画像を上に置き、入口
+ * キャラを白フチ・少し傾けたステッカーで右下に重ね、トグルは
+ * B案タブ式（見出しタブ3列×2段＋下に中身パネル1つ）。
+ * タブ・パネルの色はトグルの Notion 色に合わせる。 */
 .profile-dialog {
   border: 1px solid var(--line-strong);
   border-radius: 16px;
@@ -1964,7 +1964,7 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   display: block;
   width: 100%;
   height: auto;
-  max-height: 340px;
+  max-height: 210px;
   object-fit: contain;
   background: #fff;
   border: 1px solid var(--line-strong);
@@ -1985,45 +1985,93 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   transform: rotate(-6deg);
 }
 .profile-hero-sticker[hidden] { display: none; }
-.profile-toggle-grid {
+/* B案タブ式：タブは3列×2段（スマホ幅も3列のまま）。
+ * 非選択は白地（ダークはカード地）＋色枠、選択中はその色の
+ * ベタ塗り＋白文字。パネルは選択中の色の枠で、中身を全幅で
+ * 大きく読めるようにする。色は notion-block--* ごとに
+ * --profile-color（面・枠）と --profile-heading（見出し文字、
+ * 読みやすい濃さ）を決める。 */
+.profile-tabs-wrap { margin: 0; }
+.profile-tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  align-items: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
 }
-.profile-toggle-grid .talk-toggle {
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
+.profile-tab-btn {
+  --profile-color: var(--accent);
+  border: 2px solid var(--profile-color);
+  border-radius: 10px;
   background: var(--card);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  padding: 10px 6px;
+  text-align: center;
 }
-/* トグルの三角は Notion の色指定（notion-block--*）に合わせる。
- * 色指定の無いトグルは app.js がコールアウトの箱の色を引き継ぐ
- * （PROFILE / TRPG は紫）ので、ここでは色クラスごとに三角だけ塗る。
- * --label-accent は notion-block--* では定義されないため使わない。 */
-.profile-toggle-grid .talk-toggle > summary::marker {
-  color: var(--accent-text);
+.profile-tab-btn:hover {
+  border-color: var(--profile-color);
+  background: color-mix(in srgb, var(--profile-color) 12%, var(--card));
+  color: var(--ink);
 }
-.profile-toggle-grid .talk-toggle.notion-block--gray > summary::marker,
-.profile-toggle-grid .talk-toggle.notion-block-bg--gray > summary::marker { color: var(--nt-gray); }
-.profile-toggle-grid .talk-toggle.notion-block--brown > summary::marker,
-.profile-toggle-grid .talk-toggle.notion-block-bg--brown > summary::marker { color: var(--nt-brown); }
-.profile-toggle-grid .talk-toggle.notion-block--orange > summary::marker,
-.profile-toggle-grid .talk-toggle.notion-block-bg--orange > summary::marker { color: var(--nt-orange); }
-.profile-toggle-grid .talk-toggle.notion-block--yellow > summary::marker,
-.profile-toggle-grid .talk-toggle.notion-block-bg--yellow > summary::marker { color: var(--nt-yellow); }
-.profile-toggle-grid .talk-toggle.notion-block--green > summary::marker,
-.profile-toggle-grid .talk-toggle.notion-block-bg--green > summary::marker { color: var(--nt-green); }
-.profile-toggle-grid .talk-toggle.notion-block--blue > summary::marker,
-.profile-toggle-grid .talk-toggle.notion-block-bg--blue > summary::marker { color: var(--nt-blue); }
-.profile-toggle-grid .talk-toggle.notion-block--purple > summary::marker,
-.profile-toggle-grid .talk-toggle.notion-block-bg--purple > summary::marker { color: var(--nt-purple); }
-.profile-toggle-grid .talk-toggle.notion-block--pink > summary::marker,
-.profile-toggle-grid .talk-toggle.notion-block-bg--pink > summary::marker { color: var(--nt-pink); }
-.profile-toggle-grid .talk-toggle.notion-block--red > summary::marker,
-.profile-toggle-grid .talk-toggle.notion-block-bg--red > summary::marker { color: var(--nt-red); }
-.profile-toggle-grid .talk-toggle-body { margin-left: 4px; }
+.profile-tab-btn:focus-visible {
+  outline: 2px solid var(--profile-color);
+  outline-offset: 1px;
+}
+.profile-tab-btn.active {
+  background: var(--profile-color);
+  border-color: var(--profile-color);
+  color: #ffffff;
+}
+.profile-tab-panel {
+  --profile-color: var(--accent);
+  --profile-heading: var(--accent-text);
+  border: 2px solid var(--profile-color);
+  border-radius: 14px;
+  background: var(--card);
+  padding: 16px 20px 18px;
+  min-height: 160px;
+}
+.profile-tab-panel-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--profile-heading);
+}
+.profile-tab-panel-body > :first-child { margin-top: 0; }
+.profile-tab-panel-body > :last-child { margin-bottom: 0; }
+.profile-tab-btn.notion-block--gray, .profile-tab-btn.notion-block-bg--gray,
+.profile-tab-panel.notion-block--gray, .profile-tab-panel.notion-block-bg--gray
+  { --profile-color: #737373; --profile-heading: var(--nt-gray); }
+.profile-tab-btn.notion-block--brown, .profile-tab-btn.notion-block-bg--brown,
+.profile-tab-panel.notion-block--brown, .profile-tab-panel.notion-block-bg--brown
+  { --profile-color: #a16207; --profile-heading: var(--nt-brown); }
+.profile-tab-btn.notion-block--orange, .profile-tab-btn.notion-block-bg--orange,
+.profile-tab-panel.notion-block--orange, .profile-tab-panel.notion-block-bg--orange
+  { --profile-color: #e66a00; --profile-heading: var(--nt-orange); }
+.profile-tab-btn.notion-block--yellow, .profile-tab-btn.notion-block-bg--yellow,
+.profile-tab-panel.notion-block--yellow, .profile-tab-panel.notion-block-bg--yellow
+  { --profile-color: #f2b705; --profile-heading: var(--nt-yellow); }
+.profile-tab-btn.notion-block--yellow.active, .profile-tab-btn.notion-block-bg--yellow.active
+  { color: #262626; }
+.profile-tab-btn.notion-block--green, .profile-tab-btn.notion-block-bg--green,
+.profile-tab-panel.notion-block--green, .profile-tab-panel.notion-block-bg--green
+  { --profile-color: #00a651; --profile-heading: var(--nt-green); }
+.profile-tab-btn.notion-block--blue, .profile-tab-btn.notion-block-bg--blue,
+.profile-tab-panel.notion-block--blue, .profile-tab-panel.notion-block-bg--blue
+  { --profile-color: #0066ff; --profile-heading: var(--nt-blue); }
+.profile-tab-btn.notion-block--purple, .profile-tab-btn.notion-block-bg--purple,
+.profile-tab-panel.notion-block--purple, .profile-tab-panel.notion-block-bg--purple
+  { --profile-color: #7c3aed; --profile-heading: var(--nt-purple); }
+.profile-tab-btn.notion-block--pink, .profile-tab-btn.notion-block-bg--pink,
+.profile-tab-panel.notion-block--pink, .profile-tab-panel.notion-block-bg--pink
+  { --profile-color: #ec407a; --profile-heading: var(--nt-pink); }
+.profile-tab-btn.notion-block--red, .profile-tab-btn.notion-block-bg--red,
+.profile-tab-panel.notion-block--red, .profile-tab-panel.notion-block-bg--red
+  { --profile-color: #f03228; --profile-heading: var(--nt-red); }
 .profile-dialog-rest { margin-top: 18px; }
 .profile-dialog::backdrop { background: rgb(0 0 0 / .55); }
 .profile-dialog-head {
@@ -2055,14 +2103,16 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   .profile-trigger { width: 40px; height: 38px; }
   .profile-trigger img { width: 36px; height: 36px; }
   .profile-dialog { padding: 14px 14px 18px; width: calc(100% - 20px); }
-  /* スマホ幅は画像→トグルの縦積み。ステッカーは少し小さく。 */
+  /* スマホ幅もタブは3列×2段のまま。ステッカーは少し小さく。 */
   .profile-hero { margin-bottom: 34px; }
-  .profile-hero-img { max-height: 240px; }
+  .profile-hero-img { max-height: 160px; }
   .profile-hero-sticker {
     right: 10px; bottom: -24px;
     width: 72px; height: 72px;
   }
-  .profile-toggle-grid { grid-template-columns: minmax(0, 1fr); }
+  .profile-tabs { gap: 6px; }
+  .profile-tab-btn { font-size: 12px; padding: 8px 2px; }
+  .profile-tab-panel { padding: 14px 14px 16px; }
 }
 #tab-top > .top-row > .section,
 #tab-top > #anniversaries,
