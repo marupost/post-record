@@ -5143,3 +5143,66 @@ a.tag-related-row:hover, a.tag-related-row:focus-visible {
   background: color-mix(in srgb, var(--label-accent) 16%, transparent);
   border-color: color-mix(in srgb, var(--label-accent) 45%, transparent);
 }
+
+/* ---- 2026-12-17 字間・行間 B案（Notion寄せ中間、まる決定）----
+ * 詳細本文・TALK・引用・トグル等の本文は 15px / 行間1.65 /
+ * 字間-0.005em / 段落間12px。モック通り、DATA欄は現行の
+ * 詰めた表示（14px・行間1.65・段落間8px・字間通常）のまま。
+ * PC詳細「文」パネル内の小さいTALKカード（12.5px）と
+ * 関係欄の小さい説明（12px）も文字サイズは維持し、行間だけ寄せる。
+ * 立ち絵両脇の縦書き台詞（.pc-quote）は表示用の大きさのため対象外。 */
+.talk-text,
+.talk-quote {
+  font-size: 15px;
+  line-height: 1.65;
+  letter-spacing: -0.005em;
+}
+.detail-body .talk-text,
+.memo-body-card .talk-text,
+.session-body-card .talk-text {
+  font-size: 15px;
+  line-height: 1.65;
+  letter-spacing: -0.005em;
+}
+.talk-text + .talk-text,
+.talk-text + .talk-quote,
+.talk-quote + .talk-text,
+.talk-li + .talk-text:not(.talk-li) { margin-top: 12px; }
+.talk-text + .talk-heading { margin-top: 20px; }
+.talk-heading + .talk-text { margin-top: 8px; }
+.talk-toggle > summary {
+  font-size: 15px;
+  line-height: 1.65;
+  letter-spacing: -0.005em;
+}
+.person-summary .detail-body-slot,
+.pc-intro {
+  font-size: 15px;
+  line-height: 1.65;
+  letter-spacing: -0.005em;
+}
+/* 小さいカード・関係欄はサイズ維持、行間だけB案に合わせる。 */
+.pc-uni-panel--bun .talk-text {
+  font-size: 12.5px;
+  line-height: 1.65;
+  letter-spacing: -0.005em;
+}
+.talk-item--panel .talk-text { line-height: 1.65; }
+.pc-uni-panel--relation .flow-column .talk-text {
+  font-size: 12px;
+  line-height: 1.65;
+  letter-spacing: normal;
+}
+/* DATA欄は現行の詰めた表示のまま（B案で大きくしない）。 */
+.pc-uni-panel--data .talk-text,
+.pc-uni-panel--data .talk-quote {
+  font-size: 14px;
+  line-height: 1.65;
+  letter-spacing: normal;
+}
+.pc-uni-panel--data .talk-text + .talk-text,
+.pc-uni-panel--data .talk-text + .talk-quote,
+.pc-uni-panel--data .talk-quote + .talk-text { margin-top: 8px; }
+.pc-uni-panel--data .talk-text + .talk-heading { margin-top: 14px; }
+.pc-uni-panel--data .talk-heading + .talk-text { margin-top: 6px; }
+.pc-uni-panel--data .talk-li + .talk-text:not(.talk-li) { margin-top: 8px; }
