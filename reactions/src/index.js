@@ -6,6 +6,9 @@
 const ALLOWED_ORIGINS = new Set([
   "https://post-log.com",
   "https://www.post-log.com",
+  "http://post-log.com",
+  "http://www.post-log.com",
+  "https://marupost.github.io",
 ]);
 
 // pageキー: 英数と -_/:.# のみ、1〜200文字
