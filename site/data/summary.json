@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T12:16:45.181Z",
+  "generatedAt": "2026-12-16T12:39:19.198Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -101,20 +101,22 @@
     "total": 4345,
     "fetched": 300,
     "refetched": 300,
-    "kept": 1500,
-    "pending": 2545,
+    "kept": 1800,
+    "pending": 2245,
     "pendingByDb": {
-      "games": 479,
-      "people": 186,
-      "others-children": 646,
-      "records": 1171,
-      "imagesongs": 63
+      "games": 373,
+      "records": 1163,
+      "others-children": 645,
+      "imagesongs": 63,
+      "people": 1
     },
     "fetchByDb": {
-      "records": 4,
-      "games": 296
+      "games": 106,
+      "people": 185,
+      "others-children": 1,
+      "records": 8
     },
-    "refetchPending": 2545,
+    "refetchPending": 2245,
     "failed": 0,
     "pruned": 0,
     "encrypted": 7,
@@ -156,10 +158,10 @@
   },
   "imageMigration": {
     "scanned": 7160,
-    "totalBytes": 277665867,
-    "candidates": 0,
-    "converted": 0,
-    "savedBytes": 0,
+    "totalBytes": 277671427,
+    "candidates": 1,
+    "converted": 1,
+    "savedBytes": 5560,
     "skipped": 0,
     "remaining": 0,
     "remainingBytes": 0,
