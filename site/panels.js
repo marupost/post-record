@@ -1269,6 +1269,9 @@ let pcSelectId = "";
 let pcSelectItems = [];
 // グリッドの顔アイコン：プロパティ「アイコン」優先、無ければ
 // TOP用／立ち絵（heroImage）、それも無ければカバーを上寄せで切る。
+// ただし PC タブのアイコン一覧（pcIconHtml）だけは、まる指定
+// （2026-12-16）で「アイコン」未登録なら代替せず単色＋「？」にする。
+// TAG タブの該当PCカード等は従来通りこの代替を使う。
 function pcIconSrc(p) {
   const d = p.display ?? {};
   return asString(d.iconImage) || asString(d.heroImage) || asString(d.coverLocal);
@@ -1332,12 +1335,15 @@ function checkTextColor(hex) {
   return lum > 0.179 ? "#262626" : "#ffffff";
 }
 function pcIconHtml(p, selected) {
-  const src = p.locked ? "" : pcIconSrc(p);
+  // PC タブだけはプロパティ「アイコン」の画像そのものを使う。
+  // 未登録（「画像なし」等のプレースホルダ含む）なら、立ち絵や
+  // カバーで代替せず、単色背景＋「？」を表示する。
+  const src = p.locked ? "" : asString(p.display?.iconImage);
   const color = pcColor(p);
   const style = color ? ` style="--pc-color:${esc(color)};--on-selected:${checkTextColor(color)}"` : "";
   return `<button type="button" class="pc-icon${selected ? " pc-icon--selected" : ""}" data-pc-icon="${esc(p.id)}"${style}
       aria-pressed="${selected ? "true" : "false"}" title="${esc(latexPlainText(p.title))}">
-    ${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="pc-icon-none">?</span>`}
+    ${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'pc-icon-none',textContent:'?'}))">` : `<span class="pc-icon-none">?</span>`}
     <span class="pc-icon-name">${lockedTitleHtml(p.title, p.locked)}</span>
   </button>`;
 }
