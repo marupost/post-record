@@ -1814,6 +1814,18 @@ async function downloadSessionImages(items, recordCovers) {
   const onDisk = await scanImageDir(SESSIONS_DIR);
   await mkdir(SESSIONS_DIR, { recursive: true });
 
+  // 合言葉付き記録はカバーを平文で置かない。以前の同期で残った
+  // ファイルとマニフェストも消す。
+  for (const item of items) {
+    if (!item.locked) continue;
+    await removeImageFiles(SESSIONS_DIR, item.id);
+    await removeImageFiles(ON_THIS_DAY_DIR, item.id);
+    delete manifest.images[item.id];
+    if (item.display) {
+      delete item.display.firstImageLocal;
+      delete item.display.firstImageSource;
+    }
+  }
   const sorted = [...items]
     .filter((item) => !item.locked)
     .sort((a, b) => {
@@ -2171,7 +2183,8 @@ async function pruneDetailFiles(visibleIds, manifest) {
 async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
   const manifest = await loadBodyManifest();
   const visible = (candidates ?? []).filter((c) => c && c.id && !c.locked);
-  const encryptedCandidates = (candidates ?? []).filter((c) => c && c.id && c.locked && c.password && c.db === "memos");
+  const encryptedCandidates = (candidates ?? []).filter((c) => c && c.id && c.locked && c.password
+    && (c.db === "memos" || c.db === "records"));
   const visibleIds = new Set([...visible, ...encryptedCandidates].map((c) => c.id));
   const pruned = await pruneDetailFiles(visibleIds, manifest);
   const plan = planBodyFetches(visible, manifest);
@@ -2243,7 +2256,9 @@ async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
       if (c.coverUrl && !c.externalUrl) {
         try { cover = await downloadEncryptedImage(c.coverUrl); } catch { /* カバー無しで続行 */ }
       }
-      const encrypted = await encryptPayload(c.password, { flow, cover });
+      // 合言葉付き記録は本来のdisplay（タイトル・GM/PL等）も暗号文へ。
+      const encrypted = await encryptPayload(c.password,
+        { flow, cover, ...(c.lockedDisplay ? { display: c.lockedDisplay } : {}) });
       await writeFile(join(DETAIL_DIR, c.db, `${c.id}.json`), JSON.stringify({
         id: c.id, db: c.db, lastEdited: c.lastEdited ?? null,
         fetchedAt: new Date().toISOString(), flowVersion: FLOW_VERSION, encrypted,
@@ -2256,11 +2271,24 @@ async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
           if (f.startsWith(`${c.id}-`)) await unlink(join(DETAIL_IMAGES_DIR, f));
         }
       } catch { /* 画像 dir 無し等 */ }
+      // 合言葉付き記録のカバー平文（SESSION一覧／ON THIS DAY用）が
+      // 以前の同期で残っていたら消す。
+      if (c.db === "records") {
+        await removeImageFiles(SESSIONS_DIR, c.id);
+        await removeImageFiles(ON_THIS_DAY_DIR, c.id);
+      }
       manifest.pages[c.id] = { db: c.db, lastEdited: c.lastEdited ?? null,
         fetchedAt: new Date().toISOString(), flowVersion: FLOW_VERSION, images: [], encrypted: true };
       encryptedDone += 1;
     } catch (err) {
       failed += 1;
+      // 合言葉付き記録は、取得に失敗しても旧い平文詳細を残さない
+      // （タイトル等が漏れるため。次回同期で暗号文を作り直す）。
+      if (c.db === "records") {
+        try { await unlink(join(DETAIL_DIR, c.db, `${c.id}.json`)); } catch { /* 無ければよい */ }
+        await removeImageFiles(SESSIONS_DIR, c.id);
+        await removeImageFiles(ON_THIS_DAY_DIR, c.id);
+      }
       console.warn(`  ⚠ 暗号化本文の取得に失敗しました（次の同期で再試行）: ${c.id} (${c.db}) ${err.message}`);
     }
     await sleep(250);
@@ -2293,7 +2321,8 @@ function buildPcChildRows(itemsByDb, songVideoById = new Map()) {
     const v = item?.properties?.[name];
     return Array.isArray(v) ? v : [];
   };
-  const visible = (key) => (itemsByDb?.[key] ?? []).filter((i) => i && (!i.locked || key === "talk" || key === "memos"));
+  const visible = (key) => (itemsByDb?.[key] ?? []).filter((i) => i
+    && (!i.locked || key === "talk" || key === "memos" || key === "records"));
   const pcById = new Map(visible("pc").map((i) => [i.id, i.display ?? {}]));
   const pcIcon = (id) => { const d = pcById.get(id) ?? {}; return d.iconImage || d.heroImage || d.coverLocal || ""; };
   for (const it of visible("talk")) {
@@ -2344,12 +2373,17 @@ function buildPcChildRows(itemsByDb, songVideoById = new Map()) {
   for (const it of visible("records")) {
     const d = it.display ?? {};
     for (const pcId of rel(it, "自PCLIST")) {
-      bucket(pcId)["記録"].push({
+      // 合言葉付き記録は日付だけ（タイトル・システム・立場・画像なし）。
+      bucket(pcId)["記録"].push(it.locked ? {
+        t: "", d: childRowDate(d.date), href: `#records/${it.id}`,
+        locked: 1, id: it.id,
+      } : {
         t: d.title ?? "", d: childRowDate(d.date), href: `#records/${it.id}`,
         sub: [d.role, d.system].filter(Boolean).join(" / "),
         sys: d.system ?? "", role: d.role ?? "",
         ...(d.firstImageLocal ? { img: d.firstImageLocal } : {}),
       });
+      if (it.locked) continue; // 同卓者の集計にも入れない
       for (const oid of rel(it, "よその子LIST")) {
         const key = `${pcId}\n${oid}`;
         coCount.set(key, (coCount.get(key) ?? 0) + 1);
@@ -3199,6 +3233,7 @@ function trimItemForWrite(dbKey, item) {
   if (!out.locked) delete out.locked;
   if (!out.cushion) delete out.cushion;
   delete out.externalUrl; // 同期用フラグ。公開URLは display.externalUrl のみ
+  delete out.lockedDisplay; // 合言葉付き記録の本来のdisplay。暗号文側にだけ入れる
   delete out.warning; // 警告バッジは廃止（画像は display.warningImage）
   if (out.display && typeof out.display === "object") {
     const display = { ...out.display };
@@ -3208,6 +3243,15 @@ function trimItemForWrite(dbKey, item) {
     // 元カバーのURLを公開JSONに出さない（詳細本文の画像は別途ゲート内）。
     if (dbKey === "memos" && (out.locked || (out.cushion && display.warningImage))) {
       delete display.coverLocal;
+    }
+    // 合言葉付き記録（SESSION）は日付とPCだけ公開する。タイトル・
+    // GM/PL・システム／立場／形式・状態・カバー等は暗号文側にだけ
+    // 入れ、公開JSONには残さない（まる指定 2026-12-17）。
+    if (dbKey === "records" && out.locked) {
+      const keep = new Set(["date", "endDate", "pcIds", "pcNames", "pcText", "hint"]);
+      for (const name of Object.keys(display)) {
+        if (!keep.has(name)) delete display[name];
+      }
     }
     // coverLocal と同じパスなら pageCoverLocal は重複（表示側は
     // pageCoverLocal → coverLocal の順でフォールバックする）。
@@ -3540,7 +3584,8 @@ async function main() {
           || Boolean(externalUrl)
           || ((db.key === "memos" || db.key === "talk") && warningCandidates.has(page.id));
         const warning = warningKind(db.key, props);
-        const password = (db.key === "memos" || db.key === "talk") ? getPassword(props) : null;
+        const password = (db.key === "memos" || db.key === "talk" || db.key === "records")
+          ? getPassword(props) : null;
         if (password) {
           pagePasswords.set(page.id, password);
           const plainProps = Object.fromEntries(
@@ -3564,6 +3609,29 @@ async function main() {
             const memoPcIds = Array.isArray(display.pcIds) ? display.pcIds : [];
             if (memoPcIds.length) display.pcNames = memoPcIds.map((id) => pcById.get(id) ?? "");
             delete display.externalUrl; // PS付きでは外部URLを公開JSONへ出さない
+          }
+          if (db.key === "records") {
+            // 合言葉付き記録（SESSION）: 公開するのは日付とPCだけ。
+            // タイトル・GM/PL・システム／立場／形式・状態等は
+            // lockedDisplay に分けて暗号文側へ入れる（まる指定
+            // 2026-12-17）。状態が非表示の記録はこの手前で除外済み。
+            display.systemColors = optionColorNames(props["システム"]);
+            display.roleColors = optionColorNames(props["立場"]);
+            display.formatColors = optionColorNames(props["形式"]);
+            const publicDisplay = {
+              date: display.date ?? "",
+              endDate: display.endDate ?? "",
+              pcIds: display.pcIds ?? [],
+              pcNames: display.pcNames ?? "",
+              pcText: display.pcText ?? "",
+              ...(hint ? { hint } : {}),
+            };
+            return {
+              id: page.id, locked: true, cushion: false, warning: "", externalUrl: "",
+              passwordSource: "notion", lastEdited: page.last_edited_time,
+              title: "", display: publicDisplay, lockedDisplay: display,
+              properties: plainProps,
+            };
           }
           const title = plainText(props["タイトル"] ?? props["名前"])
             || [display.genre, display.date].filter(Boolean).join(" ");
@@ -3652,7 +3720,10 @@ async function main() {
           cushion: Boolean(item.cushion),
           externalUrl: item.externalUrl ?? "",
           coverUrl: db.key === "memos" && !item.externalUrl
-            ? (memoCoverCandidates.get(item.id) ?? null) : null });
+            ? (memoCoverCandidates.get(item.id) ?? null)
+            : db.key === "records" && item.locked
+              ? (recordCoverCandidates.get(item.id) ?? null) : null,
+          lockedDisplay: item.lockedDisplay ?? null });
       }
     }
 

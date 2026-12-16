@@ -1111,6 +1111,7 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   width: 2em;
 }
 .session-card .lock-btn { margin-top: 10px; }
+.session-card--locked .session-cover--none span { font-size: 34px; letter-spacing: 0; }
 .session-card .badge-row { padding: 0; }
 
 /* UPDATEタブのグループ見出し（PC / 感想・絵・動画）。tag-cloud の h3 と同じ調子で。 */

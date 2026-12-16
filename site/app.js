@@ -71,7 +71,9 @@ function normalize(key, item) {
   }
   const title = key === "misc-quotes"
     ? (asString(display.pcName) || "（PC不明）")
-    : (asString(display.title) || asString(item.title) || "(無題)");
+    : (key === "records" && item.locked)
+      ? "" // 合言葉付き記録はタイトルを伏せる（日付＋PCだけ表示）
+      : (asString(display.title) || asString(item.title) || "(無題)");
   return { ...item, display, title };
 }
 
@@ -593,6 +595,41 @@ function lockIcon() {
 }
 function lockedTitleHtml(title, locked) {
   return `${locked ? lockIcon() : ""}${richTextHtml(title)}`;
+}
+// 合言葉付き記録（SESSION）の伏せ表示。タイトルの代わりに日付だけ出す。
+function lockedSessionLabel(item) {
+  return formatSessionDate(item?.display ?? {}) || "合言葉付き";
+}
+function lockedSessionTitleHtml(item) {
+  return `${lockIcon()}${esc(lockedSessionLabel(item))}`;
+}
+function recordTitleHtml(item) {
+  return item?.locked ? lockedSessionTitleHtml(item) : richTextHtml(item?.title ?? "");
+}
+// 解錠済み記録はこのタブ内だけ保持する（再読み込みで再び伏せる）。
+const unlockedRecords = new Map();
+function firstFlowImageSrc(items) {
+  for (const it of items ?? []) {
+    if (it?.type === "image" && it.src) return it.src;
+    const found = firstFlowImageSrc(it?.items)
+      || (it?.tabs ?? []).map((t) => firstFlowImageSrc(t.items)).find(Boolean)
+      || (it?.columns ?? []).map((c) => firstFlowImageSrc(c.items)).find(Boolean);
+    if (found) return found;
+  }
+  return "";
+}
+function applyUnlockedRecord(item, payload) {
+  if (!item || !payload?.display) return item;
+  const hint = item.display?.hint;
+  item.display = {
+    ...payload.display,
+    ...(hint ? { hint } : {}),
+    firstImageLocal: payload.cover || firstFlowImageSrc(payload.flow) || "",
+  };
+  item.title = asString(payload.display.title) || "(無題)";
+  item.locked = false;
+  unlockedRecords.set(item.id, payload);
+  return item;
 }
 // 警告バッジ（NSFW・閲覧注意 等）は出さない。代わりに Notion の
 // ファイルプロパティ「警告」に登録された画像があれば、ワンクッション／
@@ -1255,14 +1292,20 @@ function renderSessions(data) {
   list.innerHTML = visible.map((r) => {
     const d = r.display;
     if (r.locked) {
+      // 合言葉付き記録は日付とPCだけ表示する（まる指定 2026-12-17）。
+      const coverDate = sessionCoverDate(d);
+      const { pc } = sessionPeople(r, pcById, peopleById);
+      const hintAttr = asString(d.hint).trim() ? ` data-hint="${esc(d.hint)}"` : "";
       return `
-    <article class="session-card">
+    <article class="session-card session-card--locked">
       <div class="session-cover">
-        <div class="session-cover--none"><span>NO COVER</span></div>
+        <div class="session-cover--none"><span>🔒</span></div>
+        ${coverDate ? `<span class="session-cover-date">${esc(coverDate)}</span>` : ""}
       </div>
       <div class="session-body">
-        <h3 class="session-title">${lockedTitleHtml(r.title, true)}</h3>
-        <button class="lock-btn" data-title="${esc(latexPlainText(r.title))}" aria-label="合言葉を入力して開く">開く</button>
+        <h3 class="session-title">${lockedSessionTitleHtml(r)}</h3>
+        ${pc ? `<div class="session-rows"><div class="session-row"><span class="session-row-label">PC</span><span>${richTextHtml(pc)}</span></div></div>` : ""}
+        <button type="button" class="lock-btn" data-lock-db="records" data-lock-id="${esc(r.id)}" data-title="鍵付きページ"${hintAttr} aria-label="合言葉を入力して開く">開く</button>
       </div>
     </article>`;
     }
@@ -2399,7 +2442,7 @@ async function openPlayPopup(id, trigger) {
       flowId = recs[0].id;
       const switcher = recs.length > 1
         ? `<div class="badge-row play-popup-switch">${recs.map((r, i) =>
-            `<button type="button" class="badge" data-play-record="${esc(r.id)}"${i === 0 ? " aria-current=\"true\"" : ""}>${richTextHtml(r.title)}</button>`).join("")}</div>`
+            `<button type="button" class="badge" data-play-record="${esc(r.id)}"${i === 0 ? " aria-current=\"true\"" : ""}>${recordTitleHtml(r)}</button>`).join("")}</div>`
         : "";
       headHtml = `${switcher}<div class="play-popup-head">${detailHeadHtml(data, "records", recs[0])}</div>`;
     }
@@ -2437,11 +2480,19 @@ async function openPlayPopup(id, trigger) {
       backdrop.querySelectorAll("[data-play-record]").forEach((b) =>
         b.toggleAttribute("aria-current", b === sw));
       backdrop.querySelector(".play-popup-head").innerHTML = detailHeadHtml(data, "records", rec);
-      backdrop.querySelector(".play-popup-flow").innerHTML = "";
-      fillPlayPopupFlow(backdrop, "records", rec.id);
+      backdrop.querySelector(".play-popup-flow").innerHTML = rec.locked
+        ? `<p class="hint">🔒 合言葉付きです。<a href="#records/${esc(rec.id)}">詳細ページで開く →</a></p>` : "";
+      if (!rec.locked) fillPlayPopupFlow(backdrop, "records", rec.id);
     }
   });
-  fillPlayPopupFlow(backdrop, flowDb, flowId);
+  const flowItem = flowDb === "records"
+    ? (data.records ?? []).find((r) => r.id === flowId) : null;
+  if (flowItem?.locked) {
+    backdrop.querySelector(".play-popup-flow").innerHTML =
+      `<p class="hint">🔒 合言葉付きです。<a href="#records/${esc(flowItem.id)}">詳細ページで開く →</a></p>`;
+  } else {
+    fillPlayPopupFlow(backdrop, flowDb, flowId);
+  }
 }
 document.addEventListener("click", (e) => {
   const btn = e.target.closest?.("[data-play-popup]");
@@ -3186,6 +3237,7 @@ function pcScenarioHistory(records, pcId) {
     .map((r) => ({
       id: r.id,
       title: r.title,
+      locked: Boolean(r.locked),
       role: asString(r.display?.role) || asString(r.properties?.["立場"]),
       system: asString(r.display?.system) || asString(r.properties?.["システム"]),
       img: asString(r.display?.firstImageLocal),
@@ -3201,7 +3253,8 @@ function pcHistoryHtml(data, item) {
   if (!history.length) return "";
   const h = history[history.length - 1];
   const date = String(h.date || "").replace(/-/g, "/");
-  const label = [latexPlainText(h.title), date].filter(Boolean).join(" ");
+  const label = h.locked ? `🔒 ${date}`.trim()
+    : [latexPlainText(h.title), date].filter(Boolean).join(" ");
   return `
     <section class="pc-float-card pc-card-history">
       <h3 class="pc-card-title">最近のシナリオ</h3>
@@ -3210,7 +3263,7 @@ function pcHistoryHtml(data, item) {
           <div class="update-pc-cover--none"><span>NO COVER</span></div>
           ${h.img ? `<img class="update-pc-cover-img" src="${esc(h.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
           <div class="childdb-grid-hover">
-            <span class="childdb-grid-hover-title">${richTextHtml(h.title)}</span>
+            <span class="childdb-grid-hover-title">${h.locked ? `🔒 ${esc(date)}` : richTextHtml(h.title)}</span>
             ${date ? `<time class="childdb-grid-meta">${esc(date)}</time>` : ""}
           </div>
         </div>
@@ -3338,7 +3391,11 @@ function memoRelationsHtml(data, item) {
     const chips = values.map((v) => {
       const target = byId.get(v) ?? byTitle.get(v);
       if (target) {
-        return `<button type="button" class="memo-relation-chip" data-person-popup-db="${esc(db)}" data-person-popup-id="${esc(target.id)}" title="${esc(latexPlainText(target.title))}">${richTextHtml(target.title)}</button>`;
+        const label = db === "records" && target.locked
+          ? lockedSessionTitleHtml(target) : richTextHtml(target.title);
+        const titleAttr = db === "records" && target.locked
+          ? lockedSessionLabel(target) : latexPlainText(target.title);
+        return `<button type="button" class="memo-relation-chip" data-person-popup-db="${esc(db)}" data-person-popup-id="${esc(target.id)}" title="${esc(titleAttr)}">${label}</button>`;
       }
       // IDのままでは出さない（名前解決できないものは伏せる）。
       // テキスト値（名前そのもの）ならそのまま出す。
@@ -3515,6 +3572,23 @@ function sessionNameListHtml(entries) {
 
 function sessionDetailHeadHtml(data, item) {
   const d = item.display ?? {};
+  if (item.locked) {
+    // 合言葉付き記録の詳細は、日付とPCだけ見せて合言葉入力へ。
+    const coverDate = sessionCoverDate(d);
+    const names = sessionLinkedNames(data, item);
+    const rows = [
+      ["PC", names.pc.length ? sessionNameListHtml(names.pc) : ""],
+      ["期間", sessionPeriodLabel(d) ? esc(sessionPeriodLabel(d)) : ""],
+    ].filter(([, v]) => v).map(([label, v]) =>
+      `<div class="session-detail-row"><span class="session-detail-row-label">${esc(label)}</span><span class="session-detail-row-value">${v}</span></div>`).join("");
+    return `
+    <div class="session-detail-cover">
+      <div class="session-cover--none"><span>🔒</span></div>
+      ${coverDate ? `<span class="session-detail-cover-date">${esc(coverDate)}</span>` : ""}
+    </div>
+    <h2 class="detail-title session-detail-title">${lockedSessionTitleHtml(item)}</h2>
+    ${rows ? `<div class="session-detail-rows">${rows}</div>` : ""}`;
+  }
   const cover = asString(d.firstImageLocal);
   const coverDate = sessionCoverDate(d);
   const tags = sessionTagsHtml(d);
@@ -3796,7 +3870,7 @@ function recordTimelineHtml(records, emptyText, opts = {}) {
     return `<article class="session-timeline-entry person-record-entry" tabindex="0" ${opts.popup ? `data-person-popup-db="records" data-person-popup-id="${esc(r.id)}"` : `data-detail-db="records" data-detail-id="${esc(r.id)}"`}>
       <span class="session-timeline-dot session-timeline-dot--${i % 3}" aria-hidden="true"></span>
       ${date ? `<p class="person-record-date">${esc(date)}</p>` : ""}
-      <h3 class="session-timeline-head">${richTextHtml(r.title)}</h3>
+      <h3 class="session-timeline-head">${recordTitleHtml(r)}</h3>
       ${tags ? `<div class="session-tags">${tags}</div>` : ""}
     </article>`;
   }).join("")}</div>`;
@@ -3885,8 +3959,8 @@ function personLineRowHtml({ date, titleHtml, tagsHtml, popupDb, popupId }) {
 function recordLineRowHtml(r) {
   return personLineRowHtml({
     date: sessionCoverDate(r.display),
-    titleHtml: richTextHtml(r.title),
-    tagsHtml: sessionTagsHtml(r.display, { hideStatus: true }),
+    titleHtml: recordTitleHtml(r),
+    tagsHtml: r.locked ? "" : sessionTagsHtml(r.display, { hideStatus: true }),
     popupDb: "records", popupId: r.id,
   });
 }
@@ -3915,7 +3989,7 @@ function recordGridHtml(records) {
     const tags = sessionTagsHtml(r.display, { hideStatus: true });
     return `<article class="person-record-card" tabindex="0" data-person-popup-db="records" data-person-popup-id="${esc(r.id)}">
       <time class="person-record-card-date">${esc(date || "日付不明")}</time>
-      <h3 class="person-record-card-title">${richTextHtml(r.title)}</h3>
+      <h3 class="person-record-card-title">${recordTitleHtml(r)}</h3>
       ${tags ? `<div class="person-record-card-tags">${tags}</div>` : ""}
     </article>`;
   }).join("")}</div>`;
@@ -3946,7 +4020,7 @@ function otherRowHtml(data, o) {
   return `<article class="person-other-row" tabindex="0" data-person-popup-db="others-children" data-person-popup-id="${esc(o.id)}">
     <h3 class="person-other-name">${richTextHtml(o.title)}</h3>
     ${latest
-      ? `<span class="person-other-latest"><span class="person-other-latest-title">${richTextHtml(latest.title)}</span>${date ? `<time class="person-other-latest-date">${esc(date)}</time>` : ""}</span>`
+      ? `<span class="person-other-latest"><span class="person-other-latest-title">${recordTitleHtml(latest)}</span>${date ? `<time class="person-other-latest-date">${esc(date)}</time>` : ""}</span>`
       : `<span class="person-other-latest person-other-latest--none">記録なし</span>`}
   </article>`;
 }
@@ -3955,7 +4029,9 @@ function relatedPcRowHtml(pc, latest) {
   const d = pc.display ?? {};
   const icon = asString(d.iconImage);
   const color = pcColor(pc);
-  const latestTitle = latest ? latexPlainText(latest.title) : asString(d.representative);
+  const latestTitle = latest
+    ? (latest.locked ? `🔒 ${lockedSessionLabel(latest)}` : latexPlainText(latest.title))
+    : asString(d.representative);
   return `<article class="birthday-row person-related-pc-row" tabindex="0"${color ? ` style="--pc-color:${esc(color)}"` : ""} data-person-popup-db="pc" data-person-popup-id="${esc(pc.id)}">
     ${icon ? `<img class="birthday-icon" src="${esc(icon)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<span class="birthday-icon birthday-icon--none" aria-hidden="true"></span>`}
     <span class="birthday-name">${richTextHtml(pc.title)}</span>
@@ -4227,13 +4303,14 @@ function detailHeadHtml(data, db, item) {
       ["整列", Number.isNaN(pcSortValue(item)) ? "" : String(pcSortValue(item))],
     ];
   } else if (db === "records") {
-    cover = asString(d.firstImageLocal);
-    badges = sessionTagsHtml(d);
+    cover = item.locked ? "" : asString(d.firstImageLocal);
+    badges = item.locked ? "" : sessionTagsHtml(d);
     sub = formatSessionDate(d);
     const pcById = new Map((data.pc ?? []).map((p) => [p.id, p.title]));
     const peopleById = new Map((data.people ?? []).map((p) => [p.id, p.title]));
     const { gm, pl, pc } = sessionPeople(item, pcById, peopleById);
-    rows = [["GM", gm], ["PL", pl], ["PC", pc]];
+    // 合言葉付き記録は日付とPCだけ（GM/PLは伏せる）。
+    rows = item.locked ? [["PC", pc]] : [["GM", gm], ["PL", pl], ["PC", pc]];
   } else {
     // ワンクッション／鍵付きは元カバーを出さず、警告画像があればそれを出す。
     cover = memoThumbSrc(item).src;
@@ -4248,8 +4325,8 @@ function detailHeadHtml(data, db, item) {
     `<div class="detail-row"><span class="detail-row-label">${esc(label)}</span><span>${richTextHtml(v)}</span></div>`).join("");
   return `
     ${cover ? `<div class="detail-cover"${style}><img${item.cushion || item.locked ? "" : ` class="zoomable" title="クリックで拡大"`} src="${esc(cover)}" alt="" decoding="async" onerror="this.closest('.detail-cover').remove()"></div>` : ""}
-    <h2 class="detail-title">${lockedTitleHtml(item.title, item.locked)}</h2>
-    ${sub ? `<p class="detail-sub">${richTextHtml(sub)}</p>` : ""}
+    <h2 class="detail-title">${db === "records" && item.locked ? lockedSessionTitleHtml(item) : lockedTitleHtml(item.title, item.locked)}</h2>
+    ${sub && !(db === "records" && item.locked) ? `<p class="detail-sub">${richTextHtml(sub)}</p>` : ""}
     ${badges ? `<div class="badge-row">${badges}</div>` : ""}
     ${rowsHtml ? `<div class="detail-rows">${rowsHtml}</div>` : ""}`;
 }
@@ -4270,13 +4347,15 @@ async function showDetail(data, db, id) {
   const seq = ++detailRequestSeq;
   const item = (data[db] ?? []).find((i) => i.id === id);
   const back = `<p class="detail-back"><button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button></p>`;
-  if (!item || (item.locked && db !== "memos")) {
+  if (!item || (item.locked && db !== "memos" && db !== "records")) {
     document.title = SITE_TITLE;
     box.classList.remove("pc-detail", "memo-detail", "session-detail", "person-detail");
     box.innerHTML = `${back}<p class="hint">このページは表示できません。</p>`;
     return;
   }
-  document.title = `${latexPlainText(item.title)} — ${SITE_TITLE}`;
+  document.title = db === "records" && item.locked
+    ? SITE_TITLE
+    : `${latexPlainText(item.title)} — ${SITE_TITLE}`;
   box.classList.toggle("pc-detail", db === "pc");
   box.classList.toggle("memo-detail", db === "memos");
   box.classList.toggle("session-detail", db === "records");
@@ -4297,7 +4376,7 @@ async function showDetail(data, db, id) {
     // E案2カラム：左にカバー・タイトル・情報（固定表示）、
     // 右にタブブロック区切りのタイムライン本文。
     box.innerHTML = `${back}<div class="session-detail-layout">
-      <aside class="session-detail-side">${sessionDetailHeadHtml(data, item)}</aside>
+      <aside class="session-detail-side" id="session-head">${sessionDetailHeadHtml(data, item)}</aside>
       <div class="session-detail-main detail-body" id="detail-body"></div>
     </div>`;
   } else if (db === "people") {
@@ -4392,7 +4471,35 @@ async function showDetail(data, db, id) {
         }
       }
     } else if (db === "records") {
-      bodyBox.innerHTML = sessionDetailBodyHtml(flow, id);
+      const unlocked = unlockedRecords.get(id);
+      if (unlocked && !item.locked) {
+        bodyBox.innerHTML = sessionDetailBodyHtml(unlocked.flow ?? [], id);
+      } else if (detail?.encrypted) {
+        bodyBox.innerHTML = `<form class="lock-form" id="session-lock-form">
+          <label>合言葉 <input type="text" class="lock-password-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="合言葉を入力" required></label>
+          ${lockHintHtml(item.display?.hint)}
+          <button type="submit" class="lock-btn">開く</button>
+          <p class="lock-error" hidden>合言葉が違います。もう一度お試しください。</p>
+        </form>`;
+        bodyBox.querySelector("#session-lock-form").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const input = e.target.querySelector("input");
+          const err = e.target.querySelector(".lock-error");
+          try {
+            const payload = await decryptPayload(detail.encrypted, input.value);
+            if (seq !== detailRequestSeq) return;
+            applyUnlockedRecord(item, payload);
+            document.title = `${latexPlainText(item.title)} — ${SITE_TITLE}`;
+            const head = document.getElementById("session-head");
+            if (head) head.innerHTML = sessionDetailHeadHtml(data, item);
+            bodyBox.innerHTML = sessionDetailBodyHtml(payload.flow ?? [], id);
+          } catch { err.hidden = false; }
+        });
+      } else if (item.locked) {
+        bodyBox.innerHTML = `<p class="hint">🔒 合言葉付きです。</p>`;
+      } else {
+        bodyBox.innerHTML = sessionDetailBodyHtml(flow, id);
+      }
     } else if (db === "people" || db === "others-children") {
       // 本文は人物の「概要」／よその子の「メモ」タブ内に入れる。
       // 取得済みで本文が空（Notion側が空ページ）の場合は、未取得と
@@ -5570,6 +5677,26 @@ function bindLocks() {
     e.preventDefault();
     if (!input.value) { errorEl.hidden = false; return; }
     const id = dialog.dataset.lockId;
+    if (dialog.dataset.lockDb === "records") {
+      // 合言葉付き記録：詳細JSONの暗号文を復号し、タイトル等を
+      // このタブ内だけ戻して詳細ページを開く。
+      try {
+        const r = await fetch(`data/detail/records/${id}.json`, { cache: "no-cache" });
+        if (!r.ok) throw new Error(String(r.status));
+        const detail = await r.json();
+        if (!detail?.encrypted) throw new Error("no encrypted");
+        const payload = await decryptPayload(detail.encrypted, input.value);
+        errorEl.hidden = true;
+        unlockedRecords.set(id, payload);
+        const item = (data.records ?? []).find((x) => x.id === id);
+        if (item) applyUnlockedRecord(item, payload);
+        input.value = "";
+        dialog.close();
+        if (location.hash === `#records/${id}`) showDetail(data, "records", id);
+        else location.hash = `records/${id}`;
+      } catch { errorEl.hidden = false; }
+      return;
+    }
     const item = (data.talk ?? []).find((t) => t.id === id);
     const enc = item?.encrypted ?? window.__encPayloads?.[id];
     if (!enc) { errorEl.hidden = false; return; }

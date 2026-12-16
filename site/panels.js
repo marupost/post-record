@@ -412,7 +412,7 @@ function childDbGridCardHtml(r, label) {
       <div class="update-pc-cover--none"><span>NO COVER</span></div>
       ${thumbSrc ? `<img class="update-pc-cover-img${thumbBlur ? " cushion-img" : ""}" src="${esc(thumbSrc)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
       ${badge}
-      <span class="childdb-grid-name">${lockedTitleHtml(r.t || "", r.locked)}</span>
+      <span class="childdb-grid-name">${lockedTitleHtml(r.t || (r.locked && label === "記録" && r.d ? String(r.d).replace(/-/g, "/") : ""), r.locked)}</span>
       ${hover}
     </div>`;
   return r.href
@@ -1171,10 +1171,11 @@ function tagPersonRowHtml(person, inPopup = false) {
 }
 function tagRecordRowHtml(r, inPopup = false) {
   const date = asString(r.display?.date);
-  const inner = `<span class="tag-related-name">${lockedTitleHtml(r.title, r.locked)}</span>${date ? `<span class="tag-related-date">${esc(date)}</span>` : ""}`;
-  return r.locked
-    ? `<span class="tag-related-row">${inner}</span>`
-    : `<a class="tag-related-row" href="#records/${esc(r.id)}"${inPopup ? " data-tag-popup-close" : ""}>${inner}</a>`;
+  // 合言葉付き記録は日付だけ出し、詳細ページの合言葉入力へつなぐ。
+  const inner = r.locked
+    ? `<span class="tag-related-name">${lockedSessionTitleHtml(r)}</span>`
+    : `<span class="tag-related-name">${richTextHtml(r.title)}</span>${date ? `<span class="tag-related-date">${esc(date)}</span>` : ""}`;
+  return `<a class="tag-related-row" href="#records/${esc(r.id)}"${inPopup ? " data-tag-popup-close" : ""}>${inner}</a>`;
 }
 function tagPopupHtml(t) {
   const d = t.display ?? {};
