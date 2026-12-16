@@ -4130,11 +4130,14 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
   transition: border-color .15s, box-shadow .15s, transform .15s;
 }
 .tag-card-hash { font-family: var(--mono); font-size: 18px; font-weight: 700; line-height: 1; color: var(--label-accent, var(--accent-text)); }
-/* 用語アイコン（案C、2026-12-16）：吹き出し・塗り＋横線。色は用語
- * ピンク固定（ダークはX1ネオン）。横線は置かれた面の色で抜く
+/* 用語アイコン（案C、2026-12-16）：吹き出し・塗り＋横線。色はその
+ * 用語の小分類のNotionラベル色（--label-accent。ライト／ダークとも
+ * 小分類タブと同じ色定義を使う）。小分類色が無い場合だけ従来の
+ * 用語ピンク（ダークはX1ネオン）。横線は置かれた面の色で抜く
  * （カード上は --card、プレビュー見出しは --bg-panel）。 */
-.tag-card-hash--yougo { color: #ec407a; --yougo-line: var(--card); }
-:root:not([data-theme="light"]) .tag-card-hash--yougo { color: #fa42a4; }
+.tag-card-hash--yougo { color: var(--label-accent, #ec407a); --yougo-line: var(--card); }
+.tag-card-hash--yougo:not([class*="notion-color--"]) { --label-accent: #ec407a; }
+:root:not([data-theme="light"]) .tag-card-hash--yougo:not([class*="notion-color--"]) { --label-accent: #fa42a4; }
 .yougo-icon { display: block; width: 1.1em; height: 1.1em; }
 .yougo-icon path[fill="none"] { stroke: var(--yougo-line, var(--card)); }
 .tag-card-name { font-size: 13px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
