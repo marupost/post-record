@@ -2260,27 +2260,34 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 
 /* TOP右列：THIS YEAR グラフの下にプロフィールの2枚をステッカー風に
  * 貼る（A案：右列の流れ）。1枚目はグラフ下・中央、2枚目は列の下端
- * （フッター上）・右端。白フチ＋影＋少し傾け、キャプションは下に
- * 灰文字。プロフィール側にも元のまま残して両方に置く。 */
+ * （フッター上）・右端。四角い台紙は置かず、画像の透過形に沿って
+ * 白フチ（drop-shadow を8方向に重ねて輪郭を作る）＋影を付け、
+ * 少し傾ける。キャプションは下に灰文字。 */
 .top-side { display: flex; flex-direction: column; min-width: 0; }
 .top-sticker { margin: 0; }
 .top-sticker[hidden] { display: none; }
 .top-sticker-frame {
+  --sticker-shadow: rgb(0 0 0 / .28);
   display: block;
-  padding: 8px;
-  background: #fff;
-  border: 1px solid var(--line-strong);
-  border-radius: 6px;
-  box-shadow: 0 6px 18px rgb(0 0 0 / .18);
+  /* 白フチと影が切れないよう、透明な余白だけ確保する。 */
+  padding: 10px;
   transition: transform .25s ease;
 }
 .top-sticker-frame img {
   display: block;
   width: 100%;
   height: auto;
+  /* 透過部分には何も描かず、不透明な絵の輪郭にだけ白フチが付く。
+   * 最後の drop-shadow が白フチ込みの形に柔らかい影を落とす。 */
+  filter:
+    drop-shadow(2px 0 0 #fff) drop-shadow(1.5px 1.5px 0 #fff)
+    drop-shadow(0 2px 0 #fff) drop-shadow(-1.5px 1.5px 0 #fff)
+    drop-shadow(-2px 0 0 #fff) drop-shadow(-1.5px -1.5px 0 #fff)
+    drop-shadow(0 -2px 0 #fff) drop-shadow(1.5px -1.5px 0 #fff)
+    drop-shadow(0 6px 9px var(--sticker-shadow));
 }
 .top-sticker figcaption {
-  margin-top: 8px;
+  margin-top: 2px;
   color: var(--muted);
   font-size: 12.5px;
   line-height: 1.6;
@@ -2301,7 +2308,7 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .top-sticker--2 .top-sticker-frame { transform: rotate(2.5deg); }
 .top-sticker:hover .top-sticker-frame { transform: rotate(0deg) scale(1.02); }
 :root:not([data-theme="light"]) .top-sticker-frame {
-  box-shadow: 0 8px 22px rgb(0 0 0 / .45);
+  --sticker-shadow: rgb(0 0 0 / .55);
 }
 @media (max-width: 900px) {
   /* スマホ幅は縦積み。1枚目は左寄り、2枚目は右端に寄せて流れを作る。 */
