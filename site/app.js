@@ -2056,8 +2056,8 @@ function updateEntries(data) {
         thumb: item.locked ? "" : (asString(d.coverLocal) || asString(d.iconImage) || asString(d.heroImage)),
         cushion: false,
         chips: `<span class="memo-label memo-label--pc">PC</span>`,
-        // PCカードはタグと名前だけ（一言紹介は出さない。まる指定）。
-        badges: `${colorBadges(d.system, d.systemColors)}${colorBadges(d.attributeTags, d.attributeTagColors)}`,
+        // PCカードは「PC」種別とシステム名だけ（一言紹介・属性タグは出さない。まる指定）。
+        badges: `${colorBadges(d.system, d.systemColors)}`,
         sub: "",
         color: pcColor(item),
       });
