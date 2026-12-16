@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T17:34:02.372Z",
+  "generatedAt": "2026-12-16T18:16:48.358Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -10,11 +10,11 @@
     },
     "records": {
       "name": "記録",
-      "count": 1507,
-      "locked": 0,
+      "count": 1509,
+      "locked": 2,
       "cushion": 0,
       "hiddenWithoutPassword": 0,
-      "hiddenSessionStatus": 4
+      "hiddenSessionStatus": 2
     },
     "tags": {
       "name": "tag",
@@ -101,28 +101,29 @@
     "total": 4345,
     "fetched": 300,
     "refetched": 300,
-    "kept": 600,
-    "pending": 3445,
+    "kept": 900,
+    "pending": 3145,
     "pendingByDb": {
-      "others-children": 838,
-      "records": 1417,
-      "memos": 146,
-      "games": 838,
-      "imagesongs": 70,
-      "people": 136
+      "records": 1367,
+      "memos": 102,
+      "games": 828,
+      "people": 135,
+      "others-children": 650,
+      "imagesongs": 63
     },
     "fetchByDb": {
-      "records": 61,
-      "others-children": 227,
-      "imagesongs": 4,
-      "games": 6,
-      "memos": 2
+      "others-children": 188,
+      "records": 50,
+      "memos": 44,
+      "games": 10,
+      "imagesongs": 7,
+      "people": 1
     },
-    "refetchPending": 3445,
+    "refetchPending": 3145,
     "failed": 0,
     "pruned": 0,
-    "encrypted": 7,
-    "stored": 4352
+    "encrypted": 9,
+    "stored": 4354
   },
   "coverBodyMatch": {
     "checked": 92,
@@ -132,6 +133,10 @@
   "standing": {
     "pcs": 124,
     "images": 197
+  },
+  "stickers": {
+    "pcs": 0,
+    "images": 0
   },
   "pcIcons": {
     "done": 263,
@@ -149,7 +154,7 @@
   },
   "pcPanels": {
     "files": 343,
-    "rows": 3247,
+    "rows": 3249,
     "generatedFiles": 305,
     "generatedRows": 2546
   },
@@ -160,12 +165,12 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 7162,
-    "totalBytes": 277620006,
-    "candidates": 0,
+    "scanned": 7160,
+    "totalBytes": 277525118,
+    "candidates": 1,
     "converted": 0,
     "savedBytes": 0,
-    "skipped": 0,
+    "skipped": 1,
     "remaining": 0,
     "remainingBytes": 0,
     "refsUpdated": 0
