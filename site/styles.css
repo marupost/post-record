@@ -5534,21 +5534,22 @@ a.tag-related-row:hover, a.tag-related-row:focus-visible {
 /* PC詳細TALK欄を右列（ILLUST＋MEMO）の高さまで伸ばす
  * （2026-12-17 まる報告）。TALK本文の上限370pxはILLUST1欄分と
  * 同じため、右にILLUSTとMEMOが積み重なるとTALKの下だけ
- * 大きな空白になっていた。PC幅ではTALKパネルを右列の高さ
- * いっぱいに広げ、本文スクロール領域もそこまで伸ばす。
- * 右列が短い場合は従来通り見出し＋370pxを下限にする。
- * 折りたたみ時は伸ばさない。スマホ幅（縦積み）は従来通り。 */
+ * 大きな空白になっていた。
+ * 注意：パネルは <details> のため、絶対配置＋flex で本文を
+ * 伸ばそうとすると本文（::details-content の中）が flex 項目に
+ * ならず、上限を外した本文が全高で溢れて下の関係・記録欄に
+ * 重なってしまう（2026-12-17 03:10 まる報告の崩れ）。
+ * そのため通常フローに戻し、右に ILLUST と MEMO の両方がある
+ * 場合だけ本文上限を右列2欄分（見出し約40px＋本文370px が
+ * 2欄＋間隔10px ＝ 約830px、TALK見出し分を引いて790px）に
+ * 上げる。本文は上限付きスクロールのままなので溢れない。
+ * 右が1欄だけの場合は従来通り370px。折りたたみ時は本文が
+ * 隠れる既存仕様のまま。スマホ幅（縦積み）は従来通り。 */
 @media (min-width: 901px) {
   .pc-uni-works { align-items: stretch; }
-  .pc-uni-works-talk { position: relative; min-height: 410px; }
-  .pc-uni-works-talk > .pc-uni-panel {
-    position: absolute; inset: 0;
-    display: flex; flex-direction: column;
+  .pc-uni-works-talk > .pc-uni-panel { height: 100%; }
+  .pc-uni-works:has(> .pc-uni-works-right > .pc-uni-panel--e):has(> .pc-uni-works-right > .pc-uni-panel--memo)
+    .pc-uni-works-talk .pc-uni-body {
+    max-height: 790px;
   }
-  .pc-uni-works-talk .pc-uni-title { flex: none; }
-  .pc-uni-works-talk .pc-uni-body {
-    flex: 1 1 auto; min-height: 0; max-height: none;
-  }
-  .pc-uni-works-talk:has(> .pc-uni-panel:not([open])) { min-height: 0; }
-  .pc-uni-works-talk > .pc-uni-panel:not([open]) { position: static; }
 }
