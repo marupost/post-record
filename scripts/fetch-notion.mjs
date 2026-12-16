@@ -2621,6 +2621,36 @@ async function applyPcStickers(pcItems, candidates) {
   return { pcs, images };
 }
 
+// 吹き出しフォント（A＋E10案、まる決定 2026-12-17）：PixelMplus10
+// 太字を「ぽぴー＋登録済みステッカー台詞の全文字」でサブセットし、
+// site/data/pixelmplus10-bold.woff2 へ生成する。台詞が増えても毎時
+// 同期で追随する。元フォントは公式リポジトリから取得する
+// （M+ FONT LICENSE、ライセンス文は docs/PixelMplus-LICENSE.txt）。
+// 取得・生成に失敗したら前回のファイルを残し、同期全体は止めない。
+// 未収録文字は表示側で DotGothic16 へフォールバックする。
+const BUBBLE_FONT_URL =
+  "https://raw.githubusercontent.com/itouhiro/PixelMplus/master/PixelMplus10-Bold.ttf";
+async function buildBubbleFont(pcItems) {
+  const chars = new Set("ぽぴー");
+  for (const item of pcItems ?? []) {
+    const line = item.display?.stickerLine;
+    if (typeof line === "string") for (const ch of line) chars.add(ch);
+  }
+  // 英数字・基本記号も入れておく（台詞に混ざっても崩れないように）
+  for (const ch of "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!?.,、。！？…・ー〜「」『』（）") chars.add(ch);
+  const text = [...chars].join("");
+  const res = await fetch(BUBBLE_FONT_URL);
+  if (!res.ok) throw new Error(`PixelMplus10-Bold.ttf の取得に失敗: HTTP ${res.status}`);
+  const ttf = Buffer.from(await res.arrayBuffer());
+  const { default: subsetFont } = await import("subset-font");
+  const woff2 = await subsetFont(ttf, text, { targetFormat: "woff2" });
+  const outDir = join(__dirname, "..", "site", "data");
+  await mkdir(outDir, { recursive: true });
+  await writeFile(join(outDir, "pixelmplus10-bold.woff2"), woff2);
+  console.log(`  → 吹き出しフォント：${chars.size} 文字・${woff2.length} bytes`);
+  return { chars: chars.size, bytes: woff2.length };
+}
+
 async function applyPcFaceIcons(pcItems, candidates) {
   let done = 0, none = 0;
   for (const item of pcItems ?? []) {
@@ -3846,6 +3876,11 @@ async function main() {
   if (itemsByDb.pc) {
     summary.standing = await applyStandingIllustrations(itemsByDb.pc, pcCoverCandidates);
     summary.stickers = await applyPcStickers(itemsByDb.pc, pcCoverCandidates);
+    try {
+      summary.bubbleFont = await buildBubbleFont(itemsByDb.pc);
+    } catch (err) {
+      console.warn(`  ⚠ 吹き出しフォント生成に失敗しました（前回の表示を維持）: ${err.message}`);
+    }
     summary.pcIcons = await applyPcFaceIcons(itemsByDb.pc, pcCoverCandidates);
     summary.hero = await applyHeroImages(itemsByDb.pc, pcCoverCandidates);
     summary.placeholderCovers = await dropPlaceholderPcCovers(itemsByDb.pc);
@@ -3906,7 +3941,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

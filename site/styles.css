@@ -10,6 +10,19 @@
  * 見出しだけ外部フォント（Google Fonts の WDXL Lubrifont JP N）を使う。
  * 本文・カード・ラベル・ボタンなどはシステムフォントのまま。
  */
+/* 吹き出し専用ドットフォント PixelMplus10 太字（A＋E10案）。
+ * 同期時に「ぽぴー＋ステッカー台詞」の文字だけでサブセットWOFF2を
+ * site/data/ へ生成する（scripts/fetch-notion.mjs）。未収録文字や
+ * 生成前は DotGothic16 へフォールバックする。ライセンスは
+ * docs/PixelMplus-LICENSE.txt（M+ FONT LICENSE）。 */
+@font-face {
+  font-family: "PixelMplus10";
+  src: url("data/pixelmplus10-bold.woff2?v=20261217") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --ink: #e9e9e5;            /* 本文：やわらかいオフホワイト */
@@ -76,8 +89,9 @@
    * 読めないときは丸ゴシック寄りのシステムフォントにフォールバックする。 */
   --display: "WDXL Lubrifont JP N", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
   --body: "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, -apple-system, sans-serif;
-  /* ステッカー吹き出し台詞専用のドットフォント（K1案）。1ウェイトのみ。 */
-  --dot: "DotGothic16", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  /* 吹き出し専用のドットフォント（A＋E10案：PixelMplus10太字）。
+   * 未収録文字は DotGothic16 へフォールバックする。 */
+  --dot: "PixelMplus10", "DotGothic16", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
 }
 
 /* ライトモード：誰が開いても最初はライト。ヘッダーのボタンでその場では
@@ -1943,7 +1957,7 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   position: absolute;
   right: 20px;
   bottom: calc(100% - 4px);
-  width: 118px;
+  width: 142px;
   height: auto;
   z-index: 30;
   pointer-events: none;
@@ -1953,21 +1967,21 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   transform-origin: 88% 100%;
   transition: opacity .16s ease, transform .2s cubic-bezier(.34, 1.56, .64, 1),
     visibility 0s linear .2s;
-  filter: drop-shadow(4px 4px 0 rgb(0 0 0 / .28));
+  filter: drop-shadow(6px 6px 0 rgb(0 0 0 / .28));
 }
 .profile-trigger-bubble polygon {
   fill: #ffd400;
   stroke: #262626;
-  stroke-width: 3;
-  /* K1案：縁を階段状（ピクセル段差）にする */
+  stroke-width: 5;
+  /* A案：縁を太い階段状（大ドット段差）にする */
   stroke-linejoin: miter;
   shape-rendering: crispEdges;
 }
 .profile-trigger-bubble text {
   fill: #262626;
   font-family: var(--dot);
-  font-size: 30px;
-  font-weight: 400;
+  font-size: 32px;
+  font-weight: 700;
   letter-spacing: 0;
   text-anchor: middle;
   dominant-baseline: central;
@@ -1987,10 +2001,10 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   }
 }
 :root:not([data-theme="light"]) .profile-trigger-bubble {
-  filter: drop-shadow(4px 4px 0 rgb(0 0 0 / .55));
+  filter: drop-shadow(6px 6px 0 rgb(0 0 0 / .55));
 }
 @media (max-width: 640px) {
-  .profile-trigger-bubble { width: 96px; right: 14px; }
+  .profile-trigger-bubble { width: 110px; right: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .profile-trigger-bubble { transition: opacity .16s ease, visibility 0s linear .16s; }
@@ -2993,7 +3007,7 @@ body.lightbox-open { overflow: hidden; }
   border: 1px solid var(--line-strong);
   background: rgb(30 30 34 / .85);
   color: #fff;
-  font-size: 34px;
+  font-size: 32px;
   line-height: 1;
   cursor: pointer;
 }
@@ -3423,25 +3437,28 @@ body.lightbox-open { overflow: hidden; }
 }
 .pc-sticker-frame img.is-active { display: block; }
 .pc-sticker-bubble {
-  position: absolute; right: 52%; bottom: calc(100% + 2px); z-index: 2;
-  width: max-content; max-width: 220px;
-  padding: 8px 12px;
+  position: absolute; right: 52%; bottom: calc(100% + 6px); z-index: 2;
+  width: max-content; max-width: 240px;
+  padding: 12px 16px;
   background: #ffffff; color: #262626;
   border: 0; border-radius: 0;
-  /* K1案：box-shadow の重ねで階段状の縁（白地を十字に広げ、その外側に
-   * 黒枠を十字に広げる。角は段差で欠ける）＋ぼかさない硬い影 */
+  /* A案：box-shadow の重ねで大ドット段差の縁（白地を十字に6px広げ、
+   * その外側に黒枠を十字に12px広げる。角は6px段差で欠ける）
+   * ＋ぼかさない硬い影 */
   box-shadow:
-    -2px -2px 0 0 #ffffff, 2px -2px 0 0 #ffffff,
-    -2px 2px 0 0 #ffffff, 2px 2px 0 0 #ffffff,
-    0 -4px 0 0 #ffffff, 0 4px 0 0 #ffffff,
-    -4px 0 0 0 #ffffff, 4px 0 0 0 #ffffff,
-    -3px -3px 0 0 #262626, 3px -3px 0 0 #262626,
-    -3px 3px 0 0 #262626, 3px 3px 0 0 #262626,
-    0 -6px 0 0 #262626, 0 6px 0 0 #262626,
-    -6px 0 0 0 #262626, 6px 0 0 0 #262626,
-    10px 10px 0 0 rgb(0 0 0 / .25);
+    -6px -6px 0 0 #ffffff, 6px -6px 0 0 #ffffff,
+    -6px 6px 0 0 #ffffff, 6px 6px 0 0 #ffffff,
+    0 -6px 0 0 #ffffff, 0 6px 0 0 #ffffff,
+    -6px 0 0 0 #ffffff, 6px 0 0 0 #ffffff,
+    -6px -12px 0 0 #262626, 6px -12px 0 0 #262626,
+    -6px 12px 0 0 #262626, 6px 12px 0 0 #262626,
+    -12px -6px 0 0 #262626, 12px -6px 0 0 #262626,
+    -12px 6px 0 0 #262626, 12px 6px 0 0 #262626,
+    0 -12px 0 0 #262626, 0 12px 0 0 #262626,
+    -12px 0 0 0 #262626, 12px 0 0 0 #262626,
+    14px 14px 0 0 rgb(0 0 0 / .25);
   font-family: var(--dot);
-  font-size: 16px; line-height: 1.5; text-align: left;
+  font-size: 20px; font-weight: 700; line-height: 1.55; text-align: left;
   white-space: pre-line; overflow-wrap: anywhere;
   opacity: 0; transform: translateY(6px) scale(.96);
   transform-origin: 85% 100%;
@@ -3449,27 +3466,29 @@ body.lightbox-open { overflow: hidden; }
   transition: opacity .18s ease, transform .18s ease;
 }
 .pc-sticker-bubble::after {
-  /* しっぽも階段状のピクセル三角。輪郭は drop-shadow で付ける */
-  content: ""; position: absolute; right: 22px; bottom: -16px;
-  width: 20px; height: 12px;
+  /* しっぽも太い階段状のピクセル三角。輪郭は drop-shadow で付ける */
+  content: ""; position: absolute; right: 24px; bottom: -24px;
+  width: 36px; height: 18px;
   background: #ffffff;
-  clip-path: polygon(0 0, 100% 0, 100% 33%, 75% 33%, 75% 66%, 62% 66%,
-    62% 100%, 38% 100%, 38% 66%, 25% 66%, 25% 33%, 0 33%);
+  clip-path: polygon(0 0, 100% 0, 100% 33%, 83% 33%, 83% 66%, 67% 66%,
+    67% 100%, 33% 100%, 33% 66%, 17% 66%, 17% 33%, 0 33%);
   filter:
-    drop-shadow(2px 0 0 #262626) drop-shadow(-2px 0 0 #262626)
-    drop-shadow(0 2px 0 #262626);
+    drop-shadow(3px 0 0 #262626) drop-shadow(-3px 0 0 #262626)
+    drop-shadow(0 3px 0 #262626);
 }
 :root:not([data-theme="light"]) .pc-sticker-bubble {
   box-shadow:
-    -2px -2px 0 0 #ffffff, 2px -2px 0 0 #ffffff,
-    -2px 2px 0 0 #ffffff, 2px 2px 0 0 #ffffff,
-    0 -4px 0 0 #ffffff, 0 4px 0 0 #ffffff,
-    -4px 0 0 0 #ffffff, 4px 0 0 0 #ffffff,
-    -3px -3px 0 0 #262626, 3px -3px 0 0 #262626,
-    -3px 3px 0 0 #262626, 3px 3px 0 0 #262626,
-    0 -6px 0 0 #262626, 0 6px 0 0 #262626,
-    -6px 0 0 0 #262626, 6px 0 0 0 #262626,
-    10px 10px 0 0 rgb(0 0 0 / .55);
+    -6px -6px 0 0 #ffffff, 6px -6px 0 0 #ffffff,
+    -6px 6px 0 0 #ffffff, 6px 6px 0 0 #ffffff,
+    0 -6px 0 0 #ffffff, 0 6px 0 0 #ffffff,
+    -6px 0 0 0 #ffffff, 6px 0 0 0 #ffffff,
+    -6px -12px 0 0 #262626, 6px -12px 0 0 #262626,
+    -6px 12px 0 0 #262626, 6px 12px 0 0 #262626,
+    -12px -6px 0 0 #262626, 12px -6px 0 0 #262626,
+    -12px 6px 0 0 #262626, 12px 6px 0 0 #262626,
+    0 -12px 0 0 #262626, 0 12px 0 0 #262626,
+    -12px 0 0 0 #262626, 12px 0 0 0 #262626,
+    14px 14px 0 0 rgb(0 0 0 / .55);
 }
 .pc-sticker:hover .pc-sticker-bubble,
 .pc-sticker:focus-visible .pc-sticker-bubble,
@@ -3499,7 +3518,7 @@ body.lightbox-open { overflow: hidden; }
     margin: -104px 4px 0 0;
   }
   .pc-sticker-frame img { max-height: 140px; }
-  .pc-sticker-bubble { max-width: min(220px, 68vw); }
+  .pc-sticker-bubble { max-width: min(240px, 68vw); font-size: 18px; }
 }
 
 /* 台詞は左側だけに縦書きで置く（B＋E＋G＋H案、2026-12-17
