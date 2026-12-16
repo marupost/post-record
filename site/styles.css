@@ -1565,8 +1565,14 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   font-size: 13px;
   color: var(--muted);
 }
-/* TALK カード見出しの ᴘᴄ（名前リンク）と ᴍᴇᴍᴏʀʏ（数式の結果）。 */
-.talk-pc { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); overflow-wrap: anywhere; }
+/* TALK カード見出しの ᴘᴄ（名前リンク）と ᴍᴇᴍᴏʀʏ（数式の結果）。
+ * アイコンが多いときはぶつ切りにならず折り返して全部見えるようにする
+ * （まる報告 2026-12-16）。 */
+.talk-pc {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px;
+  min-width: 0; max-width: 100%;
+  color: var(--ink); overflow-wrap: anywhere;
+}
 .talk-pc-link { color: var(--accent-text); text-decoration: none; }
 .talk-pc-link:hover { text-decoration: underline; }
 /* TALK の PC は名前ではなくアイコン（押すと PC 詳細へ）。 */
