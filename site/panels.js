@@ -1161,16 +1161,49 @@ function closeTagPopup() {
   tagPopupReturnFocus?.focus?.();
   tagPopupReturnFocus = null;
 }
+// 用語プレビューとタグポップアップで共通の関係者・関係セッション行。
+// ポップアップ内では遷移時にポップアップを閉じる印を付ける。
+function tagPersonRowHtml(person, inPopup = false) {
+  return `<a class="tag-related-row" href="#people/${esc(person.id)}"${inPopup ? " data-tag-popup-close" : ""}>
+      ${personIconHtml(person, "card")}
+      <span class="tag-related-name">${richTextHtml(person.title)}</span>
+    </a>`;
+}
+function tagRecordRowHtml(r, inPopup = false) {
+  const date = asString(r.display?.date);
+  const inner = `<span class="tag-related-name">${lockedTitleHtml(r.title, r.locked)}</span>${date ? `<span class="tag-related-date">${esc(date)}</span>` : ""}`;
+  return r.locked
+    ? `<span class="tag-related-row">${inner}</span>`
+    : `<a class="tag-related-row" href="#records/${esc(r.id)}"${inPopup ? " data-tag-popup-close" : ""}>${inner}</a>`;
+}
 function tagPopupHtml(t) {
   const d = t.display ?? {};
   const byId = new Map((data.pc ?? []).map((p) => [p.id, p]));
+  const peopleById = new Map((data.people ?? []).map((p) => [p.id, p]));
+  const recordById = new Map((data.records ?? []).map((r) => [r.id, r]));
   const byName = new Map();
   for (const p of data.pc ?? []) for (const name of asArray(p.display?.attributeTags)) {
     if (!byName.has(name)) byName.set(name, []);
     byName.get(name).push(p);
   }
-  const ids = Array.isArray(d.pcIds) ? d.pcIds : [];
-  const linked = ids.length ? ids.map((id) => byId.get(id)).filter(Boolean) : (byName.get(t.title) ?? []);
+  // PCだけでなく関係者・セッションへの紐づけ（display.relations）も
+  // 参照し、種類ごとに振り分ける（2026-12-17 まる指定）。
+  const ids = [...asArray(d.pcIds)];
+  for (const v of Object.values(d.relations ?? {})) ids.push(...asArray(v));
+  const related = { pc: [], people: [], records: [] };
+  const seen = new Set();
+  for (const id of ids) {
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    if (byId.has(id)) related.pc.push(byId.get(id));
+    else if (peopleById.has(id)) related.people.push(peopleById.get(id));
+    else if (recordById.has(id)) related.records.push(recordById.get(id));
+  }
+  // 名前一致の代替は、紐づけが一切無いタグだけに使う（関係者等への
+  // 紐づけがある用語で、関係ないPCを拾わないため）。
+  const linked = related.pc.length || ids.length
+    ? related.pc
+    : (byName.get(t.title) ?? []);
   const chips = [
     asString(d.group) ? `<span class="badge ${notionColorClass(Array.isArray(d.groupColor) ? d.groupColor[0] : d.groupColor)}">${richTextHtml(d.group)}</span>` : "",
     asString(d.sub) ? `<span class="badge ${notionColorClass(Array.isArray(d.subColor) ? d.subColor[0] : d.subColor)}">${richTextHtml(d.sub)}</span>` : "",
@@ -1188,11 +1221,19 @@ function tagPopupHtml(t) {
       ? `<span class="tag-pc-card"${style} title="${esc(latexPlainText(p.title))}">${inner}</span>`
       : `<a class="tag-pc-card"${style} href="#pc/${esc(p.id)}" data-tag-popup-close title="${esc(latexPlainText(p.title))}">${inner}</a>`;
   };
+  // ある種類だけ出す。どれも無ければその旨だけ出す。
+  const sections = [
+    linked.length ? `<h4 class="tag-preview-pcs-head">該当PC（${linked.length}）</h4>
+      <div class="tag-pc-grid tag-popup-pcs">${linked.map(pcCard).join("")}</div>` : "",
+    related.people.length ? `<h4 class="tag-preview-pcs-head">関係者（${related.people.length}）</h4>
+      <div class="tag-related-list tag-popup-related">${related.people.map((p) => tagPersonRowHtml(p, true)).join("")}</div>` : "",
+    related.records.length ? `<h4 class="tag-preview-pcs-head">関係セッション（${related.records.length}）</h4>
+      <div class="tag-related-list tag-popup-related">${related.records.map((r) => tagRecordRowHtml(r, true)).join("")}</div>` : "",
+  ].filter(Boolean).join("");
   return `<h3 class="tag-preview-name ${tagColorClass(t)}">${isYougoTag(t) ? yougoIconHtml(t) : `<span class="tag-card-hash" aria-hidden="true">#</span>`}${richTextHtml(t.title)}</h3>
     ${chips ? `<div class="badge-row tag-preview-chips">${chips}</div>` : ""}
     ${box("概要", d.overview)}${box("説明", d.description)}
-    <h4 class="tag-preview-pcs-head">該当PC（${linked.length}）</h4>
-    ${linked.length ? `<div class="tag-pc-grid tag-popup-pcs">${linked.map(pcCard).join("")}</div>` : `<p class="pc-preview-empty">該当するPCがありません。</p>`}
+    ${sections || `<p class="pc-preview-empty">紐づくPC・関係者・セッションがありません。</p>`}
     <p class="tag-popup-foot"><a href="#tag" data-tag-popup-tag="${esc(t.id)}">TAGタブで見る →</a></p>`;
 }
 async function openTagPopup(name, id, trigger) {
@@ -1219,6 +1260,13 @@ async function openTagPopup(name, id, trigger) {
   try { await ensureData(["tags", "pc"]); } catch { /* 下で未検出として出す */ }
   if (!backdrop.isConnected) return;
   const t = (data.tags ?? []).find((x) => (id && x.id === id) || x.title === name);
+  // 関係者・セッションへの紐づけがあるタグだけ、その名前解決用
+  // データも読み込む（無いタグでは重い記録データを読み込ませない）。
+  const relationIds = Object.values(t?.display?.relations ?? {}).flatMap((v) => asArray(v));
+  if (relationIds.length) {
+    try { await ensureData(["people", "records"]); } catch { /* 取れた分だけで出す */ }
+    if (!backdrop.isConnected) return;
+  }
   backdrop.querySelector(".tag-popup-body").innerHTML = t
     ? tagPopupHtml(t)
     : `<h3 class="tag-preview-name"># ${richTextHtml(name)}</h3><p class="pc-preview-empty">タグの説明が見つかりませんでした。</p>`;
@@ -1585,18 +1633,6 @@ function tagPreviewHtml(t) {
       ? `<span class="tag-pc-card"${style} title="${esc(latexPlainText(p.title))}">${inner}</span>`
       : `<a class="tag-pc-card"${style} href="#pc/${esc(p.id)}" title="${esc(latexPlainText(p.title))}">${inner}</a>`;
   };
-  const personRow = (person) => `
-    <a class="tag-related-row" href="#people/${esc(person.id)}">
-      ${personIconHtml(person, "card")}
-      <span class="tag-related-name">${richTextHtml(person.title)}</span>
-    </a>`;
-  const recordRow = (r) => {
-    const date = asString(r.display?.date);
-    const inner = `<span class="tag-related-name">${lockedTitleHtml(r.title, r.locked)}</span>${date ? `<span class="tag-related-date">${esc(date)}</span>` : ""}`;
-    return r.locked
-      ? `<span class="tag-related-row">${inner}</span>`
-      : `<a class="tag-related-row" href="#records/${esc(r.id)}">${inner}</a>`;
-  };
   // 用語側は紐づく種類ごとに分けて出す（ある種類だけ）。
   // タグ側は従来通り該当PCのみ。
   const relatedSections = yougo
@@ -1604,9 +1640,9 @@ function tagPreviewHtml(t) {
         linked.length ? `<h4 class="tag-preview-pcs-head">該当PC（${linked.length}）</h4>
           <div class="tag-pc-grid">${linked.map(pcCard).join("")}</div>` : "",
         related.people.length ? `<h4 class="tag-preview-pcs-head">関係者（${related.people.length}）</h4>
-          <div class="tag-related-list">${related.people.map(personRow).join("")}</div>` : "",
+          <div class="tag-related-list">${related.people.map((person) => tagPersonRowHtml(person)).join("")}</div>` : "",
         related.records.length ? `<h4 class="tag-preview-pcs-head">関係セッション（${related.records.length}）</h4>
-          <div class="tag-related-list">${related.records.map(recordRow).join("")}</div>` : "",
+          <div class="tag-related-list">${related.records.map((r) => tagRecordRowHtml(r)).join("")}</div>` : "",
       ].filter(Boolean).join("")
       || `<p class="pc-preview-empty">紐づくPC・関係者・セッションがありません。</p>`
     : `<h4 class="tag-preview-pcs-head">該当PC（${linked.length}）</h4>
