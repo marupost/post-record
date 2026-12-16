@@ -1483,6 +1483,25 @@ function tagPcCount(t) {
 function isYougoTag(t) {
   return asString(t.display?.group) === "用語";
 }
+// TAGタブの色分け案D（2026-12-16 まる選択）：色は選択中の大分類／
+// 小分類だけに付け、非選択は無彩色にする。選択中の色は大分類ごとの
+// 固定色（赤はナビ等に残し、TAG内では使わない）で、小分類は選択中の
+// 大分類の色を継承する。用語側は大分類タブが無いのでピンクを固定色に
+// する。未知の大分類は並び順で玩具カラーを回す。ダークはX1ネオン同調
+// （色相そのまま・彩度明度統一）の色に差し替える（CSS側で切り替え）。
+const TAG_MAJOR_COLORS = {
+  "属性": ["#0066ff", "#428cfa"],
+  "所属": ["#00a651", "#42faa4"],
+  "固有": ["#7c3aed", "#b042fa"],
+  "パロ": ["#e66a00", "#fa9e42"],
+  "用語": ["#ec407a", "#fa42a4"],
+};
+const TAG_MAJOR_COLOR_CYCLE = Object.values(TAG_MAJOR_COLORS);
+function tagMajorColorStyle(group, idx = 0) {
+  const [light, dark] = TAG_MAJOR_COLORS[group]
+    ?? TAG_MAJOR_COLOR_CYCLE[idx % TAG_MAJOR_COLOR_CYCLE.length];
+  return ` style="--tag-sel-light:${light};--tag-sel-dark:${dark}"`;
+}
 function tagCardHtml(t, selected) {
   // 用語は「◆」で区別する。該当PC人数はカードに出さない
   // （2026-12-16 まる指定。用語タブと同じ形に揃える）。
@@ -1562,6 +1581,8 @@ function tagPreviewHtml(t) {
 // 大分類はタブ化して一度に1つだけ表示し（案D）、小分類は左の縦タブ＋
 // 右のタグ一覧にする（案H、2026-12-16 まる選択。タグ側・用語側とも）。
 // バー・件数表示は付けない。小分類が空のものは「その他」タブに置く。
+// 色は選択中の大分類／小分類だけ（案D）。「タグ／用語」サブタブは
+// 無彩色（ライト黒・ダーク白）のベタ塗りで、赤はTAG内では使わない。
 // 用語側は大分類が「用語」1つだけなので大分類タブは出さない。
 // タグ側は該当PCがいないタグを非表示にし（空になった大分類タブも
 // 出さない）、用語側は紐づきが無くてもそのまま表示する（同日まる指定）。
@@ -1649,7 +1670,7 @@ function renderTagSelect(list, groups, pcs, mode = "tag", extra = {}) {
     `<div class="tag-gallery">${subItems.map((t) => tagCardHtml(t, picked && t.id === picked.id)).join("")}</div>`;
   const majorTabs = groups.length > 1 ? `
       <div class="sub-tabs tag-major-tabs" role="tablist" aria-label="大分類">
-        ${groups.map(([g]) => `<button type="button" class="sub-tab${g === major ? " active" : ""}"
+        ${groups.map(([g], i) => `<button type="button" class="sub-tab${g === major ? " active" : ""}"${tagMajorColorStyle(g, i)}
           data-tag-major="${esc(g)}" role="tab" aria-selected="${g === major ? "true" : "false"}">${richTextHtml(g)}</button>`).join("")}
       </div>` : "";
   list.innerHTML = allItems.length ? `
@@ -1658,7 +1679,7 @@ function renderTagSelect(list, groups, pcs, mode = "tag", extra = {}) {
       <div class="pc-select-head"><span>${yougo ? "用語" : "タグ"}選択</span></div>
       ${majorTabs}
       <div class="tag-h-layout">
-        <div class="tag-sub-tabs" role="tablist" aria-label="小分類">
+        <div class="tag-sub-tabs" role="tablist" aria-label="小分類"${tagMajorColorStyle(major, Math.max(0, groups.findIndex(([g]) => g === major)))}>
           ${subs.map(([s]) => `<button type="button" class="tag-sub-tab${s === sub ? " active" : ""}"
             data-tag-sub="${esc(s)}" role="tab" aria-selected="${s === sub ? "true" : "false"}">${s ? richTextHtml(s) : "その他"}</button>`).join("")}
         </div>

@@ -3957,8 +3957,48 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
   border-radius: var(--radius); padding: 14px;
 }
 .tag-scroll { max-height: 720px; overflow-y: auto; padding-right: 10px; scrollbar-width: thin; }
+/* 「タグ／用語」サブタブと大分類タブの色分け（案D、2026-12-16）。
+ * 色は選択中の大分類／小分類だけに付け、非選択は無彩色にする。
+ * 選択中の色は大分類ごとの固定色（属性=青・所属=緑・固有=紫・
+ * パロ=橙・用語=ピンク。panels.js が --tag-sel-light / --tag-sel-dark
+ * を渡し、小分類は選択中の大分類の色を継承する）。赤はTAG内では
+ * 使わない。「タグ／用語」は無彩色ベタ塗り（ライト黒・ダーク白）。 */
+.tag-mode-tabs .sub-tab {
+  background: var(--card); border-color: var(--line-strong);
+  color: var(--ink); box-shadow: none;
+}
+.tag-mode-tabs .sub-tab:hover {
+  background: var(--card); border-color: var(--ink); color: var(--ink);
+}
+.tag-mode-tabs .sub-tab.active {
+  background: var(--ink); border-color: var(--ink);
+  color: var(--bg); box-shadow: none;
+}
+.tag-mode-tabs .sub-tab:focus-visible { outline-color: var(--ink); }
 /* 大分類タブ（案D）。サブタブと同じ形で、左パネル内に置く。 */
 .tag-major-tabs { margin-bottom: 10px; }
+.tag-major-tabs .sub-tab, .tag-sub-tabs {
+  --tag-sel: var(--tag-sel-light, #0066ff);
+  --tag-sel-on: #ffffff;
+}
+:root:not([data-theme="light"]) .tag-major-tabs .sub-tab,
+:root:not([data-theme="light"]) .tag-sub-tabs {
+  --tag-sel: var(--tag-sel-dark, #428cfa);
+  --tag-sel-on: #1e1e22;
+}
+.tag-major-tabs .sub-tab {
+  background: var(--card); border-color: var(--line);
+  color: var(--muted); box-shadow: none;
+}
+.tag-major-tabs .sub-tab:hover {
+  background: var(--card); border-color: var(--tag-sel); color: var(--ink);
+}
+.tag-major-tabs .sub-tab.active {
+  background: var(--tag-sel); border-color: var(--tag-sel);
+  color: var(--tag-sel-on);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--tag-sel) 35%, transparent);
+}
+.tag-major-tabs .sub-tab:focus-visible { outline-color: var(--tag-sel); }
 /* 小分類の縦タブ（案H）。YOUタブの集合タブと同じ形で、位置は固定。 */
 .tag-h-layout {
   display: grid; grid-template-columns: 150px minmax(0, 1fr);
@@ -3972,15 +4012,16 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
 .tag-sub-tab {
   padding: 9px 12px; text-align: left;
   border: 1px solid var(--line); border-radius: 10px;
-  background: var(--card); color: var(--ink);
+  background: var(--card); color: var(--muted);
   font: inherit; font-size: 13px; font-weight: 700; line-height: 1.4;
   overflow-wrap: anywhere; cursor: pointer;
-  transition: border-color .15s, background .15s, color .15s;
+  transition: border-color .15s, background .15s, color .15s, box-shadow .15s;
 }
-.tag-sub-tab:hover { border-color: var(--accent); }
-.tag-sub-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tag-sub-tab:hover { border-color: var(--tag-sel); color: var(--ink); }
+.tag-sub-tab:focus-visible { outline: 2px solid var(--tag-sel); outline-offset: 1px; }
 .tag-sub-tab.active {
-  background: var(--accent); border-color: var(--accent); color: var(--on-accent);
+  background: var(--tag-sel); border-color: var(--tag-sel); color: var(--tag-sel-on);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--tag-sel) 35%, transparent);
 }
 .tag-sub-main { min-width: 0; }
 .tag-sub-heading {
