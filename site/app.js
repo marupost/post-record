@@ -90,7 +90,7 @@ function isHiddenSession(item) {
 
 const TAB_KEYS = {
   top: ["pc", "records", "games", "misc-quotes"],
-  update: ["pc", "memos"],
+  update: ["pc", "memos", "tags"], // tags は TAG の更新も混ぜるため
   session: ["records", "pc", "people"], // people は GM / PL の名前解決用
   pc: ["pc", "tags"], // tags はタグ絞り込みの小分類グループ用
   tag: ["tags", "pc"], // pc は紐づく PC の顔アイコン・名前解決用
@@ -1527,18 +1527,36 @@ function talkFlowHtml(items, opts = {}) {
         if (opts.pcSplit && !isSpoilerTabBlock(tabs)) {
           const panelHtml = (t, i) => {
             const label = String(t.label ?? "").trim();
-            const wide = label.normalize("NFKC") === "説明" || label.normalize("NFKC") === "曲" || flowTextLength(t.items) > 360;
+            const norm = label.normalize("NFKC");
+            // 同卓者は基本折りたたんだ状態（まる指定 2026-12-16）。
+            const closed = norm === "同卓者";
+            const wide = t.wide || norm === "説明" || norm === "曲" || flowTextLength(t.items) > 360;
             // パロ欄は案C（左バー＋チップグリッド）で整理する。
             const parodyBody = ["パロ", "パロディ"].includes(label.normalize("NFKC"))
               && typeof parodyFlowHtml === "function" ? parodyFlowHtml(t.items) : null;
             return `
-      <details class="pc-split-panel${wide ? " pc-split-panel--wide" : ""}" open>
+      <details class="pc-split-panel${wide ? " pc-split-panel--wide" : ""}"${closed ? "" : " open"}>
         <summary class="pc-split-title">${esc(t.icon ? `${t.icon} ` : "")}${t.labelRich ? flowRichHtml(t.labelRich, label) : richTextHtml(label || `その${i + 1}`)}</summary>
         <div class="pc-split-body">${parodyBody ?? talkFlowHtml(t.items, { ...opts, rel: opts.rel || ["関係", "よそ", "うち"].includes(label.normalize("NFKC")) })}</div>
       </details>`;
           };
+          // 同卓者は基本よそ欄の下に縦に繋げる（無ければうち欄）。
+          // よそ・うち両方無ければ1列（全幅）にする（まる指定）。
+          const splitTabs = pcSplitTabsWithMemo(tabs).map((t) => ({ ...t }));
+          const coIdx = splitTabs.findIndex((t) =>
+            String(t.label ?? "").trim().normalize("NFKC") === "同卓者");
+          if (coIdx >= 0) {
+            const [co] = splitTabs.splice(coIdx, 1);
+            const host = splitTabs.find((t) =>
+              String(t.label ?? "").trim().normalize("NFKC") === "よそ")
+              ?? splitTabs.find((t) =>
+                String(t.label ?? "").trim().normalize("NFKC") === "うち");
+            if (host && !host.below) host.below = co;
+            else if (host) splitTabs.splice(splitTabs.indexOf(host) + 1, 0, co);
+            else { co.wide = true; splitTabs.push(co); }
+          }
           return `<div class="pc-split">
-      ${pcSplitTabsWithMemo(tabs).map((t, i) => t.below
+      ${splitTabs.map((t, i) => t.below
             ? `<div class="pc-split-stack">${panelHtml(t, i)}${panelHtml(t.below, i)}</div>`
             : panelHtml(t, i)).join("")}
     </div>`;
@@ -2038,8 +2056,9 @@ function updateEntries(data) {
         thumb: item.locked ? "" : (asString(d.coverLocal) || asString(d.iconImage) || asString(d.heroImage)),
         cushion: false,
         chips: `<span class="memo-label memo-label--pc">PC</span>`,
-        badges: asArray(d.system).map((v) => `<span class="badge">${richTextHtml(v)}</span>`).join(""),
-        sub: asString(d.intro),
+        // PCカードはタグと名前だけ（一言紹介は出さない。まる指定）。
+        badges: `${colorBadges(d.system, d.systemColors)}${colorBadges(d.attributeTags, d.attributeTagColors)}`,
+        sub: "",
         color: pcColor(item),
       });
     }
@@ -2064,6 +2083,25 @@ function updateEntries(data) {
       });
     }
   }
+  if (!data.failed.has("tags")) {
+    for (const item of data.tags ?? []) {
+      // TAG は専用の更新日プロパティが無いので、ページの最終編集日時で並べる。
+      const raw = asString(item.lastEdited);
+      const date = updateEntryDate(raw);
+      if (!date) continue;
+      const d = item.display ?? {};
+      const yougo = asString(d.group) === "用語";
+      entries.push({
+        db: "tags", id: item.id, title: item.title, locked: false,
+        date, time: updateEntryTime(raw, date),
+        thumb: "", cushion: false, tagMark: yougo ? "yougo" : "#",
+        chips: `<span class="memo-label memo-label--tag">TAG</span>`,
+        badges: `${colorBadges(d.group, d.groupColor)}${colorBadges(d.sub, d.subColor)}`,
+        sub: "",
+        color: "",
+      });
+    }
+  }
   return entries.sort((a, b) =>
     b.time - a.time || b.date.localeCompare(a.date)
     || String(a.title).localeCompare(String(b.title), "ja"));
@@ -2071,11 +2109,18 @@ function updateEntries(data) {
 
 function updateCardHtml(e) {
   const style = e.color ? ` style="--pc-color:${esc(e.color)}"` : "";
+  // TAG は詳細ページが無いので、押すとタグのポップアップを開く。
+  const attrs = e.db === "tags"
+    ? ` data-tag-popup="${esc(e.title)}" data-tag-id="${esc(e.id)}" title="タグの説明を見る"`
+    : ` data-detail-db="${esc(e.db)}" data-detail-id="${esc(e.id)}"`;
+  const thumbInner = e.db === "tags"
+    ? `<span class="update-tl-tag-mark${e.tagMark === "yougo" ? " update-tl-tag-mark--yougo" : ""}" aria-hidden="true">${e.tagMark === "yougo" && typeof yougoIconHtml === "function" ? yougoIconHtml() : "#"}</span>`
+    : `<div class="update-pc-cover--none"><span>NO IMAGE</span></div>
+        ${e.thumb ? `<img class="update-tl-thumb-img${e.cushion ? " cushion-img" : ""}" src="${esc(e.thumb)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}`;
   return `
-    <article class="update-tl-card" tabindex="0"${style} data-detail-db="${esc(e.db)}" data-detail-id="${esc(e.id)}">
+    <article class="update-tl-card" tabindex="0"${style}${attrs}>
       <div class="update-tl-thumb">
-        <div class="update-pc-cover--none"><span>NO IMAGE</span></div>
-        ${e.thumb ? `<img class="update-tl-thumb-img${e.cushion ? " cushion-img" : ""}" src="${esc(e.thumb)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+        ${thumbInner}
       </div>
       <div class="update-tl-main">
         <div class="badge-row update-tl-chips">${e.chips}${e.badges}</div>
@@ -2144,15 +2189,19 @@ function renderAnniversaries(data, today = jstTodayParts()) {
   }
   const items = anniversaryItems(data.records, today);
   grid.innerHTML = items.map((item) => {
-    const badges = sessionTagsHtml(item);
+    // ホバーはシステム名と立場タグだけ（まる指定 2026-12-16）。
+    // 日付はカード右上のチップに既にあるので重ねない。
+    const firstColor = (colors) => (Array.isArray(colors) ? colors[0] : colors);
+    const badges = [
+      sessionTagHtml("system", item.system, firstColor(item.systemColors)),
+      sessionTagHtml("role", item.role, firstColor(item.roleColors)),
+    ].filter(Boolean).join("");
     return topImageCard({
       detailDb: "records", detailId: item.id,
       cover: item.firstImage,
       name: item.title,
       chip: String(item.date || "").replaceAll("-", "/"),
-      hoverHtml: `
-        <p class="update-pc-date-line">${esc(String(item.date || "").replaceAll("-", "/"))}</p>
-        ${badges ? `<div class="badge-row session-tags">${badges}</div>` : ""}`,
+      hoverHtml: badges ? `<div class="badge-row session-tags">${badges}</div>` : "",
     });
   }).join("") || `<p class="hint">今日が記念日の卓はありません。</p>`;
   bindCardTap(grid);

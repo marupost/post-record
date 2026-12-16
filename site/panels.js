@@ -1212,6 +1212,13 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && document.querySelector(".tag-popup-backdrop")) closeTagPopup();
+  // UPDATE の TAG カード（article）でも Enter でポップアップを開けるように。
+  if (e.key === "Enter") {
+    const card = e.target.closest?.("[data-tag-popup]");
+    if (card && !e.target.closest?.("a, button, summary, input, select")) {
+      openTagPopup(card.dataset.tagPopup, card.dataset.tagId || "", card);
+    }
+  }
 });
 
 // 右側タブリスト（app.js の上限対策でこちらに置く）
@@ -1652,8 +1659,18 @@ function renderTagSelect(list, groups, pcs, mode = "tag", extra = {}) {
       if (!subs.has(s)) subs.set(s, []);
       subs.get(s).push(t);
     }
+    // 属性タブだけ、16Type を一番下に、その上にアライメントを置く
+    // （まる指定 2026-12-16）。他は従来通り五十音順。
+    const rank = (s) => {
+      if (major !== "属性") return 0;
+      const n = String(s).normalize("NFKC");
+      if (/16\s*Type/i.test(n)) return 2;
+      if (n.includes("アライメント")) return 1;
+      return 0;
+    };
     return [...subs.entries()].sort(([a], [b]) =>
-      (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b, "ja")));
+      (a === "" ? -1 : b === "" ? 1
+        : rank(a) - rank(b) || a.localeCompare(b, "ja")));
   };
   const subs = subGroups(majorItems);
   const yougo = tagSelectMode === "yougo";
@@ -1692,8 +1709,13 @@ function renderTagSelect(list, groups, pcs, mode = "tag", extra = {}) {
       ${majorTabs}
       <div class="tag-h-layout">
         <div class="tag-sub-tabs" role="tablist" aria-label="小分類"${tagMajorColorStyle(major, Math.max(0, groups.findIndex(([g]) => g === major)))}>
-          ${subs.map(([s]) => `<button type="button" class="tag-sub-tab${s === sub ? " active" : ""}"
-            data-tag-sub="${esc(s)}" role="tab" aria-selected="${s === sub ? "true" : "false"}">${s ? richTextHtml(s) : "その他"}</button>`).join("")}
+          ${subs.map(([s, subItems]) => {
+            // 小分類タブも Notion のラベル色に準じて色を付ける（まる指定）。
+            const c = subItems?.[0]?.display?.subColor;
+            const cls = notionColorClass(Array.isArray(c) ? c[0] : c);
+            return `<button type="button" class="tag-sub-tab${cls ? ` ${cls}` : ""}${s === sub ? " active" : ""}"
+            data-tag-sub="${esc(s)}" role="tab" aria-selected="${s === sub ? "true" : "false"}">${s ? richTextHtml(s) : "その他"}</button>`;
+          }).join("")}
         </div>
         <div class="tag-sub-main">
           <h3 class="tag-sub-heading">${sub ? richTextHtml(sub) : "その他"}</h3>

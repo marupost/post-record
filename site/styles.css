@@ -4824,3 +4824,139 @@ a.tag-related-row:hover, a.tag-related-row:focus-visible {
 }
 .tag-related-name { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
 .tag-related-date { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* ---- 2026-12-16 21:03 まる修正依頼一式 ---- */
+/* プロフィール入口：ホバーの揺れ・跳ねはまるの明示希望なので、
+ * 動きを減らす設定の環境でも出す（TOPフェードインと同じ扱い）。
+ * 動きも少し大きくして気づけるようにする。 */
+.profile-trigger:hover img,
+.profile-trigger:focus-visible img {
+  animation: profile-trigger-hop .5s ease-in-out infinite alternate;
+}
+@keyframes profile-trigger-hop {
+  0% { transform: translateY(0) rotate(-5deg); }
+  55% { transform: translateY(-6px) rotate(3deg); }
+  100% { transform: translateY(-2px) rotate(6deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-trigger:hover img,
+  .profile-trigger:focus-visible img {
+    animation: profile-trigger-hop .5s ease-in-out infinite alternate;
+  }
+}
+
+/* TOP：ランダム表示画像を少し下げ、注意書きとの隙間を作る。 */
+#top-hero-cards { margin-top: 20px; }
+@media (max-width: 640px) { #top-hero-cards { margin-top: 16px; } }
+
+/* UPDATE：3列。TAGカードのサムネイル代わりの印と種別色。 */
+.update-tl-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1100px) {
+  .update-tl-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .update-tl-cards { grid-template-columns: minmax(0, 1fr); }
+}
+.update-tl-thumb { display: grid; place-items: center; }
+.update-tl-tag-mark {
+  font-family: var(--mono); font-size: 30px; font-weight: 700;
+  line-height: 1; color: var(--accent-text);
+}
+.update-tl-tag-mark--yougo { color: #ec407a; --yougo-line: var(--bg-panel); }
+:root:not([data-theme="light"]) .update-tl-tag-mark--yougo { color: #fa42a4; }
+.memo-label--tag {
+  background: var(--accent); border-color: var(--accent); color: var(--on-accent);
+}
+:root[data-theme="light"] .memo-label--tag {
+  background: #00a651; border-color: #00a651; color: #ffffff;
+}
+
+/* SESSION：5列は小さいので4列（900px以下は従来通り）。 */
+.session-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) {
+  .session-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .session-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* PCタブ：キャラクター選択を少し小さく、プレビューを大きく（半々）。 */
+.pc-select { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 900px) {
+  .pc-select { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* PC詳細：イラスト・メモ・記録は4列、縦幅上限を少し上げる、
+ * 各欄との境目に薄く区切り線を入れる。 */
+.pc-uni-body .childdb-grid,
+.pc-uni-body .childdb-grid--memo {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 900px) {
+  .pc-uni-body .childdb-grid,
+  .pc-uni-body .childdb-grid--memo {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .pc-uni-body .childdb-grid,
+  .pc-uni-body .childdb-grid--memo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.pc-uni-body { max-height: 370px; }
+.pc-uni-top .pc-uni-body { max-height: 410px; }
+@media (max-width: 900px) {
+  .pc-uni-top .pc-uni-body { max-height: 370px; }
+}
+.pc-uni { gap: 10px; }
+.pc-uni > * + * {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+/* TAG：小分類タブも Notion のラベル色に準じて色を付ける。
+ * 非選択は色枠＋色文字、選択中はその色のベタ塗り。 */
+.tag-sub-tab[class*="notion-color--"] {
+  background: var(--label-bg);
+  border-color: var(--label-border);
+  color: var(--label-fg);
+}
+.tag-sub-tab[class*="notion-color--"]:hover {
+  border-color: var(--label-accent);
+  color: var(--label-fg);
+  box-shadow: 0 0 0 1px var(--label-accent);
+}
+.tag-sub-tab[class*="notion-color--"].active {
+  background: var(--label-accent);
+  border-color: var(--label-accent);
+  color: #ffffff;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--label-accent) 35%, transparent);
+}
+:root:not([data-theme="light"]) .tag-sub-tab[class*="notion-color--"].active {
+  color: #1e1e22;
+}
+.tag-sub-tab[class*="notion-color--"]:focus-visible {
+  outline-color: var(--label-accent);
+}
+
+/* MEMO・ILLUST・MOVIE：4列（狭い画面では段階的に減らす）。 */
+#memo-list.cards,
+#memo-list.update-pc-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 1100px) {
+  #memo-list.cards,
+  #memo-list.update-pc-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  #memo-list.cards,
+  #memo-list.update-pc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  #memo-list.cards { grid-template-columns: minmax(0, 1fr); }
+}
