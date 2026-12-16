@@ -14,9 +14,9 @@
     try { localStorage.removeItem("post-record-theme"); } catch (e) {}
   </script>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261217-profile-tabs" />
-  <link rel="preload" href="panels.js?v=20261217-profile-tabs" as="script" />
-  <link rel="preload" href="app.js?v=20261217-profile-tabs" as="script" />
+  <link rel="stylesheet" href="styles.css?v=20261217-profile-popi" />
+  <link rel="preload" href="panels.js?v=20261217-profile-popi" as="script" />
+  <link rel="preload" href="app.js?v=20261217-profile-popi" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -40,10 +40,18 @@
            「なう ろーでぃんぐ…▼」画像を同期が top-profile.json の
            trigger に入れ、app.js がここへ出す。押すとポップアップ。 -->
       <button type="button" class="profile-trigger" id="profile-trigger"
-              aria-label="プロフィールを開く" title="プロフィール"
+              aria-label="プロフィールを開く"
               aria-haspopup="dialog" hidden>
         <img id="profile-trigger-img" alt="" decoding="async" hidden>
         <span class="profile-trigger-label" id="profile-trigger-label" hidden>PROFILE</span>
+        <!-- ホバー／フォーカスで揺れと一緒に出る、とげとげ黄色の
+             吹き出し（F案・文言はまる指定「ぽぴー」）。装飾なので
+             読み上げ対象外。スマホのタップでは出さず即開く。 -->
+        <svg class="profile-trigger-bubble" viewBox="0 0 150 92"
+             aria-hidden="true" focusable="false">
+          <polygon points="147.0,46.0 128.1,54.3 137.4,67.0 113.9,68.6 111.0,82.4 89.2,76.9 75.0,88.0 60.8,76.9 39.0,82.4 36.1,68.6 12.6,67.0 21.9,54.3 3.0,46.0 21.9,37.7 12.6,25.0 36.1,23.4 39.0,9.6 60.8,15.1 75.0,4.0 89.2,15.1 111.0,9.6 113.9,23.4 137.4,25.0 128.1,37.7" />
+          <text x="75" y="47">ぽぴー</text>
+        </svg>
       </button>
     </nav>
   </header>
@@ -272,8 +280,8 @@
   <script data-goatcounter="https://marupost.goatcounter.com/count"
           data-goatcounter-settings='{"no_onload":true}'
           async src="//gc.zgo.at/count.js"></script>
-  <script src="panels.js?v=20261217-profile-tabs"></script>
-  <script src="app.js?v=20261217-profile-tabs"></script>
+  <script src="panels.js?v=20261217-profile-popi"></script>
+  <script src="app.js?v=20261217-profile-popi"></script>
   <script src="reactions.js?v=20261215-reactions3"></script>
 </body>
 </html>

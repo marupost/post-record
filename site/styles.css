@@ -1930,6 +1930,67 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .profile-trigger:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 1px; border-radius: var(--radius);
 }
+/* ホバー／フォーカスで揺れと一緒に出る吹き出し（F案：とげとげ黄色
+ * 「ぽぴー」）。キャラの左上にポップして出て、右端からはみ出さない。
+ * クリックは邪魔しない。スマホ（ホバーなし）のタップでは出さず、
+ * そのままポップアップを開く。キーボードフォーカスでは出す。
+ * ライト／ダークとも黄色ベタ＋黒フチ・黒文字で同じ見た目。 */
+.profile-trigger { position: relative; }
+.profile-trigger-bubble {
+  position: absolute;
+  right: 20px;
+  bottom: calc(100% - 4px);
+  width: 118px;
+  height: auto;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px) scale(.55) rotate(7deg);
+  transform-origin: 88% 100%;
+  transition: opacity .16s ease, transform .2s cubic-bezier(.34, 1.56, .64, 1),
+    visibility 0s linear .2s;
+  filter: drop-shadow(3px 4px 0 rgb(0 0 0 / .16));
+}
+.profile-trigger-bubble polygon {
+  fill: #ffd400;
+  stroke: #262626;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.profile-trigger-bubble text {
+  fill: #262626;
+  font-family: var(--body);
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.profile-trigger:focus-visible .profile-trigger-bubble {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1) rotate(-3deg);
+  transition: opacity .16s ease, transform .2s cubic-bezier(.34, 1.56, .64, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .profile-trigger:hover .profile-trigger-bubble {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1) rotate(-3deg);
+    transition: opacity .16s ease, transform .2s cubic-bezier(.34, 1.56, .64, 1);
+  }
+}
+:root:not([data-theme="light"]) .profile-trigger-bubble {
+  filter: drop-shadow(3px 4px 0 rgb(0 0 0 / .45));
+}
+@media (max-width: 640px) {
+  .profile-trigger-bubble { width: 96px; right: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-trigger-bubble { transition: opacity .16s ease, visibility 0s linear .16s; }
+  .profile-trigger:focus-visible .profile-trigger-bubble { transition: opacity .16s ease; }
+}
 @keyframes profile-trigger-hop {
   0% { transform: translateY(0) rotate(-3deg); }
   55% { transform: translateY(-4px) rotate(2deg); }
@@ -5330,3 +5391,15 @@ a.tag-related-row:hover, a.tag-related-row:focus-visible {
 .pc-uni-panel--data .talk-text + .talk-heading { margin-top: 14px; }
 .pc-uni-panel--data .talk-heading + .talk-text { margin-top: 6px; }
 .pc-uni-panel--data .talk-li + .talk-text:not(.talk-li) { margin-top: 8px; }
+
+/* 用語プレビュー／タグポップアップの関係者・関係セッションは2列
+ * （2026-12-17 まる指定）。スマホ幅でも2列のまま収める。 */
+.tag-related-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tag-related-row { min-width: 0; }
+.tag-related-name { min-width: 0; }
+.tag-related-date { flex: none; }
+.tag-popup-related { max-height: 300px; overflow-y: auto; padding-right: 6px; }
+@media (max-width: 640px) {
+  .tag-related-row { gap: 7px; padding: 6px 8px; }
+  .tag-related-row .you-avatar { width: 28px; height: 28px; font-size: 13px; }
+}
