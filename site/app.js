@@ -1457,6 +1457,17 @@ function isSpoilerTabLabel(tab) {
 function isSpoilerTabBlock(tabs) {
   return (tabs ?? []).some(isSpoilerTabLabel);
 }
+// TALKのNSFW／ネタバレは、Notion側でタブのワンクッションが付いている
+// （左タブが「NSFW ▶」等の案内、右の「閲覧する」タブに本文）ため、
+// サイト側の「表示する」ボタンは出さない（まる指定 2026-12-16）。
+// 初期選択は左タブなので、「閲覧する」タブの中身はクリックまで隠れる。
+// 本文がタブ以外にもある場合は、漏れ防止のため従来のワンクッションを残す。
+function flowHasTabCushion(items) {
+  const list = (items ?? []).filter((it) => it && it.type !== "divider" && it.type !== "spacer");
+  if (!list.length) return false;
+  return list.every((it) => it.type === "tabs" && (it.tabs ?? []).length >= 2
+    && it.tabs.slice(1).some(isSpoilerTabLabel));
+}
 // Notionタブブロックを実タブとして出すときの id 採番（入れ子でも衝突しない）。
 let flowTabSeq = 0;
 
@@ -1562,9 +1573,9 @@ function talkFlowHtml(items, opts = {}) {
     </div>`;
         }
         // 実タブとして出す。初期選択は常に一番左のタブ。
-        // ネタバレ／NSFWページは本文全体がワンクッション（cushion-gate）の
-        // 中で hidden になっているため、警告画像を押すまでは左タブの
-        // 中身も表示されず、押した後に左タブが選択された状態で開く。
+        // TALKのNSFW／ネタバレは左タブが案内、右の「閲覧する」タブに
+        // 本文がある形で、サイト側ワンクッションは付けないため、
+        // 左タブの中身だけが最初に見え、本文はタブを押すまで隠れる。
         const activeIdx = 0;
         const gid = ++flowTabSeq;
         return `<div class="talk-tabs-wrap">
@@ -1700,17 +1711,21 @@ function talkItemHtml(t) {
     locked: t.locked,
   });
   let body = "";
+  let flow = null;
   if (t.locked) {
     body = lockBoxHtml("talk", t.id, latexPlainText(t.title) || `${asString(d.genre)} ${asString(d.date)}`, d.hint, d.warningImage);
   } else if (Array.isArray(d.flow) && d.flow.length) {
-    body = talkFlowHtml(d.flow);
+    flow = d.flow;
+    body = talkFlowHtml(flow);
   } else if (Array.isArray(d.sections) && d.sections.length) {
-    body = talkFlowHtml(talkLegacyFlow(d.sections));
+    flow = talkLegacyFlow(d.sections);
+    body = talkFlowHtml(flow);
   } else {
     const text = asString(d.text);
     body = text ? `<p class="talk-text">${richTextHtml(text)}</p>` : "";
   }
-  if (t.cushion && !t.locked && body) body = cushionGateHtml(body, d.warningImage);
+  // Notion側タブでワンクッション済みなら「表示する」は出さない。
+  if (t.cushion && !t.locked && body && !flowHasTabCushion(flow)) body = cushionGateHtml(body, d.warningImage);
   return `
     <article class="talk-item">
       ${head}

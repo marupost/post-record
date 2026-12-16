@@ -835,7 +835,8 @@ function childDbTalkCardHtml(r) {
     : Array.isArray(r.flow) && r.flow.length
       ? talkFlowHtml(r.flow)
       : (r.t ? `<p class="talk-text">${richTextHtml(r.t)}</p>` : "");
-  if (r.cushion && !r.locked && body) body = cushionGateHtml(body, r.wimg);
+  // Notion側タブでワンクッション済みなら「表示する」は出さない（TALKタブと同じ）。
+  if (r.cushion && !r.locked && body && !flowHasTabCushion(r.flow)) body = cushionGateHtml(body, r.wimg);
   return `<article class="talk-item talk-item--panel">${head}${body}</article>`;
 }
 function childDbTalkListHtml(rows) {
