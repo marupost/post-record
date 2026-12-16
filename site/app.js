@@ -2463,17 +2463,22 @@ function renderQuotes(data) {
   nextQuote();
 }
 
-// TOP 下部のプロフィール欄。Notion ルートページ右カラムの
-// PROFILE / TRPG / LIKE 等のトグルと貼り付け画像を、同期が
-// data/top-profile.json へ入れた flow のまま出す。トグルは
-// 閉じた状態（details）なので、開くまで中身は隠れる。
+// プロフィール。Notion ルートページ右カラムの PROFILE / TRPG /
+// LIKE 等のトグルと貼り付け画像を、同期が data/top-profile.json
+// へ入れた flow のままポップアップに出す。入口はタブ右側の
+// 「なう ろーでぃんぐ…▼」画像（trigger）。トグルは閉じた状態
+// （details）なので、開くまで中身は隠れる。TOP下部の欄は
+// 入口に一本化して置かない。
 let topProfilePromise = null;
 function renderTopProfile() {
   if (topProfilePromise) return topProfilePromise;
   topProfilePromise = (async () => {
-    const sec = document.getElementById("top-profile");
+    const triggerBtn = document.getElementById("profile-trigger");
+    const triggerImg = document.getElementById("profile-trigger-img");
+    const triggerLabel = document.getElementById("profile-trigger-label");
+    const dialog = document.getElementById("profile-dialog");
     const box = document.getElementById("top-profile-body");
-    if (!sec || !box) return;
+    if (!triggerBtn || !dialog || !box) return;
     try {
       const r = await fetch("data/top-profile.json", { cache: "no-cache" });
       if (!r.ok) return;
@@ -2481,8 +2486,43 @@ function renderTopProfile() {
       const flow = Array.isArray(value?.flow) ? value.flow : [];
       if (!flow.length) return;
       box.innerHTML = talkFlowHtml(flow);
-      sec.hidden = false;
-    } catch { /* 無ければ出さない */ }
+      // モーダル内では拡大表示（ライトボックス）がダイアログの下に
+      // 隠れてしまうため、ポップアップ内の画像は拡大対象から外す。
+      box.querySelectorAll("img.zoomable").forEach((img) => {
+        img.classList.remove("zoomable");
+        img.removeAttribute("title");
+      });
+      const src = typeof value?.trigger?.src === "string" ? value.trigger.src : "";
+      const showLabel = () => {
+        if (triggerImg) triggerImg.hidden = true;
+        if (triggerLabel) triggerLabel.hidden = false;
+        triggerBtn.classList.add("profile-trigger--label");
+      };
+      if (src && triggerImg) {
+        triggerImg.onerror = showLabel;
+        triggerImg.src = src;
+        triggerImg.hidden = false;
+        if (triggerLabel) triggerLabel.hidden = true;
+      } else {
+        showLabel();
+      }
+      triggerBtn.hidden = false;
+      if (!triggerBtn.dataset.bound) {
+        triggerBtn.dataset.bound = "1";
+        triggerBtn.addEventListener("click", () => {
+          if (!dialog.open) dialog.showModal();
+        });
+        document.getElementById("profile-dialog-close")
+          ?.addEventListener("click", () => dialog.close());
+        // 背景（ダイアログ外側）クリックで閉じる。
+        dialog.addEventListener("click", (e) => {
+          if (e.target !== dialog) return;
+          const rect = dialog.getBoundingClientRect();
+          if (e.clientX < rect.left || e.clientX > rect.right
+            || e.clientY < rect.top || e.clientY > rect.bottom) dialog.close();
+        });
+      }
+    } catch { /* 無ければ入口を出さない */ }
   })();
   return topProfilePromise;
 }
@@ -5656,6 +5696,7 @@ function main() {
     rerenderSession();
   });
 
+  renderTopProfile();
   bindSiteTooltip();
   bindDetailLinks();
   bindLightbox();

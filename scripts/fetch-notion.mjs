@@ -3125,6 +3125,33 @@ function extractTopProfileFlow(flow) {
   candidates.sort((a, b) => JSON.stringify(a).length - JSON.stringify(b).length);
   return cleanTopProfileItems(candidates[0]);
 }
+// プロフィール入口の画像。ルートページ左カラム末尾にある
+// キャプション「なう ろーでぃんぐ…▼」の画像（ファイル名は
+// 「00金曜会アイコン.png」）を、タブ右側の入口に使う。
+// キャプションを第一の目印にし、ファイル名でも拾えるようにする。
+function findTopProfileTrigger(items, pending = []) {
+  let byName = null;
+  const walk = (list) => {
+    for (const it of list ?? []) {
+      if (it?.type === "image" && typeof it.src === "string"
+        && it.src.startsWith("pending-top-profile-")) {
+        const caption = String(it.caption ?? "").normalize("NFKC")
+          .replace(/[\s　]+/gu, "");
+        if (caption.includes("なうろーでぃんぐ")) return it;
+        const url = pending[Number(it.src.slice("pending-top-profile-".length))];
+        let name = "";
+        try { name = decodeURIComponent(new URL(url).pathname); } catch { /* URLでなければ無視 */ }
+        if (!byName && name.includes("金曜会アイコン")) byName = it;
+      }
+      const found = walk(it?.items)
+        ?? (it?.tabs ?? []).map((t) => walk(t.items)).find(Boolean)
+        ?? (it?.columns ?? []).map((c) => walk(c.items)).find(Boolean);
+      if (found) return found;
+    }
+    return null;
+  };
+  return walk(items) ?? byName;
+}
 async function fetchTopProfile(linkTargets) {
   const pending = [];
   const flow = await fetchPageFlow(ROOT_PAGE_ID, {
@@ -3163,10 +3190,23 @@ async function fetchTopProfile(linkTargets) {
     }
   };
   await replaceImages(items);
+  // 入口画像はプロフィール欄（右カラム）の外、左カラム末尾にあるため
+  // 抽出前の flow 全体から探す。見つからなければ入口は文字表示に寄せる。
+  let trigger = null;
+  const triggerItem = findTopProfileTrigger(flow, pending);
+  if (triggerItem) {
+    const url = pending[Number(triggerItem.src.slice("pending-top-profile-".length))];
+    const local = url
+      ? await downloadImageTo(url, TOP_PROFILE_DIR, "profile-trigger",
+        "images/sessions/top-profile",
+        { maxDim: 256, quality: 85, keepAlpha: true, trackSource: true })
+      : null;
+    if (local) trigger = { src: local, caption: triggerItem.caption ?? "" };
+  }
   await writeFile(join(DATA_DIR, "top-profile.json"),
-    JSON.stringify({ generatedAt: new Date().toISOString(), flow: items }), "utf-8");
-  console.log(`  → ルートページのプロフィール欄を data/top-profile.json に保存（画像 ${images} 件）`);
-  return { items: items.length, images };
+    JSON.stringify({ generatedAt: new Date().toISOString(), flow: items, trigger }), "utf-8");
+  console.log(`  → ルートページのプロフィール欄を data/top-profile.json に保存（画像 ${images} 件、入口画像 ${trigger ? "あり" : "なし"}）`);
+  return { items: items.length, images, trigger: Boolean(trigger) };
 }
 
 async function main() {
@@ -3549,7 +3589,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, extractTopProfileFlow, fetchTopProfile };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, extractTopProfileFlow, findTopProfileTrigger, fetchTopProfile };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

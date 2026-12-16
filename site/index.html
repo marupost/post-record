@@ -14,9 +14,9 @@
     try { localStorage.removeItem("post-record-theme"); } catch (e) {}
   </script>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261216-top-profile" />
-  <link rel="preload" href="panels.js?v=20261216-top-profile" as="script" />
-  <link rel="preload" href="app.js?v=20261216-top-profile" as="script" />
+  <link rel="stylesheet" href="styles.css?v=20261216-profile-trigger" />
+  <link rel="preload" href="panels.js?v=20261216-profile-trigger" as="script" />
+  <link rel="preload" href="app.js?v=20261216-profile-trigger" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -36,6 +36,15 @@
       <a href="#tag" data-tab="tag">TAG</a>
       <a href="#memo" data-tab="memo">MEMO・ILLUST</a>
       <a href="#you" data-tab="you">YOU</a>
+      <!-- プロフィール入口。Notion ルートページ左カラム末尾の
+           「なう ろーでぃんぐ…▼」画像を同期が top-profile.json の
+           trigger に入れ、app.js がここへ出す。押すとポップアップ。 -->
+      <button type="button" class="profile-trigger" id="profile-trigger"
+              aria-label="プロフィールを開く" title="プロフィール"
+              aria-haspopup="dialog" hidden>
+        <img id="profile-trigger-img" alt="" decoding="async" hidden>
+        <span class="profile-trigger-label" id="profile-trigger-label" hidden>PROFILE</span>
+      </button>
     </nav>
   </header>
 
@@ -97,12 +106,6 @@
         </section>
       </div>
 
-      <!-- Notion ルートページ右カラムのプロフィール欄（PROFILE 等の
-           トグルと貼り付け画像）。同期が data/top-profile.json へ入れる。
-           トグルは閉じた状態で出し、開くまで中身は隠れる。 -->
-      <section id="top-profile" class="section top-profile" aria-label="プロフィール" hidden>
-        <div class="top-profile-body" id="top-profile-body"></div>
-      </section>
     </div>
 
     <div class="tab-panel" id="tab-update">
@@ -214,6 +217,17 @@
     </div>
   </footer>
 
+  <!-- プロフィール（Notion ルートページ右カラムの PROFILE 等の
+       トグルと貼り付け画像）。タブ右側の入口画像から開く。
+       トグルは閉じた状態で出し、開くまで中身は隠れる。 -->
+  <dialog id="profile-dialog" class="profile-dialog" aria-label="プロフィール">
+    <div class="profile-dialog-head">
+      <h2>PROFILE</h2>
+      <button type="button" class="profile-dialog-close" id="profile-dialog-close" aria-label="閉じる">×</button>
+    </div>
+    <div class="top-profile-body profile-dialog-body" id="top-profile-body"></div>
+  </dialog>
+
   <!-- 鍵付きページ用のダイアログ -->
   <dialog id="lock-dialog" class="lock-dialog">
     <form method="dialog">
@@ -238,8 +252,8 @@
   <script data-goatcounter="https://marupost.goatcounter.com/count"
           data-goatcounter-settings='{"no_onload":true}'
           async src="//gc.zgo.at/count.js"></script>
-  <script src="panels.js?v=20261216-top-profile"></script>
-  <script src="app.js?v=20261216-top-profile"></script>
+  <script src="panels.js?v=20261216-profile-trigger"></script>
+  <script src="app.js?v=20261216-profile-trigger"></script>
   <script src="reactions.js?v=20261215-reactions3"></script>
 </body>
 </html>
