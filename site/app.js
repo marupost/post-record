@@ -3254,7 +3254,7 @@ function memoRelationsHtml(data, item) {
       // テキスト値（名前そのもの）ならそのまま出す。
       return uuidLike.test(v) ? "" : `<span class="memo-relation-chip memo-relation-chip--plain">${richTextHtml(v)}</span>`;
     }).filter(Boolean).join("");
-    return chips ? `<div class="memo-relation-row"><span class="memo-relation-label">${esc(label)}</span><span class="memo-relation-chips">${chips}</span></div>` : "";
+    return chips ? `<div class="memo-relation-row memo-relation-row--${esc(field)}"><span class="memo-relation-label">${esc(label)}</span><span class="memo-relation-chips">${chips}</span></div>` : "";
   }).filter(Boolean).join("");
   return rows ? `<div class="memo-relations">${rows}</div>` : "";
 }
