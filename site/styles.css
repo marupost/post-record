@@ -2394,21 +2394,23 @@ button.memo-relation-chip:hover, button.memo-relation-chip:focus-visible {
   text-decoration: underline; text-underline-offset: 3px; outline: none;
 }
 .session-popup-person { display: flex; align-items: center; gap: 12px; }
-/* Linked PCs：枠なしの縦並び行（アイコン＋名前）。 */
+/* Linked PCs：B案2列コンパクト（小さいアイコン＋名前）。
+ * 人数が多くても左カラムが長く伸びないよう、名前が見えたまま2列に詰める。
+ * スマホ幅（左カラムが全幅）でも2列のまま収まる。 */
 .memo-linked { margin-top: 16px; }
 .memo-linked-head { margin: 0 0 6px; color: var(--accent-dim); font-family: var(--mono); font-size: 12.5px; font-weight: 700; letter-spacing: .04em; }
-.memo-linked-row { display: grid; gap: 2px; }
+.memo-linked-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
 .memo-linked-pc {
-  display: flex; align-items: center; gap: 11px;
-  padding: 5px 8px; margin: 0 -8px; border-radius: 10px;
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  padding: 4px 6px; border-radius: 10px;
   color: var(--ink); text-decoration: none;
 }
 .memo-linked-pc img, .memo-linked-pc-none {
-  flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: 50% 0;
-  display: grid; place-items: center; background: var(--bg-panel); color: var(--faint); font-size: 9px; text-align: center;
+  flex: none; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; object-position: 50% 0;
+  display: grid; place-items: center; background: var(--bg-panel); color: var(--faint); font-size: 7.5px; line-height: 1.1; text-align: center;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--pc-color, var(--line-strong)) 55%, transparent);
 }
-.memo-linked-pc-name { font-family: var(--display); font-size: 15px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.memo-linked-pc-name { min-width: 0; font-family: var(--display); font-size: 13px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 a.memo-linked-pc:hover, a.memo-linked-pc:focus-visible {
   background: var(--hover-wash); outline: none;
 }
