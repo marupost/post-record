@@ -348,24 +348,84 @@ async function convertExistingToWebp(dir, file, maxDim, quality) {
   return target;
 }
 
+// Notion の署名 URL はクエリが毎回変わるが、パス（ファイル ID を含む）は
+// 同じファイルなら変わらず、差し替え・並び替えで別ファイルになると変わる。
+// trackSource 指定時はこのパスのハッシュを画像フォルダ内の
+// .source-manifest.json に記録し、変わったときだけ取り直す。
+// （従来は既存ファイルがあると無条件に再利用していたため、Notion 側で
+// 立ち絵用などを差し替えても古い画像が残り続けた。『渚』2026-12-16）
+const SOURCE_MANIFEST = ".source-manifest.json";
+const sourceManifestCache = new Map();
+function imageSourceHash(url) {
+  let key = String(url);
+  try {
+    const u = new URL(key);
+    key = `${u.origin}${u.pathname}`;
+  } catch { key = key.split(/[?#]/)[0]; }
+  return createHash("sha256").update(key).digest("hex").slice(0, 16);
+}
+async function loadSourceManifest(dir) {
+  if (sourceManifestCache.has(dir)) return sourceManifestCache.get(dir);
+  let manifest = {};
+  try {
+    const parsed = JSON.parse(await readFile(join(dir, SOURCE_MANIFEST), "utf-8"));
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) manifest = parsed;
+  } catch { /* 初回・壊れている場合は空から */ }
+  sourceManifestCache.set(dir, manifest);
+  return manifest;
+}
+async function saveSourceManifest(dir, manifest) {
+  try {
+    await writeFile(join(dir, SOURCE_MANIFEST), JSON.stringify(manifest), "utf-8");
+  } catch { /* 記録できなくても画像自体は使える。次回また判定する */ }
+}
+
 async function downloadImageTo(url, dir, id, relPrefix, opts = {}) {
   if (!url) return null;
   await mkdir(dir, { recursive: true });
   const maxDim = Number(opts?.maxDim) || 0;
   const quality = Number(opts?.quality) || 82;
+  const trackSource = Boolean(opts?.trackSource);
+  const sourceHash = trackSource ? imageSourceHash(url) : null;
+  let existing = null;
+  let manifest = null;
   try {
     const files = await readdir(dir);
-    const existing = files.find((f) => f === `${id}.webp`)
-      ?? files.find((f) => f.startsWith(`${id}.`));
-    if (existing) {
-      // 既存分も再利用のついでに WebP 化して、参照は生成し直される側で追従する。
-      if (maxDim > 0 && !/\.webp$/i.test(existing) && !/\.(gif|svg)$/i.test(existing)) {
-        const converted = await convertExistingToWebp(dir, existing, maxDim, quality);
-        if (converted) return `${relPrefix}/${converted}`;
-      }
-      return `${relPrefix}/${existing}`;
-    }
+    existing = files.find((f) => f === `${id}.webp`)
+      ?? files.find((f) => f.startsWith(`${id}.`) && f !== SOURCE_MANIFEST)
+      ?? null;
   } catch { /* ディレクトリが無い等。後で mkdir 済みなので通常ここには来ない */ }
+  if (existing && trackSource) {
+    manifest = await loadSourceManifest(dir);
+    if (manifest[id] === undefined) {
+      // 初回は既存画像を現在の登録として記録するだけ（全件取り直しを避ける）。
+      // 次回以降、Notion 側で差し替え・並び替え・削除で別ファイルが
+      // この枠に来たらハッシュが変わり、下の取り直しに進む。
+      manifest[id] = sourceHash;
+      await saveSourceManifest(dir, manifest);
+    } else if (manifest[id] !== sourceHash) {
+      // 差し替え検知。取り直しに失敗したら古い画像を残して使う。
+      try {
+        return await fetchAndStoreImage(url, dir, id, relPrefix, maxDim, quality, manifest, sourceHash);
+      } catch (err) {
+        console.warn(`  ⚠ 画像の差し替え取得に失敗しました（既存画像を使います）: ${id} ${err.message}`);
+        return `${relPrefix}/${existing}`;
+      }
+    }
+  }
+  if (existing) {
+    // 既存分も再利用のついでに WebP 化して、参照は生成し直される側で追従する。
+    if (maxDim > 0 && !/\.webp$/i.test(existing) && !/\.(gif|svg)$/i.test(existing)) {
+      const converted = await convertExistingToWebp(dir, existing, maxDim, quality);
+      if (converted) return `${relPrefix}/${converted}`;
+    }
+    return `${relPrefix}/${existing}`;
+  }
+  if (trackSource && !manifest) manifest = await loadSourceManifest(dir);
+  return fetchAndStoreImage(url, dir, id, relPrefix, maxDim, quality, manifest, sourceHash);
+}
+
+async function fetchAndStoreImage(url, dir, id, relPrefix, maxDim, quality, manifest, sourceHash) {
   const res = await fetch(url, {
     signal: AbortSignal.timeout(20000),
     headers: { "User-Agent": "post-record-sync/1.0" },
@@ -386,6 +446,18 @@ async function downloadImageTo(url, dir, id, relPrefix, opts = {}) {
   }
   const file = `${id}.${ext}`;
   await writeFile(join(dir, file), buf);
+  // 拡張子が変わった場合に古い同枠ファイルが残らないよう片付ける。
+  try {
+    for (const f of await readdir(dir)) {
+      if (f !== file && f.startsWith(`${id}.`) && f !== SOURCE_MANIFEST) {
+        try { await unlink(join(dir, f)); } catch { /* 消せなくても参照は新しい方 */ }
+      }
+    }
+  } catch { /* 片付け失敗では止めない */ }
+  if (manifest && sourceHash) {
+    manifest[id] = sourceHash;
+    await saveSourceManifest(dir, manifest);
+  }
   return `${relPrefix}/${file}`;
 }
 
@@ -842,7 +914,7 @@ function warningImageUrl(properties) {
 // 差し替えに追従するため毎回取り直す（対象は登録分だけ）。
 async function downloadWarningImages(items, candidates, opts = {}) {
   const download = opts.download ?? ((url, id) =>
-    downloadImageTo(url, WARNING_DIR, id, "images/sessions/warning", { maxDim: 1200, quality: 85, keepAlpha: true }));
+    downloadImageTo(url, WARNING_DIR, id, "images/sessions/warning", { maxDim: 1200, quality: 85, keepAlpha: true, trackSource: true }));
   const dir = opts.dir ?? WARNING_DIR;
   let done = 0, none = 0;
   for (const item of items ?? []) {
@@ -2170,7 +2242,7 @@ async function applyStandingIllustrations(pcItems, candidates) {
     const locals = [];
     for (const [i, url] of urls.entries()) {
       try {
-        const local = await downloadImageTo(url, PC_ILLUST_DIR, `${item.id}-${i + 1}`, "images/sessions/illustrations", { maxDim: 1400, quality: 85, keepAlpha: true });
+        const local = await downloadImageTo(url, PC_ILLUST_DIR, `${item.id}-${i + 1}`, "images/sessions/illustrations", { maxDim: 1400, quality: 85, keepAlpha: true, trackSource: true });
         if (local) locals.push(local);
       } catch (err) {
         console.warn(`  ⚠ 立ち絵用 画像取得に失敗しました: ${item.id} ${err.message}`);
@@ -2195,7 +2267,7 @@ async function applyPcFaceIcons(pcItems, candidates) {
     const url = candidates?.get(item.id)?.icon ?? null;
     if (!url) { none += 1; continue; }
     try {
-      const local = await downloadImageTo(url, PC_FACE_ICONS_DIR, item.id, "images/sessions/pc-face-icons", { maxDim: 256, quality: 80 });
+      const local = await downloadImageTo(url, PC_FACE_ICONS_DIR, item.id, "images/sessions/pc-face-icons", { maxDim: 256, quality: 80, trackSource: true });
       if (local) { item.display.iconImage = local; done += 1; } else none += 1;
     } catch (err) {
       none += 1;
@@ -2298,7 +2370,7 @@ async function applyHeroImages(pcItems, candidates) {
     const cand = candidates?.get(item.id) ?? {};
     if (cand.top) {
       try {
-        const local = await downloadImageTo(cand.top, PC_TOP_DIR, item.id, "images/sessions/top", { maxDim: 800, quality: 82 });
+        const local = await downloadImageTo(cand.top, PC_TOP_DIR, item.id, "images/sessions/top", { maxDim: 800, quality: 82, trackSource: true });
         if (local) {
           item.display.heroImage = local;
           item.display.heroSource = "top";
