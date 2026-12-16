@@ -3127,11 +3127,15 @@ function extractTopProfileFlow(flow) {
   candidates.sort((a, b) => JSON.stringify(a).length - JSON.stringify(b).length);
   return cleanTopProfileItems(candidates[0]);
 }
-// プロフィール入口の画像。ルートページ左カラム末尾にある
-// キャプション「なう ろーでぃんぐ…▼」の画像（ファイル名は
-// 「00金曜会アイコン.png」）を、タブ右側の入口に使う。
-// キャプションを第一の目印にし、ファイル名でも拾えるようにする。
-function findTopProfileTrigger(items, pending = []) {
+// プロフィール入口とヘッダーの画像。どちらもプロフィール欄
+// （右カラム）の外にあるため、抽出前の本文全体から探す。
+// 入口はルートページ左カラム末尾のキャプション
+// 「なう ろーでぃんぐ…▼」の画像（ファイル名は
+// 「00金曜会アイコン.png」）で、キャプションを第一の目印にし
+// ファイル名でも拾えるようにする。ヘッダーはページ冒頭の
+// 左カラムにある「落書集04.png」（赤い子とグレーの子の絵、
+// キャプション無し）で、ファイル名を目印にする。
+function findTopProfileImage(items, pending = [], { captionIncludes = "", nameIncludes = "" } = {}) {
   let byName = null;
   const walk = (list) => {
     for (const it of list ?? []) {
@@ -3139,11 +3143,11 @@ function findTopProfileTrigger(items, pending = []) {
         && it.src.startsWith("pending-top-profile-")) {
         const caption = String(it.caption ?? "").normalize("NFKC")
           .replace(/[\s　]+/gu, "");
-        if (caption.includes("なうろーでぃんぐ")) return it;
+        if (captionIncludes && caption.includes(captionIncludes)) return it;
         const url = pending[Number(it.src.slice("pending-top-profile-".length))];
         let name = "";
         try { name = decodeURIComponent(new URL(url).pathname); } catch { /* URLでなければ無視 */ }
-        if (!byName && name.includes("金曜会アイコン")) byName = it;
+        if (!byName && nameIncludes && name.includes(nameIncludes)) byName = it;
       }
       const found = walk(it?.items)
         ?? (it?.tabs ?? []).map((t) => walk(t.items)).find(Boolean)
@@ -3192,23 +3196,30 @@ async function fetchTopProfile(linkTargets) {
     }
   };
   await replaceImages(items);
-  // 入口画像はプロフィール欄（右カラム）の外、左カラム末尾にあるため
-  // 抽出前の flow 全体から探す。見つからなければ入口は文字表示に寄せる。
-  let trigger = null;
-  const triggerItem = findTopProfileTrigger(flow, pending);
-  if (triggerItem) {
-    const url = pending[Number(triggerItem.src.slice("pending-top-profile-".length))];
+  // 入口画像とヘッダー画像はプロフィール欄（右カラム）の外にあるため
+  // 抽出前の flow 全体から探す。見つからなければ入口は文字表示に寄せ、
+  // ヘッダーは出さない（ポップアップ自体は開ける）。
+  const downloadProfileImage = async (item, baseName, maxDim) => {
+    if (!item) return null;
+    const url = pending[Number(item.src.slice("pending-top-profile-".length))];
     const local = url
-      ? await downloadImageTo(url, TOP_PROFILE_DIR, "profile-trigger",
+      ? await downloadImageTo(url, TOP_PROFILE_DIR, baseName,
         "images/sessions/top-profile",
-        { maxDim: 256, quality: 85, keepAlpha: true, trackSource: true })
+        { maxDim, quality: 85, keepAlpha: true, trackSource: true })
       : null;
-    if (local) trigger = { src: local, caption: triggerItem.caption ?? "" };
-  }
+    return local ? { src: local, caption: item.caption ?? "" } : null;
+  };
+  const trigger = await downloadProfileImage(
+    findTopProfileImage(flow, pending,
+      { captionIncludes: "なうろーでぃんぐ", nameIncludes: "金曜会アイコン" }),
+    "profile-trigger", 256);
+  const header = await downloadProfileImage(
+    findTopProfileImage(flow, pending, { nameIncludes: "落書集04" }),
+    "profile-header", 1400);
   await writeFile(join(DATA_DIR, "top-profile.json"),
-    JSON.stringify({ generatedAt: new Date().toISOString(), flow: items, trigger }), "utf-8");
-  console.log(`  → ルートページのプロフィール欄を data/top-profile.json に保存（画像 ${images} 件、入口画像 ${trigger ? "あり" : "なし"}）`);
-  return { items: items.length, images, trigger: Boolean(trigger) };
+    JSON.stringify({ generatedAt: new Date().toISOString(), flow: items, trigger, header }), "utf-8");
+  console.log(`  → ルートページのプロフィール欄を data/top-profile.json に保存（画像 ${images} 件、入口画像 ${trigger ? "あり" : "なし"}、ヘッダー画像 ${header ? "あり" : "なし"}）`);
+  return { items: items.length, images, trigger: Boolean(trigger), header: Boolean(header) };
 }
 
 async function main() {
@@ -3591,7 +3602,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, extractTopProfileFlow, findTopProfileTrigger, fetchTopProfile };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, extractTopProfileFlow, findTopProfileImage, fetchTopProfile };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

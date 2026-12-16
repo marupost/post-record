@@ -2514,8 +2514,12 @@ function renderQuotes(data) {
 
 // プロフィール。Notion ルートページ右カラムの PROFILE / TRPG /
 // LIKE 等のトグルと貼り付け画像を、同期が data/top-profile.json
-// へ入れた flow のままポップアップに出す。入口はタブ右側の
-// 「なう ろーでぃんぐ…▼」画像（trigger）。トグルは閉じた状態
+// へ入れた flow からポップアップに出す。入口はタブ右側の
+// 「なう ろーでぃんぐ…▼」画像（trigger）。レイアウトはE案
+// ステッカー風で、ヘッダー画像（header）を大きく上に置き、
+// 入口キャラを白フチ・少し傾けたステッカーで重ね、トグルは
+// 下に2列（スマホ幅は縦積み）。トグル以外の flow（Pathfinder
+// 画像等）はトグルの下に元の順序で出す。トグルは閉じた状態
 // （details）なので、開くまで中身は隠れる。TOP下部の欄は
 // 入口に一本化して置かない。
 let topProfilePromise = null;
@@ -2534,7 +2538,31 @@ function renderTopProfile() {
       const value = await r.json();
       const flow = Array.isArray(value?.flow) ? value.flow : [];
       if (!flow.length) return;
-      box.innerHTML = talkFlowHtml(flow);
+      // トグルはコールアウトの箱から取り出して2列グリッドへ。
+      // 色指定の無いトグル（PROFILE / TRPG）は箱の色を引き継ぐ。
+      // トグル以外の項目は元の順序のままグリッドの下へ出す。
+      const toggles = [];
+      const rest = [];
+      for (const item of flow) {
+        if (item?.type === "callout"
+          && (item.items ?? []).some((x) => x?.type === "toggle")) {
+          for (const inner of item.items) {
+            if (inner?.type === "toggle") {
+              toggles.push(inner.color ? inner : { ...inner, color: item.color });
+            } else if (inner?.type !== "divider" && inner?.type !== "spacer") {
+              rest.push(inner);
+            }
+          }
+        } else if (item?.type === "toggle") {
+          toggles.push(item);
+        } else {
+          rest.push(item);
+        }
+      }
+      box.innerHTML = toggles.length
+        ? `<div class="profile-toggle-grid">${toggles.map((t) => talkFlowHtml([t])).join("")}</div>`
+          + (rest.length ? `<div class="profile-dialog-rest">${talkFlowHtml(rest)}</div>` : "")
+        : talkFlowHtml(flow);
       // モーダル内では拡大表示（ライトボックス）がダイアログの下に
       // 隠れてしまうため、ポップアップ内の画像は拡大対象から外す。
       box.querySelectorAll("img.zoomable").forEach((img) => {
@@ -2554,6 +2582,22 @@ function renderTopProfile() {
         if (triggerLabel) triggerLabel.hidden = true;
       } else {
         showLabel();
+      }
+      // ヘッダー画像＋入口キャラのステッカー。どちらか欠けたら
+      // その分だけ出さず、ポップアップ自体は開けるようにする。
+      const hero = document.getElementById("profile-hero");
+      const heroImg = document.getElementById("profile-hero-img");
+      const sticker = document.getElementById("profile-hero-sticker");
+      const headerSrc = typeof value?.header?.src === "string" ? value.header.src : "";
+      if (hero && heroImg && headerSrc) {
+        heroImg.onerror = () => { hero.hidden = true; };
+        heroImg.src = headerSrc;
+        hero.hidden = false;
+        if (sticker && src) {
+          sticker.onerror = () => { sticker.hidden = true; };
+          sticker.src = src;
+          sticker.hidden = false;
+        }
       }
       triggerBtn.hidden = false;
       if (!triggerBtn.dataset.bound) {

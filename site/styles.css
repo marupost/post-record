@@ -1920,20 +1920,69 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   .profile-trigger:focus-visible img { animation: none; }
 }
 
-/* プロフィールポップアップ：Notion ルートページ右カラムの中身。
- * 元は右側の細いカラムなので、文章が横に伸びすぎない幅にする。
+/* プロフィールポップアップ：E案ステッカー風。ヘッダー画像を
+ * 大きく上に置き、入口キャラを白フチ・少し傾けたステッカーで
+ * 右下に重ね、トグルは下に2列（スマホ幅は縦積み）。
  * トグル見出し（PROFILE 等）は Notion と同じく太字で目立たせる。 */
 .profile-dialog {
   border: 1px solid var(--line-strong);
   border-radius: 16px;
   padding: 18px 20px 22px;
-  width: min(820px, calc(100% - 32px));
+  width: min(860px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
   overflow: auto;
   background: var(--bg-panel);
   color: var(--ink);
   box-shadow: 0 18px 50px rgb(0 0 0 / .35);
 }
+.profile-hero {
+  position: relative;
+  margin: 2px 0 38px;
+}
+.profile-hero[hidden] { display: none; }
+.profile-hero-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+}
+.profile-hero-sticker {
+  position: absolute;
+  right: 16px;
+  bottom: -28px;
+  width: 92px;
+  height: 92px;
+  object-fit: contain;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  box-shadow: 0 8px 20px rgb(0 0 0 / .22);
+  transform: rotate(-6deg);
+}
+.profile-hero-sticker[hidden] { display: none; }
+.profile-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+.profile-toggle-grid .talk-toggle {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--card);
+}
+.profile-toggle-grid .talk-toggle > summary::marker {
+  color: var(--label-accent, var(--accent-text));
+}
+.profile-toggle-grid .talk-toggle-body { margin-left: 4px; }
+.profile-dialog-rest { margin-top: 18px; }
 .profile-dialog::backdrop { background: rgb(0 0 0 / .55); }
 .profile-dialog-head {
   display: flex; align-items: center; justify-content: space-between;
@@ -1956,7 +2005,6 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .profile-dialog-close:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 1px;
 }
-.top-profile-body { max-width: 760px; margin: 0 auto; }
 .top-profile-body > :first-child { margin-top: 0; }
 .profile-dialog .talk-toggle > summary { font-size: 16px; font-weight: 700; }
 .profile-dialog .talk-callout { padding: 14px 18px; }
@@ -1965,6 +2013,14 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   .profile-trigger { width: 40px; height: 38px; }
   .profile-trigger img { width: 36px; height: 36px; }
   .profile-dialog { padding: 14px 14px 18px; width: calc(100% - 20px); }
+  /* スマホ幅は画像→トグルの縦積み。ステッカーは少し小さく。 */
+  .profile-hero { margin-bottom: 34px; }
+  .profile-hero-img { max-height: 240px; }
+  .profile-hero-sticker {
+    right: 10px; bottom: -24px;
+    width: 72px; height: 72px;
+  }
+  .profile-toggle-grid { grid-template-columns: minmax(0, 1fr); }
 }
 #tab-top > .top-row > .section,
 #tab-top > #anniversaries,

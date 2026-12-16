@@ -14,9 +14,9 @@
     try { localStorage.removeItem("post-record-theme"); } catch (e) {}
   </script>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261216-tag-card-clip" />
-  <link rel="preload" href="panels.js?v=20261216-tag-card-clip" as="script" />
-  <link rel="preload" href="app.js?v=20261216-tag-card-clip" as="script" />
+  <link rel="stylesheet" href="styles.css?v=20261216-profile-sticker" />
+  <link rel="preload" href="panels.js?v=20261216-profile-sticker" as="script" />
+  <link rel="preload" href="app.js?v=20261216-profile-sticker" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -219,11 +219,17 @@
 
   <!-- プロフィール（Notion ルートページ右カラムの PROFILE 等の
        トグルと貼り付け画像）。タブ右側の入口画像から開く。
+       E案ステッカー風：ヘッダー画像を大きく上に置き、入口キャラを
+       白フチ・少し傾けたステッカーで重ね、トグルは下に2列。
        トグルは閉じた状態で出し、開くまで中身は隠れる。 -->
   <dialog id="profile-dialog" class="profile-dialog" aria-label="プロフィール">
     <div class="profile-dialog-head">
       <h2>PROFILE</h2>
       <button type="button" class="profile-dialog-close" id="profile-dialog-close" aria-label="閉じる">×</button>
+    </div>
+    <div class="profile-hero" id="profile-hero" hidden>
+      <img class="profile-hero-img" id="profile-hero-img" alt="" decoding="async">
+      <img class="profile-hero-sticker" id="profile-hero-sticker" alt="" decoding="async" hidden>
     </div>
     <div class="top-profile-body profile-dialog-body" id="top-profile-body"></div>
   </dialog>
@@ -252,8 +258,8 @@
   <script data-goatcounter="https://marupost.goatcounter.com/count"
           data-goatcounter-settings='{"no_onload":true}'
           async src="//gc.zgo.at/count.js"></script>
-  <script src="panels.js?v=20261216-tag-card-clip"></script>
-  <script src="app.js?v=20261216-tag-card-clip"></script>
+  <script src="panels.js?v=20261216-profile-sticker"></script>
+  <script src="app.js?v=20261216-profile-sticker"></script>
   <script src="reactions.js?v=20261215-reactions3"></script>
 </body>
 </html>
