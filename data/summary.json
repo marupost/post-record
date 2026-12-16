@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T20:28:42.500Z",
+  "generatedAt": "2026-12-16T21:29:13.709Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -100,23 +100,23 @@
   "bodies": {
     "total": 4345,
     "fetched": 300,
-    "refetched": 300,
-    "kept": 1777,
-    "pending": 2268,
+    "refetched": 291,
+    "kept": 2068,
+    "pending": 1977,
     "pendingByDb": {
-      "games": 395,
-      "records": 1164,
-      "others-children": 645,
-      "imagesongs": 63,
+      "records": 1115,
+      "games": 275,
+      "others-children": 586,
       "people": 1
     },
     "fetchByDb": {
-      "games": 162,
-      "people": 133,
-      "others-children": 1,
-      "records": 4
+      "pc": 9,
+      "games": 120,
+      "records": 49,
+      "others-children": 59,
+      "imagesongs": 63
     },
-    "refetchPending": 2268,
+    "refetchPending": 1977,
     "failed": 0,
     "pruned": 0,
     "encrypted": 9,
@@ -132,8 +132,12 @@
     "images": 197
   },
   "stickers": {
-    "pcs": 20,
-    "images": 24
+    "pcs": 22,
+    "images": 27
+  },
+  "bubbleFont": {
+    "chars": 92,
+    "bytes": 1928
   },
   "pcIcons": {
     "done": 263,
@@ -162,11 +166,11 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 7184,
-    "totalBytes": 278305368,
-    "candidates": 1,
-    "converted": 1,
-    "savedBytes": 5560,
+    "scanned": 7187,
+    "totalBytes": 278349300,
+    "candidates": 0,
+    "converted": 0,
+    "savedBytes": 0,
     "skipped": 0,
     "remaining": 0,
     "remainingBytes": 0,
