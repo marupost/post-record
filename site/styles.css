@@ -3381,6 +3381,93 @@ body.lightbox-open { overflow: hidden; }
     transition: background-color .45s ease;
   }
 }
+
+/* PC詳細ステッカー（A案）：立ち絵の足元右に140px・-3°で貼る。
+ * 四角い台紙は置かず、TOPステッカーと同じく透過形に沿った
+ * 白フチ（drop-shadow 8方向）＋影。台詞はホバー／フォーカス／
+ * タップ（.is-open）時だけ白い丸角吹き出しに出す。 */
+.pc-sticker {
+  --sticker-shadow: rgb(0 0 0 / .3);
+  position: absolute; right: 1%; bottom: 14px; z-index: 8;
+  width: 140px; margin: 0; padding: 10px;
+  border: 0; background: none; cursor: pointer;
+  transform: rotate(-3deg);
+  transition: transform .25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.pc-sticker:not(:has(.pc-sticker-frame img)) { display: none; }
+.pc-sticker:hover, .pc-sticker:focus-visible, .pc-sticker.is-open {
+  transform: rotate(0deg) translateY(-4px) scale(1.03);
+}
+.pc-sticker:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 12px;
+}
+.pc-sticker-frame { display: block; }
+.pc-sticker-frame img {
+  display: none;
+  width: 100%; height: auto; max-height: 190px;
+  object-fit: contain;
+  filter:
+    drop-shadow(2px 0 0 #fff) drop-shadow(1.5px 1.5px 0 #fff)
+    drop-shadow(0 2px 0 #fff) drop-shadow(-1.5px 1.5px 0 #fff)
+    drop-shadow(-2px 0 0 #fff) drop-shadow(-1.5px -1.5px 0 #fff)
+    drop-shadow(0 -2px 0 #fff) drop-shadow(1.5px -1.5px 0 #fff)
+    drop-shadow(0 6px 9px var(--sticker-shadow));
+}
+.pc-sticker-frame img.is-active { display: block; }
+:root:not([data-theme="light"]) .pc-sticker { --sticker-shadow: rgb(0 0 0 / .6); }
+.pc-sticker-bubble {
+  position: absolute; right: 52%; bottom: calc(100% - 4px); z-index: 2;
+  width: max-content; max-width: 220px;
+  padding: 9px 13px;
+  background: #ffffff; color: #262626;
+  border: 2px solid #262626; border-radius: 14px;
+  box-shadow: 0 6px 16px rgb(0 0 0 / .22);
+  font-size: 14px; line-height: 1.55; text-align: left;
+  white-space: pre-line; overflow-wrap: anywhere;
+  opacity: 0; transform: translateY(6px) scale(.96);
+  transform-origin: 85% 100%;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.pc-sticker-bubble::after {
+  content: ""; position: absolute; right: 20px; bottom: -8px;
+  width: 13px; height: 13px;
+  background: #ffffff;
+  border-right: 2px solid #262626; border-bottom: 2px solid #262626;
+  transform: rotate(45deg);
+}
+.pc-sticker:hover .pc-sticker-bubble,
+.pc-sticker:focus-visible .pc-sticker-bubble,
+.pc-sticker.is-open .pc-sticker-bubble {
+  opacity: 1; transform: translateY(0) scale(1);
+}
+.pc-sticker-count {
+  position: absolute; right: 2px; bottom: 2px;
+  padding: 1px 7px; border-radius: 999px;
+  background: rgb(20 20 24 / .82); color: #ffffff;
+  font-family: var(--mono); font-size: 11px; font-weight: 700; line-height: 1.5;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-sticker, .pc-sticker-bubble { transition: opacity .15s ease; }
+  .pc-sticker:hover, .pc-sticker:focus-visible, .pc-sticker.is-open {
+    transform: rotate(-3deg);
+  }
+}
+@media (max-width: 900px) {
+  /* スマホは約100px。ステージが縦積みになるため、立ち絵の下端へ
+   * 負マージンで重ねて右寄せし、台詞（縦書き→横書き）の上に置く。 */
+  .pc-sticker {
+    position: relative; right: auto; bottom: auto;
+    align-self: flex-end;
+    width: 104px; padding: 8px;
+    margin: -104px 4px 0 0;
+  }
+  .pc-sticker-frame img { max-height: 140px; }
+  .pc-sticker-bubble { max-width: min(220px, 68vw); }
+}
+
 /* 台詞は真ん中の立ち絵の両脇に縦書きで置く（右が先、左が後）。
  * 矢印（ステージ両端）と重ならないよう幅を制限し、長い台詞は
  * 高さで折り返して次の列へ回す。クリックは立ち絵へ通す。 */

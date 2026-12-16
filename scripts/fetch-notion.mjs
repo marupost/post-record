@@ -142,6 +142,7 @@ const PC_TOP_DIR = join(__dirname, "..", "site", "images", "sessions", "top");
 const PC_ICONS_DIR = join(__dirname, "..", "site", "images", "sessions", "pc-icons");
 const PC_FACE_ICONS_DIR = join(__dirname, "..", "site", "images", "sessions", "pc-face-icons");
 const PC_ILLUST_DIR = join(__dirname, "..", "site", "images", "sessions", "illustrations");
+const PC_STICKER_DIR = join(SESSIONS_DIR, "stickers");
 // 同期コミット対象（site/images/sessions 配下）に置く。
 const WARNING_DIR = join(SESSIONS_DIR, "warning");
 const PEOPLE_COVERS_DIR = join(SESSIONS_DIR, "people");
@@ -659,6 +660,7 @@ function imageSpecForRel(rel) {
   if (r.includes("sessions/warning/")) return { maxDim: 1200, quality: 85 };
   if (r.includes("sessions/top/") || r.includes("sessions/pc-icons/")) return { maxDim: 800, quality: 82 };
   if (r.includes("sessions/pc-face-icons/")) return { maxDim: 256, quality: 80 };
+  if (r.includes("sessions/stickers/")) return { maxDim: 560, quality: 85 }; // PC詳細ステッカー
   if (r.startsWith("quote-icons/")) return { maxDim: 160, quality: 82 };
   if (r.startsWith("sessions/")) return { maxDim: 800, quality: 80 };
   if (r.startsWith("pc-covers/") || r.startsWith("memos/") || r.startsWith("on-this-day/")) {
@@ -2548,6 +2550,43 @@ async function applyStandingIllustrations(pcItems, candidates) {
   return { pcs, images };
 }
 
+
+// PC詳細ステッカー（A案、まる承認 2026-12-17）。Notionプロパティ
+// 「ステッカー用」（ファイル＆メディア）に登録された画像を、立ち絵の
+// 足元右に透過形の白フチ付きで貼る。台詞は「ステッカー台詞」
+// （テキスト、DISPLAY.pc の stickerLine）で、ホバー時だけ吹き出しに
+// 出す。プロパティ自体が無い／未登録のPCでは何も出さないので、
+// まるがプロパティを作る前でも同期・表示とも壊れない。
+// 複数枚登録されていたら表示側でクリック切り替えする。
+async function applyPcStickers(pcItems, candidates) {
+  let pcs = 0, images = 0;
+  for (const item of pcItems ?? []) {
+    if (item.locked) continue;
+    item.display = item.display ?? {};
+    delete item.display.stickerImages;
+    const urls = candidates?.get(item.id)?.sticker ?? [];
+    if (!urls.length) { delete item.display.stickerLine; continue; }
+    const locals = [];
+    for (const [i, url] of urls.entries()) {
+      try {
+        const local = await downloadImageTo(url, PC_STICKER_DIR, `${item.id}-${i + 1}`, "images/sessions/stickers", { maxDim: 560, quality: 85, keepAlpha: true, trackSource: true, verifyOnBootstrap: true });
+        if (local) locals.push(local);
+      } catch (err) {
+        console.warn(`  ⚠ ステッカー用 画像取得に失敗しました: ${item.id} ${err.message}`);
+      }
+    }
+    if (locals.length) {
+      item.display.stickerImages = locals;
+      pcs += 1;
+      images += locals.length;
+    } else {
+      delete item.display.stickerLine;
+    }
+  }
+  console.log(`  → ステッカー用プロパティ：${pcs} 人・計 ${images} 枚`);
+  return { pcs, images };
+}
+
 async function applyPcFaceIcons(pcItems, candidates) {
   let done = 0, none = 0;
   for (const item of pcItems ?? []) {
@@ -2765,6 +2804,7 @@ const DISPLAY = {
     attributeTags: "属性タグ",
     representative: "代表シナリオ",
     face: "見目ある？",
+    stickerLine: "ステッカー台詞",
   },
   records: {
     title: "シナリオタイトル",
@@ -3466,6 +3506,7 @@ async function main() {
             icon: firstFileUrl(props["アイコン"]),
             top: topFileUrl(props["TOP用"]),
             standing: standingFileUrls(props["立ち絵用"]),
+            sticker: standingFileUrls(props["ステッカー用"]),
           });
         }
         if (db.key === "records") {
@@ -3733,6 +3774,7 @@ async function main() {
   }
   if (itemsByDb.pc) {
     summary.standing = await applyStandingIllustrations(itemsByDb.pc, pcCoverCandidates);
+    summary.stickers = await applyPcStickers(itemsByDb.pc, pcCoverCandidates);
     summary.pcIcons = await applyPcFaceIcons(itemsByDb.pc, pcCoverCandidates);
     summary.hero = await applyHeroImages(itemsByDb.pc, pcCoverCandidates);
     summary.placeholderCovers = await dropPlaceholderPcCovers(itemsByDb.pc);
@@ -3793,7 +3835,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

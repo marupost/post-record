@@ -3218,6 +3218,25 @@ function pcHistoryHtml(data, item) {
     </section>`;
 }
 
+
+// PC詳細ステッカー（A案）。「ステッカー用」登録があるPCだけ、
+// 立ち絵の足元右に透過形の白フチ付きで貼る。台詞（ステッカー台詞）
+// はホバー／フォーカス／タップ時だけ吹き出しに出す。2枚以上
+// 登録されていたらクリックで画像が切り替わる（bindDetailLinks）。
+function pcStickerHtml(item) {
+  const d = item.display ?? {};
+  const images = asArray(d.stickerImages).map(asString).filter(Boolean);
+  if (!images.length) return "";
+  const line = asString(d.stickerLine).trim();
+  const label = [latexPlainText(item.title), line].filter(Boolean).join("：")
+    + (images.length > 1 ? "（クリックでステッカー切り替え）" : "");
+  return `<button type="button" class="pc-sticker" aria-label="${esc(label)}">
+      <span class="pc-sticker-frame">${images.map((src, i) => `<img class="${i === 0 ? "is-active" : ""}" src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`).join("")}</span>
+      ${line ? `<span class="pc-sticker-bubble" aria-hidden="true">${esc(line)}</span>` : ""}
+      ${images.length > 1 ? `<span class="pc-sticker-count" aria-hidden="true">1 / ${images.length}</span>` : ""}
+    </button>`;
+}
+
 function pcDetailHeadHtml(data, item, parts) {
   const d = item.display ?? {};
   const color = pcColor(item);
@@ -3262,6 +3281,7 @@ function pcDetailHeadHtml(data, item, parts) {
     </div>
     <div class="pc-stage">
       ${illustHtml}
+      ${pcStickerHtml(item)}
       ${pcQuotesHtml(quote)}
     </div>
     <div class="pc-hero-col pc-hero-col--right">
@@ -4537,6 +4557,23 @@ function bindDetailLinks() {
       else location.hash = backBtn.dataset.detailBack;
       return;
     }
+    const stickerBtn = e.target.closest?.(".pc-sticker");
+    if (stickerBtn) {
+      // タップでも台詞吹き出しが見えるよう開閉を切り替え、
+      // 2枚以上登録されていたらクリックごとに次の絵へ回す。
+      stickerBtn.classList.toggle("is-open");
+      const imgs = [...stickerBtn.querySelectorAll(".pc-sticker-frame img")];
+      if (imgs.length > 1) {
+        const cur = Math.max(0, imgs.findIndex((el) => el.classList.contains("is-active")));
+        const next = (cur + 1) % imgs.length;
+        imgs.forEach((el, i) => el.classList.toggle("is-active", i === next));
+        const count = stickerBtn.querySelector(".pc-sticker-count");
+        if (count) count.textContent = `${next + 1} / ${imgs.length}`;
+      }
+      return;
+    }
+    document.querySelectorAll(".pc-sticker.is-open")
+      .forEach((el) => el.classList.remove("is-open"));
     const illustSelectBtn = e.target.closest?.(".pc-illust-select-btn");
     if (illustSelectBtn) {
       const stack = illustSelectBtn.closest(".pc-hero")?.querySelector(".pc-illust-stack");
