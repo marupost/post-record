@@ -1869,11 +1869,20 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 #tab-top > .hero { margin-bottom: 0; }
 #tab-top > .top-row,
 #tab-top > #anniversaries,
-#tab-top > .play-row {
+#tab-top > .play-row,
+#tab-top > .top-profile {
   margin-top: 32px;
   padding-top: 32px;
   border-top: 1px solid var(--line);
 }
+
+/* TOP 下部：Notion ルートページ右カラムのプロフィール欄。
+ * 元は右側の細いカラムなので、文章が横に伸びすぎない幅で中央に置く。
+ * トグル見出し（PROFILE 等）は Notion と同じく太字で目立たせる。 */
+.top-profile-body { max-width: 760px; margin: 0 auto; }
+.top-profile-body > :first-child { margin-top: 0; }
+.top-profile .talk-toggle > summary { font-size: 16px; font-weight: 700; }
+.top-profile .talk-callout { padding: 14px 18px; }
 #tab-top > .top-row > .section,
 #tab-top > #anniversaries,
 #tab-top > .play-row > .section {

@@ -121,6 +121,11 @@ const SESSION_IMAGE_NEW_PER_SYNC = 100;
 const SESSION_IMAGE_NONE_RECHECK_DAYS = 30;
 const DETAIL_DIR = join(__dirname, "..", "site", "data", "detail");
 const DETAIL_IMAGES_DIR = join(SESSIONS_DIR, "detail");
+// ルートページ（POST LOG）右カラムのプロフィール欄。MENU / PROFILE /
+// TRPG / LIKE / GOOD AT / DISLIKE / NOT GOOD AT のトグルと貼り付け画像は
+// どのDBにも属さないため、従来は同期対象外でサイトに出ていなかった。
+const ROOT_PAGE_ID = "22597533-5d7b-8050-98a7-e540760e7031";
+const TOP_PROFILE_DIR = join(SESSIONS_DIR, "top-profile");
 const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 // v3: column_list を平坦化せず、カラム構造（width_ratio 含む）を保持する。
 // v4: rich text の色指定（annotations.color）とブロック色を保持する。
@@ -3023,6 +3028,147 @@ async function queryAll(databaseId) {
   return rows;
 }
 
+// ---- ルートページ右カラム（プロフィール欄）の取り込み ----
+// PROFILE 等のトグルと貼り付け画像はルートページ本文にだけある。
+// 右カラム（PROFILE トグルを含む一番小さいカラム）を抜き出し、
+// サイト側で既に表示している THIS YEAR の見出し・DB、
+// 管理用リンク集 NOTTER、中身の無いトグル（MENU のボタン等
+// Notion 固有ブロックは取得できない）は除いて保存する。
+// トグルは閉じたまま表示されるため、中身は開くまで隠れる。
+function topProfileLabel(text) {
+  return String(text ?? "").normalize("NFKC").replace(/[\s　]+/gu, " ").trim().toUpperCase();
+}
+function topProfileToggleLabels(items, out = []) {
+  for (const it of items ?? []) {
+    if (it?.type === "toggle") out.push(topProfileLabel(it.text));
+    topProfileToggleLabels(it?.items, out);
+    for (const t of it?.tabs ?? []) topProfileToggleLabels(t.items, out);
+    for (const c of it?.columns ?? []) topProfileToggleLabels(c.items, out);
+  }
+  return out;
+}
+function topProfileMeaningful(items) {
+  return (items ?? []).some((it) => {
+    if (!it || it.type === "divider" || it.type === "spacer") return false;
+    if (it.type === "text") return Boolean(String(it.text ?? "").trim());
+    if (it.type === "callout" || it.type === "toggle")
+      return topProfileMeaningful(it.items);
+    if (it.type === "tabs") return (it.tabs ?? []).some((t) => topProfileMeaningful(t.items));
+    if (it.type === "columns") return (it.columns ?? []).some((c) => topProfileMeaningful(c.items));
+    return true;
+  });
+}
+function cleanTopProfileItems(items) {
+  const out = [];
+  for (const it of items ?? []) {
+    if (!it) continue;
+    if (it.type === "text") {
+      // DB リンクと、TOP で既にグラフ表示している THIS YEAR 見出しは除く。
+      if (["child_database", "child_page", "link_to_page"].includes(it.style)) continue;
+      if (/THIS[\s~]*YEAR/.test(topProfileLabel(it.text))) continue;
+      if (!String(it.text ?? "").trim()) continue;
+      out.push(it);
+      continue;
+    }
+    if (it.type === "callout" || it.type === "toggle") {
+      if (topProfileLabel(it.text) === "NOTTER") continue;
+      const inner = cleanTopProfileItems(it.items);
+      // 中身が無いトグル（MENU のボタンだけ等）と空のコールアウトは出さない。
+      if (!topProfileMeaningful(inner)) continue;
+      out.push({ ...it, items: inner });
+      continue;
+    }
+    if (it.type === "tabs") {
+      const tabs = (it.tabs ?? [])
+        .map((t) => ({ ...t, items: cleanTopProfileItems(t.items) }))
+        .filter((t) => topProfileMeaningful(t.items));
+      if (tabs.length) out.push({ ...it, tabs });
+      continue;
+    }
+    if (it.type === "columns") {
+      const columns = (it.columns ?? [])
+        .map((c) => ({ ...c, items: cleanTopProfileItems(c.items) }))
+        .filter((c) => topProfileMeaningful(c.items));
+      if (columns.length) out.push({ ...it, columns });
+      continue;
+    }
+    out.push(it);
+  }
+  // 前後・連続の区切り線と空きを畳む。
+  const folded = [];
+  for (const it of normalizeSpacers(out)) {
+    if (it.type === "divider"
+      && (!folded.length || folded.at(-1).type === "divider")) continue;
+    folded.push(it);
+  }
+  while (folded.length && folded.at(-1).type === "divider") folded.pop();
+  return folded;
+}
+function extractTopProfileFlow(flow) {
+  const candidates = [];
+  const walk = (items) => {
+    for (const it of items ?? []) {
+      if (it?.type === "columns") {
+        for (const col of it.columns ?? []) {
+          const labels = topProfileToggleLabels(col.items);
+          if (labels.includes("PROFILE")) candidates.push(col.items);
+          walk(col.items);
+        }
+      }
+      walk(it?.items);
+      for (const t of it?.tabs ?? []) walk(t.items);
+    }
+  };
+  walk(flow);
+  if (!candidates.length) return [];
+  // 外側のカラム全体ではなく、プロフィール欄そのもののカラムを選ぶ。
+  candidates.sort((a, b) => JSON.stringify(a).length - JSON.stringify(b).length);
+  return cleanTopProfileItems(candidates[0]);
+}
+async function fetchTopProfile(linkTargets) {
+  const pending = [];
+  const flow = await fetchPageFlow(ROOT_PAGE_ID, {
+    maxDepth: 8,
+    maxCalls: DETAIL_MAX_CALLS,
+    linkTargets,
+    // 抽出対象外（左カラム・タブ内等）の画像まで落とさないよう、
+    // 一旦プレースホルダにして、残った画像だけ後でダウンロードする。
+    download: async (url) => {
+      const i = pending.length;
+      pending.push(url);
+      return `pending-top-profile-${i}`;
+    },
+    onTruncate: (calls) => console.warn(
+      `  ⚠ ルートページ本文が大きすぎて取得を打ち切りました（${calls}回）`),
+  });
+  const items = extractTopProfileFlow(flow);
+  if (!items.length) throw new Error("プロフィール欄（PROFILE トグル）が見つかりませんでした");
+  let images = 0;
+  const replaceImages = async (list) => {
+    for (const it of list ?? []) {
+      if (it?.type === "image" && typeof it.src === "string"
+        && it.src.startsWith("pending-top-profile-")) {
+        const url = pending[Number(it.src.slice("pending-top-profile-".length))];
+        images += 1;
+        const local = url
+          ? await downloadImageTo(url, TOP_PROFILE_DIR, `top-profile-${images}`,
+            "images/sessions/top-profile",
+            { maxDim: 1400, quality: 85, keepAlpha: true, trackSource: true })
+          : null;
+        it.src = local ?? "";
+      }
+      await replaceImages(it?.items);
+      for (const t of it?.tabs ?? []) await replaceImages(t.items);
+      for (const c of it?.columns ?? []) await replaceImages(c.items);
+    }
+  };
+  await replaceImages(items);
+  await writeFile(join(DATA_DIR, "top-profile.json"),
+    JSON.stringify({ generatedAt: new Date().toISOString(), flow: items }), "utf-8");
+  console.log(`  → ルートページのプロフィール欄を data/top-profile.json に保存（画像 ${images} 件）`);
+  return { items: items.length, images };
+}
+
 async function main() {
   await mkdir(DATA_DIR, { recursive: true });
 
@@ -3383,6 +3529,14 @@ async function main() {
   }
   summary.pcPanels = await embedPcChildRows(itemsByDb);
 
+  // ルートページ右カラムのプロフィール欄（トグル・貼り付け画像）。
+  // 失敗しても前回の top-profile.json を残し、同期全体は止めない。
+  try {
+    summary.topProfile = await fetchTopProfile(buildLinkTargets(itemsByDb));
+  } catch (err) {
+    console.warn(`  ⚠ プロフィール欄の取得に失敗しました（前回の表示を維持）: ${err.message}`);
+  }
+
   // 既存画像の WebP 移行（大きい順・段階的）。JSON 参照も書き換えるので、
   // すべての JSON 生成が終わった最後に行う。
   try {
@@ -3395,7 +3549,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, extractTopProfileFlow, fetchTopProfile };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

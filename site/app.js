@@ -2463,6 +2463,30 @@ function renderQuotes(data) {
   nextQuote();
 }
 
+// TOP 下部のプロフィール欄。Notion ルートページ右カラムの
+// PROFILE / TRPG / LIKE 等のトグルと貼り付け画像を、同期が
+// data/top-profile.json へ入れた flow のまま出す。トグルは
+// 閉じた状態（details）なので、開くまで中身は隠れる。
+let topProfilePromise = null;
+function renderTopProfile() {
+  if (topProfilePromise) return topProfilePromise;
+  topProfilePromise = (async () => {
+    const sec = document.getElementById("top-profile");
+    const box = document.getElementById("top-profile-body");
+    if (!sec || !box) return;
+    try {
+      const r = await fetch("data/top-profile.json", { cache: "no-cache" });
+      if (!r.ok) return;
+      const value = await r.json();
+      const flow = Array.isArray(value?.flow) ? value.flow : [];
+      if (!flow.length) return;
+      box.innerHTML = talkFlowHtml(flow);
+      sec.hidden = false;
+    } catch { /* 無ければ出さない */ }
+  })();
+  return topProfilePromise;
+}
+
 // ---- アクセス解析（GoatCounter）----
 // タブ切り替え型 SPA のため、index.html 側で自動計測を止め（no_onload）、
 // ここから仮想ページビューを送る。送るのはタブ・詳細の「種類だけ」で、
@@ -5183,6 +5207,7 @@ function renderTab(tab) {
       renderGamesCalendar(data);
       bindCalendar(data);
       renderQuotes(data);
+      renderTopProfile();
       break;
     case "update":
       renderUpdates(data);
@@ -5226,6 +5251,7 @@ function requestTopRender() {
     ensureData(["records"]).then(() => renderTopPart("records")),
     ensureData(["games"]).then(() => renderTopPart("games")),
     ensureData(["misc-quotes", "pc"]).then(() => renderTopPart("quotes")),
+    renderTopProfile(),
   ];
   Promise.all(jobs).then(() => {
     renderedTabs.add("top");
