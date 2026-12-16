@@ -1421,7 +1421,7 @@ function memoImageCardHtml(m, showCount = false, opts = {}) {
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${cover ? `<img class="update-pc-cover-img${thumb.blur ? " cushion-img" : ""}" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
-        <span class="memo-cover-label">${memoTypeLabels(m)}</span>
+        ${memoIsImage(m) || memoIsVideo(m) ? "" : `<span class="memo-cover-label">${memoTypeLabels(m)}</span>`}
         ${showCount && !m.locked && imageCount > 1 ? `<span class="memo-count-badge">#${imageCount}</span>` : ""}
         <span class="update-pc-name">${lockedTitleHtml(m.title, m.locked)}</span>
         <div class="update-pc-hover">
