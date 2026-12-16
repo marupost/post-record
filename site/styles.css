@@ -1980,9 +1980,31 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   border-radius: 12px;
   background: var(--card);
 }
+/* トグルの三角は Notion の色指定（notion-block--*）に合わせる。
+ * 色指定の無いトグルは app.js がコールアウトの箱の色を引き継ぐ
+ * （PROFILE / TRPG は紫）ので、ここでは色クラスごとに三角だけ塗る。
+ * --label-accent は notion-block--* では定義されないため使わない。 */
 .profile-toggle-grid .talk-toggle > summary::marker {
-  color: var(--label-accent, var(--accent-text));
+  color: var(--accent-text);
 }
+.profile-toggle-grid .talk-toggle.notion-block--gray > summary::marker,
+.profile-toggle-grid .talk-toggle.notion-block-bg--gray > summary::marker { color: var(--nt-gray); }
+.profile-toggle-grid .talk-toggle.notion-block--brown > summary::marker,
+.profile-toggle-grid .talk-toggle.notion-block-bg--brown > summary::marker { color: var(--nt-brown); }
+.profile-toggle-grid .talk-toggle.notion-block--orange > summary::marker,
+.profile-toggle-grid .talk-toggle.notion-block-bg--orange > summary::marker { color: var(--nt-orange); }
+.profile-toggle-grid .talk-toggle.notion-block--yellow > summary::marker,
+.profile-toggle-grid .talk-toggle.notion-block-bg--yellow > summary::marker { color: var(--nt-yellow); }
+.profile-toggle-grid .talk-toggle.notion-block--green > summary::marker,
+.profile-toggle-grid .talk-toggle.notion-block-bg--green > summary::marker { color: var(--nt-green); }
+.profile-toggle-grid .talk-toggle.notion-block--blue > summary::marker,
+.profile-toggle-grid .talk-toggle.notion-block-bg--blue > summary::marker { color: var(--nt-blue); }
+.profile-toggle-grid .talk-toggle.notion-block--purple > summary::marker,
+.profile-toggle-grid .talk-toggle.notion-block-bg--purple > summary::marker { color: var(--nt-purple); }
+.profile-toggle-grid .talk-toggle.notion-block--pink > summary::marker,
+.profile-toggle-grid .talk-toggle.notion-block-bg--pink > summary::marker { color: var(--nt-pink); }
+.profile-toggle-grid .talk-toggle.notion-block--red > summary::marker,
+.profile-toggle-grid .talk-toggle.notion-block-bg--red > summary::marker { color: var(--nt-red); }
 .profile-toggle-grid .talk-toggle-body { margin-left: 4px; }
 .profile-dialog-rest { margin-top: 18px; }
 .profile-dialog::backdrop { background: rgb(0 0 0 / .55); }
