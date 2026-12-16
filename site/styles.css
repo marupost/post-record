@@ -1424,6 +1424,16 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   letter-spacing: .3em;
   color: var(--faint);
 }
+/* 表示できる画像があるときは、下に置いた「NO IMAGE／NO COVER」表記を
+ * 消す（背景透過画像だと透けて見えてしまうため）。画像が読み込めず
+ * onerror で取り除かれた場合は、表記が従来通り戻る。 */
+.update-pc-cover:has(> img) > .update-pc-cover--none,
+.session-cover:has(> img) > .session-cover--none,
+.update-tl-thumb:has(> img) > .update-pc-cover--none,
+.childdb-grid-cover:has(> img) > .update-pc-cover--none,
+.session-detail-cover:has(> img) > .session-cover--none {
+  display: none;
+}
 .update-pc-cover::after {
   /* 画像の下部を暗くして、名前が読めるようにする */
   content: "";
