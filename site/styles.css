@@ -4038,6 +4038,13 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
   transition: border-color .15s, box-shadow .15s, transform .15s;
 }
 .tag-card-hash { font-family: var(--mono); font-size: 18px; font-weight: 700; line-height: 1; color: var(--label-accent, var(--accent-text)); }
+/* 用語アイコン（案C、2026-12-16）：吹き出し・塗り＋横線。色は用語
+ * ピンク固定（ダークはX1ネオン）。横線は置かれた面の色で抜く
+ * （カード上は --card、プレビュー見出しは --bg-panel）。 */
+.tag-card-hash--yougo { color: #ec407a; --yougo-line: var(--card); }
+:root:not([data-theme="light"]) .tag-card-hash--yougo { color: #fa42a4; }
+.yougo-icon { display: block; width: 1.1em; height: 1.1em; }
+.yougo-icon path[fill="none"] { stroke: var(--yougo-line, var(--card)); }
 .tag-card-name { font-size: 13px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
 .tag-card:hover, .tag-card:focus-visible {
   border-color: var(--selected-color); outline: none;
@@ -4066,6 +4073,7 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
   font-size: 30px; letter-spacing: .03em; overflow-wrap: anywhere;
 }
 .tag-preview-name .tag-card-hash { font-size: 26px; margin-right: 6px; }
+.tag-preview-name .tag-card-hash--yougo { display: inline-block; vertical-align: -0.14em; --yougo-line: var(--bg-panel); }
 .tag-preview-chips { margin-top: 10px; }
 .tag-preview-box {
   margin-top: 14px; padding: 12px 14px;

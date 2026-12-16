@@ -1171,7 +1171,7 @@ function tagPopupHtml(t) {
       ? `<span class="tag-pc-card"${style} title="${esc(latexPlainText(p.title))}">${inner}</span>`
       : `<a class="tag-pc-card"${style} href="#pc/${esc(p.id)}" data-tag-popup-close title="${esc(latexPlainText(p.title))}">${inner}</a>`;
   };
-  return `<h3 class="tag-preview-name ${tagColorClass(t)}"><span class="tag-card-hash" aria-hidden="true">#</span>${richTextHtml(t.title)}</h3>
+  return `<h3 class="tag-preview-name ${tagColorClass(t)}">${isYougoTag(t) ? yougoIconHtml() : `<span class="tag-card-hash" aria-hidden="true">#</span>`}${richTextHtml(t.title)}</h3>
     ${chips ? `<div class="badge-row tag-preview-chips">${chips}</div>` : ""}
     ${box("概要", d.overview)}${box("説明", d.description)}
     <h4 class="tag-preview-pcs-head">該当PC（${linked.length}）</h4>
@@ -1502,14 +1502,20 @@ function tagMajorColorStyle(group, idx = 0) {
     ?? TAG_MAJOR_COLOR_CYCLE[idx % TAG_MAJOR_COLOR_CYCLE.length];
   return ` style="--tag-sel-light:${light};--tag-sel-dark:${dark}"`;
 }
+// 用語アイコン（案C、2026-12-16 まる選択）：吹き出し・塗り＋横線、
+// しっぽ右下。インラインSVGで、色は用語ピンク（ライト #ec407a／
+// ダーク X1ネオン #fa42a4）をCSS側で付ける。横線は背景色で抜く。
+function yougoIconHtml() {
+  return `<span class="tag-card-hash tag-card-hash--yougo" aria-hidden="true"><svg class="yougo-icon" viewBox="0 0 24 24" focusable="false"><path d="M16 15.5 17.2 22 9.6 15.5Z" fill="currentColor"/><rect x="3" y="3" width="18" height="14" rx="4" fill="currentColor"/><path d="M7 7.5h10M7 11h7" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg></span>`;
+}
 function tagCardHtml(t, selected) {
-  // 用語は「◆」で区別する。該当PC人数はカードに出さない
+  // 用語は吹き出しアイコンで区別する。該当PC人数はカードに出さない
   // （2026-12-16 まる指定。用語タブと同じ形に揃える）。
   const yougo = isYougoTag(t);
   return `<button type="button" class="tag-card ${tagColorClass(t)}${selected ? " tag-card--selected" : ""}"
       data-tag-card="${esc(t.id)}" aria-pressed="${selected ? "true" : "false"}"
       title="${esc(latexPlainText(t.title))}">
-    <span class="tag-card-hash" aria-hidden="true">${yougo ? "◆" : "#"}</span>
+    ${yougo ? yougoIconHtml() : `<span class="tag-card-hash" aria-hidden="true">#</span>`}
     <span class="tag-card-name">${richTextHtml(t.title)}</span>
   </button>`;
 }
@@ -1571,7 +1577,7 @@ function tagPreviewHtml(t) {
     : tagPcCount(t);
   return `
     <div class="pc-preview-head"><span class="pc-preview-selected">選択中 / SELECTED</span><span class="pc-preview-no">${yougo ? `関連 ${total}件` : `PC ${total}件`}</span></div>
-    <h3 class="tag-preview-name ${tagColorClass(t)}"><span class="tag-card-hash" aria-hidden="true">${yougo ? "◆" : "#"}</span>${richTextHtml(t.title)}</h3>
+    <h3 class="tag-preview-name ${tagColorClass(t)}">${yougo ? yougoIconHtml() : `<span class="tag-card-hash" aria-hidden="true">#</span>`}${richTextHtml(t.title)}</h3>
     ${chips ? `<div class="badge-row tag-preview-chips">${chips}</div>` : ""}
     ${box("概要", d.overview)}
     ${box("説明", d.description)}
