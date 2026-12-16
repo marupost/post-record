@@ -37,6 +37,7 @@
   --on-green: #1e1e22;       /* グリーン面の上の文字 */
   --grid-line: rgb(255 255 255 / .012);
   --pc-hero-grid: rgb(255 255 255 / .06); /* PC詳細立ち絵背景の格子（案C：現行とTOPの中間） */
+  --pc-card-shadow: 0 6px 20px rgb(0 0 0 / .28); /* 立ち絵左右カードの影（枠なしC案：柔らかく弱く） */
   --scan-line: rgb(255 255 255 / .006);
   --panel-92: rgb(35 35 40 / .92);
   --panel-wide: rgb(35 35 40 / .85); /* 横長立ち絵の上に重ねるカード（ダーク：半透明の暗地） */
@@ -107,6 +108,7 @@
   --warn: #c9251d;
   --grid-line: rgb(38 38 38 / .035);
   --pc-hero-grid: rgb(38 38 38 / .08); /* PC詳細立ち絵背景の格子（案C：現行とTOPの中間） */
+  --pc-card-shadow: 0 6px 20px rgb(0 0 0 / .13); /* 立ち絵左右カードの影（枠なしC案：柔らかく弱く） */
   --scan-line: rgb(38 38 38 / .025);
   --panel-92: rgb(255 255 255 / .94);
   --panel-wide: rgb(255 255 255 / .85); /* 横長立ち絵の上に重ねるカード（ライト：半透明の白地） */
@@ -2611,17 +2613,23 @@ body.lightbox-open { overflow: hidden; }
   gap: 0 14px;
   align-items: stretch;
   padding: 42px 16px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  /* C案（2026-12-16 まる決定）：灰色の外枠と薄灰色の背景面を全部なし。
+   * 格子とPCカラーの光だけを ::before に残し、端でフェードさせる。 */
   overflow: hidden;
+}
+.pc-hero::before {
+  content: "";
+  position: absolute; inset: 0; z-index: 0;
+  pointer-events: none;
   background:
     radial-gradient(52% 62% at 50% 46%,
       color-mix(in srgb, var(--pc-color, var(--accent)) 24%, transparent),
       transparent 72%),
     linear-gradient(var(--pc-hero-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--pc-hero-grid) 1px, transparent 1px),
-    var(--bg-panel);
-  background-size: auto, 44px 44px, 44px 44px, auto;
+    linear-gradient(90deg, var(--pc-hero-grid) 1px, transparent 1px);
+  background-size: auto, 44px 44px, 44px 44px;
+  -webkit-mask-image: radial-gradient(78% 72% at 50% 46%, #000 52%, transparent 98%);
+  mask-image: radial-gradient(78% 72% at 50% 46%, #000 52%, transparent 98%);
 }
 /* 左上のラベルプレート（システム、無ければ状態） */
 .pc-plate {
@@ -2639,10 +2647,10 @@ body.lightbox-open { overflow: hidden; }
   position: relative; z-index: 6;
   min-width: 0;
   padding: 13px 15px;
-  border: 1px solid var(--line-strong);
+  border: 0;
   border-radius: var(--radius);
   background: var(--panel-92);
-  box-shadow: 0 8px 24px rgb(0 0 0 / .35);
+  box-shadow: var(--pc-card-shadow);
 }
 .pc-hero-col {
   position: relative; z-index: 6;
@@ -2719,20 +2727,18 @@ body.lightbox-open { overflow: hidden; }
 /* 真ん中のステージ：立ち絵カード＋台詞 */
 .pc-stage {
   grid-area: stage;
-  position: relative;
+  position: relative; z-index: 1;
   align-self: stretch;
   min-height: 720px;
   min-width: 0;
 }
 .pc-stage-empty {
   position: absolute; inset: 8% 18%;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border: 0;
   background:
     radial-gradient(80% 70% at 50% 42%,
       color-mix(in srgb, var(--pc-color, var(--accent)) 38%, transparent),
-      transparent 75%),
-    linear-gradient(165deg, var(--raised), var(--bg-panel) 65%);
+      transparent 75%);
 }
 .vcarousel.pc-illust-stack {
   position: absolute; inset: 0;
@@ -2885,10 +2891,10 @@ body.lightbox-open { overflow: hidden; }
   position: relative;
   display: block; width: 100%; height: 44px; min-width: 0;
   padding: 0; overflow: hidden;
-  border: 1px solid var(--line-strong);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--bg-panel);
-  box-shadow: 0 6px 18px rgb(0 0 0 / .28);
+  background: var(--card);
+  box-shadow: var(--pc-card-shadow);
   cursor: pointer;
   transition: border-color .2s, box-shadow .2s, transform .2s;
 }
@@ -2903,7 +2909,7 @@ body.lightbox-open { overflow: hidden; }
 }
 .pc-illust-select-btn.is-active {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent), 0 6px 18px rgb(0 0 0 / .28);
+  box-shadow: 0 0 0 2px var(--accent), var(--pc-card-shadow);
 }
 .pc-illust-select-num {
   position: absolute; left: 5px; bottom: 5px;
