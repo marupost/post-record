@@ -4845,9 +4845,10 @@ a.tag-related-row:hover, a.tag-related-row:focus-visible {
   }
 }
 
-/* TOP：ランダム表示画像を少し下げ、注意書きとの隙間を作る。 */
-#top-hero-cards { margin-top: 20px; }
-@media (max-width: 640px) { #top-hero-cards { margin-top: 16px; } }
+/* TOP：注意書き3行を少し上に移動し、ランダム表示画像との隙間を作る。
+ * 画像側は下げない（まる訂正 2026-12-16 21:31）。 */
+.hero-notice { top: -8px; }
+@media (max-width: 640px) { .hero-notice { top: -4px; } }
 
 /* UPDATE：3列。TAGカードのサムネイル代わりの印と種別色。 */
 .update-tl-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
