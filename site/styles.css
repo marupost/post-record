@@ -2243,7 +2243,7 @@ button.cal-entry--movie:hover, button.cal-entry--movie:focus-visible { color: #f
 .detail-body .talk-img { margin-left: auto; margin-right: auto; }
 
 /* MEMO / ILLUST / MOVIE 詳細（B案2カラム）：
- * 左に画像・タイトル・情報（スクロールに追従）、右に本文・他の画像。
+ * 左に画像・タイトル・情報（スクロールに追従）、右に本文（画像は本文中の位置のまま）。
  * 狭い画面では左→右の順に縦積み。 */
 .detail.memo-detail { max-width: 1120px; }
 .memo-detail-layout {
@@ -2333,11 +2333,6 @@ a.memo-linked-pc:hover, a.memo-linked-pc:focus-visible {
 .memo-body-card .talk-sec > :last-child { margin-bottom: 0; }
 .memo-body-card > :first-child { margin-top: 0; }
 .memo-body-card > :last-child { margin-bottom: 0; }
-.memo-thumbs { margin-top: 24px; }
-.memo-thumb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.memo-thumb { margin: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg-panel); }
-.memo-thumb img { display: block; width: 100%; height: 130px; object-fit: contain; }
-.memo-thumb figcaption { padding: 6px 8px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 @media (max-width: 860px) {
   .memo-detail-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .memo-detail-side { position: static; }
@@ -2346,9 +2341,7 @@ a.memo-linked-pc:hover, a.memo-linked-pc:focus-visible {
 @media (max-width: 640px) {
   .memo-detail-side { padding: 16px; }
   .memo-body-card { padding: 14px; }
-  .memo-thumb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .memo-thumb img { height: 110px; }
-}
+    }
 
 /* SESSION 詳細（E案2カラム＋タイムライン本文）：
  * 左にカバー・タイトル・ベタ塗りタグ・GM/PL/PC/期間（スクロールに追従）、

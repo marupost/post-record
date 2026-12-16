@@ -1863,7 +1863,7 @@ function flowImageLocals(items, out = []) {
   return out;
 }
 
-// ---- ILLUST カバーと本文画像の照合 ----
+// ---- MEMO・ILLUST・MOVIE カバーと本文画像の照合 ----
 // 詳細ページ左カラムの代表画像（カバー）が本文のどの画像と同じ絵かを、
 // ファイル名ではなく画像の内容で判定して display.coverBodySrc に記録する。
 // カバーは <pageId>.webp、本文画像は <pageId>-<URLハッシュ>.webp で、
@@ -1906,7 +1906,9 @@ async function applyMemoCoverBodyMatch(items, opts = {}) {
   const cache = new Map();
   const targets = (items ?? []).filter((item) => {
     const d = item.display ?? {};
-    return d.isImage && d.coverLocal && !item.locked
+    // MEMO・MOVIE も対象。本文画像は本文中の位置のまま出すため、
+    // カバーが本文の絵と同じなら左へ重複表示しない判定に使う。
+    return d.coverLocal && !item.locked
       && !item.externalUrl && !d.externalUrl;
   });
   let matched = 0, checked = 0, index = 0;
@@ -1939,7 +1941,7 @@ async function applyMemoCoverBodyMatch(items, opts = {}) {
     }
   }
   await Promise.all([worker(), worker(), worker(), worker()]);
-  console.log(`  → ILLUST カバーと本文画像の照合：${checked} 件中 ${matched} 件が本文の絵と一致`);
+  console.log(`  → カバーと本文画像の照合：${checked} 件中 ${matched} 件が本文の絵と一致`);
   return { checked, matched, targets: targets.length };
 }
 

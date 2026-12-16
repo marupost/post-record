@@ -3147,96 +3147,13 @@ function memoDetailHeadHtml(data, item, heroSrc = "", opts = {}) {
     ${linked.length ? `<div class="memo-linked"><h3 class="memo-linked-head">Linked PCs</h3><div class="memo-linked-row">${pcCards}</div></div>` : ""}`;
 }
 
-function memoFlowGallery(flow) {
-  // 左カラムの代表画像と右カラム下の「他の画像」に回すのは、
-  // 本文トップレベルの画像だけ。タブ・トグル・コールアウトの中の画像は
-  // その中身として残す（抜き出すとタブが壊れ、伏せタブの絵も漏れる）。
-  const images = [];
-  const rest = [];
-  for (const it of flow ?? []) {
-    if (it?.type === "image" && it.src) images.push(it);
-    else rest.push(it);
-  }
-  const cleaned = rest.filter((it) => !(
-    ((it.type === "callout" || it.type === "toggle") && !it.text && !(it.items ?? []).length)
-    || (it.type === "tabs" && (it.tabs ?? []).every((t) => !(t.items ?? []).length))));
-  while (cleaned[0]?.type === "spacer" || cleaned[0]?.type === "divider") cleaned.shift();
-  while (cleaned.at(-1)?.type === "spacer" || cleaned.at(-1)?.type === "divider") cleaned.pop();
-  return { images, rest: cleaned };
-}
-
-function memoThumbsHtml(images) {
-  if (!images.length) return "";
-  return `<div class="memo-thumbs"><h3 class="memo-linked-head">他の画像（${images.length}）</h3>
-    <div class="memo-thumb-grid">${images.map((im) => `
-      <figure class="memo-thumb"><img class="zoomable" src="${esc(im.src)}" title="クリックで拡大" alt="" loading="lazy" decoding="async" onerror="this.closest('.memo-thumb').remove()">${im.caption ? `<figcaption>${richTextHtml(im.caption)}</figcaption>` : ""}</figure>`).join("")}
-    </div></div>`;
-}
-
-// ヘッダー（カバー）と本文画像の重複判定。本文のどこか（タブ・トグル内含む）に
-// カバーと同一 src があれば重複。カバーと本文画像は保存先が違うため src では
-// 比べられない ILLUST では、従来通り本文1枚目＝カバーとみなす。
+// 本文のどこか（タブ・トグル内含む）にある画像 src の一覧。
 function flowImageSrcs(items, out = []) {
   for (const it of items ?? []) {
     if (it?.type === "image" && it.src) out.push(it.src);
     flowImageSrcs(it?.items, out);
     for (const t of it?.tabs ?? []) flowImageSrcs(t.items, out);
     for (const c of it?.columns ?? []) flowImageSrcs(c.items, out);
-  }
-  return out;
-}
-function normalizeImageSrc(src) {
-  const base = String(src ?? "").split(/[?#]/)[0].split("/").pop() ?? "";
-  // 本文画像は <pageId>-<16桁ハッシュ>、カバーは <pageId>。ハッシュだけ
-  // 落とす（{8,} だと UUID 末尾12桁まで落ちてカバーと一致しなくなる）。
-  return base.replace(/\.[a-z0-9]+$/i, "").replace(/-[0-9a-f]{16}$/i, "").toLowerCase();
-}
-function firstFlowImage(items, hidden = false) {
-  for (const it of items ?? []) {
-    if (it?.type === "image" && it.src) return { src: it.src, hidden };
-    if (it?.type === "tabs") {
-      for (const t of it.tabs ?? []) {
-        const found = firstFlowImage(t.items, hidden || isSpoilerTabLabel(t));
-        if (found) return found;
-      }
-    } else if (it?.type === "columns") {
-      // カラム内の画像は配置の一部なので、代表画像へ抜き出さない。
-      for (const c of it.columns ?? []) {
-        const found = firstFlowImage(c.items, true);
-        if (found) return found;
-      }
-    } else if (it?.items) {
-      const found = firstFlowImage(it.items, hidden || it.type === "toggle");
-      if (found) return found;
-    }
-  }
-  return null;
-}
-// 左カラムへ移した代表画像を、本文側（タブ・コールアウト内含む）から
-// 取り除く。同じ src が本文に複数あっても全部消す（1件残ると左と重複する）。
-// キャプションは原文なのでテキストとして残す。
-function pruneFirstFlowImage(items, src) {
-  const out = [];
-  for (const it of items ?? []) {
-    if (it?.type === "image" && it.src === src) {
-      if (it.caption) out.push({ type: "text", style: "paragraph", text: it.caption });
-      continue;
-    }
-    if (it?.type === "tabs") {
-      const tabs = (it.tabs ?? []).map((t) => ({ ...t, items: pruneFirstFlowImage(t.items, src) }))
-        .filter((t) => (t.items ?? []).length);
-      if (tabs.length) out.push({ ...it, tabs });
-      continue;
-    }
-    if (it?.type === "columns") {
-      out.push({ ...it, columns: (it.columns ?? []).map((c) => ({ ...c, items: pruneFirstFlowImage(c.items, src) })) });
-      continue;
-    }
-    if (it?.items) {
-      out.push({ ...it, items: pruneFirstFlowImage(it.items, src) });
-      continue;
-    }
-    out.push(it);
   }
   return out;
 }
@@ -3261,71 +3178,29 @@ function findFlowImage(items, src, hidden = false) {
   }
   return null;
 }
-function memoHeroPlan(d, cover, images, flow) {
-  // 同期側でカバー画像と本文画像を内容照合した結果（coverBodySrc）があれば
-  // それを正とする。カバーは本文の何枚目とも限らない（例：1枚目が参考GIF、
-  // 2枚目が本絵でカバーは本絵）ため、「本文1枚目＝カバー」の推測だと
-  // 左に参考絵が出て本文の本絵と並んだり、カバーと本文が重複したりする。
-  if (d && Object.hasOwn(d, "coverBodySrc")) {
-    const matched = asString(d.coverBodySrc);
-    if (matched) {
-      const found = findFlowImage(flow, matched);
-      if (found && !found.hidden) {
-        return {
-          hero: matched,
-          thumbs: images.filter((im) => im.src !== matched),
-          pruneSrc: matched,
-        };
-      }
-      if (found?.hidden) {
-        // 伏せタブ／トグル内の絵は左へ漏らさない。本文側だけに残す。
-        return { hero: "", thumbs: images.filter((im) => im.src !== matched) };
-      }
-      // 本文が取り直されて一致先が消えた場合はカバー表示に戻す。
-    }
-    if (cover) return { hero: cover, thumbs: images.filter((im) => im.src !== cover) };
-    if (d.isImage && images.length)
-      return { hero: images[0].src, thumbs: images.slice(1).filter((im) => im.src !== images[0].src), pruneSrc: images[0].src };
-    return { hero: "", thumbs: images };
-  }
-  const coverKey = normalizeImageSrc(cover);
-  const sameSrc = (src) => src === cover
-    || (d.isImage && coverKey && normalizeImageSrc(src) === coverKey);
-  // ILLUST の代表画像は本文の1枚目そのものを使う。カバーと本文画像は
-  // 保存先・ファイル名が違うため src では同一判定できず、カバーを左に
-  // 出すと本文1枚目（タブ内含む）と重複して見えることがある。
-  // 本文1枚目を左へ移し、本文側からは取り除く（伏せタブ／トグル内の
-  // 絵は漏らさないよう対象外）。
-  const first = firstFlowImage(flow);
-  const firstBase = String(first?.src ?? "").split(/[?#]/)[0].split("/").pop() ?? "";
-  const firstIsCoverLike = Boolean(cover && first
-    && (first.src === cover || (coverKey && firstBase.startsWith(`${coverKey}-`))));
-  if ((d.isImage || firstIsCoverLike) && first && !first.hidden) {
-    return {
-      hero: first.src,
-      thumbs: images.filter((im) => im.src !== first.src),
-      pruneSrc: first.src,
-    };
-  }
-  const topDupIdx = cover ? images.findIndex((im) => sameSrc(im.src)) : -1;
-  const dupIdx = topDupIdx >= 0 ? topDupIdx
-    : (cover && d.isImage && images.length ? 0 : -1);
-  if (dupIdx >= 0) {
-    return {
-      hero: images[dupIdx].src,
-      thumbs: images.filter((im, i) => i !== dupIdx && im.src !== images[dupIdx].src),
-      pruneSrc: images[dupIdx].src,
-    };
-  }
-  if (cover) {
-    // 同じ絵がタブ／トグル等の内側にある場合は、左に重複表示せず
-    // 内側の絵だけを残す（伏せタブの絵を左へ漏らさないためでもある）。
-    const nestedDup = flowImageSrcs(flow).some(sameSrc);
-    return { hero: nestedDup ? "" : cover, thumbs: images.filter((im) => im.src !== cover) };
-  }
-  if (d.isImage && images.length)
-    return { hero: images[0].src, thumbs: images.slice(1).filter((im) => im.src !== images[0].src), pruneSrc: images[0].src };
-  return { hero: "", thumbs: images };
+// MEMO・MOVIE も ILLUST と同じく、本文画像は抜き出さず Notion の
+// 位置・順序のまま本文中に収める（以前はトップレベル画像を全部
+// 抜き出して左の代表画像と末尾の「他の画像」に回していたため、
+// 文章の途中に置いた絵が本文から消えて見えた）。空の入れ物と
+// 前後の空白だけ掃除する。タブ・トグル・コールアウト・カラム内の
+// 画像は元々その中身として残っている。
+function memoBodyFlow(flow) {
+  const cleaned = (flow ?? []).filter((it) => !(
+    ((it?.type === "callout" || it?.type === "toggle") && !it.text && !(it.items ?? []).length)
+    || (it?.type === "tabs" && (it.tabs ?? []).every((t) => !(t.items ?? []).length))));
+  while (cleaned[0]?.type === "spacer" || cleaned[0]?.type === "divider") cleaned.shift();
+  while (cleaned.at(-1)?.type === "spacer" || cleaned.at(-1)?.type === "divider") cleaned.pop();
+  return cleaned;
+}
+// 左カラムの代表画像は、カバーが本文に無い絵のときだけ出す。
+// カバーが本文の絵と同じ（同期側の内容照合 coverBodySrc が本文に
+// ある）場合は本文中のその位置だけに残し、左と重複させない。
+// 伏せタブ／トグル内の絵と一致した場合も左へ漏らさない。
+function memoCoverHero(d, cover, flow) {
+  if (!cover) return "";
+  const matched = d && Object.hasOwn(d, "coverBodySrc") ? asString(d.coverBodySrc) : "";
+  if (matched && findFlowImage(flow, matched)) return "";
+  return cover;
 }
 function memoHeroHtml(src) {
   return src ? `<div class="memo-hero"><img class="zoomable" src="${esc(src)}" title="クリックで拡大" alt="" decoding="async" onerror="this.closest('.memo-hero').remove()"></div>` : "";
@@ -4182,8 +4057,9 @@ async function showDetail(data, db, id) {
     box.innerHTML = `${back}<div id="pc-head">${pcDetailHeadHtml(data, item, null)}</div><div class="detail-body" id="detail-body"></div>`;
   } else if (db === "memos") {
     // B案2カラム：左にタイトル・情報、右に本文。
-    // MEMO・MOVIE は代表画像を左へ置くが、ILLUST の画像は本文の
-    // 順序のまま右側に出す。ワンクッション／パスワード付きでは
+    // 本文画像は種類を問わず Notion の順序のまま右側本文に出し、
+    // 左の代表画像はカバーが本文に無い絵のときだけ置く。
+    // ワンクッション／パスワード付きでは
     // 開くまで左の画像枠も本文も空のまま。
     box.innerHTML = `${back}<div class="memo-detail-layout">
       <aside class="memo-detail-side"><div id="memo-head"><div id="memo-hero-slot"></div>${memoDetailHeadHtml(data, item, "", { hideHero: true })}</div></aside>
@@ -4243,13 +4119,11 @@ async function showDetail(data, db, id) {
             main: `${externalLinkHtml(item)}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}`,
           };
         }
-        const { images, rest } = memoFlowGallery(flowArg);
-        const plan = memoHeroPlan(d, cover, images, flowArg);
-        const bodyRest = plan.pruneSrc ? pruneFirstFlowImage(rest, plan.pruneSrc) : rest;
-        const bodyHtml = bodyRest.length ? talkFlowHtml(bodyRest) : "";
+        const bodyFlow = memoBodyFlow(flowArg);
+        const bodyHtml = bodyFlow.length ? talkFlowHtml(bodyFlow) : "";
         return {
-          hero: memoHeroHtml(plan.hero),
-          main: `${externalLinkHtml(item)}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}${memoThumbsHtml(plan.thumbs)}`,
+          hero: memoHeroHtml(memoCoverHero(d, cover, flowArg)),
+          main: `${externalLinkHtml(item)}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}`,
         };
       };
       const putMemoHero = (hero) => {
