@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T16:24:38.436Z",
+  "generatedAt": "2026-12-16T17:09:14.379Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -90,7 +90,7 @@
     },
     "talk": {
       "name": "壁打ち",
-      "count": 137,
+      "count": 136,
       "locked": 0,
       "cushion": 7,
       "hiddenWithoutPassword": 0,
@@ -101,25 +101,25 @@
     "total": 4345,
     "fetched": 300,
     "refetched": 300,
-    "kept": 0,
-    "pending": 4045,
+    "kept": 300,
+    "pending": 3745,
     "pendingByDb": {
-      "pc": 228,
-      "records": 1498,
-      "others-children": 1076,
-      "memos": 162,
-      "games": 859,
-      "imagesongs": 86,
+      "records": 1478,
+      "others-children": 1065,
+      "imagesongs": 74,
+      "games": 844,
+      "memos": 148,
       "people": 136
     },
     "fetchByDb": {
-      "memos": 112,
-      "people": 62,
-      "records": 9,
-      "pc": 115,
-      "games": 2
+      "pc": 228,
+      "records": 20,
+      "others-children": 11,
+      "memos": 14,
+      "games": 15,
+      "imagesongs": 12
     },
-    "refetchPending": 4045,
+    "refetchPending": 3745,
     "failed": 0,
     "pruned": 0,
     "encrypted": 7,
@@ -161,8 +161,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 7163,
-    "totalBytes": 277717788,
+    "scanned": 7162,
+    "totalBytes": 277620006,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
