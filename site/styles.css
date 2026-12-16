@@ -168,12 +168,16 @@
   border-color: #c9a100; background: #ffdd33; color: #161616;
   box-shadow: 0 0 8px rgb(255 212 0 / .45);
 }
-/* タグ／チップ表示（F+C案、まる指定 2026-12-16）:
- * ライトは種別（ILLUST/MEMO/PC/MOVIE）だけベタ塗り、タグは
- * 白背景＋色枠＋色文字。ダークは種別だけテーマカラーのベタ塗り、
- * タグは従来の薄背景＋色枠＋明るい色文字（F案）。
- * ライトの --label-fg は白地で読める濃さ（黄は茶寄り #856800 等）、
- * --label-border / --label-accent は玩具カラーの原色。 */
+/* タグ／チップ表示（B案・全部塗りつぶし、まる指定 2026-12-16）:
+ * ライトは種別（ILLUST/MEMO/PC/MOVIE）もタグもベタ塗り＋白文字
+ * （黄タグも白文字。読みにくさは承知の上での選択）。
+ * ダークは種別だけテーマカラーのベタ塗り、タグは従来の
+ * 薄背景＋色枠＋明るい色文字（F案）のまま。
+ * ライトの --label-fg / --label-bg は、タグ以外の利用箇所
+ * （PC詳細の髪色・瞳色チップ、tagパネルの行など）のために
+ * 白背景＋色文字のまま残し、タグ本体だけ下の上書きで
+ * --label-border（玩具カラーの原色）で塗りつぶす。
+ * フィルター絞り込み中チップとYOU関係表示は対象外。 */
 :root[data-theme="light"] .notion-color--default { --label-fg: #5c5c5c; --label-bg: #ffffff; --label-border: #8a8a8a; --label-accent: #8a8a8a; }
 :root[data-theme="light"] .notion-color--gray { --label-fg: #5c5c5c; --label-bg: #ffffff; --label-border: #737373; --label-accent: #737373; }
 :root[data-theme="light"] .notion-color--brown { --label-fg: #8a4b1f; --label-bg: #ffffff; --label-border: #9c5a2e; --label-accent: #9c5a2e; }
@@ -185,7 +189,20 @@
 :root[data-theme="light"] .notion-color--pink { --label-fg: #d81b74; --label-bg: #ffffff; --label-border: #ec407a; --label-accent: #ec407a; }
 :root[data-theme="light"] .notion-color--red { --label-fg: #d92318; --label-bg: #ffffff; --label-border: #f03228; --label-accent: #f03228; }
 :root[data-theme="light"] .badge:not([class*="notion-color--"]) {
-  background: #ffffff; border-color: #0099e6; color: #006fa8;
+  background: #0099e6; border-color: #0099e6; color: #ffffff;
+}
+/* ライトのタグ本体（.badge／SESSIONタグ／TALKのジャンルラベル）は
+ * 色で塗りつぶして白文字。黄（#f2b705）も白文字にする。 */
+:root[data-theme="light"] .badge[class*="notion-color--"],
+:root[data-theme="light"] .session-tag[class*="notion-color--"],
+:root[data-theme="light"] .memo-label[class*="notion-color--"] {
+  background: var(--label-border);
+  border-color: var(--label-border);
+  color: #ffffff;
+}
+:root[data-theme="light"] .tag-cloud .badge:hover {
+  background: var(--label-border, #0099e6);
+  box-shadow: 0 0 12px rgb(0 0 0 / .18);
 }
 /* ライトの種別色: ILLUST青・MEMO紫・PC黄色・MOVIE灰色。
  * PCの黄色は白文字だと読めないため濃い文字にする。 */
@@ -202,7 +219,7 @@
   background: #737373; border-color: #737373; color: #ffffff;
 }
 :root[data-theme="light"] .session-tag--status {
-  --label-fg: #5c5c5c; --label-bg: #ffffff; --label-border: #737373;
+  --label-fg: #ffffff; --label-bg: #737373; --label-border: #737373;
 }
 /* UPDATE の日付ドットは赤・青・黄を繰り返す（ライトのみ、ダークは従来通り） */
 :root[data-theme="light"] .update-tl-group:nth-child(3n+1) .update-tl-dot {
@@ -1063,7 +1080,7 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   letter-spacing: .03em;
   line-height: 1.5;
 }
-/* システム／立場／形式／状態もタグ扱い: ライトは白背景＋色枠＋色文字、
+/* システム／立場／形式／状態もタグ扱い: ライトはベタ塗り＋白文字（B案）、
  * ダークは薄背景＋色枠＋明るい色文字（.badge と同じ --label-* 変数）。 */
 .session-tag--status {
   --label-fg: #9a9a94; --label-bg: rgb(154 154 148 / .10); --label-border: rgb(154 154 148 / .35);
