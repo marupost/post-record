@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T22:24:27.866Z",
+  "generatedAt": "2026-12-17T22:44:46.844Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -90,7 +90,7 @@
     },
     "talk": {
       "name": "壁打ち",
-      "count": 137,
+      "count": 138,
       "locked": 0,
       "cushion": 7,
       "hiddenWithoutPassword": 0,
@@ -99,13 +99,13 @@
   },
   "bodies": {
     "total": 4345,
-    "fetched": 16,
+    "fetched": 1,
     "refetched": 0,
-    "kept": 4329,
+    "kept": 4344,
     "pending": 0,
     "pendingByDb": {},
     "fetchByDb": {
-      "memos": 16
+      "people": 1
     },
     "refetchPending": 0,
     "failed": 0,
@@ -146,9 +146,9 @@
   },
   "pcPanels": {
     "files": 343,
-    "rows": 3316,
+    "rows": 3318,
     "generatedFiles": 308,
-    "generatedRows": 2599
+    "generatedRows": 2600
   },
   "topProfile": {
     "items": 7,
@@ -169,12 +169,12 @@
   },
   "shareStubs": {
     "total": 3408,
-    "written": 0,
-    "unchanged": 3408,
+    "written": 3408,
+    "unchanged": 0,
     "pruned": 0,
-    "ogGenerated": 0,
-    "ogCached": 3408,
-    "ogBytes": 121762097,
+    "ogGenerated": 3408,
+    "ogCached": 0,
+    "ogBytes": 100101508,
     "ogFailed": 0
   }
 }
