@@ -3839,7 +3839,7 @@ function shareStubHtml(db, item, imageUrl, generated) {
 <meta property="og:description" content="${ogEsc(desc)}" />
 <meta property="og:url" content="${ogEsc(shareUrl)}" />
 <meta property="og:image" content="${ogEsc(imageUrl)}" />${sizeMeta}
-<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:card" content="photo" />
 <meta name="twitter:title" content="${ogEsc(ogTitle)}" />
 <meta name="twitter:description" content="${ogEsc(desc)}" />
 <meta name="twitter:image" content="${ogEsc(imageUrl)}" />
