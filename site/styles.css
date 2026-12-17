@@ -3532,11 +3532,11 @@ body.lightbox-open { overflow: hidden; }
 }
 .pc-sticker-frame img.is-active { display: block; }
 .pc-sticker-bubble {
-  /* まる希望（2026-12-17）：吹き出しもフォントも少し小さめに。
+  /* まる希望（2026-12-17、2026-12-18にもう少し小さく）：吹き出しもフォントも小さめに。
    * プロフィール入口「ぽぴー」は現行のまま。 */
   position: absolute; right: 52%; bottom: calc(100% + 6px); z-index: 2;
-  width: max-content; max-width: 220px;
-  padding: 10px 14px;
+  width: max-content; max-width: 185px;
+  padding: 8px 11px;
   background: #ffffff; color: #262626;
   border: 0; border-radius: 0;
   /* A案：box-shadow の重ねで大ドット段差の縁（白地を十字に6px広げ、
@@ -3555,7 +3555,7 @@ body.lightbox-open { overflow: hidden; }
     -12px 0 0 0 #262626, 12px 0 0 0 #262626,
     14px 14px 0 0 rgb(0 0 0 / .25);
   font-family: var(--dot);
-  font-size: 18px; font-weight: 700; line-height: 1.55; text-align: left;
+  font-size: 15px; font-weight: 700; line-height: 1.5; text-align: left;
   white-space: pre-line; overflow-wrap: anywhere;
   opacity: 0; transform: translateY(6px) scale(.96);
   transform-origin: 85% 100%;
@@ -3564,8 +3564,8 @@ body.lightbox-open { overflow: hidden; }
 }
 .pc-sticker-bubble::after {
   /* しっぽも太い階段状のピクセル三角。輪郭は drop-shadow で付ける */
-  content: ""; position: absolute; right: 22px; bottom: -21px;
-  width: 30px; height: 15px;
+  content: ""; position: absolute; right: 18px; bottom: -18px;
+  width: 24px; height: 12px;
   background: #ffffff;
   clip-path: polygon(0 0, 100% 0, 100% 33%, 83% 33%, 83% 66%, 67% 66%,
     67% 100%, 33% 100%, 33% 66%, 17% 66%, 17% 33%, 0 33%);
@@ -3620,9 +3620,9 @@ body.lightbox-open { overflow: hidden; }
    * 長い台詞で左端が画面外へ切れる（390pxで約29px、2026-12-17確認）。 */
   .pc-sticker-bubble {
     right: 0;
-    max-width: min(220px, calc(100vw - 56px));
-    padding: 9px 12px;
-    font-size: 16px;
+    max-width: min(185px, calc(100vw - 56px));
+    padding: 7px 10px;
+    font-size: 14px;
     transform-origin: 92% 100%;
   }
 }
