@@ -1250,10 +1250,10 @@ function closeTagPopup() {
 // 用語プレビューとタグポップアップで共通の関係者・関係セッション行。
 // ポップアップ内では遷移時にポップアップを閉じる印を付ける。
 function tagPersonRowHtml(person, inPopup = false) {
-  return `<a class="tag-related-row" href="#people/${esc(person.id)}"${inPopup ? " data-tag-popup-close" : ""}>
+  return `<article class="tag-related-row" tabindex="0" data-person-popup-db="people" data-person-popup-id="${esc(person.id)}">
       ${personIconHtml(person, "card")}
       <span class="tag-related-name">${richTextHtml(person.title)}</span>
-    </a>`;
+    </article>`;
 }
 function tagRecordRowHtml(r, inPopup = false) {
   const date = asString(r.display?.date);
@@ -1261,7 +1261,7 @@ function tagRecordRowHtml(r, inPopup = false) {
   const inner = r.locked
     ? `<span class="tag-related-name">${lockedSessionTitleHtml(r)}</span>`
     : `<span class="tag-related-name">${richTextHtml(r.title)}</span>${date ? `<span class="tag-related-date">${esc(date)}</span>` : ""}`;
-  return `<a class="tag-related-row" href="#records/${esc(r.id)}"${inPopup ? " data-tag-popup-close" : ""}>${inner}</a>`;
+  return `<article class="tag-related-row" tabindex="0" data-person-popup-db="records" data-person-popup-id="${esc(r.id)}">${inner}</article>`;
 }
 // 用語のTALK。PC詳細「文」パネルと同じカード形式（まる指定
 // 2026-12-18）。見出し（種別＋日付＋PCアイコン＋memory）＋本文flow。
@@ -1299,7 +1299,7 @@ function tagTalkCardHtml(talk) {
 function tagIllustCardHtml(m, inPopup = false) {
   const thumb = memoThumbSrc(m);
   const count = Number(m.display?.imageCount) || 0;
-  return `<article class="tag-illust-card${m.cushion && !m.locked ? " cushion-card" : ""}" tabindex="0" data-detail-db="memos" data-detail-id="${esc(m.id)}"${inPopup ? " data-tag-popup-close" : ""} title="${esc(latexPlainText(m.title))}">
+  return `<article class="tag-illust-card${m.cushion && !m.locked ? " cushion-card" : ""}" tabindex="0" data-person-popup-db="memos" data-person-popup-id="${esc(m.id)}" title="${esc(latexPlainText(m.title))}">
       <span class="tag-illust-thumb">${thumb.src ? `<img class="${thumb.blur ? "cushion-img" : ""}" src="${esc(thumb.src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="tag-illust-none">NO COVER</span>`}${!m.locked && count > 1 ? `<span class="memo-count-badge">#${count}</span>` : ""}</span>
       <span class="tag-illust-name">${lockedTitleHtml(m.title, m.locked)}</span>
     </article>`;
@@ -1308,7 +1308,7 @@ function tagIllustCardHtml(m, inPopup = false) {
 function tagMemoRowHtml(m, inPopup = false) {
   const d = m.display ?? {};
   const date = asString(d.date);
-  return `<article class="tag-related-row" tabindex="0" data-detail-db="memos" data-detail-id="${esc(m.id)}"${inPopup ? " data-tag-popup-close" : ""}>
+  return `<article class="tag-related-row" tabindex="0" data-person-popup-db="memos" data-person-popup-id="${esc(m.id)}">
       <span class="tag-related-name">${lockedTitleHtml(m.title, m.locked)}</span>
       ${memoIsVideo(m) ? `<span class="badge">動画</span>` : ""}
       ${date ? `<span class="tag-related-date">${esc(date)}</span>` : ""}
@@ -1362,9 +1362,10 @@ function tagPopupHtml(t) {
   }
   // 名前一致の代替は、紐づけが一切無いタグだけに使う（関係者等への
   // 紐づけがある用語で、関係ないPCを拾わないため）。
+  sortTagRelated(related);
   const linked = related.pc.length || ids.length
     ? related.pc
-    : (byName.get(t.title) ?? []);
+    : sortTagByName(byName.get(t.title) ?? []);
   const chips = [
     asString(d.group) ? `<span class="badge ${notionColorClass(Array.isArray(d.groupColor) ? d.groupColor[0] : d.groupColor)}">${richTextHtml(d.group)}</span>` : "",
     asString(d.sub) ? `<span class="badge ${notionColorClass(Array.isArray(d.subColor) ? d.subColor[0] : d.subColor)}">${richTextHtml(d.sub)}</span>` : "",
@@ -1380,7 +1381,7 @@ function tagPopupHtml(t) {
     const inner = `${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="pc-icon-none">?</span>`}<span class="pc-icon-name">${lockedTitleHtml(p.title, p.locked)}</span>`;
     return p.locked
       ? `<span class="tag-pc-card"${style} title="${esc(latexPlainText(p.title))}">${inner}</span>`
-      : `<a class="tag-pc-card"${style} href="#pc/${esc(p.id)}" data-tag-popup-close title="${esc(latexPlainText(p.title))}">${inner}</a>`;
+      : `<article class="tag-pc-card" tabindex="0"${style} data-person-popup-db="pc" data-person-popup-id="${esc(p.id)}" title="${esc(latexPlainText(p.title))}">${inner}</article>`;
   };
   // ある種類だけ出す。どれも無ければその旨だけ出す。
   const sections = [
@@ -1736,12 +1737,35 @@ function tagSubColorClass(t) {
   const c = t?.display?.subColor;
   return notionColorClass(Array.isArray(c) ? c[0] : c);
 }
+// 用語の関連並び（2026-12-18 まる指定）：更新日時が無い関係者・PCは
+// 50音順、日付がある記録・TALK・絵・MEMOは日付の新しい順（同日は50音順）。
+function tagNameKey(item) {
+  return latexPlainText(item?.title ?? "").trim();
+}
+function sortTagByName(items) {
+  return [...items].sort((a, b) => tagNameKey(a).localeCompare(tagNameKey(b), "ja"));
+}
+function sortTagByDate(items) {
+  const key = (item) => asString(item?.display?.date || item?.lastEdited || "");
+  return [...items].sort((a, b) =>
+    key(b).localeCompare(key(a))
+    || tagNameKey(a).localeCompare(tagNameKey(b), "ja"));
+}
+function sortTagRelated(out) {
+  out.pc = sortTagByName(out.pc);
+  out.people = sortTagByName(out.people);
+  out.records = sortTagByDate(out.records);
+  out.talk = sortTagByDate(out.talk);
+  out.illust = sortTagByDate(out.illust);
+  out.memoVideo = sortTagByDate(out.memoVideo);
+  return out;
+}
 function tagLinkedPcs(t) {
   const ids = t.display?.pcIds;
   if (Array.isArray(ids) && ids.length) {
-    return ids.map((id) => tagSelectPcById.get(id)).filter(Boolean);
+    return sortTagByName(ids.map((id) => tagSelectPcById.get(id)).filter(Boolean));
   }
-  return tagSelectPcByTagName.get(t.title) ?? [];
+  return sortTagByName(tagSelectPcByTagName.get(t.title) ?? []);
 }
 function tagRelated(t) {
   const d = t.display ?? {};
@@ -1761,7 +1785,7 @@ function tagRelated(t) {
       (memoIsImage(m) ? out.illust : out.memoVideo).push(m);
     }
   }
-  return out;
+  return sortTagRelated(out);
 }
 function tagPcCount(t) {
   const linked = tagLinkedPcs(t);
@@ -1832,7 +1856,7 @@ function tagPreviewHtml(t) {
       <span class="pc-icon-name">${lockedTitleHtml(p.title, p.locked)}</span>`;
     return p.locked
       ? `<span class="tag-pc-card"${style} title="${esc(latexPlainText(p.title))}">${inner}</span>`
-      : `<a class="tag-pc-card"${style} href="#pc/${esc(p.id)}" title="${esc(latexPlainText(p.title))}">${inner}</a>`;
+      : `<article class="tag-pc-card" tabindex="0"${style} data-person-popup-db="pc" data-person-popup-id="${esc(p.id)}" title="${esc(latexPlainText(p.title))}">${inner}</article>`;
   };
   // 用語側は紐づく種類ごとに分けて出す（ある種類だけ）。
   // タグ側は従来通り該当PCのみ。

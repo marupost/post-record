@@ -3398,6 +3398,50 @@ function trimItemForWrite(dbKey, item) {
   return out;
 }
 
+// Notion の databases.query はリレーションを最大25件までしか返さない
+// （用語「箪笥」の関係者が25件で止まっていた、2026-12-18 まる報告）。
+// 25件ある／has_more のリレーションだけ、ページのプロパティ取得で
+// 続きをページングして全件に差し替える。
+async function expandRelationProps(rows, dbKey) {
+  let expanded = 0;
+  for (const page of rows) {
+    for (const prop of Object.values(page.properties ?? {})) {
+      if (prop?.type !== "relation" || !prop.id) continue;
+      const current = prop.relation ?? [];
+      if (!prop.has_more && current.length < 25) continue;
+      const ids = [];
+      let cursor;
+      try {
+        do {
+          const res = await withNotionRetry(
+            () => notion.pages.properties.retrieve({
+              page_id: page.id, property_id: prop.id,
+              page_size: 100, ...(cursor ? { start_cursor: cursor } : {}),
+            }),
+            "pages.properties.retrieve",
+          );
+          for (const item of res.results ?? []) {
+            const id = item?.relation?.id ?? item?.id;
+            if (id) ids.push({ id });
+          }
+          cursor = res.has_more ? res.next_cursor : undefined;
+          if (cursor) await sleep(350);
+        } while (cursor);
+      } catch (err) {
+        console.warn(`  ⚠ リレーション続き取得に失敗しました: ${dbKey} ${page.id} ${err.message}`);
+        continue;
+      }
+      if (ids.length > current.length) {
+        prop.relation = ids;
+        prop.has_more = false;
+        expanded += 1;
+      }
+    }
+  }
+  if (expanded) console.log(`  → リレーション25件超を全件取得: ${expanded} プロパティ`);
+  return expanded;
+}
+
 async function queryAll(databaseId) {
   const rows = [];
   let cursor;
@@ -3923,6 +3967,7 @@ async function main() {
     let talkShared = true;
     try {
       rows = await queryAll(db.databaseId);
+      await expandRelationProps(rows, db.key);
     } catch (err) {
       if (db.key === "talk") {
         console.warn(`  ⚠ 壁打ちDBが post-record-sync と共有されていない可能性があります（${err.message}）。TALK は空で同期を続けます。Notion で壁打ちDBを ••• → 接続を追加 → post-record-sync で共有してください。`);

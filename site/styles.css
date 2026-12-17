@@ -4839,7 +4839,8 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
   transition: border-color .15s, box-shadow .15s, transform .15s;
 }
 .tag-pc-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; }
-a.tag-pc-card:hover, a.tag-pc-card:focus-visible {
+.tag-pc-card[data-person-popup-id] { cursor: pointer; }
+.tag-pc-card[data-person-popup-id]:hover, .tag-pc-card[data-person-popup-id]:focus-visible {
   /* ホバー時の光は、その PC の Color（--pc-color）。色未設定は既定色。 */
   border-color: var(--pc-color, var(--accent)); outline: none;
   box-shadow: 0 0 0 1px var(--pc-color, var(--accent)), 0 0 10px var(--accent-glow);
@@ -4910,6 +4911,7 @@ button.childdb-row--tag:hover .childdb-title, button.childdb-row--tag:focus-visi
 button.childdb-row--tag:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
 .childdb-tag-desc { color: var(--ink-soft); font-size: 12.5px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 2px; }
 body.tag-popup-open { overflow: hidden; }
+.person-list-popup-backdrop { z-index: 90; }
 .tag-popup-backdrop {
   position: fixed; inset: 0; z-index: 80; display: flex;
   align-items: center; justify-content: center; padding: 18px;
@@ -5474,7 +5476,8 @@ body { font-size: 15px; }
   padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--card); color: var(--ink); text-decoration: none;
 }
-a.tag-related-row:hover, a.tag-related-row:focus-visible {
+.tag-related-row[data-person-popup-id] { cursor: pointer; }
+.tag-related-row[data-person-popup-id]:hover, .tag-related-row[data-person-popup-id]:focus-visible {
   border-color: var(--accent); outline: none;
 }
 .tag-related-name { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
