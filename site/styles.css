@@ -3437,9 +3437,11 @@ body.lightbox-open { overflow: hidden; }
 }
 .pc-sticker-frame img.is-active { display: block; }
 .pc-sticker-bubble {
+  /* まる希望（2026-12-17）：吹き出しもフォントも少し小さめに。
+   * プロフィール入口「ぽぴー」は現行のまま。 */
   position: absolute; right: 52%; bottom: calc(100% + 6px); z-index: 2;
-  width: max-content; max-width: 240px;
-  padding: 12px 16px;
+  width: max-content; max-width: 220px;
+  padding: 10px 14px;
   background: #ffffff; color: #262626;
   border: 0; border-radius: 0;
   /* A案：box-shadow の重ねで大ドット段差の縁（白地を十字に6px広げ、
@@ -3458,7 +3460,7 @@ body.lightbox-open { overflow: hidden; }
     -12px 0 0 0 #262626, 12px 0 0 0 #262626,
     14px 14px 0 0 rgb(0 0 0 / .25);
   font-family: var(--dot);
-  font-size: 20px; font-weight: 700; line-height: 1.55; text-align: left;
+  font-size: 18px; font-weight: 700; line-height: 1.55; text-align: left;
   white-space: pre-line; overflow-wrap: anywhere;
   opacity: 0; transform: translateY(6px) scale(.96);
   transform-origin: 85% 100%;
@@ -3467,8 +3469,8 @@ body.lightbox-open { overflow: hidden; }
 }
 .pc-sticker-bubble::after {
   /* しっぽも太い階段状のピクセル三角。輪郭は drop-shadow で付ける */
-  content: ""; position: absolute; right: 24px; bottom: -24px;
-  width: 36px; height: 18px;
+  content: ""; position: absolute; right: 22px; bottom: -21px;
+  width: 30px; height: 15px;
   background: #ffffff;
   clip-path: polygon(0 0, 100% 0, 100% 33%, 83% 33%, 83% 66%, 67% 66%,
     67% 100%, 33% 100%, 33% 66%, 17% 66%, 17% 33%, 0 33%);
@@ -3518,7 +3520,16 @@ body.lightbox-open { overflow: hidden; }
     margin: -104px 4px 0 0;
   }
   .pc-sticker-frame img { max-height: 140px; }
-  .pc-sticker-bubble { max-width: min(240px, 68vw); font-size: 18px; }
+  /* スマホでは吹き出しの右端をステッカー右端に合わせ、画面幅から
+   * 縁（12px）と硬い影の分を引いた幅までに収める。右:52% のままだと
+   * 長い台詞で左端が画面外へ切れる（390pxで約29px、2026-12-17確認）。 */
+  .pc-sticker-bubble {
+    right: 0;
+    max-width: min(220px, calc(100vw - 56px));
+    padding: 9px 12px;
+    font-size: 16px;
+    transform-origin: 92% 100%;
+  }
 }
 
 /* 台詞は左側だけに縦書きで置く（B＋E＋G＋H案、2026-12-17
@@ -3536,10 +3547,15 @@ body.lightbox-open { overflow: hidden; }
   pointer-events: none;
 }
 /* 台詞は大きくした中心の立ち絵に少しだけ重ねて置く
- * （人物の実幅は透明余白の分だけ箱より細い）。 */
-.pc-quotes--left { right: calc(50% + 132px); }
+ * （人物の実幅は透明余白の分だけ箱より細い）。
+ * 狭いデスクトップ幅ではステージが細くなり、中心基準のままだと
+ * 左カードへ重なるため、右端がステージ左端から128pxの位置を
+ * 超えて左へ行かないよう上限を付ける（2026-12-17確認）。
+ * それでも列が増えてはみ出す極端な長文は panels.js が文字を
+ * 少し縮めて収める。 */
+.pc-quotes--left { right: min(calc(50% + 132px), calc(100% - 128px)); }
 .pc-stage:has(.pc-illust-stack--single) .pc-quotes--left {
-  right: calc(50% + 140px);
+  right: min(calc(50% + 140px), calc(100% - 128px));
 }
 .pc-quote {
   max-height: 100%;
@@ -3818,12 +3834,23 @@ body.lightbox-open { overflow: hidden; }
   .pc-uni-body .childdb-grid--memo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+@media (max-width: 1280px) {
+  /* 狭いデスクトップ幅：列の間隔（行間）を少し詰め、長文の
+   * 文字も一段小さくして、左カードへ重なる列の増えを抑える。 */
+  .pc-quote { line-height: 1.7; }
+  .pc-quotes--long .pc-quote { font-size: 18px; }
+  .pc-quotes--xlong .pc-quote { font-size: 16px; }
+  .pc-quotes { max-width: 92px; }
+}
 @media (max-width: 1100px) {
   .pc-quote { font-size: 19px; }
   .pc-quotes--long .pc-quote { font-size: 17.5px; }
   .pc-quotes--xlong .pc-quote { font-size: 15.5px; }
   .pc-quotes { max-width: 88px; }
-  .pc-quotes--left { right: calc(50% + 112px); }
+  .pc-quotes--left,
+  .pc-stage:has(.pc-illust-stack--single) .pc-quotes--left {
+    right: min(calc(50% + 112px), calc(100% - 112px));
+  }
 }
 @media (max-width: 900px) {
   .pc-hero {

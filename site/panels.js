@@ -309,8 +309,45 @@ function initPcQuoteRotation(root) {
   const box = root?.querySelector?.(".pc-quotes--left");
   if (!box || box.dataset.quoteBound) return;
   const quotes = [...box.querySelectorAll(".pc-quote")];
-  if (quotes.length < 2) return;
   box.dataset.quoteBound = "1";
+  // 狭い幅で列が増えた台詞が左カードへ重ならないよう、ステージ
+  // 左端からはみ出す分だけ文字を少し縮めて収める（下限13px）。
+  // スマホ幅（横書き帯）では何もしない。台詞1つだけでも効かせる。
+  const stageEl = box.closest(".pc-stage");
+  const fitQuotes = () => {
+    if (!stageEl || !box.isConnected) return;
+    if (window.innerWidth <= 900) {
+      quotes.forEach((q) => { q.style.fontSize = ""; });
+      return;
+    }
+    const stageLeft = stageEl.getBoundingClientRect().left;
+    for (const q of quotes) {
+      q.style.fontSize = "";
+      const wasHidden = q.hidden;
+      if (wasHidden) {
+        q.hidden = false;
+        q.style.visibility = "hidden";
+      }
+      let size = parseFloat(getComputedStyle(q).fontSize) || 21;
+      while (size > 13 && q.getBoundingClientRect().left < stageLeft + 4) {
+        size -= 1;
+        q.style.fontSize = `${size}px`;
+      }
+      if (wasHidden) {
+        q.hidden = true;
+        q.style.visibility = "";
+      }
+    }
+  };
+  fitQuotes();
+  document.fonts?.ready?.then(fitQuotes).catch(() => {});
+  let fitQueued = false;
+  window.addEventListener("resize", () => {
+    if (fitQueued || !box.isConnected) return;
+    fitQueued = true;
+    requestAnimationFrame(() => { fitQueued = false; fitQuotes(); });
+  });
+  if (quotes.length < 2) return;
   const dots = [...box.querySelectorAll(".pc-quote-dot")];
   const stage = box.closest(".pc-stage") ?? box;
   let idx = 0;
