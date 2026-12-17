@@ -319,10 +319,13 @@ function pcQuotesHtml(quote) {
     const vertical = slot === 1 || slot === 2 || slot === 5 || slot === 7;
     const text = bubble.join(vertical ? "　" : " ");
     const len = [...text].length;
-    // 長い台詞ほど小さくして、丸ごとのまま枠に収める。
+    // 長い台詞ほど小さくするが、現在の台詞が小さく薄くて
+    // 読めなくならないよう下限を保ち、丸ごとのまま折り返して
+    // 収める（2026-12-18 まる報告の修正）。
     const size = vertical
-      ? Math.max(15, Math.min(34, Math.round(300 / Math.max(8, len))))
-      : Math.max(14, Math.min(slot === 0 ? 40 : 28, Math.round(520 / Math.max(10, len))));
+      ? Math.max(20, Math.min(44, Math.round(520 / Math.max(10, len))))
+      : Math.max(22, Math.min(slot === 0 || slot === 3 ? 46 : 34,
+          Math.round((slot === 0 || slot === 3 ? 980 : 700) / Math.max(12, len))));
     return `<div class="pc-quote pc-quote--slot pc-quote--slot-${slot} ${vertical ? "pc-quote--vertical" : "pc-quote--horizontal"}${i === 0 ? " is-active" : ""}" data-quote-index="${i}" style="--q-size:${size}px" aria-label="${esc(bubble.join(" "))}"${i === 0 ? "" : ' aria-hidden="true"'}${i >= 8 ? " hidden" : ""}>`
       + `<span class="pc-quote-text" aria-hidden="true">${esc(text)}</span></div>`;
   }).join("");

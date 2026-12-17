@@ -3667,26 +3667,28 @@ body.lightbox-open { overflow: hidden; }
   position: absolute;
   width: auto; height: auto;
   font-size: var(--q-size, 22px);
-  opacity: .16;
+  opacity: .3;
   transform: scale(.96);
   transition: opacity .55s ease, transform .55s ease;
 }
-:root:not([data-theme="light"]) .pc-quote--slot { opacity: .2; }
+:root:not([data-theme="light"]) .pc-quote--slot { opacity: .34; }
 .pc-quote--slot.is-active {
-  opacity: var(--quote-opacity);
-  transform: scale(1.05);
+  opacity: .78;
+  transform: scale(1.08);
   animation: none;
 }
 .pc-quote--horizontal { writing-mode: horizontal-tb; line-height: 1.35; }
 .pc-quote--vertical { writing-mode: vertical-rl; text-orientation: mixed; line-height: 1.5; }
-.pc-quote--slot-0 { top: 3%; left: 16%; right: 16%; text-align: center; }
-.pc-quote--slot-1 { top: 34%; left: 4%; max-height: 58%; }
-.pc-quote--slot-2 { top: 30%; right: 4%; max-height: 52%; }
-.pc-quote--slot-3 { bottom: 3%; left: 8%; right: 34%; text-align: center; }
-.pc-quote--slot-4 { top: 20%; left: 3%; max-width: 34%; }
-.pc-quote--slot-5 { top: 12%; right: 15%; max-height: 40%; }
-.pc-quote--slot-6 { bottom: 16%; left: 3%; max-width: 32%; }
-.pc-quote--slot-7 { top: 18%; left: 17%; max-height: 44%; }
+/* 配置は左右カードの内側〜立ち絵の両脇に寄せ、カードや
+ * 立ち絵の下で断片だけにならないようにする。 */
+.pc-quote--slot-0 { top: 2%; left: 10%; right: 10%; text-align: center; }
+.pc-quote--slot-1 { top: 30%; left: 13%; max-height: 58%; }
+.pc-quote--slot-2 { top: 26%; right: 13%; max-height: 52%; }
+.pc-quote--slot-3 { bottom: 2%; left: 10%; right: 30%; text-align: center; }
+.pc-quote--slot-4 { top: 16%; left: 12%; max-width: 30%; }
+.pc-quote--slot-5 { top: 10%; right: 17%; max-height: 40%; }
+.pc-quote--slot-6 { bottom: 14%; left: 12%; max-width: 30%; }
+.pc-quote--slot-7 { top: 8%; left: 20%; max-height: 36%; }
 @media (prefers-reduced-motion: reduce) {
   .pc-quote--slot { transition: none; }
 }
@@ -3707,7 +3709,7 @@ body.lightbox-open { overflow: hidden; }
 }
 .pc-hero--wide-illust .pc-quote--slot-0,
 .pc-hero--wide-illust .pc-quote--slot-3 { text-align: center; }
-.pc-hero--wide-illust .pc-quote--slot.is-active { opacity: .63; }
+.pc-hero--wide-illust .pc-quote--slot.is-active { opacity: .82; }
 .pc-section-title {
   margin: 26px 0 12px;
   padding-left: 10px;
@@ -4040,8 +4042,8 @@ body.lightbox-open { overflow: hidden; }
   .pc-quote { width: min(calc(var(--quote-cols, 4) * 80px), 100%); font-size: clamp(18px, calc(375px / var(--quote-chars, 8)), 48px); }
   /* スマホは密度を下げる：脇の台詞は薄く小さくし、一部は
    * 強調中だけ出す。 */
-  .pc-quote--slot { font-size: calc(var(--q-size, 22px) * .78); opacity: .12; }
-  .pc-quote--slot.is-active { opacity: var(--quote-opacity); }
+  .pc-quote--slot { font-size: calc(var(--q-size, 22px) * .85); opacity: .22; }
+  .pc-quote--slot.is-active { opacity: .78; }
   .pc-quote--slot-5:not(.is-active),
   .pc-quote--slot-6:not(.is-active),
   .pc-quote--slot-7:not(.is-active) { display: none; }
