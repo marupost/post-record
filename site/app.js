@@ -4354,7 +4354,8 @@ async function showDetail(data, db, id) {
   window.scrollTo(0, 0);
   const seq = ++detailRequestSeq;
   const item = (data[db] ?? []).find((i) => i.id === id);
-  const back = `<p class="detail-back"><button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button><button type="button" class="lock-btn share-copy-btn" data-share-db="${esc(db)}" data-share-id="${esc(id)}">共有URLをコピー</button></p>`;
+  const shareIcon = `<svg class="share-copy-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="12" r="3" fill="currentColor" stroke="none"/><circle cx="18" cy="5" r="3" fill="currentColor" stroke="none"/><circle cx="18" cy="19" r="3" fill="currentColor" stroke="none"/><path d="M8.6 10.6 15.4 6.4M8.6 13.4l6.8 4.2"/></svg><svg class="share-copy-check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6"/></svg>`;
+  const back = `<p class="detail-back"><button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button><button type="button" class="share-copy-btn" data-share-db="${esc(db)}" data-share-id="${esc(id)}" aria-label="共有URLをコピー" data-tooltip="共有URLをコピー">${shareIcon}<span class="share-copy-live" aria-live="polite"></span></button></p>`;
   if (!item || (item.locked && db !== "memos" && db !== "records")) {
     document.title = SITE_TITLE;
     box.classList.remove("pc-detail", "memo-detail", "session-detail", "person-detail");
@@ -4678,9 +4679,15 @@ function bindDetailLinks() {
       // 共有先でサムネイルが出るスタブURLをコピーする。
       const url = `${location.origin}/data/s/${shareBtn.dataset.shareDb}/${shareBtn.dataset.shareId}/`;
       const done = () => {
-        const prev = shareBtn.textContent;
-        shareBtn.textContent = "コピーしました";
-        setTimeout(() => { shareBtn.textContent = prev; }, 1600);
+        shareBtn.classList.add("is-copied");
+        shareBtn.dataset.tooltip = "コピーしました";
+        const live = shareBtn.querySelector(".share-copy-live");
+        if (live) live.textContent = "共有URLをコピーしました";
+        setTimeout(() => {
+          shareBtn.classList.remove("is-copied");
+          shareBtn.dataset.tooltip = "共有URLをコピー";
+          if (live) live.textContent = "";
+        }, 1800);
       };
       if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(url).then(done).catch(() => window.prompt("共有URL", url));

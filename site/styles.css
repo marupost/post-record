@@ -2542,6 +2542,46 @@ button.cal-entry--movie:hover, button.cal-entry--movie:focus-visible { color: #f
 .detail .memo-hero img { margin-left: auto; margin-right: auto; }
 .detail-back { margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px; }
 .detail-back .lock-btn { margin-top: 0; }
+
+/* 共有URLコピー（G案：角丸スクエア・テーマカラーベタ＋共有記号。
+ * 背景はライト／ダークそれぞれのテーマカラー var(--accent)
+ * （ライト=玩具の赤、ダーク=くすみイエロー）、記号はその上の文字色） */
+.share-copy-btn {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 37px; height: 37px; padding: 0;
+  border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--accent); color: var(--on-accent);
+  cursor: pointer;
+  transition: transform .15s, box-shadow .15s, background .15s, border-color .15s;
+}
+.share-copy-btn:hover { transform: translateY(-1px); box-shadow: 0 3px 8px var(--accent-glow); }
+.share-copy-btn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.share-copy-btn .share-copy-check { display: none; }
+.share-copy-btn.is-copied { background: #00a651; border-color: #00a651; color: #ffffff; }
+.share-copy-btn.is-copied .share-copy-icon { display: none; }
+.share-copy-btn.is-copied .share-copy-check { display: block; }
+.share-copy-btn::after {
+  content: attr(data-tooltip);
+  position: absolute; left: 50%; bottom: calc(100% + 7px);
+  transform: translateX(-50%) translateY(2px);
+  padding: 4px 9px; border-radius: 6px;
+  background: var(--ink-strong); color: var(--bg);
+  font-size: 12px; font-weight: 700; line-height: 1.4; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s;
+  z-index: 30;
+}
+.share-copy-btn:hover::after,
+.share-copy-btn:focus-visible::after,
+.share-copy-btn.is-copied::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+.share-copy-live {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .share-copy-btn { width: 42px; height: 42px; }
+  .detail-back .lock-btn { min-height: 42px; }
+}
 .detail-cover {
   border: 1px solid var(--pc-color, var(--line));
   border-radius: var(--radius);
