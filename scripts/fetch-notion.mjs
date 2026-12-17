@@ -1124,9 +1124,14 @@ function notionPageIdFromUrl(url) {
 // 同名が複数ある場合、既に href がある場合、自分自身のページへの
 // リンクになる場合は触らない（立ち絵の拡大表示を壊さないため）。
 function linkRelationIcons(items, linkTargets, pageId = "") {
-  if (!Array.isArray(items) || !(linkTargets instanceof Map) || !linkTargets.size) return;
+  if (!Array.isArray(items) || !(linkTargets instanceof Map) || !linkTargets.size) return 0;
+  // 名前の空白は有無を問わない（関係欄「戌井 恭吾」／よその子
+  // タイトル「戌井恭吾」のように、姓と名の間の空白が揃わない実例が
+  // あり、空白を1つに寄せるだけでは一致しなかった。2026-12-17）。
+  // 空白だけが違う別人がいる場合は下の重複判定で null になり、
+  // 誤リンクは付かない。
   const normalizeName = (value) => String(value ?? "")
-    .normalize("NFKC").replace(/[\u3000\s]+/g, " ").trim();
+    .normalize("NFKC").replace(/[\u3000\s]+/g, "");
   const byName = new Map();
   for (const t of linkTargets.values()) {
     if (!["pc", "others-children"].includes(t.db) || !t.title) continue;
@@ -1134,18 +1139,32 @@ function linkRelationIcons(items, linkTargets, pageId = "") {
     if (!key) continue;
     byName.set(key, byName.has(key) ? null : t.href);
   }
-  const nameOf = (text) => {
+  // 名前候補を複数作る。カード形では名前が LaTeX 装飾付きで来る
+  // 実例がある（墓下 乙巴の関係欄:
+  // 「\small\textbf{{墓下 彌人 / }」＋次行に PL・関係）。
+  // 装飾（\コマンドと波括弧）を外し、「/」や「PL：」より前も候補に
+  // する。候補のどれかがタイトルと一意に一致した場合だけ付ける。
+  const nameCandidates = (text) => {
     const first = String(text ?? "").split("\n")[0].trim();
     const m = first.match(/^(.*?)[\u3000\s]{2,}PL[：:]\s*(.+?)[\u3000\s]*$/);
-    return normalizeName(m ? m[1] : first);
+    const plain = (m ? m[1] : first)
+      .replace(/\\[a-zA-Z]+/g, "").replace(/[{}]/g, "").trim();
+    const head = plain.split(/\s*[/／]\s*|\s*PL[：:]/)[0].trim();
+    return [...new Set([first, m ? m[1] : first, plain, head]
+      .map(normalizeName).filter(Boolean))];
   };
   const selfId = normalizeNotionPageId(pageId);
+  let linked = 0;
   const apply = (image, nameText) => {
     if (!image || image.type !== "image" || image.href) return;
-    const href = byName.get(nameOf(nameText));
-    if (!href) return;
-    if (selfId && href.endsWith(`/${selfId}`)) return;
-    image.href = href;
+    for (const name of nameCandidates(nameText)) {
+      const href = byName.get(name);
+      if (!href) continue;
+      if (selfId && href.endsWith(`/${selfId}`)) return;
+      image.href = href;
+      linked += 1;
+      return;
+    }
   };
   const NAME_STYLES = new Set(["quote", "paragraph",
     "heading_1", "heading_2", "heading_3", "heading_4"]);
@@ -1161,6 +1180,8 @@ function linkRelationIcons(items, linkTargets, pageId = "") {
       const item = list[i];
       if (!item || typeof item !== "object") continue;
       if (item.type === "image") {
+        // アイコンのキャプション自体が名前の場合も拾う。
+        if (item.caption) apply(item, item.caption);
         let j = i + 1;
         while (list[j]?.type === "spacer") j += 1;
         const next = list[j];
@@ -1190,6 +1211,7 @@ function linkRelationIcons(items, linkTargets, pageId = "") {
     }
   };
   walk(items);
+  return linked;
 }
 async function fetchPageFlow(pageId, opts = {}) {
   const listChildren = opts.listChildren ?? ((blockId, cursor) => listNotionBlocks(blockId, cursor));
@@ -2244,6 +2266,36 @@ async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
       console.warn(`  ⚠ 本文の取得に失敗しました（次の同期で再試行）: ${c.id} (${c.db}) ${err.message}`);
     }
     await sleep(250);
+  }
+
+  // 保存済み本文にもアイコン自動リンクを付け直す。照合条件を直しても
+  // FLOW_VERSION を上げて全件取り直す（300件/同期の段階再取得）まで
+  // 反映されないため、キャッシュ済み flow へその場で適用して書き戻す。
+  // 既に href がある画像・同名複数・自分自身は linkRelationIcons 側で
+  // 触らないので、毎同期実行しても増えるのは未リンク分だけ。
+  if (opts.linkTargets instanceof Map && opts.linkTargets.size) {
+    const fetchedIds = new Set(plan.fetch.map((c) => c.id));
+    let relinkedPages = 0;
+    let relinkedIcons = 0;
+    for (const c of visible) {
+      if (fetchedIds.has(c.id) || !manifest.pages[c.id]) continue;
+      const path = join(DETAIL_DIR, c.db, `${c.id}.json`);
+      let detail = null;
+      try {
+        detail = JSON.parse(await readFile(path, "utf-8"));
+      } catch { continue; }
+      if (!Array.isArray(detail?.flow)) continue;
+      const added = linkRelationIcons(detail.flow, opts.linkTargets, c.id);
+      if (!added) continue;
+      try {
+        await writeFile(path, JSON.stringify(detail), "utf-8");
+        relinkedPages += 1;
+        relinkedIcons += added;
+      } catch { /* 書き戻し失敗は次回同期で再試行 */ }
+    }
+    if (relinkedIcons) {
+      console.log(`  → 保存済み本文のアイコン自動リンク：${relinkedPages} ページに ${relinkedIcons} 件追加`);
+    }
   }
 
   let encryptedDone = 0;
