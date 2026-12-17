@@ -3711,12 +3711,15 @@ body.lightbox-open { overflow: hidden; }
   transform: scale(.96);
   transition: opacity .55s ease, transform .55s ease;
 }
-:root:not([data-theme="light"]) .pc-quote--slot { opacity: .34; }
+/* ダーク用は非強調側だけに限定する（強調側まで上書きすると
+ * 詳細度で .is-active の濃さが負けて、現在／他が同じ薄さになる）。 */
+:root:not([data-theme="light"]) .pc-quote--slot:not(.is-active) { opacity: .34; }
 .pc-quote--slot.is-active {
   opacity: .78;
   transform: scale(1.08);
   animation: none;
 }
+:root:not([data-theme="light"]) .pc-quote--slot.is-active { opacity: .82; }
 .pc-quote--horizontal { writing-mode: horizontal-tb; line-height: 1.35; }
 .pc-quote--vertical { writing-mode: vertical-rl; text-orientation: mixed; line-height: 1.5; }
 /* 配置は左右カードの内側〜立ち絵の両脇に寄せ、カードや
@@ -4083,6 +4086,7 @@ body.lightbox-open { overflow: hidden; }
   /* スマホは密度を下げる：脇の台詞は薄く小さくし、一部は
    * 強調中だけ出す。 */
   .pc-quote--slot { font-size: calc(var(--q-size, 22px) * .85); opacity: .22; }
+  :root:not([data-theme="light"]) .pc-quote--slot:not(.is-active) { opacity: .26; }
   .pc-quote--slot.is-active { opacity: .78; }
   .pc-quote--slot-5:not(.is-active),
   .pc-quote--slot-6:not(.is-active),
