@@ -4046,13 +4046,15 @@ function relatedPcRowHtml(pc, latest) {
     ${latestTitle ? `<span class="person-related-pc-latest" title="${esc(latestTitle)}">${richTextHtml(latestTitle)}</span>` : ""}
   </article>`;
 }
+// YOU詳細「遊び」はタイトルと日時だけ（2026-12-18 まる指定）。
+// ゲーム名等の追加情報は出さず、押すと従来通りポップアップを開く。
 function gameCardHtml(g) {
   const d = g.display ?? {};
-  return topImageCard({
-    cover: "", name: g.title,
-    chip: asString(d.date).slice(0, 10).replaceAll("-", "."),
+  return personLineRowHtml({
+    date: asString(d.date).slice(0, 10).replaceAll("-", "."),
+    titleHtml: richTextHtml(g.title),
+    tagsHtml: "",
     popupDb: "games", popupId: g.id,
-    hoverHtml: asString(d.game) ? `<p class="update-pc-reading">${richTextHtml(asString(d.game))}</p>` : "",
   });
 }
 let personPopupReturnFocus = null;
@@ -4209,7 +4211,9 @@ function personDetailHtml(data, person) {
     { label: "絵",
       html: personGridHtml(illusts.map((m) => memoImageCardHtml(m, true, { popup: true })), "絵がありません。") },
     { label: "遊び",
-      html: personGridHtml(games.map(gameCardHtml), "遊びがありません。") },
+      html: games.length
+        ? `<div class="person-line-list">${games.map(gameCardHtml).join("")}</div>`
+        : `<p class="hint">遊びがありません。</p>` },
   ];
   const btns = tabs.map((t, i) =>
     `<button type="button" class="talk-tab-btn${i === 0 ? " active" : ""}" data-sec="${i}" role="tab" aria-selected="${i === 0 ? "true" : "false"}" tabindex="${i === 0 ? 0 : -1}">${esc(t.label)}</button>`).join("");
