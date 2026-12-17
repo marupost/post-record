@@ -1557,6 +1557,10 @@ function talkFlowHtml(items, opts = {}) {
   }
   const grouped = [];
   for (const item of items ?? []) {
+    // Notion表示（メモ・イラスト詳細など）では、連続画像を2列に
+    // まとめず、Notionの列構成のまま1列で出す（カラム形式は
+    // columns ブロックとして別に来るので、その形は保たれる）。
+    if (opts.notionImages) { grouped.push(item); continue; }
     const last = grouped.at(-1);
     if (item.type === "image" && last?.type === "images") last.items.push(item);
     else grouped.push(item.type === "image" ? { type: "images", items: [item] } : item);
@@ -1571,7 +1575,7 @@ function talkFlowHtml(items, opts = {}) {
     const linked = href
       ? `<a class="flow-image-link" href="${esc(href)}"${href.startsWith("#") ? (opts.rel ? relIconPopupAttrs(href) : "") : ` target="_blank" rel="noopener noreferrer"`}>${img}</a>`
       : img;
-    return `<figure class="talk-figure${cell ? " flow-image-cell" : ""}">${linked}${item.caption ? `<figcaption class="talk-caption">${flowRichHtml(item.captionRich, item.caption)}</figcaption>` : ""}</figure>`;
+    return `<figure class="talk-figure${cell ? " flow-image-cell" : ""}${opts.notionImages ? " flow-figure--notion" : ""}">${linked}${item.caption ? `<figcaption class="talk-caption">${flowRichHtml(item.captionRich, item.caption)}</figcaption>` : ""}</figure>`;
   };
   return grouped.map((item) => {
     if (item.type !== "text" || item.style !== "numbered_list_item") numbered = 0;
@@ -1705,12 +1709,12 @@ function talkFlowHtml(items, opts = {}) {
       case "video": {
         // Notionへアップロードした動画（サイト内ファイル／暗号文内のdata URI）
         if (/^(images\/|data:video\/)/.test(String(item.src ?? ""))) {
-          return `<figure class="talk-figure"><video class="flow-video-file" controls preload="metadata" playsinline src="${esc(item.src)}"></video>${item.caption ? `<figcaption class="talk-caption">${flowRichHtml(item.captionRich, item.caption)}</figcaption>` : ""}</figure>`;
+          return `<figure class="talk-figure${opts.notionImages ? " flow-figure--notion" : ""}"><video class="flow-video-file" controls preload="metadata" playsinline src="${esc(item.src)}"></video>${item.caption ? `<figcaption class="talk-caption">${flowRichHtml(item.captionRich, item.caption)}</figcaption>` : ""}</figure>`;
         }
         const embed = youtubeEmbedUrl(item.src);
         if (embed) {
           const tweet = embed.includes("platform.twitter.com");
-          return `<figure class="talk-figure"><div class="${tweet ? "flow-tweet" : "flow-video"}"><iframe src="${esc(embed)}" title="${tweet ? "post" : "video"}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${item.caption ? `<figcaption class="talk-caption">${flowRichHtml(item.captionRich, item.caption)}</figcaption>` : ""}</figure>`;
+          return `<figure class="talk-figure${opts.notionImages ? " flow-figure--notion" : ""}"><div class="${tweet ? "flow-tweet" : "flow-video"}"><iframe src="${esc(embed)}" title="${tweet ? "post" : "video"}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${item.caption ? `<figcaption class="talk-caption">${flowRichHtml(item.captionRich, item.caption)}</figcaption>` : ""}</figure>`;
         }
         return `<p class="talk-text"><a class="flow-link" href="${esc(item.src)}" target="_blank" rel="noopener noreferrer">${richTextHtml(item.caption || item.src)}</a></p>`;
       }
@@ -1720,7 +1724,7 @@ function talkFlowHtml(items, opts = {}) {
         const embed = youtubeEmbedUrl(item.src);
         if (embed) {
           const tweet = embed.includes("platform.twitter.com");
-          return `<figure class="talk-figure"><div class="${tweet ? "flow-tweet" : "flow-video"}"><iframe src="${esc(embed)}" title="${tweet ? "post" : "video"}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${item.text ? `<figcaption class="talk-caption">${flowRichHtml(item.rich, item.text)}</figcaption>` : ""}</figure>`;
+          return `<figure class="talk-figure${opts.notionImages ? " flow-figure--notion" : ""}"><div class="${tweet ? "flow-tweet" : "flow-video"}"><iframe src="${esc(embed)}" title="${tweet ? "post" : "video"}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${item.text ? `<figcaption class="talk-caption">${flowRichHtml(item.rich, item.text)}</figcaption>` : ""}</figure>`;
         }
         return `<p class="talk-text"><a class="flow-link" href="${esc(item.src)}" target="_blank" rel="noopener noreferrer">${item.text ? flowRichHtml(item.rich, item.text, { noLink: true }) : esc(item.src)}</a></p>`;
       }
@@ -2427,7 +2431,7 @@ async function fillPlayPopupFlow(backdrop, db, id) {
     const flow = Array.isArray(detail?.flow) ? detail.flow : [];
     const box = backdrop.querySelector(".play-popup-flow");
     if (flow.length && backdrop.isConnected && box)
-      box.innerHTML = db === "records" ? sessionDetailBodyHtml(flow, id) : talkFlowHtml(flow);
+      box.innerHTML = db === "records" ? sessionDetailBodyHtml(flow, id) : talkFlowHtml(flow, { notionImages: true });
   } catch { /* 本文未取得ならプロパティだけ */ }
 }
 async function openPlayPopup(id, trigger) {
@@ -3655,7 +3659,7 @@ function sessionDetailBodyHtml(flow, sessionId = "") {
   const linkedGrid = sessionLinkedMemoGridHtml(sessionId);
   const hasTabs = list.some((it) => it?.type === "tabs" && (it.tabs ?? []).length);
   if (!hasTabs) {
-    const body = list.length ? talkFlowHtml(list) : "";
+    const body = list.length ? talkFlowHtml(list, { notionImages: true }) : "";
     if (!body && !linkedGrid) return "";
     if (!linkedGrid) return `<div class="session-body-card">${body}</div>`;
     const dot = `<span class="session-timeline-dot session-timeline-dot--2" aria-hidden="true"></span>`;
@@ -3672,7 +3676,7 @@ function sessionDetailBodyHtml(flow, sessionId = "") {
     if (!sessionFlowMeaningful(items)) return;
     entries.push(`<section class="session-timeline-entry session-timeline-entry--plain">
       <span class="session-timeline-dot session-timeline-dot--plain" aria-hidden="true"></span>
-      <div class="session-timeline-content">${talkFlowHtml(items)}</div>
+      <div class="session-timeline-content">${talkFlowHtml(items, { notionImages: true })}</div>
     </section>`);
   };
   let linkedGridUsed = false;
@@ -3692,7 +3696,7 @@ function sessionDetailBodyHtml(flow, sessionId = "") {
       // 記録・感想等のセクションは基本折りたたみ（見出しを押すと開く）。
       // ネタバレ等の伏せタブも同じdetailsで、開くまで中身は出ない。
       const spoiler = isSpoilerTabLabel(tab);
-      const content = `${sessionFlowMeaningful(items) ? talkFlowHtml(items) : ""}${grid}`;
+      const content = `${sessionFlowMeaningful(items) ? talkFlowHtml(items, { notionImages: true }) : ""}${grid}`;
       // ドットはsummaryの中に入れる（外だと折りたたみ時にブラウザが隠してしまう）。
       entries.push(`<details class="session-timeline-entry${spoiler ? " session-timeline-entry--spoiler" : ""}">
           <summary class="session-timeline-head">${dot}${heading}</summary>
@@ -4159,7 +4163,7 @@ async function openPersonListPopup(db, id, trigger) {
     const flow = Array.isArray(detail?.flow) ? detail.flow : [];
     if (!backdrop.isConnected) return;
     flowBox.innerHTML = flow.length
-      ? (db === "records" ? sessionDetailBodyHtml(flow, id) : talkFlowHtml(flow))
+      ? (db === "records" ? sessionDetailBodyHtml(flow, id) : talkFlowHtml(flow, { notionImages: db === "memos" }))
       : `<p class="hint">本文がありません。</p>`;
   } catch { /* 本文未取得なら見出しだけ */ }
 }
@@ -4433,14 +4437,14 @@ async function showDetail(data, db, id) {
           const flowForBody = cover && !coverInBody
             ? [{ type: "image", src: cover }, ...(flowArg ?? [])]
             : (flowArg ?? []);
-          const bodyHtml = flowForBody.length ? talkFlowHtml(flowForBody) : "";
+          const bodyHtml = flowForBody.length ? talkFlowHtml(flowForBody, { notionImages: true }) : "";
           return {
             hero: "",
             main: `${externalLinkHtml(item)}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}`,
           };
         }
         const bodyFlow = memoBodyFlow(flowArg);
-        const bodyHtml = bodyFlow.length ? talkFlowHtml(bodyFlow) : "";
+        const bodyHtml = bodyFlow.length ? talkFlowHtml(bodyFlow, { notionImages: true }) : "";
         return {
           hero: memoHeroHtml(memoCoverHero(d, cover, flowArg)),
           main: `${externalLinkHtml(item)}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}`,
@@ -4519,10 +4523,10 @@ async function showDetail(data, db, id) {
       // 区別できるよう空であることを出す。人物・よその子は
       // プロパティだけの空ページが多く、空白だと未表示に見えるため。
       if (bodyBox) bodyBox.innerHTML = flow.length
-        ? `<div class="memo-body-card">${talkFlowHtml(flow)}</div>`
+        ? `<div class="memo-body-card">${talkFlowHtml(flow, { notionImages: true })}</div>`
         : `<p class="hint">本文がありません。</p>`;
     } else {
-      bodyBox.innerHTML = flow.length ? talkFlowHtml(flow) : "";
+      bodyBox.innerHTML = flow.length ? talkFlowHtml(flow, { notionImages: true }) : "";
     }
   } catch {
     if (seq !== detailRequestSeq) return;

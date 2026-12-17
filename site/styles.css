@@ -1735,6 +1735,17 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .talk-figure { margin: 12px 0 0; text-align: center; }
 .talk-figure .talk-img { margin-top: 0; }
 .talk-caption { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: var(--muted); text-align: center; }
+/* Notion表示（メモ・イラスト詳細など）：画像はNotionの列構成のまま
+ * 1列・左揃えで出し、キャプションも画像の下に左揃えで置く。
+ * 高さ上限も外し、Notionで大きく置かれた絵は大きく出す。 */
+.flow-figure--notion { text-align: left; }
+.flow-figure--notion .talk-img {
+  margin-left: 0;
+  margin-right: 0;
+  max-height: none;
+}
+.flow-figure--notion .talk-caption { text-align: left; }
+.flow-column .flow-figure--notion .talk-img { max-height: 70vh; }
 /* 連続画像のグリッド。文字と並んでも窮屈にならないよう最大2列。
  * 原寸はクリック（ライトボックス）で見る前提で、絵が切れないよう contain。 */
 .flow-images {
