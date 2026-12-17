@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T23:23:33.261Z",
+  "generatedAt": "2026-12-17T00:37:00.044Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -58,7 +58,7 @@
       "cushion": 118,
       "hiddenWithoutPassword": 0,
       "hiddenNegative": 3,
-      "hiddenNoLastUpdated": 7
+      "hiddenNoLastUpdated": 8
     },
     "supplements": {
       "name": "補足所",
@@ -90,7 +90,7 @@
     },
     "talk": {
       "name": "壁打ち",
-      "count": 136,
+      "count": 137,
       "locked": 0,
       "cushion": 7,
       "hiddenWithoutPassword": 0,
@@ -100,23 +100,20 @@
   "bodies": {
     "total": 4345,
     "fetched": 300,
-    "refetched": 269,
-    "kept": 2621,
-    "pending": 1424,
+    "refetched": 268,
+    "kept": 2889,
+    "pending": 1156,
     "pendingByDb": {
-      "games": 82,
-      "records": 852,
-      "others-children": 490
+      "records": 676,
+      "others-children": 480
     },
     "fetchByDb": {
-      "memos": 27,
-      "people": 1,
-      "pc": 3,
-      "games": 178,
-      "records": 74,
-      "others-children": 17
+      "pc": 32,
+      "games": 82,
+      "records": 176,
+      "others-children": 10
     },
-    "refetchPending": 1424,
+    "refetchPending": 1156,
     "failed": 0,
     "pruned": 0,
     "encrypted": 9,
@@ -136,8 +133,8 @@
     "images": 44
   },
   "bubbleFont": {
-    "chars": 92,
-    "bytes": 1928
+    "chars": 215,
+    "bytes": 5832
   },
   "pcIcons": {
     "done": 263,
