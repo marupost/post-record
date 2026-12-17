@@ -1302,11 +1302,59 @@ function tagRecordRowHtml(r, inPopup = false) {
     : `<span class="tag-related-name">${richTextHtml(r.title)}</span>${date ? `<span class="tag-related-date">${esc(date)}</span>` : ""}`;
   return `<a class="tag-related-row" href="#records/${esc(r.id)}"${inPopup ? " data-tag-popup-close" : ""}>${inner}</a>`;
 }
+// 用語のTALK行。本文抜粋は出さず日付＋ジャンルだけ（NSFW含むため）。
+function tagTalkRowHtml(talk, inPopup = false) {
+  const d = talk.display ?? {};
+  const date = asString(d.date);
+  const genres = asArray(d.genre);
+  return `<article class="tag-related-row tag-related-row--talk" tabindex="0" data-detail-db="talk" data-detail-id="${esc(talk.id)}"${inPopup ? " data-tag-popup-close" : ""}>
+      <span class="tag-related-name">${talk.locked ? lockIcon() : ""}${esc(date || "TALK")}</span>
+      ${genres.length ? `<span class="badge-row">${colorBadges(genres, d.genreColors)}</span>` : ""}
+    </article>`;
+}
+// 用語の絵・イラストサムネ。ネタバレ・鍵付きは警告画像／ぼかし／
+// 画像なしの既存ルール（memoThumbSrc）に従い、元画像URLを出さない。
+function tagIllustCardHtml(m, inPopup = false) {
+  const thumb = memoThumbSrc(m);
+  const count = Number(m.display?.imageCount) || 0;
+  return `<article class="tag-illust-card${m.cushion && !m.locked ? " cushion-card" : ""}" tabindex="0" data-detail-db="memos" data-detail-id="${esc(m.id)}"${inPopup ? " data-tag-popup-close" : ""} title="${esc(latexPlainText(m.title))}">
+      <span class="tag-illust-thumb">${thumb.src ? `<img class="${thumb.blur ? "cushion-img" : ""}" src="${esc(thumb.src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="tag-illust-none">NO COVER</span>`}${!m.locked && count > 1 ? `<span class="memo-count-badge">#${count}</span>` : ""}</span>
+      <span class="tag-illust-name">${lockedTitleHtml(m.title, m.locked)}</span>
+    </article>`;
+}
+// 用語のMEMO・動画行。
+function tagMemoRowHtml(m, inPopup = false) {
+  const d = m.display ?? {};
+  const date = asString(d.date);
+  return `<article class="tag-related-row" tabindex="0" data-detail-db="memos" data-detail-id="${esc(m.id)}"${inPopup ? " data-tag-popup-close" : ""}>
+      <span class="tag-related-name">${lockedTitleHtml(m.title, m.locked)}</span>
+      ${memoIsVideo(m) ? `<span class="badge">動画</span>` : ""}
+      ${date ? `<span class="tag-related-date">${esc(date)}</span>` : ""}
+    </article>`;
+}
+// 関係者→TALK→絵・イラスト→MEMO・動画（ある種類だけ、A案）。
+function tagExtraSectionsHtml(related, inPopup = false) {
+  const listCls = `tag-related-list${inPopup ? " tag-popup-related" : ""}`;
+  return [
+    related.people.length ? `<h4 class="tag-preview-pcs-head">関係者（${related.people.length}）</h4>
+      <div class="${listCls}">${related.people.map((person) => tagPersonRowHtml(person, inPopup)).join("")}</div>` : "",
+    related.talk.length ? `<h4 class="tag-preview-pcs-head">TALK（${related.talk.length}）</h4>
+      <div class="${listCls}">${related.talk.map((talk) => tagTalkRowHtml(talk, inPopup)).join("")}</div>` : "",
+    related.illust.length ? `<h4 class="tag-preview-pcs-head">絵・イラスト（${related.illust.length}）</h4>
+      <div class="tag-illust-grid${inPopup ? " tag-popup-related" : ""}">${related.illust.map((m) => tagIllustCardHtml(m, inPopup)).join("")}</div>` : "",
+    related.memoVideo.length ? `<h4 class="tag-preview-pcs-head">MEMO・動画（${related.memoVideo.length}）</h4>
+      <div class="${listCls}">${related.memoVideo.map((m) => tagMemoRowHtml(m, inPopup)).join("")}</div>` : "",
+    related.records.length ? `<h4 class="tag-preview-pcs-head">関係セッション（${related.records.length}）</h4>
+      <div class="${listCls}">${related.records.map((r) => tagRecordRowHtml(r, inPopup)).join("")}</div>` : "",
+  ].filter(Boolean).join("");
+}
 function tagPopupHtml(t) {
   const d = t.display ?? {};
   const byId = new Map((data.pc ?? []).map((p) => [p.id, p]));
   const peopleById = new Map((data.people ?? []).map((p) => [p.id, p]));
   const recordById = new Map((data.records ?? []).map((r) => [r.id, r]));
+  const memoById = new Map((data.memos ?? []).map((m) => [m.id, m]));
+  const talkById = new Map((data.talk ?? []).map((x) => [x.id, x]));
   const byName = new Map();
   for (const p of data.pc ?? []) for (const name of asArray(p.display?.attributeTags)) {
     if (!byName.has(name)) byName.set(name, []);
@@ -1316,7 +1364,7 @@ function tagPopupHtml(t) {
   // 参照し、種類ごとに振り分ける（2026-12-17 まる指定）。
   const ids = [...asArray(d.pcIds)];
   for (const v of Object.values(d.relations ?? {})) ids.push(...asArray(v));
-  const related = { pc: [], people: [], records: [] };
+  const related = { pc: [], people: [], records: [], talk: [], illust: [], memoVideo: [] };
   const seen = new Set();
   for (const id of ids) {
     if (!id || seen.has(id)) continue;
@@ -1324,6 +1372,11 @@ function tagPopupHtml(t) {
     if (byId.has(id)) related.pc.push(byId.get(id));
     else if (peopleById.has(id)) related.people.push(peopleById.get(id));
     else if (recordById.has(id)) related.records.push(recordById.get(id));
+    else if (talkById.has(id)) related.talk.push(talkById.get(id));
+    else if (memoById.has(id)) {
+      const m = memoById.get(id);
+      (memoIsImage(m) ? related.illust : related.memoVideo).push(m);
+    }
   }
   // 名前一致の代替は、紐づけが一切無いタグだけに使う（関係者等への
   // 紐づけがある用語で、関係ないPCを拾わないため）。
@@ -1351,15 +1404,12 @@ function tagPopupHtml(t) {
   const sections = [
     linked.length ? `<h4 class="tag-preview-pcs-head">該当PC（${linked.length}）</h4>
       <div class="tag-pc-grid tag-popup-pcs">${linked.map(pcCard).join("")}</div>` : "",
-    related.people.length ? `<h4 class="tag-preview-pcs-head">関係者（${related.people.length}）</h4>
-      <div class="tag-related-list tag-popup-related">${related.people.map((p) => tagPersonRowHtml(p, true)).join("")}</div>` : "",
-    related.records.length ? `<h4 class="tag-preview-pcs-head">関係セッション（${related.records.length}）</h4>
-      <div class="tag-related-list tag-popup-related">${related.records.map((r) => tagRecordRowHtml(r, true)).join("")}</div>` : "",
+    tagExtraSectionsHtml(related, true),
   ].filter(Boolean).join("");
   return `<h3 class="tag-preview-name ${tagColorClass(t)}">${isYougoTag(t) ? yougoIconHtml(t) : `<span class="tag-card-hash" aria-hidden="true">#</span>`}${richTextHtml(t.title)}</h3>
     ${chips ? `<div class="badge-row tag-preview-chips">${chips}</div>` : ""}
     ${box("概要", d.overview)}${box("説明", d.description)}
-    ${sections || `<p class="pc-preview-empty">紐づくPC・関係者・セッションがありません。</p>`}
+    ${sections || `<p class="pc-preview-empty">紐づくPC・関係者・TALK・絵・セッションがありません。</p>`}
     <p class="tag-popup-foot"><a href="#tag" data-tag-popup-tag="${esc(t.id)}">TAGタブで見る →</a></p>`;
 }
 async function openTagPopup(name, id, trigger) {
@@ -1390,7 +1440,7 @@ async function openTagPopup(name, id, trigger) {
   // データも読み込む（無いタグでは重い記録データを読み込ませない）。
   const relationIds = Object.values(t?.display?.relations ?? {}).flatMap((v) => asArray(v));
   if (relationIds.length) {
-    try { await ensureData(["people", "records"]); } catch { /* 取れた分だけで出す */ }
+    try { await ensureData(["people", "records", "memos", "talk"]); } catch { /* 取れた分だけで出す */ }
     if (!backdrop.isConnected) return;
   }
   backdrop.querySelector(".tag-popup-body").innerHTML = t
@@ -1629,6 +1679,8 @@ let tagSelectPcById = new Map();
 let tagSelectPcByTagName = new Map();
 let tagSelectPeopleById = new Map();
 let tagSelectRecordById = new Map();
+let tagSelectMemoById = new Map();
+let tagSelectTalkById = new Map();
 // 小分類の縦タブ（案H、2026-12-16）の選択状態。
 // キーは JSON 化した [モード, 大分類] で、最後に選んだ小分類を保つ。
 const tagSubByMajor = {};
@@ -1677,7 +1729,7 @@ function tagRelated(t) {
   const d = t.display ?? {};
   const ids = [...asArray(d.pcIds)];
   for (const v of Object.values(d.relations ?? {})) ids.push(...asArray(v));
-  const out = { pc: [], people: [], records: [] };
+  const out = { pc: [], people: [], records: [], talk: [], illust: [], memoVideo: [] };
   const seen = new Set();
   for (const id of ids) {
     if (!id || seen.has(id)) continue;
@@ -1685,6 +1737,11 @@ function tagRelated(t) {
     if (tagSelectPcById.has(id)) out.pc.push(tagSelectPcById.get(id));
     else if (tagSelectPeopleById.has(id)) out.people.push(tagSelectPeopleById.get(id));
     else if (tagSelectRecordById.has(id)) out.records.push(tagSelectRecordById.get(id));
+    else if (tagSelectTalkById.has(id)) out.talk.push(tagSelectTalkById.get(id));
+    else if (tagSelectMemoById.has(id)) {
+      const m = tagSelectMemoById.get(id);
+      (memoIsImage(m) ? out.illust : out.memoVideo).push(m);
+    }
   }
   return out;
 }
@@ -1765,18 +1822,16 @@ function tagPreviewHtml(t) {
     ? [
         linked.length ? `<h4 class="tag-preview-pcs-head">該当PC（${linked.length}）</h4>
           <div class="tag-pc-grid">${linked.map(pcCard).join("")}</div>` : "",
-        related.people.length ? `<h4 class="tag-preview-pcs-head">関係者（${related.people.length}）</h4>
-          <div class="tag-related-list">${related.people.map((person) => tagPersonRowHtml(person)).join("")}</div>` : "",
-        related.records.length ? `<h4 class="tag-preview-pcs-head">関係セッション（${related.records.length}）</h4>
-          <div class="tag-related-list">${related.records.map((r) => tagRecordRowHtml(r)).join("")}</div>` : "",
+        tagExtraSectionsHtml(related),
       ].filter(Boolean).join("")
-      || `<p class="pc-preview-empty">紐づくPC・関係者・セッションがありません。</p>`
+      || `<p class="pc-preview-empty">紐づくPC・関係者・TALK・絵・セッションがありません。</p>`
     : `<h4 class="tag-preview-pcs-head">該当PC（${linked.length}）</h4>
        ${linked.length
          ? `<div class="tag-pc-grid">${linked.map(pcCard).join("")}</div>`
          : `<p class="pc-preview-empty">該当するPCがありません。</p>`}`;
   const total = yougo
     ? linked.length + related.people.length + related.records.length
+      + related.talk.length + related.illust.length + related.memoVideo.length
     : tagPcCount(t);
   return `
     <div class="pc-preview-head"><span class="pc-preview-selected">選択中 / SELECTED</span><span class="pc-preview-no">${yougo ? `関連 ${total}件` : `PC ${total}件`}</span></div>
@@ -1801,6 +1856,8 @@ function renderTagSelect(list, groups, pcs, mode = "tag", extra = {}) {
   tagSelectPcById = new Map((pcs ?? []).map((p) => [p.id, p]));
   tagSelectPeopleById = new Map((extra.people ?? []).map((p) => [p.id, p]));
   tagSelectRecordById = new Map((extra.records ?? []).map((r) => [r.id, r]));
+  tagSelectMemoById = new Map((extra.memos ?? []).map((m) => [m.id, m]));
+  tagSelectTalkById = new Map((extra.talk ?? []).map((x) => [x.id, x]));
   tagSelectPcByTagName = new Map();
   for (const p of pcs ?? []) {
     for (const name of asArray(p.display?.attributeTags)) {

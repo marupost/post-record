@@ -1888,7 +1888,8 @@ function renderTags(data) {
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b, "ja");
   });
   renderTagSelect(list, sortedGroups, data.pc ?? [], tagSubTab,
-    { people: data.people ?? [], records: data.records ?? [] });
+    { people: data.people ?? [], records: data.records ?? [],
+      memos: data.memos ?? [], talk: data.talk ?? [] });
 }
 
 // ---- YOUタブ：遊んでくれた人 ----
@@ -5911,7 +5912,7 @@ function main() {
       // 用語の紐づけ（一緒に遊んだ人・セッション）の名前解決用。
       // タグ側だけ見る人には重い記録データを読み込ませない。
       if (tagSubTab === "yougo") {
-        ensureData(["people", "records"]).then(() => {
+        ensureData(["people", "records", "memos", "talk"]).then(() => {
           if (tagSubTab === "yougo" && renderedTabs.has("tag")) renderTags(data);
         });
       }

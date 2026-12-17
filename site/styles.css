@@ -5629,3 +5629,30 @@ a.tag-related-row:hover, a.tag-related-row:focus-visible {
     max-height: 790px;
   }
 }
+
+/* 用語プレビュー／ポップアップの絵・イラスト（A案 2026-12-17）。
+ * サムネ4列、スマホ2列。色はライト/ダーク共通の変数色。 */
+.tag-illust-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.tag-illust-card { min-width: 0; cursor: pointer; }
+.tag-illust-thumb {
+  position: relative; display: block; aspect-ratio: 1; overflow: hidden;
+  background: var(--card); border: 2px solid var(--line); border-radius: 10px;
+  transition: border-color .15s, transform .15s;
+}
+.tag-illust-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.tag-illust-none {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-family: var(--mono); font-size: 10px; color: var(--muted);
+}
+.tag-illust-card:hover .tag-illust-thumb,
+.tag-illust-card:focus-visible .tag-illust-thumb { border-color: var(--accent); transform: translateY(-2px); }
+.tag-illust-card:focus-visible { outline: none; }
+.tag-illust-name {
+  display: block; margin-top: 4px; font-size: 11px; font-weight: 700;
+  line-height: 1.4; overflow-wrap: anywhere;
+}
+.tag-related-row--talk { cursor: pointer; }
+.tag-related-row--talk:hover, .tag-related-row--talk:focus-visible { border-color: var(--accent); outline: none; }
+@media (max-width: 640px) {
+  .tag-illust-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
