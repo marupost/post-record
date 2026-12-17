@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T20:27:46.843Z",
+  "generatedAt": "2026-12-17T21:28:10.385Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -58,7 +58,7 @@
       "cushion": 118,
       "hiddenWithoutPassword": 0,
       "hiddenNegative": 3,
-      "hiddenNoLastUpdated": 7
+      "hiddenNoLastUpdated": 8
     },
     "supplements": {
       "name": "補足所",
@@ -119,8 +119,8 @@
     "targets": 102
   },
   "standing": {
-    "pcs": 124,
-    "images": 199
+    "pcs": 125,
+    "images": 200
   },
   "stickers": {
     "pcs": 33,
@@ -135,9 +135,9 @@
     "none": 80
   },
   "hero": {
-    "top": 100,
+    "top": 101,
     "icon": 0,
-    "none": 243
+    "none": 242
   },
   "placeholderCovers": 0,
   "pageCovers": {
@@ -146,9 +146,9 @@
   },
   "pcPanels": {
     "files": 343,
-    "rows": 3253,
-    "generatedFiles": 305,
-    "generatedRows": 2549
+    "rows": 3316,
+    "generatedFiles": 308,
+    "generatedRows": 2599
   },
   "topProfile": {
     "items": 7,
@@ -157,8 +157,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 7208,
-    "totalBytes": 279078748,
+    "scanned": 7209,
+    "totalBytes": 279176344,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
@@ -174,7 +174,7 @@
     "pruned": 0,
     "ogGenerated": 1,
     "ogCached": 3407,
-    "ogBytes": 121774376,
+    "ogBytes": 121762097,
     "ogFailed": 0
   }
 }
