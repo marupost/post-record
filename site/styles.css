@@ -5667,3 +5667,69 @@ a.tag-related-row:hover, a.tag-related-row:focus-visible {
     max-height: 790px;
   }
 }
+
+/* 用語プレビュー／タグポップアップの絵・イラスト（A案、2026-12-17）。
+ * サムネ4列（スマホ2列）。このCSSが欠けていたため画像が原寸で
+ * 画面幅いっぱいに巨大表示されていた（2026-12-18 まる報告）ので追加。
+ * 見た目はPC詳細ILLUSTグリッド（.childdb-grid-card）に合わせる。
+ * ネタバレ・鍵付きは警告画像／ぼかし（.cushion-img）の既存ルールのまま。 */
+.tag-illust-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .tag-illust-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.tag-illust-card {
+  display: flex; flex-direction: column;
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.tag-illust-card:hover, .tag-illust-card:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 10px var(--accent-glow);
+  transform: translateY(-2px);
+  outline: none;
+}
+.tag-illust-thumb {
+  position: relative; display: block;
+  aspect-ratio: 16 / 10; overflow: hidden;
+  background: var(--bg-panel);
+}
+.tag-illust-thumb img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+.tag-illust-none {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+}
+.tag-illust-name {
+  display: block;
+  padding: 6px 8px 7px;
+  font-size: 12.5px; line-height: 1.4;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 用語プレビュー／タグポップアップのTALK欄（2026-12-18 まる指定）。
+ * PC詳細「文」パネルと同じカード形式で、高さ上限＋欄内スクロール
+ * （PC詳細パネル本文の上限370pxに合わせる）。 */
+.tag-talk-list {
+  max-height: 370px;
+  overflow-y: auto;
+  padding-right: 6px;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .tag-talk-list { max-height: 320px; }
+}

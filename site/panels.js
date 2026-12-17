@@ -1238,15 +1238,36 @@ function tagRecordRowHtml(r, inPopup = false) {
     : `<span class="tag-related-name">${richTextHtml(r.title)}</span>${date ? `<span class="tag-related-date">${esc(date)}</span>` : ""}`;
   return `<a class="tag-related-row" href="#records/${esc(r.id)}"${inPopup ? " data-tag-popup-close" : ""}>${inner}</a>`;
 }
-// 用語のTALK行。本文抜粋は出さず日付＋ジャンルだけ（NSFW含むため）。
-function tagTalkRowHtml(talk, inPopup = false) {
+// 用語のTALK。PC詳細「文」パネルと同じカード形式（まる指定
+// 2026-12-18）。見出し（種別＋日付＋PCアイコン＋memory）＋本文flow。
+// 鍵付きは合言葉ボックス、NSFW・ネタバレのワンクッションは
+// TALKタブ／PC詳細と同じ cushionGateHtml（Notionタブで
+// ワンクッション済みなら「表示する」は出さない）を維持する。
+// カード全体クリックで詳細へは飛ばさない（本文内のタブ・
+// ワンクッション・リンク操作と競合するため。PC詳細と同じ）。
+function tagTalkCardHtml(talk) {
   const d = talk.display ?? {};
-  const date = asString(d.date);
-  const genres = asArray(d.genre);
-  return `<article class="tag-related-row tag-related-row--talk" tabindex="0" data-detail-db="talk" data-detail-id="${esc(talk.id)}"${inPopup ? " data-tag-popup-close" : ""}>
-      <span class="tag-related-name">${talk.locked ? lockIcon() : ""}${esc(date || "TALK")}</span>
-      ${genres.length ? `<span class="badge-row">${colorBadges(genres, d.genreColors)}</span>` : ""}
-    </article>`;
+  if (talk.locked && talk.encrypted) {
+    window.__encPayloads = window.__encPayloads ?? {};
+    window.__encPayloads[talk.id] = talk.encrypted;
+  }
+  const head = talkHeadHtml({
+    genre: asString(d.genre), genreColor: d.genreColor, date: asString(d.date || ""),
+    pcNames: d.pcNames, pcIds: d.pc, pcIcons: d.pcIcons, pcColors: d.pcColors,
+    memory: d.memory, locked: talk.locked,
+  });
+  let body = "";
+  let flow = null;
+  if (talk.locked) {
+    body = lockBoxHtml("talk", talk.id, latexPlainText(talk.title) || `${asString(d.genre)} ${asString(d.date)}`, d.hint, d.warningImage);
+  } else if (Array.isArray(d.flow) && d.flow.length) {
+    flow = d.flow;
+    body = talkFlowHtml(flow);
+  } else if (asString(d.text)) {
+    body = `<p class="talk-text">${richTextHtml(asString(d.text))}</p>`;
+  }
+  if (talk.cushion && !talk.locked && body && !flowHasTabCushion(flow)) body = cushionGateHtml(body, d.warningImage);
+  return `<article class="talk-item talk-item--panel">${head}${body}</article>`;
 }
 // 用語の絵・イラストサムネ。ネタバレ・鍵付きは警告画像／ぼかし／
 // 画像なしの既存ルール（memoThumbSrc）に従い、元画像URLを出さない。
@@ -1275,7 +1296,7 @@ function tagExtraSectionsHtml(related, inPopup = false) {
     related.people.length ? `<h4 class="tag-preview-pcs-head">関係者（${related.people.length}）</h4>
       <div class="${listCls}">${related.people.map((person) => tagPersonRowHtml(person, inPopup)).join("")}</div>` : "",
     related.talk.length ? `<h4 class="tag-preview-pcs-head">TALK（${related.talk.length}）</h4>
-      <div class="${listCls}">${related.talk.map((talk) => tagTalkRowHtml(talk, inPopup)).join("")}</div>` : "",
+      <div class="childdb-talk-list tag-talk-list">${related.talk.map((talk) => tagTalkCardHtml(talk)).join("")}</div>` : "",
     related.illust.length ? `<h4 class="tag-preview-pcs-head">絵・イラスト（${related.illust.length}）</h4>
       <div class="tag-illust-grid${inPopup ? " tag-popup-related" : ""}">${related.illust.map((m) => tagIllustCardHtml(m, inPopup)).join("")}</div>` : "",
     related.memoVideo.length ? `<h4 class="tag-preview-pcs-head">MEMO・動画（${related.memoVideo.length}）</h4>
