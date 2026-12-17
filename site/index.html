@@ -14,9 +14,21 @@
     try { localStorage.removeItem("post-record-theme"); } catch (e) {}
   </script>
   <meta name="description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
-  <link rel="stylesheet" href="styles.css?v=20261218-quote-mixed-whole" />
+  <!-- 共有サムネイル（OGP）。トップ等は共通画像、詳細ページは
+       /data/s/<db>/<id>/ のスタブ（同期生成）が詳細ごとの画像を出す。 -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="POST LOG" />
+  <meta property="og:title" content="POST LOG — maru / post" />
+  <meta property="og:description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
+  <meta property="og:url" content="https://post-log.com/" />
+  <meta property="og:image" content="https://post-log.com/images/sessions/top-profile/profile-header.webp" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="POST LOG — maru / post" />
+  <meta name="twitter:description" content="まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。" />
+  <meta name="twitter:image" content="https://post-log.com/images/sessions/top-profile/profile-header.webp" />
+  <link rel="stylesheet" href="styles.css?v=20261218-ogp-share" />
   <link rel="preload" href="panels.js?v=20261218-quote-mixed-whole" as="script" />
-  <link rel="preload" href="app.js?v=20261217-rel-icon-popup" as="script" />
+  <link rel="preload" href="app.js?v=20261218-ogp-share" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Shippori+Mincho+B1:wght@800&family=WDXL+Lubrifont+JP+N:wght@400&display=swap" rel="stylesheet" />
@@ -288,7 +300,7 @@
           data-goatcounter-settings='{"no_onload":true}'
           async src="//gc.zgo.at/count.js"></script>
   <script src="panels.js?v=20261218-quote-mixed-whole"></script>
-  <script src="app.js?v=20261217-rel-icon-popup"></script>
+  <script src="app.js?v=20261218-ogp-share"></script>
   <script src="reactions.js?v=20261215-reactions3"></script>
 </body>
 </html>

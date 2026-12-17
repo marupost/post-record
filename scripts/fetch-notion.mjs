@@ -1,4 +1,4 @@
-import { writeFile, mkdir, readFile, readdir, unlink, stat } from "node:fs/promises";
+import { writeFile, mkdir, readFile, readdir, unlink, stat, rm } from "node:fs/promises";
 import { createWriteStream } from "node:fs";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -152,6 +152,15 @@ const SESSION_IMAGE_MANIFEST = join(DATA_DIR, "session-images.json");
 const SESSION_IMAGE_NEW_PER_SYNC = 100;
 const SESSION_IMAGE_NONE_RECHECK_DAYS = 30;
 const DETAIL_DIR = join(__dirname, "..", "site", "data", "detail");
+// 共有サムネイル（OGP）用スタブ。詳細URLは # ハッシュ形式で共有先の
+// クローラーが詳細を判別できないため、同期時に詳細ごとの小さなHTMLを
+// site/data/s/<db>/<id>/index.html へ生成する。site/data 配下なら
+// sync.yml の git add 対象に既に入っているため、ワークフロー変更は不要。
+// 共有URLは https://post-log.com/data/s/<db>/<id>/ 。
+const SHARE_DIR = join(__dirname, "..", "site", "data", "s");
+const SITE_ORIGIN = "https://post-log.com";
+const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/images/sessions/top-profile/profile-header.webp`;
+const SHARE_DBS = ["pc", "records", "memos", "people", "others-children"];
 const DETAIL_IMAGES_DIR = join(SESSIONS_DIR, "detail");
 // ルートページ（POST LOG）右カラムのプロフィール欄。MENU / PROFILE /
 // TRPG / LIKE / GOOD AT / DISLIKE / NOT GOOD AT のトグルと貼り付け画像は
@@ -3601,6 +3610,118 @@ async function fetchTopProfile(linkTargets) {
   return { items: items.length, images, trigger: Boolean(trigger), header: Boolean(header) };
 }
 
+// ---- 共有サムネイル（OGP）スタブ生成 ----
+// 鍵付きはタイトル・画像を出さず共通画像＋POST LOGだけ。
+// ネタバレ・NSFWワンクッション／外部URLは警告画像があればそれだけ、
+// なければ共通画像（元画像URLは出さない）。noindexは維持する。
+function ogEsc(v) {
+  return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function ogPlainTitle(v) {
+  // LaTeX装飾付きタイトルを素の文字へ寄せる（表示側 latexPlainText の簡易版）。
+  return String(v ?? "")
+    .replace(/\\(?:color|colorbox)\{[^}]*\}/g, "")
+    .replace(/\\[A-Za-z]+\{([^{}]*)\}/g, "$1")
+    .replace(/\\[A-Za-z]+/g, "")
+    .replace(/[{}$]/g, "")
+    .replace(/\s+/g, " ").trim();
+}
+async function ogResolveImage(rel) {
+  // 画像WebP移行で拡張子が変わっていたら実在する方へ寄せる。
+  const clean = String(rel ?? "").replace(/^\/+/, "");
+  if (!clean || /^(?:https?:)?\/\//.test(clean) || clean.includes("..")) return "";
+  const siteDir = join(__dirname, "..", "site");
+  const candidates = [clean, clean.replace(/\.[^.]+$/, ".webp")];
+  for (const c of candidates) {
+    try { if ((await stat(join(siteDir, c))).isFile()) return `${SITE_ORIGIN}/${encodeURI(c)}`; }
+    catch { /* 無ければ次候補 */ }
+  }
+  return "";
+}
+async function ogImageFor(db, item) {
+  const d = item.display ?? {};
+  if (item.locked) return DEFAULT_OG_IMAGE;
+  if (item.cushion || item.externalUrl || d.externalUrl) {
+    return (await ogResolveImage(d.warningImage)) || DEFAULT_OG_IMAGE;
+  }
+  const candidates = db === "pc"
+    ? [d.standingImages?.[0], d.heroImage, d.pageCoverLocal, d.coverLocal, d.iconImage]
+    : db === "people"
+      ? [d.coverLocal, d.pageIconLocal]
+      : [d.coverLocal, d.pageIconLocal, d.iconImage];
+  for (const c of candidates) {
+    const url = await ogResolveImage(c);
+    if (url) return url;
+  }
+  return DEFAULT_OG_IMAGE;
+}
+function shareStubHtml(db, item, imageUrl) {
+  const locked = Boolean(item.locked);
+  const rawTitle = locked ? "" : ogPlainTitle(item.display?.title ?? item.title ?? "");
+  const title = rawTitle ? `${rawTitle} — POST LOG — maru / post` : "POST LOG — maru / post";
+  const ogTitle = rawTitle || "POST LOG";
+  const desc = "まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。";
+  const shareUrl = `${SITE_ORIGIN}/data/s/${db}/${item.id}/`;
+  const target = `/#${db}/${item.id}`;
+  return `<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+<title>${ogEsc(title)}</title>
+<meta name="description" content="${ogEsc(desc)}" />
+<link rel="canonical" href="${ogEsc(shareUrl)}" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="POST LOG" />
+<meta property="og:title" content="${ogEsc(ogTitle)}" />
+<meta property="og:description" content="${ogEsc(desc)}" />
+<meta property="og:url" content="${ogEsc(shareUrl)}" />
+<meta property="og:image" content="${ogEsc(imageUrl)}" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="${ogEsc(ogTitle)}" />
+<meta name="twitter:description" content="${ogEsc(desc)}" />
+<meta name="twitter:image" content="${ogEsc(imageUrl)}" />
+<meta http-equiv="refresh" content="0; url=${ogEsc(target)}" />
+<script>location.replace(${JSON.stringify(target)});</script>
+</head>
+<body><p><a href="${ogEsc(target)}">POST LOG を開く</a></p></body>
+</html>
+`;
+}
+async function generateShareStubs(itemsByDb, opts = {}) {
+  const shareDir = opts.shareDir ?? SHARE_DIR;
+  let written = 0, unchanged = 0, pruned = 0, total = 0;
+  for (const db of SHARE_DBS) {
+    const items = itemsByDb?.[db] ?? [];
+    const dir = join(shareDir, db);
+    await mkdir(dir, { recursive: true });
+    const keep = new Set();
+    for (const item of items) {
+      if (!item?.id || !/^[0-9a-f-]{36}$/i.test(item.id)) continue;
+      keep.add(item.id);
+      total += 1;
+      const html = shareStubHtml(db, item, await ogImageFor(db, item));
+      const path = join(dir, item.id, "index.html");
+      let prev = null;
+      try { prev = await readFile(path, "utf-8"); } catch { /* 初回 */ }
+      if (prev === html) { unchanged += 1; continue; }
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, html, "utf-8");
+      written += 1;
+    }
+    // 消えた詳細のスタブは残さない。
+    try {
+      for (const name of await readdir(dir)) {
+        if (!keep.has(name)) { await rm(join(dir, name), { recursive: true, force: true }); pruned += 1; }
+      }
+    } catch { /* ディレクトリが無い等 */ }
+  }
+  console.log(`  → 共有サムネイル用スタブ ${total} 件（更新 ${written} 件、変更なし ${unchanged} 件、削除 ${pruned} 件）を site/data/s/ に生成`);
+  return { total, written, unchanged, pruned };
+}
+
 async function main() {
   await mkdir(DATA_DIR, { recursive: true });
 
@@ -4011,11 +4132,17 @@ async function main() {
     console.warn(`  ⚠ 画像移行に失敗しました（次回同期で再試行）: ${err.message}`);
   }
 
+  try {
+    summary.shareStubs = await generateShareStubs(itemsByDb);
+  } catch (err) {
+    console.warn(`  ⚠ 共有サムネイル用スタブ生成に失敗しました（次回同期で再試行）: ${err.message}`);
+  }
+
   await writeFile(join(DATA_DIR, "summary.json"), JSON.stringify(summary, null, 2), "utf-8");
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, generateShareStubs, shareStubHtml, ogImageFor };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

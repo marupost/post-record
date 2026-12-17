@@ -4354,7 +4354,7 @@ async function showDetail(data, db, id) {
   window.scrollTo(0, 0);
   const seq = ++detailRequestSeq;
   const item = (data[db] ?? []).find((i) => i.id === id);
-  const back = `<p class="detail-back"><button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button></p>`;
+  const back = `<p class="detail-back"><button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button><button type="button" class="lock-btn share-copy-btn" data-share-db="${esc(db)}" data-share-id="${esc(id)}">共有URLをコピー</button></p>`;
   if (!item || (item.locked && db !== "memos" && db !== "records")) {
     document.title = SITE_TITLE;
     box.classList.remove("pc-detail", "memo-detail", "session-detail", "person-detail");
@@ -4671,6 +4671,22 @@ function bindDetailLinks() {
     if (backBtn) {
       if (history.length > 1) history.back();
       else location.hash = backBtn.dataset.detailBack;
+      return;
+    }
+    const shareBtn = e.target.closest?.("[data-share-db]");
+    if (shareBtn) {
+      // 共有先でサムネイルが出るスタブURLをコピーする。
+      const url = `${location.origin}/data/s/${shareBtn.dataset.shareDb}/${shareBtn.dataset.shareId}/`;
+      const done = () => {
+        const prev = shareBtn.textContent;
+        shareBtn.textContent = "コピーしました";
+        setTimeout(() => { shareBtn.textContent = prev; }, 1600);
+      };
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(url).then(done).catch(() => window.prompt("共有URL", url));
+      } else {
+        window.prompt("共有URL", url);
+      }
       return;
     }
     const stickerBtn = e.target.closest?.(".pc-sticker");
