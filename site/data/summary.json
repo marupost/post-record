@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T19:34:35.716Z",
+  "generatedAt": "2026-12-17T19:51:57.412Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -164,5 +164,15 @@
     "remaining": 0,
     "remainingBytes": 0,
     "refsUpdated": 0
+  },
+  "shareStubs": {
+    "total": 3408,
+    "written": 3408,
+    "unchanged": 0,
+    "pruned": 0,
+    "ogGenerated": 3408,
+    "ogCached": 0,
+    "ogBytes": 110606469,
+    "ogFailed": 0
   }
 }
