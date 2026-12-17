@@ -269,7 +269,8 @@ function pcIllustStackGoTo(stack, card) {
 }
 
 // PC 詳細の台詞：立ち絵の背景だけに影文字で出す
-// （2026-12-18 まる決定、A案）。前面の台詞は出さず、
+// （2026-12-18 まる決定。複数台詞はA＋G案＝発言まとめ風・丸ごと、
+// 台詞1つは主役大きく）。前面の台詞は出さず、
 // 太め明朝の全文縦書きを立ち絵・左右カード・ステッカーの
 // 下（背景レイヤー）に置く。文字色はPCカラーで、背景と
 // 同化しそうな明るさはCSS側で少し調整する。列数は偶数
@@ -292,27 +293,42 @@ function pcQuoteBubbles(quote) {
 function pcQuotesHtml(quote) {
   const bubbles = pcQuoteBubbles(quote);
   if (!bubbles.length) return "";
-  const quotes = bubbles.map((bubble, i) => {
+  // 台詞1つだけはG案（主役だけ大きく）：現行の大きな縦書き影文字。
+  if (bubbles.length === 1) {
+    const bubble = bubbles[0];
     const text = bubble.join("　");
     const len = [...text].length;
     const cols = len <= 12 ? 2 : len <= 30 ? 4 : len <= 72 ? 6 : 8;
     const charsPerCol = Math.max(1, Math.ceil(len / cols));
-    // 列数を偶数に固定するため、文字を列ごとに分割して並べる
-    // （縦書きの自動折り返しだと列数が減って中央に寄ってしまう）。
     const chars = [...text];
     const columns = [];
     for (let c = 0; c < cols; c++) {
       columns.push(chars.slice(c * charsPerCol, (c + 1) * charsPerCol).join(""));
     }
-    return `<div class="pc-quote${i === 0 ? " is-active" : ""}" style="--quote-chars:${charsPerCol};--quote-cols:${cols}" aria-label="${esc(bubble.join(" "))}"${i === 0 ? "" : " hidden"}>`
+    return `<div class="pc-quotes"><div class="pc-quote is-active" style="--quote-chars:${charsPerCol};--quote-cols:${cols}" aria-label="${esc(bubble.join(" "))}">`
       + columns.map((col) => `<span class="pc-quote-col" aria-hidden="true">${esc(col)}</span>`).join("")
-      + "</div>";
+      + "</div></div>";
+  }
+  // 複数台詞はA案（発言まとめ風・丸ごと、2026-12-18 まる選択）。
+  // まとまってる台詞はバラバラにせず、台詞1つ1つ丸ごとのブロックで
+  // 縦書き・横書きを混ぜて同時表示し、位置は固定したまま現在の
+  // 台詞だけ濃く大きく、5秒ごとに強調が移る。同時表示は最大8件で、
+  // それ以上は強調に合わせて表示窓が移る（密度上限）。
+  const quotes = bubbles.map((bubble, i) => {
+    const slot = i % 8;
+    const vertical = slot === 1 || slot === 2 || slot === 5 || slot === 7;
+    const text = bubble.join(vertical ? "　" : " ");
+    const len = [...text].length;
+    // 長い台詞ほど小さくして、丸ごとのまま枠に収める。
+    const size = vertical
+      ? Math.max(15, Math.min(34, Math.round(300 / Math.max(8, len))))
+      : Math.max(14, Math.min(slot === 0 ? 40 : 28, Math.round(520 / Math.max(10, len))));
+    return `<div class="pc-quote pc-quote--slot pc-quote--slot-${slot} ${vertical ? "pc-quote--vertical" : "pc-quote--horizontal"}${i === 0 ? " is-active" : ""}" data-quote-index="${i}" style="--q-size:${size}px" aria-label="${esc(bubble.join(" "))}"${i === 0 ? "" : ' aria-hidden="true"'}${i >= 8 ? " hidden" : ""}>`
+      + `<span class="pc-quote-text" aria-hidden="true">${esc(text)}</span></div>`;
   }).join("");
-  const dots = bubbles.length > 1
-    ? `<div class="pc-quote-dots" aria-hidden="true">${bubbles.map((_, i) =>
-      `<span class="pc-quote-dot${i === 0 ? " is-active" : ""}"></span>`).join("")}</div>`
-    : "";
-  return `<div class="pc-quotes">${quotes}${dots}</div>`;
+  const dots = `<div class="pc-quote-dots" aria-hidden="true">${bubbles.map((_, i) =>
+    `<span class="pc-quote-dot${i === 0 ? " is-active" : ""}"></span>`).join("")}</div>`;
+  return `<div class="pc-quotes pc-quotes--multi">${quotes}${dots}</div>`;
 }
 // 台詞の入れ替え：複数ある場合だけ5秒ごとに次の影文字へ
 // フェードで切り替える。ステージにホバー／フォーカスしている
@@ -331,9 +347,15 @@ function initPcQuoteRotation(root) {
   let elapsed = 0;
   let lastTick = null;
   const showQuote = (nextIdx) => {
+    // 同時表示は最大8件。台詞が多い場合は強調中の台詞を含む
+    // 表示窓へ移し、窓の外は隠して密度を抑える。
+    const winStart = quotes.length <= 8 ? 0
+      : Math.min(Math.max(0, nextIdx - 3), quotes.length - 8);
     quotes.forEach((q, i) => {
-      q.hidden = i !== nextIdx;
+      q.hidden = i < winStart || i >= winStart + 8;
       q.classList.toggle("is-active", i === nextIdx);
+      if (i === nextIdx) q.removeAttribute("aria-hidden");
+      else q.setAttribute("aria-hidden", "true");
     });
     idx = nextIdx;
     elapsed = 0;

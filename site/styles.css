@@ -3657,6 +3657,39 @@ body.lightbox-open { overflow: hidden; }
   background: var(--pc-color, var(--accent));
   opacity: 1;
 }
+/* 複数台詞（A案・発言まとめ風・丸ごと）：台詞を割らず、丸ごとの
+ * ブロックで縦横混在・同時表示。位置は固定し、現在の台詞だけ
+ * 濃く大きく、他は薄くする。背景レイヤーのままなので左右カード・
+ * ステッカーの下に入り、それらを隠さない。右下（ステッカー周り）は
+ * 空ける配置にする。 */
+.pc-quotes--multi { display: block; }
+.pc-quote--slot {
+  position: absolute;
+  width: auto; height: auto;
+  font-size: var(--q-size, 22px);
+  opacity: .16;
+  transform: scale(.96);
+  transition: opacity .55s ease, transform .55s ease;
+}
+:root:not([data-theme="light"]) .pc-quote--slot { opacity: .2; }
+.pc-quote--slot.is-active {
+  opacity: var(--quote-opacity);
+  transform: scale(1.05);
+  animation: none;
+}
+.pc-quote--horizontal { writing-mode: horizontal-tb; line-height: 1.35; }
+.pc-quote--vertical { writing-mode: vertical-rl; text-orientation: mixed; line-height: 1.5; }
+.pc-quote--slot-0 { top: 3%; left: 16%; right: 16%; text-align: center; }
+.pc-quote--slot-1 { top: 34%; left: 4%; max-height: 58%; }
+.pc-quote--slot-2 { top: 30%; right: 4%; max-height: 52%; }
+.pc-quote--slot-3 { bottom: 3%; left: 8%; right: 34%; text-align: center; }
+.pc-quote--slot-4 { top: 20%; left: 3%; max-width: 34%; }
+.pc-quote--slot-5 { top: 12%; right: 15%; max-height: 40%; }
+.pc-quote--slot-6 { bottom: 16%; left: 3%; max-width: 32%; }
+.pc-quote--slot-7 { top: 18%; left: 17%; max-height: 44%; }
+@media (prefers-reduced-motion: reduce) {
+  .pc-quote--slot { transition: none; }
+}
 /* 横長立ち絵では影の大部分が絵に隠れるため、横書きにして
  * 上下・両脇から読める形に切り替え、少し濃くする。 */
 .pc-hero--wide-illust .pc-quote {
@@ -3668,6 +3701,13 @@ body.lightbox-open { overflow: hidden; }
   --quote-opacity: .63; /* 横長：少し濃く（A案75%・濃さ+15%） */
 }
 .pc-hero--wide-illust .pc-quote-col { writing-mode: horizontal-tb; }
+.pc-hero--wide-illust .pc-quote--slot {
+  max-width: none; text-align: left;
+  font-size: calc(var(--q-size, 22px) * .82);
+}
+.pc-hero--wide-illust .pc-quote--slot-0,
+.pc-hero--wide-illust .pc-quote--slot-3 { text-align: center; }
+.pc-hero--wide-illust .pc-quote--slot.is-active { opacity: .63; }
 .pc-section-title {
   margin: 26px 0 12px;
   padding-left: 10px;
@@ -3998,6 +4038,15 @@ body.lightbox-open { overflow: hidden; }
     top: 0; bottom: 0;
   }
   .pc-quote { width: min(calc(var(--quote-cols, 4) * 80px), 100%); font-size: clamp(18px, calc(375px / var(--quote-chars, 8)), 48px); }
+  /* スマホは密度を下げる：脇の台詞は薄く小さくし、一部は
+   * 強調中だけ出す。 */
+  .pc-quote--slot { font-size: calc(var(--q-size, 22px) * .78); opacity: .12; }
+  .pc-quote--slot.is-active { opacity: var(--quote-opacity); }
+  .pc-quote--slot-5:not(.is-active),
+  .pc-quote--slot-6:not(.is-active),
+  .pc-quote--slot-7:not(.is-active) { display: none; }
+  .pc-quote--slot-0 { left: 4%; right: 4%; }
+  .pc-quote--slot-3 { left: 4%; right: 38%; }
   .pc-hero--wide-illust .pc-quote { font-size: clamp(18px, 5.25vw, 28.5px); }
   /* 分割パネルはスマホでは1列に積む。 */
   .pc-split { grid-template-columns: minmax(0, 1fr); }
