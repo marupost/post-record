@@ -330,10 +330,9 @@ main.wrap, .site-footer .wrap {
   padding-right: calc(20px + clamp(0px, calc(738px - 50vw), 138px));
 }
 @media (max-width: 900px) {
-  /* ナビが小さくなる分、確保する余白も少し減らす。 */
-  main.wrap, .site-footer .wrap {
-    padding-right: calc(20px + clamp(0px, calc(738px - 50vw), 106px));
-  }
+  /* 狭い幅では右ナビを右下ボタン＋ボトムシートに畳む（B案）ため、
+   * 右余白の確保は外して本文を全幅に戻す。 */
+  main.wrap, .site-footer .wrap { padding-right: 20px; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 ::selection { background: var(--accent); color: var(--on-accent); }
@@ -511,12 +510,64 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   border-color: var(--accent);
 }
 .side-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* 狭い幅用：右下ボタン＋ボトムシート（B案）。広い幅では出さない。 */
+.side-nav-fab, .side-nav-backdrop { display: none; }
 @media (max-width: 900px) {
-  .side-nav { right: 6px; padding: 6px 4px; }
-  .side-nav a { padding: 4px 7px; font-size: 11px; letter-spacing: .04em; }
+  .side-nav {
+    top: auto; left: 12px; right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 80;
+    padding: 18px 10px 10px;
+    border-radius: 18px;
+    transform: translateY(calc(100% + 24px));
+    transition: opacity .35s ease, transform .35s ease;
+  }
+  .side-nav::before {
+    content: ""; position: absolute; top: 7px; left: 50%;
+    width: 44px; height: 5px; border-radius: 999px;
+    background: var(--line-strong); transform: translateX(-50%);
+  }
+  .side-nav.visible {
+    opacity: 0; pointer-events: none;
+    transform: translateY(calc(100% + 24px));
+  }
+  .side-nav.sheet-open {
+    opacity: 1; pointer-events: auto; transform: translateY(0);
+  }
+  .side-nav a { padding: 11px 14px; font-size: 14px; }
+  .side-nav-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 75;
+    background: rgb(0 0 0 / .45); opacity: 0; pointer-events: none;
+    transition: opacity .35s ease;
+  }
+  .side-nav-backdrop.show { opacity: 1; pointer-events: auto; }
+  .side-nav-fab {
+    position: fixed; right: 16px; z-index: 72;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    width: 56px; height: 56px; border-radius: 50%;
+    border: 1px solid rgb(0 0 0 / .15);
+    background: #b7d94a; color: #1e1e22;
+    box-shadow: 0 6px 20px rgb(0 0 0 / .35);
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 5px; cursor: pointer;
+    opacity: 0; pointer-events: none; transform: translateY(10px);
+    transition: opacity .35s ease, transform .35s ease;
+  }
+  .side-nav-fab span {
+    display: block; width: 24px; height: 3px; border-radius: 999px;
+    background: currentColor;
+  }
+  .side-nav-fab.visible { opacity: 1; pointer-events: auto; transform: none; }
+  .side-nav-fab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* 詳細ページの絵文字リアクション右下バーと重ならないよう上へずらす。 */
+  body:has(.rx-dock) .side-nav-fab {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  body.tag-popup-open .side-nav-fab, body.lightbox-open .side-nav-fab,
+  body.tag-popup-open .side-nav, body.lightbox-open .side-nav { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .side-nav { transition: none; }
+  .side-nav, .side-nav-fab, .side-nav-backdrop { transition: none; }
 }
 
 /* 注意書き・セクション */
@@ -5628,31 +5679,4 @@ a.tag-related-row:hover, a.tag-related-row:focus-visible {
     .pc-uni-works-talk .pc-uni-body {
     max-height: 790px;
   }
-}
-
-/* 用語プレビュー／ポップアップの絵・イラスト（A案 2026-12-17）。
- * サムネ4列、スマホ2列。色はライト/ダーク共通の変数色。 */
-.tag-illust-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.tag-illust-card { min-width: 0; cursor: pointer; }
-.tag-illust-thumb {
-  position: relative; display: block; aspect-ratio: 1; overflow: hidden;
-  background: var(--card); border: 2px solid var(--line); border-radius: 10px;
-  transition: border-color .15s, transform .15s;
-}
-.tag-illust-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.tag-illust-none {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  font-family: var(--mono); font-size: 10px; color: var(--muted);
-}
-.tag-illust-card:hover .tag-illust-thumb,
-.tag-illust-card:focus-visible .tag-illust-thumb { border-color: var(--accent); transform: translateY(-2px); }
-.tag-illust-card:focus-visible { outline: none; }
-.tag-illust-name {
-  display: block; margin-top: 4px; font-size: 11px; font-weight: 700;
-  line-height: 1.4; overflow-wrap: anywhere;
-}
-.tag-related-row--talk { cursor: pointer; }
-.tag-related-row--talk:hover, .tag-related-row--talk:focus-visible { border-color: var(--accent); outline: none; }
-@media (max-width: 640px) {
-  .tag-illust-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

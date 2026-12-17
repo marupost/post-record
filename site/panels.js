@@ -1467,25 +1467,48 @@ document.addEventListener("keydown", (e) => {
 });
 
 // 右側タブリスト（app.js の上限対策でこちらに置く）
+// 狭い幅（900px以下）では右下ボタン＋ボトムシート（B案）に畳む。
 function bindSideNav() {
   const side = document.getElementById("side-nav");
   const topNav = document.querySelector(".nav");
+  const fab = document.getElementById("side-nav-fab");
+  const backdrop = document.getElementById("side-nav-backdrop");
   if (!side || !topNav) return;
+  const narrowMq = window.matchMedia("(max-width: 900px)");
   let current = false;
+  let sheetOpen = false;
   let anim = null;
-  const setVisible = (visible) => {
-    if (visible === current && anim === null) {
-      side.classList.toggle("visible", visible);
-      side.setAttribute("aria-hidden", visible ? "false" : "true");
-      side.querySelectorAll("a").forEach((a) => { a.tabIndex = visible ? 0 : -1; });
-      return;
+  const applyState = () => {
+    const narrow = narrowMq.matches;
+    if (!narrow) sheetOpen = false;
+    if (!current) sheetOpen = false;
+    side.classList.toggle("visible", current);
+    side.classList.toggle("sheet-open", narrow && sheetOpen);
+    const linksShown = narrow ? sheetOpen : current;
+    side.setAttribute("aria-hidden", linksShown ? "false" : "true");
+    side.querySelectorAll("a").forEach((a) => { a.tabIndex = linksShown ? 0 : -1; });
+    if (fab) {
+      fab.classList.toggle("visible", narrow && current && !sheetOpen);
+      fab.tabIndex = narrow && current && !sheetOpen ? 0 : -1;
+      fab.setAttribute("aria-expanded", sheetOpen ? "true" : "false");
+      fab.setAttribute("aria-label", sheetOpen
+        ? "タブ切り替えメニューを閉じる" : "タブ切り替えメニューを開く");
     }
+    if (backdrop) {
+      backdrop.hidden = !(narrow && sheetOpen);
+      backdrop.classList.toggle("show", narrow && sheetOpen);
+    }
+  };
+  const setSheetOpen = (open) => { sheetOpen = open; applyState(); };
+  const setVisible = (visible) => {
+    if (visible === current && anim === null) { applyState(); return; }
     current = visible;
-    side.setAttribute("aria-hidden", visible ? "false" : "true");
-    side.querySelectorAll("a").forEach((a) => { a.tabIndex = visible ? 0 : -1; });
+    if (!visible) sheetOpen = false;
     const from = Number(getComputedStyle(side).opacity) || 0;
     const to = visible ? 1 : 0;
-    side.classList.toggle("visible", visible);
+    applyState();
+    // 狭い幅はCSS遷移（ボトムシート）で動かすためWAAPIは使わない。
+    if (narrowMq.matches) return;
     if (typeof side.animate !== "function" || from === to) return;
     if (anim) anim.cancel();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1501,6 +1524,18 @@ function bindSideNav() {
     );
     anim.onfinish = anim.oncancel = () => { anim = null; };
   };
+  fab?.addEventListener("click", () => setSheetOpen(!sheetOpen));
+  backdrop?.addEventListener("click", () => setSheetOpen(false));
+  side.addEventListener("click", (e) => {
+    if (e.target.closest?.("a")) setSheetOpen(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && sheetOpen) {
+      setSheetOpen(false);
+      fab?.focus();
+    }
+  });
+  narrowMq.addEventListener?.("change", applyState);
   if ("IntersectionObserver" in window) {
     new IntersectionObserver((entries) => {
       for (const e of entries) setVisible(!e.isIntersecting && e.boundingClientRect.top < 0);
@@ -1510,6 +1545,7 @@ function bindSideNav() {
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
   }
+  applyState();
 }
 
 // ---- PCタブ：アイコン選択＋プレビュー（キャラセレクト風）----
