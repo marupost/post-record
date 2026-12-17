@@ -268,12 +268,15 @@ function pcIllustStackGoTo(stack, card) {
   return carouselGoTo(stack, card);
 }
 
-// PC 詳細の台詞：左側だけに縦書きで置く（2026-12-17 まる決定）。
-// 右下ステッカーと右カードを隠さないため右側には出さない。
-// 表示はD案（一文字ずつ現れる）で、台詞が複数ある場合は
-// 5秒ごとに自動入れ替えし、小さなドットだけ控えめに出す
-// （回数表示なし）。同じ台詞が連続して重なっている場合は
-// 1つだけ出す。
+// PC 詳細の台詞：立ち絵の背景だけに影文字で出す
+// （2026-12-18 まる決定、A案）。前面の台詞は出さず、
+// 太め明朝の全文縦書きを立ち絵・左右カード・ステッカーの
+// 下（背景レイヤー）に置く。文字色はPCカラーで、背景と
+// 同化しそうな明るさはCSS側で少し調整する。列数は偶数
+// （2／4／6／8列）にし、中央の列が立ち絵に丸ごと隠れない
+// ようにする。台詞が複数ある場合は5秒ごとに自動入れ替えし、
+// 小さなドットだけ控えめに出す（回数表示なし）。同じ台詞が
+// 連続して重なっている場合は1つだけ出す。
 function pcQuoteBubbles(quote) {
   const bubbles = [];
   for (const bubble of quote ?? []) {
@@ -289,112 +292,52 @@ function pcQuoteBubbles(quote) {
 function pcQuotesHtml(quote) {
   const bubbles = pcQuoteBubbles(quote);
   if (!bubbles.length) return "";
-  const longest = Math.max(...bubbles.map((b) => b.join("").length));
-  const sizeClass = longest > 90 ? " pc-quotes--xlong"
-    : longest > 36 ? " pc-quotes--long" : "";
-  // 一文字ずつ出すため文字ごとに span に分ける。マーカーも
-  // 文字ごとに引く（行全体に引くと、まだ出ていない文字の分まで
-  // マーカーだけ先に見えてしまう）。レイアウトは最初から
-  // 全文分を確保するので、列の増減でガタつかない。
-  const charsHtml = (line) => [...line].map((ch) =>
-    `<span class="pc-quote-char pc-quote-marker">${esc(ch === " " ? "\u00a0" : ch)}</span>`).join("");
-  const quotes = bubbles.map((bubble, i) =>
-    `<div class="pc-quote${i === 0 ? " is-active" : ""}" data-quote-len="${bubble.join("").length}" aria-label="${esc(bubble.join(" "))}"${i === 0 ? "" : " hidden"}>`
-    + bubble.map((q) => `<p aria-hidden="true">${charsHtml(q)}</p>`).join("")
-    + "</div>").join("");
+  const quotes = bubbles.map((bubble, i) => {
+    const text = bubble.join("　");
+    const len = [...text].length;
+    const cols = len <= 12 ? 2 : len <= 30 ? 4 : len <= 72 ? 6 : 8;
+    const charsPerCol = Math.max(1, Math.ceil(len / cols));
+    // 列数を偶数に固定するため、文字を列ごとに分割して並べる
+    // （縦書きの自動折り返しだと列数が減って中央に寄ってしまう）。
+    const chars = [...text];
+    const columns = [];
+    for (let c = 0; c < cols; c++) {
+      columns.push(chars.slice(c * charsPerCol, (c + 1) * charsPerCol).join(""));
+    }
+    return `<div class="pc-quote${i === 0 ? " is-active" : ""}" style="--quote-chars:${charsPerCol};--quote-cols:${cols}" aria-label="${esc(bubble.join(" "))}"${i === 0 ? "" : " hidden"}>`
+      + columns.map((col) => `<span class="pc-quote-col" aria-hidden="true">${esc(col)}</span>`).join("")
+      + "</div>";
+  }).join("");
   const dots = bubbles.length > 1
     ? `<div class="pc-quote-dots" aria-hidden="true">${bubbles.map((_, i) =>
       `<span class="pc-quote-dot${i === 0 ? " is-active" : ""}"></span>`).join("")}</div>`
     : "";
-  return `<div class="pc-quotes pc-quotes--left${sizeClass}">${quotes}${dots}</div>`;
+  return `<div class="pc-quotes">${quotes}${dots}</div>`;
 }
-// 台詞の表示（D案・2026-12-17 まる決定）：一文字ずつ現れ、
-// 台詞が複数ある場合は5秒ごとに次の台詞へ入れ替わる。
-// 文字の出現速度は長さに応じて調整し、長い台詞でも
-// 5秒のうちに出し切って少し読める時間を残す。
-// ステージにホバー／フォーカスしている間とタブが隠れている
-// 間は、文字の出現も入れ替えも止める。台詞が1つだけなら
-// 一文字ずつ出たあと静止する（ドットも出ていない）。
+// 台詞の入れ替え：複数ある場合だけ5秒ごとに次の影文字へ
+// フェードで切り替える。ステージにホバー／フォーカスしている
+// 間とタブが隠れている間はタイマーを止める。台詞が1つだけ
+// なら静止する（ドットも出ていない）。
 function initPcQuoteRotation(root) {
-  const box = root?.querySelector?.(".pc-quotes--left");
+  const box = root?.querySelector?.(".pc-quotes");
   if (!box || box.dataset.quoteBound) return;
   const quotes = [...box.querySelectorAll(".pc-quote")];
+  if (quotes.length < 2) return;
   box.dataset.quoteBound = "1";
-  // 狭い幅で列が増えた台詞が左カードへ重ならないよう、ステージ
-  // 左端からはみ出す分だけ文字を少し縮めて収める（下限13px）。
-  // スマホ幅（横書き帯）では何もしない。台詞1つだけでも効かせる。
-  const stageEl = box.closest(".pc-stage");
-  const fitQuotes = () => {
-    if (!stageEl || !box.isConnected) return;
-    if (window.innerWidth <= 900) {
-      quotes.forEach((q) => { q.style.fontSize = ""; });
-      return;
-    }
-    const stageLeft = stageEl.getBoundingClientRect().left;
-    for (const q of quotes) {
-      q.style.fontSize = "";
-      const wasHidden = q.hidden;
-      if (wasHidden) {
-        q.hidden = false;
-        q.style.visibility = "hidden";
-      }
-      let size = parseFloat(getComputedStyle(q).fontSize) || 21;
-      while (size > 13 && q.getBoundingClientRect().left < stageLeft + 4) {
-        size -= 1;
-        q.style.fontSize = `${size}px`;
-      }
-      if (wasHidden) {
-        q.hidden = true;
-        q.style.visibility = "";
-      }
-    }
-  };
-  fitQuotes();
-  document.fonts?.ready?.then(fitQuotes).catch(() => {});
-  let fitQueued = false;
-  window.addEventListener("resize", () => {
-    if (fitQueued || !box.isConnected) return;
-    fitQueued = true;
-    requestAnimationFrame(() => { fitQueued = false; fitQuotes(); });
-  });
   const dots = [...box.querySelectorAll(".pc-quote-dot")];
   const stage = box.closest(".pc-stage") ?? box;
-  const charLists = quotes.map((q) => [...q.querySelectorAll(".pc-quote-char")]);
-  // JSが動く場合だけ文字を隠して一文字ずつ出す（JSなしでは全文表示）。
-  box.classList.add("is-typewriter");
   let idx = 0;
   let paused = false;
   let elapsed = 0;
   let lastTick = null;
-  let shown = -1;
-  // 出し切るまでの時間。短文はゆっくり、長文は速くして
-  // 最大3.4秒で出し切り、残りの約1.6秒は全文を読める。
-  const typingMs = () => {
-    const len = charLists[idx].length;
-    return Math.min(3400, Math.max(500, len * 85));
-  };
-  const reveal = () => {
-    const chars = charLists[idx];
-    const count = elapsed >= typingMs()
-      ? chars.length
-      : Math.min(chars.length, Math.floor((elapsed / typingMs()) * chars.length) + 1);
-    if (count === shown) return;
-    shown = count;
-    chars.forEach((ch, i) => ch.classList.toggle("is-shown", i < count));
-  };
   const showQuote = (nextIdx) => {
     quotes.forEach((q, i) => {
       q.hidden = i !== nextIdx;
       q.classList.toggle("is-active", i === nextIdx);
-      if (i !== nextIdx) {
-        charLists[i].forEach((ch) => ch.classList.remove("is-shown"));
-      }
     });
     idx = nextIdx;
     elapsed = 0;
-    shown = -1;
     dots.forEach((dot, i) => dot.classList.toggle("is-active", i === idx));
-    reveal();
   };
   const timer = setInterval(() => {
     if (!box.isConnected) { clearInterval(timer); return; }
@@ -402,13 +345,7 @@ function initPcQuoteRotation(root) {
     if (paused || document.hidden) { lastTick = now; return; }
     if (lastTick != null) elapsed += now - lastTick;
     lastTick = now;
-    if (quotes.length > 1 && elapsed >= 5000) {
-      showQuote((idx + 1) % quotes.length);
-      return;
-    }
-    reveal();
-    // 台詞1つだけなら出し切ったところで止める。
-    if (quotes.length < 2 && elapsed >= typingMs()) clearInterval(timer);
+    if (elapsed >= 5000) showQuote((idx + 1) % quotes.length);
   }, 40);
   const setPaused = (value) => { paused = value; };
   stage.addEventListener("mouseenter", () => setPaused(true));
@@ -417,7 +354,6 @@ function initPcQuoteRotation(root) {
   stage.addEventListener("focusout", (e) => {
     if (!stage.contains(e.relatedTarget)) setPaused(false);
   });
-  showQuote(0);
 }
 
 // PC 詳細「関係」欄の1件（アイコン＋名前/呼び方/説明）。

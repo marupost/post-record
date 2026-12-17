@@ -92,6 +92,9 @@
   /* 吹き出し専用のドットフォント（A＋E10案：PixelMplus10太字）。
    * 未収録文字は DotGothic16 へフォールバックする。 */
   --dot: "PixelMplus10", "DotGothic16", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  /* 台詞の影文字専用の太め明朝（2026-12-18 まる決定、A案）。 */
+  --serif: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
+  --quote-opacity: .48; /* ダーク：影文字の濃さ */
 }
 
 /* ライトモード：誰が開いても最初はライト。ヘッダーのボタンでその場では
@@ -153,6 +156,7 @@
   --quote-ink: #262626;
   --quote-marker-pct: 45%;
   --quote-marker-mix: transparent;
+  --quote-opacity: .42; /* ライト：影文字の濃さ */
 }
 /* 玩具カラーの配り分け：タイトルは黒、タブは赤、フィルターは青、リセットは黄 */
 :root[data-theme="light"] .eyebrow { color: var(--ink-strong); text-shadow: none; }
@@ -3238,7 +3242,7 @@ body.lightbox-open { overflow: hidden; }
       transparent 75%);
 }
 .vcarousel.pc-illust-stack {
-  position: absolute; inset: 0;
+  position: absolute; inset: 0; z-index: 2; /* 台詞の影文字（z-index:0）より上 */
   height: auto;
   /* 中心の立ち絵が枠の上下にはみ出して大きく見えるよう、
    * TOPカルーセルの切り取り・マスクはここでは外す
@@ -3583,56 +3587,64 @@ body.lightbox-open { overflow: hidden; }
   }
 }
 
-/* 台詞は左側だけに縦書きで置く（2026-12-17 まる決定）。
- * 右下ステッカーと右カードを隠さないため右には出さない。
- * 左2列までで折り返し、左カードへはみ出さない。
- * 表示はD案（一文字ずつ現れる）で、複数ある場合は5秒ごとに
- * 自動入れ替え（panels.js）。クリックは立ち絵へ通す。 */
+/* 台詞は立ち絵の背景だけに影文字で出す（2026-12-18 まる決定、A案）。
+ * 前面の台詞は出さず、太め明朝の全文縦書きを立ち絵・左右カード・
+ * ステッカーの下に置く。左右カードの下まで少し広げて、列が
+ * 立ち絵の両脇から読めるようにする（カードは z-index:6 で上）。
+ * 文字色はPCカラー。背景と同化しそうな場合は明度だけ少し
+ * 調整する（ライトでは明るすぎる色を落とし、ダークでは
+ * 暗すぎる色を持ち上げる）。列数は偶数（panels.js）で、
+ * 中央の列が立ち絵に丸ごと隠れない。クリックは立ち絵へ通す。 */
 .pc-quotes {
-  position: absolute; top: 10px; bottom: 10px; z-index: 7;
-  display: flex; flex-direction: column; align-items: flex-start;
-  justify-content: center; gap: 14px;
-  max-width: 96px;
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
+  --quote-extend: 170px;
+  position: absolute; top: 6px; bottom: 6px;
+  left: calc(-1 * var(--quote-extend)); right: calc(-1 * var(--quote-extend));
+  z-index: 0;
+  display: grid; place-items: center;
   pointer-events: none;
-}
-/* 台詞は大きくした中心の立ち絵に少しだけ重ねて置く
- * （人物の実幅は透明余白の分だけ箱より細い）。
- * 狭いデスクトップ幅ではステージが細くなり、中心基準のままだと
- * 左カードへ重なるため、右端がステージ左端から128pxの位置を
- * 超えて左へ行かないよう上限を付ける（2026-12-17確認）。
- * それでも列が増えてはみ出す極端な長文は panels.js が文字を
- * 少し縮めて収める。 */
-.pc-quotes--left { right: min(calc(50% + 132px), calc(100% - 128px)); }
-.pc-stage:has(.pc-illust-stack--single) .pc-quotes--left {
-  right: min(calc(50% + 140px), calc(100% - 128px));
+  overflow: hidden;
 }
 .pc-quote {
+  /* 列は右→左に並べ、両脇へ広げて中央の列が立ち絵に
+   * 丸ごと隠れないようにする。 */
+  display: flex; flex-direction: row-reverse;
+  justify-content: space-between; align-items: center;
+  width: min(calc(var(--quote-cols, 4) * 195px), 100%);
+  height: 100%;
+  font-family: var(--serif); font-weight: 800;
+  /* 1列の文字数（--quote-chars、panels.js）から、ステージの
+   * 高さいっぱいに収まる大きさを決める。短文は大きく、長文は
+   * 小さくして全文を背景に収める。 */
+  font-size: clamp(26px, calc(640px / var(--quote-chars, 8)), 84px);
+  line-height: 1.12; letter-spacing: .04em;
+  color: color-mix(in srgb, var(--pc-color, #b7d94a) 68%, var(--ink));
+  opacity: var(--quote-opacity);
+}
+:root[data-theme="light"] .pc-quote {
+  color: oklch(from var(--pc-color, #b7d94a) min(l, .52) c h);
+}
+:root:not([data-theme="light"]) .pc-quote {
+  color: oklch(from var(--pc-color, #b7d94a) max(l, .74) c h);
+}
+.pc-quote.is-active { animation: pc-quote-fade .55s ease; }
+@keyframes pc-quote-fade {
+  from { opacity: 0; }
+  to { opacity: var(--quote-opacity); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-quote.is-active { animation: none; }
+}
+.pc-quote-col {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
   max-height: 100%;
-  font-family: var(--display); font-weight: 400;
-  font-size: 21px; line-height: 1.85; letter-spacing: .03em;
-  color: var(--quote-ink);
-  text-shadow: var(--quote-shadow);
-  opacity: 1;
-  transition: opacity .38s ease;
+  text-align: center;
 }
-/* 一文字ずつ出す（D案）。JSが .is-typewriter を付けた場合だけ
- * 文字を隠し、.is-shown が付いた文字から順に現れる。
- * レイアウトは全文分を確保したままなので列はガタつかない。 */
-.pc-quotes.is-typewriter .pc-quote-char {
-  opacity: 0;
-  transition: opacity .12s ease;
-}
-.pc-quotes.is-typewriter .pc-quote-char.is-shown { opacity: 1; }
-.pc-quotes--long .pc-quote { font-size: 19px; }
-.pc-quotes--xlong .pc-quote { font-size: 16.5px; }
 /* 入れ替えの控えめなドット（回数表示は出さない）。
- * 縦書きの流れに乗らないよう横書きに戻して下端に置く。 */
+ * ステージ左下（カードの下に隠れない位置）に置く。 */
 .pc-quote-dots {
-  position: absolute; left: 2px; bottom: 2px;
+  position: absolute; left: calc(var(--quote-extend) + 10px); bottom: 8px;
   display: flex; gap: 6px;
-  writing-mode: horizontal-tb;
 }
 .pc-quote-dot {
   width: 7px; height: 7px; border-radius: 50%;
@@ -3643,17 +3655,17 @@ body.lightbox-open { overflow: hidden; }
   background: var(--pc-color, var(--accent));
   opacity: 1;
 }
-.pc-quote p { margin: 0; }
-.pc-quote p + p { margin-left: 4px; }
-/* 台詞マーカー：文字の下半分（縦書きでは左半分）だけに
- * PCカラーを淡く引く。台詞以外の配置・カードには触れない。 */
-.pc-quote-marker {
-  background-image: linear-gradient(to right,
-    color-mix(in srgb, var(--pc-color, #ffd400) var(--quote-marker-pct), var(--quote-marker-mix)) 0 58%,
-    transparent 58%);
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
+/* 横長立ち絵では影の大部分が絵に隠れるため、横書きにして
+ * 上下・両脇から読める形に切り替え、少し濃くする。 */
+.pc-hero--wide-illust .pc-quote {
+  display: block;
+  height: auto; width: auto; max-width: 92%;
+  font-size: clamp(26px, 3.6vw, 46px);
+  line-height: 1.55; letter-spacing: .06em;
+  text-align: center;
+  --quote-opacity: .55;
 }
+.pc-hero--wide-illust .pc-quote-col { writing-mode: horizontal-tb; }
 .pc-section-title {
   margin: 26px 0 12px;
   padding-left: 10px;
@@ -3893,22 +3905,14 @@ body.lightbox-open { overflow: hidden; }
 }
 
 @media (max-width: 1280px) {
-  /* 狭いデスクトップ幅：列の間隔（行間）を少し詰め、長文の
-   * 文字も一段小さくして、左カードへ重なる列の増えを抑える。 */
-  .pc-quote { line-height: 1.7; }
-  .pc-quotes--long .pc-quote { font-size: 18px; }
-  .pc-quotes--xlong .pc-quote { font-size: 16px; }
-  .pc-quotes { max-width: 92px; }
+  /* 狭いデスクトップ幅：影文字の左右への広がりを少し抑え、
+   * 列の間隔も詰めてカードの下へ入りすぎないようにする。 */
+  .pc-quotes { --quote-extend: 120px; }
+  .pc-quote { width: min(calc(var(--quote-cols, 4) * 165px), 100%); }
 }
 @media (max-width: 1100px) {
-  .pc-quote { font-size: 19px; }
-  .pc-quotes--long .pc-quote { font-size: 17.5px; }
-  .pc-quotes--xlong .pc-quote { font-size: 15.5px; }
-  .pc-quotes { max-width: 88px; }
-  .pc-quotes--left,
-  .pc-stage:has(.pc-illust-stack--single) .pc-quotes--left {
-    right: min(calc(50% + 112px), calc(100% - 112px));
-  }
+  .pc-quotes { --quote-extend: 90px; }
+  .pc-quote { font-size: clamp(24px, calc(600px / var(--quote-chars, 8)), 72px); }
 }
 @media (max-width: 900px) {
   .pc-hero {
@@ -3985,31 +3989,14 @@ body.lightbox-open { overflow: hidden; }
   .pc-hero--wide-illust .pc-illust-stack .illust-card:not([data-offset="0"]) {
     width: 100%;
   }
-  /* スマホでは立ち絵の下に横書き帯で出し、一文字ずつ現れて
-   * 5秒ごとに次の台詞へ入れ替わる。 */
-  .pc-quotes, .pc-stage:has(.pc-illust-stack--single) .pc-quotes {
-    position: relative;
-    top: auto; bottom: auto; right: auto;
-    writing-mode: horizontal-tb;
-    max-width: none;
-    align-items: center;
-    gap: 8px;
-    margin-top: 8px;
+  /* スマホでも立ち絵の背景に縦書き影文字で出す。ステージ
+   * （立ち絵560px）の背景いっぱいに広げ、前面には出さない。 */
+  .pc-quotes {
+    --quote-extend: 0px;
+    top: 0; bottom: 0;
   }
-  .pc-quote { max-height: none; text-align: center; font-size: 17px; }
-  .pc-quotes--long .pc-quote { font-size: 16px; }
-  .pc-quotes--xlong .pc-quote { font-size: 15px; }
-  .pc-quote-dots {
-    position: static;
-    justify-content: center;
-  }
-  /* 横書きではマーカーは文字の下半分に引く。 */
-  .pc-quote-marker {
-    background-image: linear-gradient(to bottom,
-      transparent 0 45%,
-      color-mix(in srgb, var(--pc-color, #ffd400) var(--quote-marker-pct), var(--quote-marker-mix)) 45%);
-  }
-  .pc-quote p + p { margin-left: 0; margin-top: 2px; }
+  .pc-quote { width: min(calc(var(--quote-cols, 4) * 85px), 100%); font-size: clamp(24px, calc(500px / var(--quote-chars, 8)), 64px); }
+  .pc-hero--wide-illust .pc-quote { font-size: clamp(24px, 7vw, 38px); }
   /* 分割パネルはスマホでは1列に積む。 */
   .pc-split { grid-template-columns: minmax(0, 1fr); }
   .pc-split-panel--wide { grid-column: auto; }
