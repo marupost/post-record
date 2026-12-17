@@ -3532,11 +3532,11 @@ body.lightbox-open { overflow: hidden; }
   }
 }
 
-/* 台詞は左側だけに縦書きで置く（B＋E＋G＋H案、2026-12-17
- * まる決定）。右下ステッカーと右カードを隠さないため右には
- * 出さない。左2列までで折り返し、左カードへはみ出さない。
- * 複数ある場合は1つずつフェードで自動入れ替え（panels.js）。
- * クリックは立ち絵へ通す。 */
+/* 台詞は左側だけに縦書きで置く（2026-12-17 まる決定）。
+ * 右下ステッカーと右カードを隠さないため右には出さない。
+ * 左2列までで折り返し、左カードへはみ出さない。
+ * 表示はD案（一文字ずつ現れる）で、複数ある場合は5秒ごとに
+ * 自動入れ替え（panels.js）。クリックは立ち絵へ通す。 */
 .pc-quotes {
   position: absolute; top: 10px; bottom: 10px; z-index: 7;
   display: flex; flex-direction: column; align-items: flex-start;
@@ -3566,7 +3566,14 @@ body.lightbox-open { overflow: hidden; }
   opacity: 1;
   transition: opacity .38s ease;
 }
-.pc-quote.is-fading { opacity: 0; }
+/* 一文字ずつ出す（D案）。JSが .is-typewriter を付けた場合だけ
+ * 文字を隠し、.is-shown が付いた文字から順に現れる。
+ * レイアウトは全文分を確保したままなので列はガタつかない。 */
+.pc-quotes.is-typewriter .pc-quote-char {
+  opacity: 0;
+  transition: opacity .12s ease;
+}
+.pc-quotes.is-typewriter .pc-quote-char.is-shown { opacity: 1; }
 .pc-quotes--long .pc-quote { font-size: 19px; }
 .pc-quotes--xlong .pc-quote { font-size: 16.5px; }
 /* 入れ替えの控えめなドット（回数表示は出さない）。
@@ -3927,7 +3934,8 @@ body.lightbox-open { overflow: hidden; }
   .pc-hero--wide-illust .pc-illust-stack .illust-card:not([data-offset="0"]) {
     width: 100%;
   }
-  /* スマホでは立ち絵の下に横書き帯で出し、フェードで入れ替える。 */
+  /* スマホでは立ち絵の下に横書き帯で出し、一文字ずつ現れて
+   * 5秒ごとに次の台詞へ入れ替わる。 */
   .pc-quotes, .pc-stage:has(.pc-illust-stack--single) .pc-quotes {
     position: relative;
     top: auto; bottom: auto; right: auto;

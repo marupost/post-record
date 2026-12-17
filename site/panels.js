@@ -268,11 +268,12 @@ function pcIllustStackGoTo(stack, card) {
   return carouselGoTo(stack, card);
 }
 
-// PC 詳細の台詞：左側だけに縦書きで置く（B＋E＋G＋H案、
-// 2026-12-17 まる決定）。右下ステッカーと右カードを隠さないため
-// 右側には出さない。台詞が複数ある場合は1つずつフェードで
-// 自動入れ替えし、小さなドットだけ控えめに出す（回数表示なし）。
-// 同じ台詞が連続して重なっている場合は1つだけ出す。
+// PC 詳細の台詞：左側だけに縦書きで置く（2026-12-17 まる決定）。
+// 右下ステッカーと右カードを隠さないため右側には出さない。
+// 表示はD案（一文字ずつ現れる）で、台詞が複数ある場合は
+// 5秒ごとに自動入れ替えし、小さなドットだけ控えめに出す
+// （回数表示なし）。同じ台詞が連続して重なっている場合は
+// 1つだけ出す。
 function pcQuoteBubbles(quote) {
   const bubbles = [];
   for (const bubble of quote ?? []) {
@@ -291,9 +292,15 @@ function pcQuotesHtml(quote) {
   const longest = Math.max(...bubbles.map((b) => b.join("").length));
   const sizeClass = longest > 90 ? " pc-quotes--xlong"
     : longest > 36 ? " pc-quotes--long" : "";
+  // 一文字ずつ出すため文字ごとに span に分ける。マーカーも
+  // 文字ごとに引く（行全体に引くと、まだ出ていない文字の分まで
+  // マーカーだけ先に見えてしまう）。レイアウトは最初から
+  // 全文分を確保するので、列の増減でガタつかない。
+  const charsHtml = (line) => [...line].map((ch) =>
+    `<span class="pc-quote-char pc-quote-marker">${esc(ch === " " ? "\u00a0" : ch)}</span>`).join("");
   const quotes = bubbles.map((bubble, i) =>
-    `<div class="pc-quote${i === 0 ? " is-active" : ""}" data-quote-len="${bubble.join("").length}"${i === 0 ? "" : " hidden"}>`
-    + bubble.map((q) => `<p><span class="pc-quote-marker">${esc(q)}</span></p>`).join("")
+    `<div class="pc-quote${i === 0 ? " is-active" : ""}" data-quote-len="${bubble.join("").length}" aria-label="${esc(bubble.join(" "))}"${i === 0 ? "" : " hidden"}>`
+    + bubble.map((q) => `<p aria-hidden="true">${charsHtml(q)}</p>`).join("")
     + "</div>").join("");
   const dots = bubbles.length > 1
     ? `<div class="pc-quote-dots" aria-hidden="true">${bubbles.map((_, i) =>
@@ -301,10 +308,13 @@ function pcQuotesHtml(quote) {
     : "";
   return `<div class="pc-quotes pc-quotes--left${sizeClass}">${quotes}${dots}</div>`;
 }
-// 台詞の自動入れ替え。表示時間は基本8秒、長文は文字数に応じて
-// 延ばす（5秒＋1文字0.15秒、上限20秒）。ステージにホバー／
-// フォーカスしている間とタブが隠れている間は止める。
-// 台詞が1つだけなら何もしない（ドットも出ていない）。
+// 台詞の表示（D案・2026-12-17 まる決定）：一文字ずつ現れ、
+// 台詞が複数ある場合は5秒ごとに次の台詞へ入れ替わる。
+// 文字の出現速度は長さに応じて調整し、長い台詞でも
+// 5秒のうちに出し切って少し読める時間を残す。
+// ステージにホバー／フォーカスしている間とタブが隠れている
+// 間は、文字の出現も入れ替えも止める。台詞が1つだけなら
+// 一文字ずつ出たあと静止する（ドットも出ていない）。
 function initPcQuoteRotation(root) {
   const box = root?.querySelector?.(".pc-quotes--left");
   if (!box || box.dataset.quoteBound) return;
@@ -347,57 +357,67 @@ function initPcQuoteRotation(root) {
     fitQueued = true;
     requestAnimationFrame(() => { fitQueued = false; fitQuotes(); });
   });
-  if (quotes.length < 2) return;
   const dots = [...box.querySelectorAll(".pc-quote-dot")];
   const stage = box.closest(".pc-stage") ?? box;
+  const charLists = quotes.map((q) => [...q.querySelectorAll(".pc-quote-char")]);
+  // JSが動く場合だけ文字を隠して一文字ずつ出す（JSなしでは全文表示）。
+  box.classList.add("is-typewriter");
   let idx = 0;
-  let timer = null;
   let paused = false;
-  const duration = () => {
-    const len = Number(quotes[idx].dataset.quoteLen) || 0;
-    return Math.min(20000, Math.max(8000, 5000 + len * 150));
+  let elapsed = 0;
+  let lastTick = null;
+  let shown = -1;
+  // 出し切るまでの時間。短文はゆっくり、長文は速くして
+  // 最大3.4秒で出し切り、残りの約1.6秒は全文を読める。
+  const typingMs = () => {
+    const len = charLists[idx].length;
+    return Math.min(3400, Math.max(500, len * 85));
   };
-  const schedule = () => {
-    clearTimeout(timer);
-    if (paused || document.hidden || !box.isConnected) return;
-    timer = setTimeout(advance, duration());
+  const reveal = () => {
+    const chars = charLists[idx];
+    const count = elapsed >= typingMs()
+      ? chars.length
+      : Math.min(chars.length, Math.floor((elapsed / typingMs()) * chars.length) + 1);
+    if (count === shown) return;
+    shown = count;
+    chars.forEach((ch, i) => ch.classList.toggle("is-shown", i < count));
   };
-  const advance = () => {
-    if (!box.isConnected) return;
-    if (paused || document.hidden) { schedule(); return; }
-    const current = quotes[idx];
-    current.classList.add("is-fading");
-    setTimeout(() => {
-      if (!box.isConnected) return;
-      current.classList.remove("is-active", "is-fading");
-      current.hidden = true;
-      idx = (idx + 1) % quotes.length;
-      const next = quotes[idx];
-      next.hidden = false;
-      next.classList.add("is-fading");
-      // フェードインを効かせるため1フレーム置いてから外す
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        next.classList.add("is-active");
-        next.classList.remove("is-fading");
-      }));
-      dots.forEach((dot, i) => dot.classList.toggle("is-active", i === idx));
-      schedule();
-    }, 380);
+  const showQuote = (nextIdx) => {
+    quotes.forEach((q, i) => {
+      q.hidden = i !== nextIdx;
+      q.classList.toggle("is-active", i === nextIdx);
+      if (i !== nextIdx) {
+        charLists[i].forEach((ch) => ch.classList.remove("is-shown"));
+      }
+    });
+    idx = nextIdx;
+    elapsed = 0;
+    shown = -1;
+    dots.forEach((dot, i) => dot.classList.toggle("is-active", i === idx));
+    reveal();
   };
-  const setPaused = (value) => {
-    if (paused === value) return;
-    paused = value;
-    if (paused) clearTimeout(timer);
-    else schedule();
-  };
+  const timer = setInterval(() => {
+    if (!box.isConnected) { clearInterval(timer); return; }
+    const now = performance.now();
+    if (paused || document.hidden) { lastTick = now; return; }
+    if (lastTick != null) elapsed += now - lastTick;
+    lastTick = now;
+    if (quotes.length > 1 && elapsed >= 5000) {
+      showQuote((idx + 1) % quotes.length);
+      return;
+    }
+    reveal();
+    // 台詞1つだけなら出し切ったところで止める。
+    if (quotes.length < 2 && elapsed >= typingMs()) clearInterval(timer);
+  }, 40);
+  const setPaused = (value) => { paused = value; };
   stage.addEventListener("mouseenter", () => setPaused(true));
   stage.addEventListener("mouseleave", () => setPaused(false));
   stage.addEventListener("focusin", () => setPaused(true));
   stage.addEventListener("focusout", (e) => {
     if (!stage.contains(e.relatedTarget)) setPaused(false);
   });
-  document.addEventListener("visibilitychange", schedule);
-  schedule();
+  showQuote(0);
 }
 
 // PC 詳細「関係」欄の1件（アイコン＋名前/呼び方/説明）。
