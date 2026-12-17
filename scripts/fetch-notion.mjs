@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = join(__dirname, "..", "data");
@@ -3611,9 +3612,20 @@ async function fetchTopProfile(linkTargets) {
 }
 
 // ---- 共有サムネイル（OGP）スタブ生成 ----
-// 鍵付きはタイトル・画像を出さず共通画像＋POST LOGだけ。
-// ネタバレ・NSFWワンクッション／外部URLは警告画像があればそれだけ、
-// なければ共通画像（元画像URLは出さない）。noindexは維持する。
+// 画像は左下に下グラデーション＋2段（POST LOG小／ページ名大）の
+// 白文字を焼き込んだ 800×420 JPEG を同期時に生成する（D＋E案、
+// まる決定 2026-12-18。フォントは明朝でなく読みやすいゴシック、
+// 色は白統一）。鍵付きもタイトルだけは出してよい（まる指定）が、
+// 元画像は出さず共通画像のまま。ネタバレ・NSFWワンクッション／
+// 外部URLは警告画像があればそれだけ、なければ共通画像で、
+// タイトルは従来の og:title と同じ扱い（表示のみ、元画像は出さない）。
+// 生成物はスタブと同じ site/data/s/<db>/<id>/og-<hash>.jpg に置き、
+// 画像＋タイトルのハッシュが同じ間は再生成しない（容量・同期時間対策）。
+// noindexは維持する。
+const OG_W = 800, OG_H = 420, OG_VERSION = "20261218-de";
+const OG_FONT_URL =
+  "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf";
+const DEFAULT_OG_REL = "images/sessions/top-profile/profile-header.webp";
 function ogEsc(v) {
   return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
     .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -3627,23 +3639,30 @@ function ogPlainTitle(v) {
     .replace(/[{}$]/g, "")
     .replace(/\s+/g, " ").trim();
 }
-async function ogResolveImage(rel) {
+function ogTitleFor(item) {
+  // 合言葉付き記録は公開displayにタイトルが無いため lockedDisplay から取る
+  // （タイトルだけはOGPに出してよい。公開JSON側は従来通り伏せたまま）。
+  return ogPlainTitle(item.display?.title || item.title
+    || item.lockedDisplay?.title || "");
+}
+async function ogResolveRel(rel) {
   // 画像WebP移行で拡張子が変わっていたら実在する方へ寄せる。
   const clean = String(rel ?? "").replace(/^\/+/, "");
   if (!clean || /^(?:https?:)?\/\//.test(clean) || clean.includes("..")) return "";
   const siteDir = join(__dirname, "..", "site");
   const candidates = [clean, clean.replace(/\.[^.]+$/, ".webp")];
   for (const c of candidates) {
-    try { if ((await stat(join(siteDir, c))).isFile()) return `${SITE_ORIGIN}/${encodeURI(c)}`; }
+    try { if ((await stat(join(siteDir, c))).isFile()) return c; }
     catch { /* 無ければ次候補 */ }
   }
   return "";
 }
-async function ogImageFor(db, item) {
+async function ogBaseRel(db, item) {
   const d = item.display ?? {};
-  if (item.locked) return DEFAULT_OG_IMAGE;
+  if (item.locked) return (await ogResolveRel(DEFAULT_OG_REL)) || "";
   if (item.cushion || item.externalUrl || d.externalUrl) {
-    return (await ogResolveImage(d.warningImage)) || DEFAULT_OG_IMAGE;
+    return (await ogResolveRel(d.warningImage))
+      || (await ogResolveRel(DEFAULT_OG_REL)) || "";
   }
   const candidates = db === "pc"
     ? [d.standingImages?.[0], d.heroImage, d.pageCoverLocal, d.coverLocal, d.iconImage]
@@ -3651,19 +3670,103 @@ async function ogImageFor(db, item) {
       ? [d.coverLocal, d.pageIconLocal]
       : [d.coverLocal, d.pageIconLocal, d.iconImage];
   for (const c of candidates) {
-    const url = await ogResolveImage(c);
-    if (url) return url;
+    const rel = await ogResolveRel(c);
+    if (rel) return rel;
   }
-  return DEFAULT_OG_IMAGE;
+  return (await ogResolveRel(DEFAULT_OG_REL)) || "";
 }
-function shareStubHtml(db, item, imageUrl) {
-  const locked = Boolean(item.locked);
-  const rawTitle = locked ? "" : ogPlainTitle(item.display?.title ?? item.title ?? "");
+function ogMarkup(text, color, letterSpacing = 0) {
+  const esc = String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const ls = letterSpacing ? ` letter_spacing="${letterSpacing}"` : "";
+  return `<span foreground="${color}"${ls}>${esc}</span>`;
+}
+async function ogTextLayer(sharp, fontfile, text, size, color, letterSpacing = 0) {
+  const { data, info } = await sharp({
+    text: {
+      text: ogMarkup(text, color, letterSpacing),
+      font: `Noto Sans JP Bold ${size}`,
+      ...(fontfile ? { fontfile } : {}),
+      rgba: true,
+    },
+  }).png().toBuffer({ resolveWithObject: true });
+  return { data, width: info.width, height: info.height };
+}
+async function ogRenderTitle(sharp, fontfile, title) {
+  // 長いページ名は縮小→末尾…省略（左下、最大幅 744px）。
+  const maxW = OG_W - 56;
+  let text = title;
+  let size = 42;
+  let layer = await ogTextLayer(sharp, fontfile, text, size, "#ffffff");
+  if (layer.width > maxW) {
+    size = Math.max(26, Math.floor(42 * maxW / layer.width));
+    layer = await ogTextLayer(sharp, fontfile, text, size, "#ffffff");
+  }
+  while (layer.width > maxW && [...text].length > 1) {
+    text = [...text.replace(/…$/, "")].slice(0, -1).join("").trimEnd() + "…";
+    layer = await ogTextLayer(sharp, fontfile, text, size, "#ffffff");
+  }
+  const shadow = await ogTextLayer(sharp, fontfile, text, size, "#000000");
+  return { layer, shadow };
+}
+async function ogGenerateImage(sharp, fontfile, db, baseRel, title, outPath) {
+  const siteDir = join(__dirname, "..", "site");
+  const gradient = Buffer.from(
+    `<svg width="${OG_W}" height="${OG_H}" xmlns="http://www.w3.org/2000/svg">`
+    + `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">`
+    + `<stop offset="0.52" stop-color="#000000" stop-opacity="0"/>`
+    + `<stop offset="1" stop-color="#000000" stop-opacity="0.78"/>`
+    + `</linearGradient></defs>`
+    + `<rect width="${OG_W}" height="${OG_H}" fill="url(#g)"/></svg>`);
+  const site = await ogTextLayer(sharp, fontfile, "POST LOG", 19, "#ffffff", 4096);
+  const siteShadow = await ogTextLayer(sharp, fontfile, "POST LOG", 19, "#000000", 4096);
+  const { layer, shadow } = await ogRenderTitle(sharp, fontfile, title);
+  const titleTop = OG_H - 24 - layer.height;
+  const siteTop = titleTop - 8 - site.height;
+  await sharp(join(siteDir, baseRel), { failOn: "none", animated: false })
+    .resize(OG_W, OG_H, { fit: "cover", position: db === "pc" ? "top" : "centre" })
+    .flatten({ background: "#202025" })
+    .composite([
+      { input: gradient, left: 0, top: 0 },
+      { input: siteShadow.data, left: 30, top: siteTop + 2 },
+      { input: site.data, left: 28, top: siteTop },
+      { input: shadow.data, left: 30, top: titleTop + 2 },
+      { input: layer.data, left: 28, top: titleTop },
+    ])
+    .jpeg({ quality: 78 })
+    .toFile(outPath);
+}
+async function ogPrepareFont(titles) {
+  // 日本語フォントが無い実行環境でも文字化けを焼き込まないよう、
+  // Noto Sans JP を取得してタイトル全文字でサブセットする。
+  // 取得・生成に失敗したら null（焼き込みをせず元画像のまま）。
+  try {
+    const res = await fetch(OG_FONT_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const ttf = Buffer.from(await res.arrayBuffer());
+    const chars = new Set("POST LOG…");
+    for (const t of titles) for (const ch of t) chars.add(ch);
+    const { default: subsetFont } = await import("subset-font");
+    const sub = await subsetFont(ttf, [...chars].join(""),
+      { targetFormat: "truetype" });
+    const path = join(tmpdir(), `post-log-og-font-${process.pid}.ttf`);
+    await writeFile(path, sub);
+    return path;
+  } catch (err) {
+    console.warn(`  ⚠ OGP用フォントを取得できないため文字焼き込みを省略します: ${err.message}`);
+    return null;
+  }
+}
+function shareStubHtml(db, item, imageUrl, generated) {
+  const rawTitle = ogTitleFor(item);
   const title = rawTitle ? `${rawTitle} — POST LOG — maru / post` : "POST LOG — maru / post";
   const ogTitle = rawTitle || "POST LOG";
   const desc = "まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。";
   const shareUrl = `${SITE_ORIGIN}/data/s/${db}/${item.id}/`;
   const target = `/#${db}/${item.id}`;
+  const sizeMeta = generated
+    ? `\n<meta property="og:image:width" content="${OG_W}" />`
+      + `\n<meta property="og:image:height" content="${OG_H}" />`
+    : "";
   return `<!doctype html>
 <html lang="ja">
 <head>
@@ -3678,7 +3781,7 @@ function shareStubHtml(db, item, imageUrl) {
 <meta property="og:title" content="${ogEsc(ogTitle)}" />
 <meta property="og:description" content="${ogEsc(desc)}" />
 <meta property="og:url" content="${ogEsc(shareUrl)}" />
-<meta property="og:image" content="${ogEsc(imageUrl)}" />
+<meta property="og:image" content="${ogEsc(imageUrl)}" />${sizeMeta}
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${ogEsc(ogTitle)}" />
 <meta name="twitter:description" content="${ogEsc(desc)}" />
@@ -3692,7 +3795,12 @@ function shareStubHtml(db, item, imageUrl) {
 }
 async function generateShareStubs(itemsByDb, opts = {}) {
   const shareDir = opts.shareDir ?? SHARE_DIR;
+  const siteDir = join(__dirname, "..", "site");
+  const started = Date.now();
   let written = 0, unchanged = 0, pruned = 0, total = 0;
+  let ogGenerated = 0, ogCached = 0, ogBytes = 0, ogFailed = 0;
+  // まず全詳細の土台画像・タイトル・キャッシュ有無を集める。
+  const jobs = [];
   for (const db of SHARE_DBS) {
     const items = itemsByDb?.[db] ?? [];
     const dir = join(shareDir, db);
@@ -3702,14 +3810,19 @@ async function generateShareStubs(itemsByDb, opts = {}) {
       if (!item?.id || !/^[0-9a-f-]{36}$/i.test(item.id)) continue;
       keep.add(item.id);
       total += 1;
-      const html = shareStubHtml(db, item, await ogImageFor(db, item));
-      const path = join(dir, item.id, "index.html");
-      let prev = null;
-      try { prev = await readFile(path, "utf-8"); } catch { /* 初回 */ }
-      if (prev === html) { unchanged += 1; continue; }
-      await mkdir(dirname(path), { recursive: true });
-      await writeFile(path, html, "utf-8");
-      written += 1;
+      const title = ogTitleFor(item);
+      const baseRel = await ogBaseRel(db, item);
+      let ogName = "", ogHash = "";
+      if (title && baseRel) {
+        let baseSize = 0;
+        try { baseSize = (await stat(join(siteDir, baseRel))).size; } catch { /* 0 */ }
+        ogHash = createHash("sha256")
+          .update(`${OG_VERSION}\n${db}\n${title}\n${baseRel}\n${baseSize}`)
+          .digest("hex").slice(0, 16);
+        ogName = `og-${ogHash}.jpg`;
+      }
+      jobs.push({ db, item, title, baseRel, ogName,
+        dir: join(dir, item.id), imageUrl: "", generated: false });
     }
     // 消えた詳細のスタブは残さない。
     try {
@@ -3718,8 +3831,71 @@ async function generateShareStubs(itemsByDb, opts = {}) {
       }
     } catch { /* ディレクトリが無い等 */ }
   }
+  // キャッシュ判定と古い生成物の掃除。
+  const misses = [];
+  for (const job of jobs) {
+    if (!job.ogName) continue;
+    let names = [];
+    try { names = await readdir(job.dir); } catch { /* 初回 */ }
+    for (const name of names) {
+      if (/^og-[0-9a-f]+\.jpg$/.test(name) && name !== job.ogName) {
+        await rm(join(job.dir, name), { force: true });
+      }
+    }
+    if (names.includes(job.ogName)) {
+      job.generated = true;
+      ogCached += 1;
+      try { ogBytes += (await stat(join(job.dir, job.ogName))).size; } catch { /* 0 */ }
+    } else {
+      misses.push(job);
+    }
+  }
+  // 未生成分だけ文字を焼き込む（4並列）。
+  if (misses.length) {
+    const sharp = await loadSharp();
+    const fontfile = sharp ? await ogPrepareFont(misses.map((j) => j.title)) : null;
+    if (sharp && fontfile) {
+      let next = 0;
+      const worker = async () => {
+        while (next < misses.length) {
+          const job = misses[next++];
+          try {
+            await mkdir(job.dir, { recursive: true });
+            await ogGenerateImage(sharp, fontfile, job.db, job.baseRel,
+              job.title, join(job.dir, job.ogName));
+            job.generated = true;
+            ogGenerated += 1;
+            try { ogBytes += (await stat(join(job.dir, job.ogName))).size; } catch { /* 0 */ }
+          } catch (err) {
+            ogFailed += 1;
+            console.warn(`  ⚠ OGP画像生成に失敗しました: ${job.db}/${job.item.id} ${err.message}`);
+          }
+        }
+      };
+      await Promise.all([worker(), worker(), worker(), worker()]);
+    } else {
+      ogFailed += misses.length;
+    }
+  }
+  for (const job of jobs) {
+    job.imageUrl = job.generated
+      ? `${SITE_ORIGIN}/data/s/${job.db}/${job.item.id}/${job.ogName}`
+      : job.baseRel
+        ? `${SITE_ORIGIN}/${encodeURI(job.baseRel)}`
+        : DEFAULT_OG_IMAGE;
+    const html = shareStubHtml(job.db, job.item, job.imageUrl, job.generated);
+    const path = join(job.dir, "index.html");
+    let prev = null;
+    try { prev = await readFile(path, "utf-8"); } catch { /* 初回 */ }
+    if (prev === html) { unchanged += 1; continue; }
+    await mkdir(job.dir, { recursive: true });
+    await writeFile(path, html, "utf-8");
+    written += 1;
+  }
+  const secs = ((Date.now() - started) / 1000).toFixed(1);
   console.log(`  → 共有サムネイル用スタブ ${total} 件（更新 ${written} 件、変更なし ${unchanged} 件、削除 ${pruned} 件）を site/data/s/ に生成`);
-  return { total, written, unchanged, pruned };
+  console.log(`  → OGP画像 ${ogGenerated + ogCached} 件（新規生成 ${ogGenerated} 件、キャッシュ ${ogCached} 件、失敗 ${ogFailed} 件、合計 ${(ogBytes / 1048576).toFixed(1)} MB、${secs} 秒）`);
+  return { total, written, unchanged, pruned, ogGenerated, ogCached, ogBytes, ogFailed };
 }
 
 async function main() {
@@ -4142,7 +4318,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, generateShareStubs, shareStubHtml, ogImageFor };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
