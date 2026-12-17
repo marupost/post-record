@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T00:37:00.044Z",
+  "generatedAt": "2026-12-17T01:44:49.855Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -53,12 +53,12 @@
     },
     "memos": {
       "name": "感想・絵・動画",
-      "count": 281,
-      "locked": 7,
+      "count": 282,
+      "locked": 8,
       "cushion": 118,
       "hiddenWithoutPassword": 0,
       "hiddenNegative": 3,
-      "hiddenNoLastUpdated": 8
+      "hiddenNoLastUpdated": 7
     },
     "supplements": {
       "name": "補足所",
@@ -100,24 +100,22 @@
   "bodies": {
     "total": 4345,
     "fetched": 300,
-    "refetched": 268,
-    "kept": 2889,
-    "pending": 1156,
+    "refetched": 300,
+    "kept": 3189,
+    "pending": 856,
     "pendingByDb": {
-      "records": 676,
-      "others-children": 480
+      "others-children": 319,
+      "records": 537
     },
     "fetchByDb": {
-      "pc": 32,
-      "games": 82,
-      "records": 176,
-      "others-children": 10
+      "records": 139,
+      "others-children": 161
     },
-    "refetchPending": 1156,
+    "refetchPending": 856,
     "failed": 0,
     "pruned": 0,
-    "encrypted": 9,
-    "stored": 4354
+    "encrypted": 10,
+    "stored": 4355
   },
   "coverBodyMatch": {
     "checked": 92,
@@ -152,9 +150,9 @@
   },
   "pcPanels": {
     "files": 343,
-    "rows": 3249,
+    "rows": 3253,
     "generatedFiles": 305,
-    "generatedRows": 2547
+    "generatedRows": 2549
   },
   "topProfile": {
     "items": 7,
