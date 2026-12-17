@@ -1133,11 +1133,13 @@ function linkRelationIcons(items, linkTargets, pageId = "") {
   const normalizeName = (value) => String(value ?? "")
     .normalize("NFKC").replace(/[\u3000\s]+/g, "");
   const byName = new Map();
+  const titleByHref = new Map();
   for (const t of linkTargets.values()) {
     if (!["pc", "others-children"].includes(t.db) || !t.title) continue;
     const key = normalizeName(t.title);
     if (!key) continue;
     byName.set(key, byName.has(key) ? null : t.href);
+    titleByHref.set(t.href, key);
   }
   // 名前候補を複数作る。カード形では名前が LaTeX 装飾付きで来る
   // 実例がある（墓下 乙巴の関係欄:
@@ -1155,14 +1157,34 @@ function linkRelationIcons(items, linkTargets, pageId = "") {
   };
   const selfId = normalizeNotionPageId(pageId);
   let linked = 0;
+  // キャプションがリンク先の名前だけ（空白の有無・LaTeX装飾・末尾の
+  // 「/」は問わない）なら、リンク参照用として使い、サイトには出さない
+  // （まる希望 2026-12-17）。説明文を含むキャプションは従来通り残す。
+  // 同名複数でリンクが付かなかった場合や、リンク先と違う名前の
+  // キャプションも残す（誰のアイコンか分かる手がかりを消さない）。
+  const stripNameOnlyCaption = (image) => {
+    if (!image?.caption || !image.href) return;
+    const targetName = titleByHref.get(image.href);
+    if (!targetName) return;
+    const plain = String(image.caption).trim()
+      .replace(/\\[a-zA-Z]+/g, "").replace(/[{}]/g, "")
+      .replace(/[\u3000\s]*[/／][\u3000\s]*$/, "").trim();
+    if (plain.includes("\n")) return;
+    if (normalizeName(plain) !== targetName) return;
+    image.caption = "";
+    delete image.captionRich;
+    linked += 1;
+  };
   const apply = (image, nameText) => {
-    if (!image || image.type !== "image" || image.href) return;
+    if (!image || image.type !== "image") return;
+    if (image.href) { stripNameOnlyCaption(image); return; }
     for (const name of nameCandidates(nameText)) {
       const href = byName.get(name);
       if (!href) continue;
       if (selfId && href.endsWith(`/${selfId}`)) return;
       image.href = href;
       linked += 1;
+      stripNameOnlyCaption(image);
       return;
     }
   };
@@ -2294,7 +2316,7 @@ async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
       } catch { /* 書き戻し失敗は次回同期で再試行 */ }
     }
     if (relinkedIcons) {
-      console.log(`  → 保存済み本文のアイコン自動リンク：${relinkedPages} ページに ${relinkedIcons} 件追加`);
+      console.log(`  → 保存済み本文のアイコン自動リンク：${relinkedPages} ページに ${relinkedIcons} 件追加・整理`);
     }
   }
 

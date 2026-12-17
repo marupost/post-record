@@ -465,7 +465,7 @@ function relEntryHtml(image, quoteText, descText, richOpts = {}) {
     ? `<img class="rel-icon-img" data-no-zoom="1" src="${esc(image.src)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.rel-icon').remove()">`
     : "";
   const icon = image?.src
-    ? `<figure class="rel-icon">${iconHref ? `<a class="flow-image-link" href="${esc(iconHref)}"${iconHref.startsWith("#") ? "" : ` target="_blank" rel="noopener noreferrer"`}>${iconImg}</a>` : iconImg}${image.caption ? `<figcaption class="talk-caption">${richTextHtml(image.caption)}</figcaption>` : ""}</figure>`
+    ? `<figure class="rel-icon">${iconHref ? `<a class="flow-image-link" href="${esc(iconHref)}"${iconHref.startsWith("#") ? (typeof relIconPopupAttrs === "function" ? relIconPopupAttrs(iconHref) : "") : ` target="_blank" rel="noopener noreferrer"`}>${iconImg}</a>` : iconImg}${image.caption ? `<figcaption class="talk-caption">${richTextHtml(image.caption)}</figcaption>` : ""}</figure>`
     : "";
   return `<div class="rel-entry${colorCls}">${icon}<div class="rel-main">
     <div class="rel-head"><span class="rel-name">${richTextHtml(name)}</span>${pl ? `<span class="rel-pl">PL : ${richTextHtml(pl)}</span>` : ""}</div>

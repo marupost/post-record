@@ -302,6 +302,13 @@ function flowSegmentHref(seg) {
   if (/^(https?:\/\/|mailto:|tel:)/i.test(href)) return href;
   return "";
 }
+// 関係欄アイコンのリンク先（PC／よその子）は、詳細ページへ遷移せず
+// 既存の詳細ポップアップで開く（まる希望 2026-12-17）。href 自体は
+// 残すので、修飾キー付きクリックや JS 無効時は通常遷移になる。
+function relIconPopupAttrs(href) {
+  const m = String(href ?? "").match(/^#(pc|others-children)\/([0-9a-f-]{36})$/i);
+  return m ? ` data-rel-popup-db="${esc(m[1])}" data-rel-popup-id="${esc(m[2])}"` : "";
+}
 function flowRichHtml(segments, fallbackText, options = {}) {
   if (!Array.isArray(segments) || !segments.length) return richTextHtml(fallbackText);
   return segments.map((seg) => {
@@ -1563,7 +1570,7 @@ function talkFlowHtml(items, opts = {}) {
     const href = flowSegmentHref({ href: item.href });
     const img = `<img class="talk-img${opts.rel || href ? "" : " zoomable"}"${opts.rel ? ` data-no-zoom="1"` : href ? "" : ` title="クリックで拡大"`} src="${esc(item.src)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.talk-figure').remove()">`;
     const linked = href
-      ? `<a class="flow-image-link" href="${esc(href)}"${href.startsWith("#") ? "" : ` target="_blank" rel="noopener noreferrer"`}>${img}</a>`
+      ? `<a class="flow-image-link" href="${esc(href)}"${href.startsWith("#") ? (opts.rel ? relIconPopupAttrs(href) : "") : ` target="_blank" rel="noopener noreferrer"`}>${img}</a>`
       : img;
     return `<figure class="talk-figure${cell ? " flow-image-cell" : ""}">${linked}${item.caption ? `<figcaption class="talk-caption">${flowRichHtml(item.captionRich, item.caption)}</figcaption>` : ""}</figure>`;
   };
@@ -4694,6 +4701,12 @@ function bindDetailLinks() {
       moreBtn.closest(".pc-history")?.querySelectorAll(".pc-history-extra")
         .forEach((row) => { row.hidden = false; });
       moreBtn.remove();
+      return;
+    }
+    const relIcon = e.target.closest?.("a.flow-image-link[data-rel-popup-id]");
+    if (relIcon && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      openPersonListPopup(relIcon.dataset.relPopupDb, relIcon.dataset.relPopupId, relIcon);
       return;
     }
     const relChip = e.target.closest?.(".memo-relation-chip[data-person-popup-id]");
