@@ -275,8 +275,7 @@ function pcIllustStackGoTo(stack, card) {
 // 下（背景レイヤー）に置く。文字色はPCカラーで、背景と
 // 同化しそうな明るさはCSS側で少し調整する。列数は偶数
 // （2／4／6／8列）にし、中央の列が立ち絵に丸ごと隠れない
-// ようにする。台詞が複数ある場合は5秒ごとに自動入れ替えし、
-// 小さなドットだけ控えめに出す（回数表示なし）。同じ台詞が
+// ようにする。台詞が複数ある場合は一つ目だけ常に濃く、他は薄く固定する。同じ台詞が
 // 連続して重なっている場合は1つだけ出す。
 function pcQuoteBubbles(quote) {
   const bubbles = [];
@@ -296,28 +295,23 @@ function pcQuotesHtml(quote) {
   // 台詞1つだけはG案（主役だけ大きく）：現行の大きな縦書き影文字。
   if (bubbles.length === 1) {
     const bubble = bubbles[0];
-    const text = bubble.join("　");
-    const len = [...text].length;
-    const cols = len <= 12 ? 2 : len <= 30 ? 4 : len <= 72 ? 6 : 8;
-    const charsPerCol = Math.max(1, Math.ceil(len / cols));
-    const chars = [...text];
-    const columns = [];
-    for (let c = 0; c < cols; c++) {
-      columns.push(chars.slice(c * charsPerCol, (c + 1) * charsPerCol).join(""));
-    }
+    // 改行されている台詞はそのまま改行する（行ごとに列を分ける）。
+    const columns = bubble;
+    const cols = Math.max(2, columns.length % 2 ? columns.length + 1 : columns.length);
+    const charsPerCol = Math.max(1, ...columns.map((line) => [...line].length));
     return `<div class="pc-quotes"><div class="pc-quote is-active" style="--quote-chars:${charsPerCol};--quote-cols:${cols}" aria-label="${esc(bubble.join(" "))}">`
       + columns.map((col) => `<span class="pc-quote-col" aria-hidden="true">${esc(col)}</span>`).join("")
       + "</div></div>";
   }
   // 複数台詞はA案（発言まとめ風・丸ごと、2026-12-18 まる選択）。
   // まとまってる台詞はバラバラにせず、台詞1つ1つ丸ごとのブロックで
-  // 縦書き・横書きを混ぜて同時表示し、位置は固定したまま現在の
-  // 台詞だけ濃く大きく、5秒ごとに強調が移る。同時表示は最大8件で、
+  // 縦書き・横書きを混ぜて同時表示し、位置は固定したまま一つ目の
+  // 台詞だけ常に濃く大きくする。同時表示は最大8件で、
   // それ以上は強調に合わせて表示窓が移る（密度上限）。
   const quotes = bubbles.map((bubble, i) => {
     const slot = i % 8;
     const vertical = slot === 1 || slot === 2 || slot === 5 || slot === 7;
-    const text = bubble.join(vertical ? "　" : " ");
+    const text = bubble.join("\n");
     const len = [...text].length;
     // 長い台詞ほど小さくするが、現在の台詞が小さく薄くて
     // 読めなくならないよう下限を保ち、丸ごとのまま折り返して
@@ -329,58 +323,17 @@ function pcQuotesHtml(quote) {
     return `<div class="pc-quote pc-quote--slot pc-quote--slot-${slot} ${vertical ? "pc-quote--vertical" : "pc-quote--horizontal"}${i === 0 ? " is-active" : ""}" data-quote-index="${i}" style="--q-size:${size}px" aria-label="${esc(bubble.join(" "))}"${i === 0 ? "" : ' aria-hidden="true"'}${i >= 8 ? " hidden" : ""}>`
       + `<span class="pc-quote-text" aria-hidden="true">${esc(text)}</span></div>`;
   }).join("");
-  const dots = `<div class="pc-quote-dots" aria-hidden="true">${bubbles.map((_, i) =>
-    `<span class="pc-quote-dot${i === 0 ? " is-active" : ""}"></span>`).join("")}</div>`;
-  return `<div class="pc-quotes pc-quotes--multi">${quotes}${dots}</div>`;
+  return `<div class="pc-quotes pc-quotes--multi">${quotes}</div>`;
 }
 // 台詞の入れ替え：複数ある場合だけ5秒ごとに次の影文字へ
 // フェードで切り替える。ステージにホバー／フォーカスしている
 // 間とタブが隠れている間はタイマーを止める。台詞が1つだけ
 // なら静止する（ドットも出ていない）。
 function initPcQuoteRotation(root) {
-  const box = root?.querySelector?.(".pc-quotes");
-  if (!box || box.dataset.quoteBound) return;
-  const quotes = [...box.querySelectorAll(".pc-quote")];
-  if (quotes.length < 2) return;
-  box.dataset.quoteBound = "1";
-  const dots = [...box.querySelectorAll(".pc-quote-dot")];
-  const stage = box.closest(".pc-stage") ?? box;
-  let idx = 0;
-  let paused = false;
-  let elapsed = 0;
-  let lastTick = null;
-  const showQuote = (nextIdx) => {
-    // 同時表示は最大8件。台詞が多い場合は強調中の台詞を含む
-    // 表示窓へ移し、窓の外は隠して密度を抑える。
-    const winStart = quotes.length <= 8 ? 0
-      : Math.min(Math.max(0, nextIdx - 3), quotes.length - 8);
-    quotes.forEach((q, i) => {
-      q.hidden = i < winStart || i >= winStart + 8;
-      q.classList.toggle("is-active", i === nextIdx);
-      if (i === nextIdx) q.removeAttribute("aria-hidden");
-      else q.setAttribute("aria-hidden", "true");
-    });
-    idx = nextIdx;
-    elapsed = 0;
-    dots.forEach((dot, i) => dot.classList.toggle("is-active", i === idx));
-  };
-  const timer = setInterval(() => {
-    if (!box.isConnected) { clearInterval(timer); return; }
-    const now = performance.now();
-    if (paused || document.hidden) { lastTick = now; return; }
-    if (lastTick != null) elapsed += now - lastTick;
-    lastTick = now;
-    if (elapsed >= 5000) showQuote((idx + 1) % quotes.length);
-  }, 40);
-  const setPaused = (value) => { paused = value; };
-  stage.addEventListener("mouseenter", () => setPaused(true));
-  stage.addEventListener("mouseleave", () => setPaused(false));
-  stage.addEventListener("focusin", () => setPaused(true));
-  stage.addEventListener("focusout", (e) => {
-    if (!stage.contains(e.relatedTarget)) setPaused(false);
-  });
+  // 一つ目の台詞だけ常に濃い状態で固定し、時間経過で濃さを
+  // 変えない（2026-12-18 まる希望）。ドット・ホバー停止も廃止。
+  return;
 }
-
 // PC 詳細「関係」欄の1件（アイコン＋名前/呼び方/説明）。
 // Notion では左に小さいアイコン、右に色付き縦線＋名前、
 // 「呼び方」、PL ラベル、説明文が並ぶ形。flow ではカラムが

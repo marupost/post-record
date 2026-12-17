@@ -3666,9 +3666,9 @@ async function fetchTopProfile(linkTargets) {
 // 生成物はスタブと同じ site/data/s/<db>/<id>/og-<hash>.jpg に置き、
 // 画像＋タイトルのハッシュが同じ間は再生成しない（容量・同期時間対策）。
 // noindexは維持する。
-const OG_W = 800, OG_H = 420, OG_VERSION = "20261218-de";
+const OG_W = 800, OG_H = 420, OG_VERSION = "20261218-de2";
 const OG_FONT_URL =
-  "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf";
+  "https://raw.githubusercontent.com/google/fonts/main/ofl/wdxllubrifontjpn/WDXLLubrifontJPN-Regular.ttf";
 const DEFAULT_OG_REL = "images/sessions/top-profile/profile-header.webp";
 function ogEsc(v) {
   return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
@@ -3708,11 +3708,24 @@ async function ogBaseRel(db, item) {
     return (await ogResolveRel(d.warningImage))
       || (await ogResolveRel(DEFAULT_OG_REL)) || "";
   }
+  // PC詳細はNotionページのヘッダー画像（ページカバー）優先。
+  // メモ・イラスト詳細はそのページに登録されている最初の画像
+  // （詳細本文の先頭画像）優先、無ければカバー。
+  let memoFirst = "";
+  if (db === "memos") {
+    try {
+      const detail = JSON.parse(await readFile(
+        join(DETAIL_DIR, "memos", `${item.id}.json`), "utf-8"));
+      memoFirst = flowImageLocals(detail.flow ?? [])[0] ?? "";
+    } catch { /* 詳細未取得ならカバーへ */ }
+  }
   const candidates = db === "pc"
-    ? [d.standingImages?.[0], d.heroImage, d.pageCoverLocal, d.coverLocal, d.iconImage]
-    : db === "people"
-      ? [d.coverLocal, d.pageIconLocal]
-      : [d.coverLocal, d.pageIconLocal, d.iconImage];
+    ? [d.pageCoverLocal, d.coverLocal, d.standingImages?.[0], d.heroImage, d.iconImage]
+    : db === "memos"
+      ? [memoFirst, d.coverLocal, d.pageIconLocal, d.iconImage]
+      : db === "people"
+        ? [d.coverLocal, d.pageIconLocal]
+        : [d.coverLocal, d.pageIconLocal, d.iconImage];
   for (const c of candidates) {
     const rel = await ogResolveRel(c);
     if (rel) return rel;
@@ -3728,7 +3741,7 @@ async function ogTextLayer(sharp, fontfile, text, size, color, letterSpacing = 0
   const { data, info } = await sharp({
     text: {
       text: ogMarkup(text, color, letterSpacing),
-      font: `Noto Sans JP Bold ${size}`,
+      font: `WDXL Lubrifont JP N ${size}`,
       ...(fontfile ? { fontfile } : {}),
       rgba: true,
     },
@@ -3739,10 +3752,10 @@ async function ogRenderTitle(sharp, fontfile, title) {
   // 長いページ名は縮小→末尾…省略（左下、最大幅 744px）。
   const maxW = OG_W - 56;
   let text = title;
-  let size = 42;
+  let size = 30;
   let layer = await ogTextLayer(sharp, fontfile, text, size, "#ffffff");
   if (layer.width > maxW) {
-    size = Math.max(26, Math.floor(42 * maxW / layer.width));
+    size = Math.max(20, Math.floor(30 * maxW / layer.width));
     layer = await ogTextLayer(sharp, fontfile, text, size, "#ffffff");
   }
   while (layer.width > maxW && [...text].length > 1) {
@@ -3761,8 +3774,8 @@ async function ogGenerateImage(sharp, fontfile, db, baseRel, title, outPath) {
     + `<stop offset="1" stop-color="#000000" stop-opacity="0.78"/>`
     + `</linearGradient></defs>`
     + `<rect width="${OG_W}" height="${OG_H}" fill="url(#g)"/></svg>`);
-  const site = await ogTextLayer(sharp, fontfile, "POST LOG", 19, "#ffffff", 4096);
-  const siteShadow = await ogTextLayer(sharp, fontfile, "POST LOG", 19, "#000000", 4096);
+  const site = await ogTextLayer(sharp, fontfile, "POST LOG", 14, "#ffffff", 4096);
+  const siteShadow = await ogTextLayer(sharp, fontfile, "POST LOG", 14, "#000000", 4096);
   const { layer, shadow } = await ogRenderTitle(sharp, fontfile, title);
   const titleTop = OG_H - 24 - layer.height;
   const siteTop = titleTop - 8 - site.height;
@@ -3781,7 +3794,7 @@ async function ogGenerateImage(sharp, fontfile, db, baseRel, title, outPath) {
 }
 async function ogPrepareFont(titles) {
   // 日本語フォントが無い実行環境でも文字化けを焼き込まないよう、
-  // Noto Sans JP を取得してタイトル全文字でサブセットする。
+  // サイト見出しフォント（WDXL Lubrifont JP N）を取得してタイトル全文字でサブセットする。
   // 取得・生成に失敗したら null（焼き込みをせず元画像のまま）。
   try {
     const res = await fetch(OG_FONT_URL);
@@ -3804,7 +3817,7 @@ function shareStubHtml(db, item, imageUrl, generated) {
   const rawTitle = ogTitleFor(item);
   const title = rawTitle ? `${rawTitle} — POST LOG — maru / post` : "POST LOG — maru / post";
   const ogTitle = rawTitle || "POST LOG";
-  const desc = "まる｜ポスト（佐藤まる）の TRPG・ゲーム活動の個人まとめ。";
+  const desc = "POST LOG — maru / post —";
   const shareUrl = `${SITE_ORIGIN}/data/s/${db}/${item.id}/`;
   const target = `/#${db}/${item.id}`;
   const sizeMeta = generated

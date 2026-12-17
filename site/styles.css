@@ -3651,7 +3651,7 @@ body.lightbox-open { overflow: hidden; }
    * 丸ごと隠れないようにする。 */
   display: flex; flex-direction: row-reverse;
   justify-content: space-between; align-items: center;
-  width: min(calc(var(--quote-cols, 4) * 183px), 100%);
+  width: min(calc(var(--quote-cols, 4) * 150px), 100%);
   height: 100%;
   font-family: var(--serif); font-weight: 800;
   /* 1列の文字数（--quote-chars、panels.js）から、ステージの
@@ -3720,18 +3720,19 @@ body.lightbox-open { overflow: hidden; }
   animation: none;
 }
 :root:not([data-theme="light"]) .pc-quote--slot.is-active { opacity: .82; }
+.pc-quote-text { white-space: pre-line; }
 .pc-quote--horizontal { writing-mode: horizontal-tb; line-height: 1.35; }
 .pc-quote--vertical { writing-mode: vertical-rl; text-orientation: mixed; line-height: 1.5; }
 /* 配置は左右カードの内側〜立ち絵の両脇に寄せ、カードや
  * 立ち絵の下で断片だけにならないようにする。 */
 .pc-quote--slot-0 { top: 2%; left: 10%; right: 10%; text-align: center; }
-.pc-quote--slot-1 { top: 30%; left: 13%; max-height: 58%; }
-.pc-quote--slot-2 { top: 26%; right: 13%; max-height: 52%; }
+.pc-quote--slot-1 { top: 30%; left: 22%; max-height: 58%; }
+.pc-quote--slot-2 { top: 26%; right: 22%; max-height: 52%; }
 .pc-quote--slot-3 { bottom: 2%; left: 10%; right: 30%; text-align: center; }
 .pc-quote--slot-4 { top: 16%; left: 12%; max-width: 30%; }
-.pc-quote--slot-5 { top: 10%; right: 17%; max-height: 40%; }
+.pc-quote--slot-5 { top: 10%; right: 24%; max-height: 40%; }
 .pc-quote--slot-6 { bottom: 14%; left: 12%; max-width: 30%; }
-.pc-quote--slot-7 { top: 8%; left: 20%; max-height: 36%; }
+.pc-quote--slot-7 { top: 8%; left: 28%; max-height: 36%; }
 @media (prefers-reduced-motion: reduce) {
   .pc-quote--slot { transition: none; }
 }
@@ -3745,7 +3746,7 @@ body.lightbox-open { overflow: hidden; }
   text-align: center;
   --quote-opacity: .63; /* 横長：少し濃く（A案75%・濃さ+15%） */
 }
-.pc-hero--wide-illust .pc-quote-col { writing-mode: horizontal-tb; }
+.pc-hero--wide-illust .pc-quote-col { writing-mode: horizontal-tb; display: block; }
 .pc-hero--wide-illust .pc-quote--slot {
   max-width: none; text-align: left;
   font-size: calc(var(--q-size, 22px) * .82);

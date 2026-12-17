@@ -944,7 +944,6 @@ const PC_SORTS = [
   { key: "updated", label: "更新", dir: "desc" },
   { key: "lastPlayed", label: "直近稼働", dir: "desc" },
   { key: "number", label: "番号", dir: "desc" },
-  { key: "name", label: "名前", dir: "asc" },
   { key: "birthday", label: "誕生日", dir: "asc" },
   { key: "age", label: "年齢", dir: "asc" },
   { key: "height", label: "身長", dir: "asc" },
