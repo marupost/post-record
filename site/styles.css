@@ -94,7 +94,7 @@
   --dot: "PixelMplus10", "DotGothic16", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
   /* 台詞の影文字専用の太め明朝（2026-12-18 まる決定、A案）。 */
   --serif: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
-  --quote-opacity: .48; /* ダーク：影文字の濃さ */
+  --quote-opacity: .55; /* ダーク：影文字の濃さ（A案75%・濃さ+15%） */
 }
 
 /* ライトモード：誰が開いても最初はライト。ヘッダーのボタンでその場では
@@ -156,7 +156,7 @@
   --quote-ink: #262626;
   --quote-marker-pct: 45%;
   --quote-marker-mix: transparent;
-  --quote-opacity: .42; /* ライト：影文字の濃さ */
+  --quote-opacity: .48; /* ライト：影文字の濃さ（A案75%・濃さ+15%） */
 }
 /* 玩具カラーの配り分け：タイトルは黒、タブは赤、フィルターは青、リセットは黄 */
 :root[data-theme="light"] .eyebrow { color: var(--ink-strong); text-shadow: none; }
@@ -3588,6 +3588,8 @@ body.lightbox-open { overflow: hidden; }
 }
 
 /* 台詞は立ち絵の背景だけに影文字で出す（2026-12-18 まる決定、A案）。
+ * 文字は当初案の75%に小さくして高さをまとめ、横の広がりは
+ * ほぼ維持し、濃さは+15%（同日まる選択、A 75%・高さをまとめる）。
  * 前面の台詞は出さず、太め明朝の全文縦書きを立ち絵・左右カード・
  * ステッカーの下に置く。左右カードの下まで少し広げて、列が
  * 立ち絵の両脇から読めるようにする（カードは z-index:6 で上）。
@@ -3609,13 +3611,13 @@ body.lightbox-open { overflow: hidden; }
    * 丸ごと隠れないようにする。 */
   display: flex; flex-direction: row-reverse;
   justify-content: space-between; align-items: center;
-  width: min(calc(var(--quote-cols, 4) * 195px), 100%);
+  width: min(calc(var(--quote-cols, 4) * 183px), 100%);
   height: 100%;
   font-family: var(--serif); font-weight: 800;
   /* 1列の文字数（--quote-chars、panels.js）から、ステージの
    * 高さいっぱいに収まる大きさを決める。短文は大きく、長文は
    * 小さくして全文を背景に収める。 */
-  font-size: clamp(26px, calc(640px / var(--quote-chars, 8)), 84px);
+  font-size: clamp(19.5px, calc(480px / var(--quote-chars, 8)), 63px);
   line-height: 1.12; letter-spacing: .04em;
   color: color-mix(in srgb, var(--pc-color, #b7d94a) 68%, var(--ink));
   opacity: var(--quote-opacity);
@@ -3660,10 +3662,10 @@ body.lightbox-open { overflow: hidden; }
 .pc-hero--wide-illust .pc-quote {
   display: block;
   height: auto; width: auto; max-width: 92%;
-  font-size: clamp(26px, 3.6vw, 46px);
+  font-size: clamp(19.5px, 2.7vw, 34.5px);
   line-height: 1.55; letter-spacing: .06em;
   text-align: center;
-  --quote-opacity: .55;
+  --quote-opacity: .63; /* 横長：少し濃く（A案75%・濃さ+15%） */
 }
 .pc-hero--wide-illust .pc-quote-col { writing-mode: horizontal-tb; }
 .pc-section-title {
@@ -3908,11 +3910,11 @@ body.lightbox-open { overflow: hidden; }
   /* 狭いデスクトップ幅：影文字の左右への広がりを少し抑え、
    * 列の間隔も詰めてカードの下へ入りすぎないようにする。 */
   .pc-quotes { --quote-extend: 120px; }
-  .pc-quote { width: min(calc(var(--quote-cols, 4) * 165px), 100%); }
+  .pc-quote { width: min(calc(var(--quote-cols, 4) * 155px), 100%); }
 }
 @media (max-width: 1100px) {
   .pc-quotes { --quote-extend: 90px; }
-  .pc-quote { font-size: clamp(24px, calc(600px / var(--quote-chars, 8)), 72px); }
+  .pc-quote { font-size: clamp(18px, calc(450px / var(--quote-chars, 8)), 54px); }
 }
 @media (max-width: 900px) {
   .pc-hero {
@@ -3995,8 +3997,8 @@ body.lightbox-open { overflow: hidden; }
     --quote-extend: 0px;
     top: 0; bottom: 0;
   }
-  .pc-quote { width: min(calc(var(--quote-cols, 4) * 85px), 100%); font-size: clamp(24px, calc(500px / var(--quote-chars, 8)), 64px); }
-  .pc-hero--wide-illust .pc-quote { font-size: clamp(24px, 7vw, 38px); }
+  .pc-quote { width: min(calc(var(--quote-cols, 4) * 80px), 100%); font-size: clamp(18px, calc(375px / var(--quote-chars, 8)), 48px); }
+  .pc-hero--wide-illust .pc-quote { font-size: clamp(18px, 5.25vw, 28.5px); }
   /* 分割パネルはスマホでは1列に積む。 */
   .pc-split { grid-template-columns: minmax(0, 1fr); }
   .pc-split-panel--wide { grid-column: auto; }
