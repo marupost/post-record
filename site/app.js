@@ -924,7 +924,7 @@ function quoteItems(quotes, pcList) {
 }
 
 // ---- PCタブのサブタブ ----
-let pcSubTab = "lastPlayed";
+let pcSubTab = "updated"; // 既定は候補先頭の「更新」（2026-12-18 まる指定）
 // 並び順の向き。並び順を切り替えると、その並び順の既定の向きに戻る。
 let pcSortDir = "desc";
 
@@ -941,8 +941,8 @@ const PC_FILTERS = [
 
 // dir はその並び順の既定の向き（従来の並び）。
 const PC_SORTS = [
-  { key: "lastPlayed", label: "直近稼働", dir: "desc" },
   { key: "updated", label: "更新", dir: "desc" },
+  { key: "lastPlayed", label: "直近稼働", dir: "desc" },
   { key: "number", label: "番号", dir: "desc" },
   { key: "name", label: "名前", dir: "asc" },
   { key: "birthday", label: "誕生日", dir: "asc" },
@@ -1115,7 +1115,7 @@ function renderPc(data, query, filters) {
     renderPcSelect(list, groups);
     return;
   }
-  const sorter = PC_SORTERS[pcSubTab] ?? comparePcLastPlayed;
+  const sorter = PC_SORTERS[pcSubTab] ?? compareUpdatePc;
   const sorted = [...filtered].sort((a, b) => sorter(a, b, pcSortDir));
   renderPcSelect(list, [{ label: null, items: sorted }]);
 }
