@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T10:33:22.741Z",
+  "generatedAt": "2026-12-18T11:28:14.792Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -10,7 +10,7 @@
     },
     "records": {
       "name": "記録",
-      "count": 1509,
+      "count": 1510,
       "locked": 2,
       "cushion": 0,
       "hiddenWithoutPassword": 0,
@@ -98,18 +98,21 @@
     }
   },
   "bodies": {
-    "total": 4345,
-    "fetched": 0,
+    "total": 4346,
+    "fetched": 3,
     "refetched": 0,
-    "kept": 4345,
+    "kept": 4343,
     "pending": 0,
     "pendingByDb": {},
-    "fetchByDb": {},
+    "fetchByDb": {
+      "memos": 2,
+      "records": 1
+    },
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
     "encrypted": 10,
-    "stored": 4355
+    "stored": 4356
   },
   "coverBodyMatch": {
     "checked": 92,
@@ -144,9 +147,9 @@
   },
   "pcPanels": {
     "files": 343,
-    "rows": 3318,
+    "rows": 3319,
     "generatedFiles": 307,
-    "generatedRows": 2599
+    "generatedRows": 2600
   },
   "topProfile": {
     "items": 7,
@@ -155,8 +158,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 7427,
-    "totalBytes": 280362264,
+    "scanned": 7432,
+    "totalBytes": 280583974,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
@@ -166,13 +169,13 @@
     "refsUpdated": 0
   },
   "shareStubs": {
-    "total": 3408,
-    "written": 0,
+    "total": 3409,
+    "written": 1,
     "unchanged": 3408,
     "pruned": 0,
-    "ogGenerated": 0,
+    "ogGenerated": 1,
     "ogCached": 3408,
-    "ogBytes": 112597322,
+    "ogBytes": 112663321,
     "ogFailed": 0
   }
 }
