@@ -4444,10 +4444,13 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
 .vcard[data-offset="3"], .vcard[data-offset="-3"] {
   --s: .66; --o: .26; --f: brightness(.55) blur(3px); z-index: 2;
 }
-.vcard:not([data-offset="0"]):not([data-offset="1"]):not([data-offset="-1"])
-  :not([data-offset="2"]):not([data-offset="-2"])
-  :not([data-offset="3"]):not([data-offset="-3"]) {
-  --o: 0; z-index: 1; pointer-events: none;
+/* 表示範囲外（|offset| >= 4）は透明にして両端の外に置く。
+ * セレクタを改行で分けると子孫セレクタになって効かず、
+ * 外側へ移したカードが両端にくっきり浮いて見えてしまうため、
+ * :not() は改行せず1行でつなぐ。大きさ・ぼけは両端（±3）と
+ * そろえ、表示範囲へ入るときに滑らかに現れるようにする。 */
+.vcard:not([data-offset="0"]):not([data-offset="1"]):not([data-offset="-1"]):not([data-offset="2"]):not([data-offset="-2"]):not([data-offset="3"]):not([data-offset="-3"]) {
+  --s: .66; --o: 0; --f: brightness(.55) blur(3px); z-index: 1; pointer-events: none;
 }
 /* TOP ヒーローは少し小さめにし、下の BIRTHDAY / 雑一言が
  * 初回表示で見えやすくする（PC 詳細の立ち絵には影響させない）。 */
