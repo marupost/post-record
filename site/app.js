@@ -6,7 +6,7 @@ const DISPLAY_FALLBACK = {
   records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", propDate: "日付", role: "立場", format: "形式", sort: "並び変えるよ！", gm: "ɢᴍ", pl: "ᴘʟ", pcNames: "ᴘᴄ", pcText: "PCテキスト用", gmIds: "GMLIST", plIds: "PLLIST", pcIds: "自PCLIST", otherIds: "よその子LIST" },
   memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新", workIds: "作品リスト", otherIds: "関係よそPC", recordIds: "関連卓", peopleIds: "関係者" },
   works: { title: "名前", kind: "選択" },
-  tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", description: "説明", count: "PCリスト" },
+  tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", description: "説明", count: "PCリスト", updated: "更新日時" },
   people: { title: "名前", group: "集合", relation: "関係", count: "同卓回数", played: "遊んだ回数" },
   "others-children": { title: "名前", note: "読み方", date: "数式", plIds: "PL", recordIds: "通過済", relatedPcIds: "出力" },
   games: { title: "名前", date: "📅", game: "🎮", camera: "📷", movie: "🎬", recordIds: " ", members: " 👥 メンバー", peopleIds: "一緒に遊んだ人" },
@@ -1471,9 +1471,20 @@ function memoCardMetaHtml(m) {
     return src ? { src, name } : null;
   }).filter(Boolean);
   if (!workNames.length && !icons.length) return "";
+  const iconImg = ({ src, name }) =>
+    `<img class="memo-card-pc-icon" src="${esc(src)}" alt="" title="${esc(latexPlainText(name))}" loading="lazy" decoding="async" onerror="this.remove()">`;
+  // 該当PCが多いとカードが縦に長くなるので、アイコンは10人まで。
+  // それ以上は +N にまとめ、マウスオーバー／フォーカスで全員分の
+  // アイコンと名前を確認できるようにする（2026-12-19 まる指定）。
+  const ICON_LIMIT = 10;
+  const shownIcons = icons.slice(0, ICON_LIMIT);
+  const restCount = icons.length - shownIcons.length;
+  const allNames = icons.map(({ name }) => latexPlainText(name)).filter(Boolean).join("、");
+  const moreHtml = restCount > 0
+    ? `<span class="memo-card-pc-more" tabindex="0" role="button" aria-label="該当PC全${icons.length}人：${esc(allNames)}">+${restCount}<span class="memo-card-pc-more-panel" aria-hidden="true"><span class="memo-card-pc-more-icons">${icons.map(iconImg).join("")}</span><span class="memo-card-pc-more-names">${esc(allNames)}</span></span></span>`
+    : "";
   return `${workNames.length ? `<p class="memo-card-works">${workNames.map((n) => richTextHtml(n)).join('<span class="session-name-sep">、</span>')}</p>` : ""}
-      ${icons.length ? `<div class="memo-card-pc-icons">${icons.map(({ src, name }) =>
-        `<img class="memo-card-pc-icon" src="${esc(src)}" alt="" title="${esc(latexPlainText(name))}" loading="lazy" decoding="async" onerror="this.remove()">`).join("")}</div>` : ""}`;
+      ${icons.length ? `<div class="memo-card-pc-icons">${shownIcons.map(iconImg).join("")}${moreHtml}</div>` : ""}`;
 }
 function memoTextCardHtml(m, opts = {}) {
   const d = m.display ?? {};
@@ -2204,16 +2215,24 @@ function updateEntries(data) {
   }
   if (!data.failed.has("tags")) {
     for (const item of data.tags ?? []) {
-      // TAG は専用の更新日プロパティが無いので、ページの最終編集日時で並べる。
-      const raw = asString(item.lastEdited);
+      // TAG はプロパティ「更新日時」を参照する（2026-12-19 まる指定）。
+      // ページの最終編集日時（lastEdited）は使わない。空欄のTAGは
+      // PC（最終更新日時）・MEMO（最終更新）と同じくUPDATEに出さない。
+      const d = item.display ?? {};
+      const raw = asString(d.updated) || asString(item.properties?.["更新日時"]);
       const date = updateEntryDate(raw);
       if (!date) continue;
-      const d = item.display ?? {};
       const yougo = asString(d.group) === "用語";
       entries.push({
         db: "tags", id: item.id, title: item.title, locked: false,
         date, time: updateEntryTime(raw, date),
         thumb: "", cushion: false, tagMark: yougo ? "yougo" : "#",
+        // アイコンはそのページの色とアイコンを使う（同日まる指定）。
+        tagIconLocal: asString(d.pageIconLocal),
+        tagIconEmoji: asString(d.pageIconEmoji),
+        tagIconColor: asString(d.pageIconColor) || asString(d.iconColor)
+          || asString(Array.isArray(d.subColor) ? d.subColor[0] : d.subColor),
+        tagSubColor: asString(Array.isArray(d.subColor) ? d.subColor[0] : d.subColor),
         chips: `<span class="memo-label memo-label--tag">TAG</span>`,
         badges: `${colorBadges(d.group, d.groupColor)}${colorBadges(d.sub, d.subColor)}`,
         sub: "",
@@ -2232,8 +2251,13 @@ function updateCardHtml(e) {
   const attrs = e.db === "tags"
     ? ` data-tag-popup="${esc(e.title)}" data-tag-id="${esc(e.id)}" role="button" title="タグの説明を見る"`
     : ` data-detail-db="${esc(e.db)}" data-detail-id="${esc(e.id)}"`;
+  const tagMarkCls = notionColorClass(e.tagMark === "yougo" ? e.tagSubColor : e.tagIconColor);
   const thumbInner = e.db === "tags"
-    ? `<span class="update-tl-tag-mark${e.tagMark === "yougo" ? " update-tl-tag-mark--yougo" : ""}" aria-hidden="true">${e.tagMark === "yougo" && typeof yougoIconHtml === "function" ? yougoIconHtml() : "#"}</span>`
+    ? (e.tagIconLocal
+      ? `<img class="update-tl-tag-icon" src="${esc(e.tagIconLocal)}" alt="" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=\'update-tl-tag-mark${tagMarkCls ? ` ${tagMarkCls}` : ""}\' aria-hidden=\'true\'>#</span>'">`
+      : e.tagIconEmoji
+        ? `<span class="update-tl-tag-emoji" aria-hidden="true">${esc(e.tagIconEmoji)}</span>`
+        : `<span class="update-tl-tag-mark${e.tagMark === "yougo" ? " update-tl-tag-mark--yougo" : ""}${tagMarkCls ? ` ${tagMarkCls}` : ""}" aria-hidden="true">${e.tagMark === "yougo" && typeof yougoIconHtml === "function" ? yougoIconHtml({ display: { subColor: e.tagSubColor } }) : "#"}</span>`)
     : `<div class="update-pc-cover--none"><span>NO IMAGE</span></div>
         ${e.thumb ? `<img class="update-tl-thumb-img${e.cushion ? " cushion-img" : ""}" src="${esc(e.thumb)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}`;
   return `
@@ -4773,7 +4797,7 @@ function bindDetailLinks() {
       openPersonListPopup(relChip.dataset.personPopupDb, relChip.dataset.personPopupId, relChip);
       return;
     }
-    if (e.target.closest?.("a, button, summary, input, select, dialog")) return;
+    if (e.target.closest?.("a, button, summary, input, select, dialog, .memo-card-pc-more")) return;
     const popupCard = e.target.closest?.("[data-person-popup-id]");
     if (popupCard) {
       openPersonListPopup(popupCard.dataset.personPopupDb, popupCard.dataset.personPopupId, popupCard);
@@ -4832,12 +4856,12 @@ function bindDetailLinks() {
     }
     if (e.key !== "Enter") return;
     const popupCard = e.target.closest?.("[data-person-popup-id]");
-    if (popupCard && !e.target.closest?.("a, button, summary, input, select")) {
+    if (popupCard && !e.target.closest?.("a, button, summary, input, select, .memo-card-pc-more")) {
       openPersonListPopup(popupCard.dataset.personPopupDb, popupCard.dataset.personPopupId, popupCard);
       return;
     }
     const card = e.target.closest?.("[data-detail-id]");
-    if (!card || e.target.closest?.("a, button, summary, input, select")) return;
+    if (!card || e.target.closest?.("a, button, summary, input, select, .memo-card-pc-more")) return;
     location.hash = `${card.dataset.detailDb}/${card.dataset.detailId}`;
   });
 }
@@ -5610,12 +5634,24 @@ function requestTopRender() {
 function requestTabRender(tab) {
   if (tab === "top") { requestTopRender(); return; }
   if (tab === "tag" && tagSelectJumpId) {
-    // ポップアップ「TAGタブで見る」: 用語サブタブに居てもタグ側へ戻し、
-    // 描画済みでも再描画しないと直前の大分類・選択のままになる。
-    if (tagSubTab !== "tag") {
-      tagSubTab = "tag";
+    // ポップアップ「TAGタブで見る」: 該当TAGの大分類に合わせて
+    // タグ／用語サブタブを切り替え、そのTAGを開いた状態にする
+    // （2026-12-19 まる指定。用語をタグ側へ飛ばすと一覧に無く、
+    // ただTAGタブに飛ぶだけになっていた）。描画済みでも再描画
+    // しないと直前の大分類・選択のままになる。
+    const jumpTag = (data.tags ?? []).find((t) => t.id === tagSelectJumpId);
+    const jumpMode = asString(jumpTag?.display?.group) === "用語" ? "yougo" : "tag";
+    if (tagSubTab !== jumpMode) {
+      tagSubTab = jumpMode;
       document.querySelectorAll(".sub-tab[data-tag-tab]").forEach((b) =>
-        b.classList.toggle("active", b.dataset.tagTab === "tag"));
+        b.classList.toggle("active", b.dataset.tagTab === jumpMode));
+    }
+    if (jumpMode === "yougo") {
+      // 用語の関連（関係者・セッション等）の名前解決用。届いたら
+      // 選択状態を保ったまま描き直す。
+      ensureData(["people", "records", "memos", "talk"]).then(() => {
+        if (tagSubTab === "yougo" && renderedTabs.has("tag")) renderTags(data);
+      });
     }
     if (renderedTabs.has(tab)) { renderTags(data); return; }
   }

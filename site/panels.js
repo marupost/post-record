@@ -1407,6 +1407,11 @@ async function openTagPopup(name, id, trigger) {
       // TAGタブが描画済みでも再描画して該当大分類へ切り替えるための印。
       tagSelectJumpId = tagSelectId;
       closeTagPopup();
+      // すでに #tag に居る場合はハッシュが変わらず遷移イベントが
+      // 来ないので、その場で該当TAGを開いた状態へ描き直す。
+      if (location.hash === "#tag" && typeof requestTabRender === "function") {
+        requestTabRender("tag");
+      }
     }
   });
   try { await ensureData(["tags", "pc"]); } catch { /* 下で未検出として出す */ }
@@ -1683,6 +1688,9 @@ let tagSelectId = "";
 // ポップアップ「TAGタブで見る」で指定されたタグ。描画済みタブの
 // 再描画判定（app.js）と、該当カードを視界へ寄せるのに使う。
 let tagSelectJumpId = "";
+// 「TAGタブで見る」で開いた該当PC0件のタグは、一覧の非表示ルール
+// （該当PCがいないタグは出さない）より優先して出し続けるための印。
+let tagSelectPinnedId = "";
 let tagSelectItems = [];
 // TAGタブのサブタブ（タグ／用語）ごとに選択を覚える。
 let tagSelectMode = "tag";
@@ -1904,20 +1912,23 @@ function renderTagSelect(list, groups, pcs, mode = "tag", extra = {}) {
   // セッションが無くてもそのまま表示する。
   if (tagSelectMode === "tag") {
     groups = groups
-      .map(([g, items]) => [g, items.filter((t) => tagPcCount(t) > 0)])
+      .map(([g, items]) => [g, items.filter((t) =>
+        tagPcCount(t) > 0 || t.id === tagSelectJumpId || t.id === tagSelectPinnedId)])
       .filter(([, items]) => items.length);
   }
   const allItems = groups.flatMap(([, items]) => items);
   const groupById = new Map(groups.flatMap(([g, items]) => items.map((t) => [t.id, g])));
-  // ポップアップから「TAGタブで見る」で来た選択はタグ側に反映し、
-  // そのタグの大分類・小分類タブへ切り替える。
+  // ポップアップから「TAGタブで見る」で来た選択は、そのタグの
+  // サブタブ（タグ／用語）・大分類・小分類へ切り替えて開いた
+  // 状態にする（2026-12-19 まる指定。用語でも同じ）。
   let major = tagMajorByMode[tagSelectMode];
   let jumped = false;
   let forcedPick = false;
-  if (tagSelectMode === "tag" && tagSelectJumpId) {
+  if (tagSelectJumpId) {
     if (groupById.has(tagSelectJumpId)) {
       tagSelectId = tagSelectJumpId;
-      tagSelectIdByMode.tag = tagSelectJumpId;
+      tagSelectIdByMode[tagSelectMode] = tagSelectJumpId;
+      tagSelectPinnedId = tagSelectJumpId;
       major = groupById.get(tagSelectJumpId);
       jumped = true;
       forcedPick = true;
@@ -2025,6 +2036,7 @@ function renderTagSelect(list, groups, pcs, mode = "tag", extra = {}) {
   list.dataset.tagSelectBound = "1";
   const apply = (item, focus) => {
     if (!item) return;
+    if (item.id !== tagSelectPinnedId) tagSelectPinnedId = "";
     tagSelectId = item.id;
     tagSelectIdByMode[tagSelectMode] = item.id;
     tagSelectIdByMajor[JSON.stringify([tagSelectMode, tagMajorByMode[tagSelectMode]])] = item.id;

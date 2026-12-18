@@ -3710,9 +3710,12 @@ body.lightbox-open { overflow: hidden; }
  * 前面の台詞は出さず、太め明朝の全文縦書きを立ち絵・左右カード・
  * ステッカーの下に置く。左右カードの下まで少し広げて、列が
  * 立ち絵の両脇から読めるようにする（カードは z-index:6 で上）。
- * 文字色はPCカラー。背景と同化しそうな場合は明度だけ少し
- * 調整する（ライトでは明るすぎる色を落とし、ダークでは
- * 暗すぎる色を持ち上げる）。列数は偶数（panels.js）で、
+ * 文字色はPCカラー。イメージカラーが無いPCはサイトカラー
+ * （--accent。ライトは玩具の赤、ダークはくすみイエロー）で、
+ * ライト／ダークで分ける（2026-12-19 まる指定）。
+ * 背景と同化しそうな場合は明度だけ少し調整する（ライトでは
+ * 明るすぎる色を落とし、ダークでは暗すぎる色を持ち上げる）。
+ * 列数は偶数（panels.js）で、
  * 中央の列が立ち絵に丸ごと隠れない。クリックは立ち絵へ通す。 */
 .pc-quotes {
   --quote-extend: 170px;
@@ -3736,14 +3739,14 @@ body.lightbox-open { overflow: hidden; }
    * 小さくして全文を背景に収める。 */
   font-size: clamp(19.5px, calc(480px / var(--quote-chars, 8)), 63px);
   line-height: 1.12; letter-spacing: .04em;
-  color: color-mix(in srgb, var(--pc-color, #b7d94a) 68%, var(--ink));
+  color: color-mix(in srgb, var(--pc-color, var(--accent)) 68%, var(--ink));
   opacity: var(--quote-opacity);
 }
 :root[data-theme="light"] .pc-quote {
-  color: oklch(from var(--pc-color, #b7d94a) min(l, .52) c h);
+  color: oklch(from var(--pc-color, var(--accent)) min(l, .52) c h);
 }
 :root:not([data-theme="light"]) .pc-quote {
-  color: oklch(from var(--pc-color, #b7d94a) max(l, .74) c h);
+  color: oklch(from var(--pc-color, var(--accent)) max(l, .74) c h);
 }
 .pc-quote.is-active { animation: pc-quote-fade .55s ease; }
 @keyframes pc-quote-fade {
@@ -5253,6 +5256,74 @@ body.tag-popup-open { overflow: hidden; }
   border: 1px solid var(--line);
   background: var(--bg-panel);
 }
+/* 該当PCが多いカードはアイコンを10人までにして、残りは +N に
+ * まとめる（2026-12-19 まる指定）。+N にマウスオーバー／
+ * フォーカスすると全員分のアイコンと名前のパネルが出る。 */
+.memo-card-pc-more {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-panel);
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: default;
+}
+.memo-card-pc-more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.memo-card-pc-more-panel {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) translateY(4px);
+  z-index: 40;
+  width: 224px;
+  max-width: calc(100vw - 32px);
+  max-height: 264px;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 10px 28px rgb(0 0 0 / .28);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .15s ease, transform .15s ease, visibility .15s;
+}
+.memo-card-pc-more:hover .memo-card-pc-more-panel,
+.memo-card-pc-more:focus-visible .memo-card-pc-more-panel,
+.memo-card-pc-more:focus-within .memo-card-pc-more-panel {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+.memo-card-pc-more-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.memo-card-pc-more-names {
+  display: block;
+  margin-top: 8px;
+  font-family: var(--body);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .memo-card-pc-more-panel { transition: none; }
+}
 /* よその子詳細ポップアップ：詳細ページそのものを入れるので広めに。 */
 .other-detail-popup { width: min(1120px, 100%); max-width: 1120px; }
 .other-detail-popup .person-detail-layout {
@@ -5610,10 +5681,17 @@ body { font-size: 15px; }
 .update-tl-thumb { display: grid; place-items: center; }
 .update-tl-tag-mark {
   font-family: var(--mono); font-size: 30px; font-weight: 700;
-  line-height: 1; color: var(--accent-text);
+  line-height: 1; color: var(--label-accent, var(--accent-text));
 }
-.update-tl-tag-mark--yougo { color: #ec407a; --yougo-line: var(--bg-panel); }
-:root:not([data-theme="light"]) .update-tl-tag-mark--yougo { color: #fa42a4; }
+.update-tl-tag-mark--yougo { color: var(--label-accent, #ec407a); --yougo-line: var(--bg-panel); }
+:root:not([data-theme="light"]) .update-tl-tag-mark--yougo:not([class*="notion-color--"]) { color: #fa42a4; }
+/* UPDATEのTAGはそのページのアイコン（Notion内蔵アイコン／絵文字／
+ * 画像）をそのまま出す（2026-12-19 まる指定）。無い場合だけ
+ * ページ色の #（用語は吹き出し）にフォールバックする。 */
+.update-tl-tag-icon {
+  width: 34px; height: 34px; object-fit: contain; display: block;
+}
+.update-tl-tag-emoji { font-size: 28px; line-height: 1; }
 .memo-label--tag {
   background: var(--accent); border-color: var(--accent); color: var(--on-accent);
 }

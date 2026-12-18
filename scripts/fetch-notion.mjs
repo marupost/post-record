@@ -148,6 +148,7 @@ const PC_STICKER_DIR = join(SESSIONS_DIR, "stickers");
 const WARNING_DIR = join(SESSIONS_DIR, "warning");
 const PEOPLE_COVERS_DIR = join(SESSIONS_DIR, "people");
 const PEOPLE_ICONS_DIR = join(SESSIONS_DIR, "people-icons");
+const TAG_ICONS_DIR = join(SESSIONS_DIR, "tag-icons");
 const OTHERS_COVERS_DIR = join(SESSIONS_DIR, "others");
 const SESSION_IMAGE_MANIFEST = join(DATA_DIR, "session-images.json");
 const SESSION_IMAGE_NEW_PER_SYNC = 100;
@@ -322,6 +323,85 @@ async function downloadPeopleIcons(items, candidates, opts = {}) {
   }
   console.log(`  → 人物ページアイコン：画像 ${done} 件、絵文字 ${emoji} 件、内蔵 ${builtin} 件、無し ${none} 件`);
   return { done, emoji, builtin, none };
+}
+
+// Notion内蔵アイコン（名前＋色）を正規化する。APIの name は
+// "trophy" のほか "icons/trophy_yellow" や ".svg" 付きの形も
+// あり得るので、末尾の色サフィックスを剥がして分ける。
+// 色は lightgray が URL 上そのまま使われる（ラベル色としては gray）。
+const NOTION_BUILTIN_ICON_COLORS = ["lightgray", "default", "gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red"];
+function notionBuiltinIcon(icon) {
+  if (!icon?.name) return null;
+  let name = String(icon.name).split(/[?#]/)[0].split("/").pop().replace(/\.svg$/i, "");
+  let suffixColor = "";
+  for (const c of NOTION_BUILTIN_ICON_COLORS) {
+    if (name.toLowerCase().endsWith(`_${c}`)) {
+      suffixColor = c;
+      name = name.slice(0, -(c.length + 1));
+      break;
+    }
+  }
+  const rawColor = String(icon.color ?? "").toLowerCase().replace(/[-_]/g, "");
+  let color = NOTION_BUILTIN_ICON_COLORS.includes(rawColor) ? rawColor : suffixColor;
+  if (!color || color === "default") color = "gray";
+  if (!/^[a-z0-9][a-z0-9-]*$/i.test(name)) return null;
+  return { name, color, labelColor: color === "lightgray" ? "gray" : color };
+}
+
+// TAGページのアイコン（UPDATE表示用、2026-12-19 まる指定）。
+// 内蔵アイコンは名前＋色ごとに1ファイルだけ取得して共有し、
+// 画像アイコンはページごとに、絵文字はそのまま持つ。
+// 取得に失敗しても名前・色は残し、表示側で色付き # に落とす。
+async function downloadTagIcons(items, candidates, opts = {}) {
+  const dir = opts.dir ?? TAG_ICONS_DIR;
+  const download = opts.download ?? ((url, id) =>
+    downloadImageTo(url, dir, id, "images/sessions/tag-icons",
+      { maxDim: 256, quality: 85, keepAlpha: true }));
+  await mkdir(dir, { recursive: true });
+  const builtinCache = new Map();
+  let done = 0, emoji = 0, builtin = 0, none = 0, failed = 0;
+  for (const item of items ?? []) {
+    item.display = item.display ?? {};
+    delete item.display.pageIconLocal;
+    delete item.display.pageIconEmoji;
+    delete item.display.pageIconName;
+    delete item.display.pageIconColor;
+    const icon = candidates?.get(item.id) ?? null;
+    if (!icon) { none += 1; continue; }
+    if (icon.emoji) { item.display.pageIconEmoji = icon.emoji; emoji += 1; continue; }
+    const bi = notionBuiltinIcon(icon);
+    if (bi) {
+      item.display.pageIconName = bi.name;
+      item.display.pageIconColor = bi.labelColor;
+      const key = `${bi.name}_${bi.color}`;
+      if (!builtinCache.has(key)) {
+        try {
+          builtinCache.set(key, await download(`https://www.notion.so/icons/${key}.svg`, key));
+        } catch (err) {
+          builtinCache.set(key, null);
+          console.warn(`  ⚠ TAGページアイコン取得に失敗しました: ${key} ${err.message}`);
+        }
+      }
+      const local = builtinCache.get(key);
+      if (local) { item.display.pageIconLocal = local; builtin += 1; }
+      else failed += 1;
+      continue;
+    }
+    if (icon.url) {
+      try {
+        const local = await download(icon.url, item.id);
+        if (local) { item.display.pageIconLocal = local; done += 1; }
+        else none += 1;
+      } catch (err) {
+        failed += 1;
+        console.warn(`  ⚠ TAGページアイコン取得に失敗しました: ${item.id} ${err.message}`);
+      }
+    } else {
+      none += 1;
+    }
+  }
+  console.log(`  → TAGページアイコン：内蔵 ${builtin} 件（${builtinCache.size} 種）、画像 ${done} 件、絵文字 ${emoji} 件、無し ${none} 件、失敗 ${failed} 件`);
+  return { done, emoji, builtin, none, failed };
 }
 
 function firstFileUrl(prop, extraSkipNames = []) {
@@ -2995,6 +3075,7 @@ const DISPLAY = {
     overview: "概要",
     description: "説明",
     count: "PCリスト",
+    updated: "更新日時", // UPDATE表示用（2026-12-19 まる指定）
   },
   people: {
     title: "名前",
@@ -4099,6 +4180,7 @@ async function main() {
   const warningCandidates = new Map();
   const peopleCoverCandidates = new Map();
   const peopleIconCandidates = new Map();
+  const tagIconCandidates = new Map();
   const othersCoverCandidates = new Map();
   let miscFilteredOut = 0;
   const detailCandidates = [];
@@ -4149,6 +4231,9 @@ async function main() {
         if (db.key === "people") {
           peopleCoverCandidates.set(page.id, coverUrlOf(page));
           peopleIconCandidates.set(page.id, pageIconOf(page));
+        }
+        if (db.key === "tags") {
+          tagIconCandidates.set(page.id, pageIconOf(page));
         }
         if (db.key === "others-children") {
           othersCoverCandidates.set(page.id, coverUrlOf(page));
@@ -4288,6 +4373,13 @@ async function main() {
               d.iconColor = pageIconColorName(page.icon);
               d.groupColor = optionColorNames(props["大分類"]);
               d.subColor = optionColorNames(props["小分類"]);
+              // 「更新日時」は時刻まで保持する（plainText は
+              // last_edited_time を日付だけに丸めるため）。
+              const upd = props["更新日時"];
+              if (upd?.type === "date") d.updated = upd.date?.start ?? "";
+              else if (upd?.type === "last_edited_time") d.updated = upd.last_edited_time ?? "";
+              else if (upd?.type === "created_time") d.updated = upd.created_time ?? "";
+              else if (upd?.type === "formula") d.updated = upd.formula?.date?.start ?? plainText(upd);
             }
             return d;
           })(),
@@ -4339,6 +4431,9 @@ async function main() {
     if (db.key === "people") {
       await downloadDetailCovers(items, peopleCoverCandidates, PEOPLE_COVERS_DIR, "images/sessions/people", "人物");
       await downloadPeopleIcons(items, peopleIconCandidates);
+    }
+    if (db.key === "tags") {
+      await downloadTagIcons(items, tagIconCandidates);
     }
     if (db.key === "others-children") {
       await downloadDetailCovers(items, othersCoverCandidates, OTHERS_COVERS_DIR, "images/sessions/others", "よその子");
@@ -4508,7 +4603,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
