@@ -4488,6 +4488,12 @@ a.childdb-name-chip:hover { border-color: var(--accent); color: var(--accent-tex
   animation-delay: var(--enter-delay, 0ms);
   transition: none;
 }
+/* 表示範囲外カードの反対側への回り込みと、フェードイン中断時の
+ * 定位置復帰は遷移させない（真ん中を横切る残像を出さない）。 */
+.hero-card.vcard--no-transition,
+.hero-carousel--no-transition .hero-card {
+  transition: none !important;
+}
 .vcard-img {
   position: absolute; inset: 0;
   width: 100%; height: 100%;

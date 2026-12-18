@@ -18,14 +18,38 @@ function carouselOffset(i, index, count) {
   if (d > count / 2) d -= count;
   return d;
 }
+// TOP ヒーローで表示範囲（|offset| <= 3）の外にあるカードの横位置。
+// CSS には ±3 までの --x しかないため、未指定だと --x: 0% 扱いで
+// 透明なカードが真ん中に重なってしまう。切り替えで表示範囲へ入る／
+// 出るカードが真ん中を横切って「真ん中だけ2枚」に見える原因になる
+// ので、符号の側のさらに外側へ置いておく。
+function heroHiddenX(offset) {
+  return Math.abs(offset) > 3
+    ? `${Math.sign(offset) * (222 + (Math.abs(offset) - 3) * 62)}%`
+    : "";
+}
 // カルーセル内のカード全部に offset を付け直す。
 // 中心カードだけフォーカス可能にし、中心の画像だけ拡大対象にする。
 function carouselApply(root) {
   const cards = [...root.querySelectorAll(".vcard")];
   const index = Number(root.dataset.index) || 0;
+  const isHero = root.classList.contains("hero-carousel");
   cards.forEach((card, i) => {
     const offset = carouselOffset(i, index, cards.length);
+    const previous = Number(card.dataset.offset);
+    // 円環の反対側へ回るカード（例: -7 → +7）はどちらも表示範囲外。
+    // そのまま遷移させると画面を横切る残像になるため、遷移なしで
+    // 反対側の外へ瞬間移動させる（見えているカードの滑りは残す）。
+    const wrapJump = isHero && Number.isFinite(previous)
+      && Math.abs(offset - previous) > 1
+      && Math.abs(offset) > 3 && Math.abs(previous) > 3;
+    if (wrapJump) card.classList.add("vcard--no-transition");
     card.dataset.offset = String(offset);
+    if (isHero) {
+      const hiddenX = heroHiddenX(offset);
+      if (hiddenX) card.style.setProperty("--x", hiddenX);
+      else card.style.removeProperty("--x");
+    }
     card.classList.toggle("vcard--center", offset === 0);
     card.tabIndex = offset === 0 ? 0 : -1;
     card.setAttribute("aria-hidden",
@@ -33,6 +57,11 @@ function carouselApply(root) {
         ? "true" : "false");
     const img = card.querySelector("img");
     if (img) img.classList.toggle("zoomable", offset === 0 && card.dataset.zoom === "1");
+    if (wrapJump) {
+      // 新しい位置を一度描画させてから遷移を戻す。
+      void card.offsetWidth;
+      card.classList.remove("vcard--no-transition");
+    }
   });
   const count = root.querySelector(".vcard-count");
   if (count) count.textContent = `${index + 1} / ${cards.length}`;
@@ -85,7 +114,8 @@ function heroCardHtml(p, i, total) {
   // 初回表示のフェードインは左のカードから順に遅らせる。
   // デスクトップでも分かるよう、間隔は少し長めにする。
   const enterDelay = Math.abs(offset) <= 3 ? (offset + 3) * 140 : 0;
-  const style = ` style="${color ? `--pc-color:${esc(color)};` : ""}--enter-delay:${enterDelay}ms"`;
+  const hiddenX = heroHiddenX(offset);
+  const style = ` style="${color ? `--pc-color:${esc(color)};` : ""}${hiddenX ? `--x:${hiddenX};` : ""}--enter-delay:${enterDelay}ms"`;
   const reading = asString(d.reading);
   // TOP用画像を枠いっぱいに拡大して表示する（cover）。
   // 読めなければアイコン等へ代替せず、カード自体を外す。
@@ -137,7 +167,17 @@ async function renderTopHero(data) {
   const endEnter = () => {
     enterCancelled = true;
     if (enterTimer) clearTimeout(enterTimer);
-    root.classList.remove("hero-carousel--enter-pending", "hero-carousel--enter");
+    if (root.classList.contains("hero-carousel--enter-pending")
+      || root.classList.contains("hero-carousel--enter")) {
+      // フェードイン途中で切り替え操作が来たら、アニメーション途中の
+      // 位置から遷移を始めず、いったん定位置へ遷移なしで戻してから
+      // 次の切り替えを滑らせる（落下途中のカードが真ん中に残る
+      // 「2枚重なり」の残像を防ぐ）。
+      root.classList.add("hero-carousel--no-transition");
+      root.classList.remove("hero-carousel--enter-pending", "hero-carousel--enter");
+      void root.offsetWidth;
+      root.classList.remove("hero-carousel--no-transition");
+    }
   };
   // まるの明示希望により、OSの「動きを減らす」設定でも
   // フェードインは出す（以前はここで即終了していたため、
