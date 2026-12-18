@@ -3,7 +3,7 @@ const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "ga
 
 const DISPLAY_FALLBACK = {
   pc: { title: "キャラ名", reading: "名前", intro: "一言紹介", system: "システム", status: "状態", species: "種族", gender: "性別", lastPlayed: "直近稼働", sort: "整列", birthday: "誕生日", birthdayLabel: "誕生日表示用", birthdayFree: "誕生日自由記入枠", lastUpdated: "最終更新日時", age: "年齢", height: "身長", weight: "体重", hair: "髪色", eye: "瞳色", attribute: "属性", alignment: "ｱﾗｲﾒﾝﾄ", attributeTags: "属性タグ", representative: "代表シナリオ", face: "見目ある？" },
-  records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", role: "立場", format: "形式", sort: "並び変えるよ！", gm: "ɢᴍ", pl: "ᴘʟ", pcNames: "ᴘᴄ", pcText: "PCテキスト用", gmIds: "GMLIST", plIds: "PLLIST", pcIds: "自PCLIST", otherIds: "よその子LIST" },
+  records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", propDate: "日付", role: "立場", format: "形式", sort: "並び変えるよ！", gm: "ɢᴍ", pl: "ᴘʟ", pcNames: "ᴘᴄ", pcText: "PCテキスト用", gmIds: "GMLIST", plIds: "PLLIST", pcIds: "自PCLIST", otherIds: "よその子LIST" },
   memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新", workIds: "作品リスト", otherIds: "関係よそPC", recordIds: "関連卓", peopleIds: "関係者" },
   works: { title: "名前", kind: "選択" },
   tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", description: "説明", count: "PCリスト" },
@@ -1190,6 +1190,20 @@ function sessionCoverDate(display) {
   return key ? key.replaceAll("-", ".") : "";
 }
 
+// SESSIONタブのカード画像左下の日付は、プロパティ「日付」のもの
+// （まる指定 2026-12-18）。「日付」が空／未同期の古いデータでは
+// 従来の開始日表示へフォールバックする。詳細カバー等の日付は
+// sessionCoverDate のまま変えない。合言葉付き記録も日付だけの
+// 公開ルールの中で同じ表示にする。
+function sessionCardCoverDate(display) {
+  const raw = String(display?.propDate || "");
+  const iso = raw.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso.replaceAll("-", ".");
+  const found = raw.match(/(\d{4})\/(\d{2})\/(\d{2})/);
+  if (found) return `${found[1]}.${found[2]}.${found[3]}`;
+  return sessionCoverDate(display);
+}
+
 function sessionPeople(item, pcById, peopleById) {
   const d = item.display ?? {};
   const props = item.properties ?? {};
@@ -1299,7 +1313,7 @@ function renderSessions(data) {
     const d = r.display;
     if (r.locked) {
       // 合言葉付き記録は日付とPCだけ表示する（まる指定 2026-12-17）。
-      const coverDate = sessionCoverDate(d);
+      const coverDate = sessionCardCoverDate(d);
       const { pc } = sessionPeople(r, pcById, peopleById);
       const hintAttr = asString(d.hint).trim() ? ` data-hint="${esc(d.hint)}"` : "";
       return `
@@ -1316,7 +1330,7 @@ function renderSessions(data) {
     </article>`;
     }
     const img = asString(d.firstImageLocal);
-    const coverDate = sessionCoverDate(d);
+    const coverDate = sessionCardCoverDate(d);
     // B案ギャラリー：システム／立場／形式は値ごとに固定色のベタ塗り。
     // 状態タグはカードでは出さない（詳細ページでは出す）。
     const tags = sessionTagsHtml(d, { hideStatus: true });

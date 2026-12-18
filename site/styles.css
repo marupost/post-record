@@ -3506,6 +3506,30 @@ body.lightbox-open { overflow: hidden; }
   }
 }
 
+/* 中間幅（901〜1150px）のｷｭｯ解消（B案、まる決定 2026-12-18）。
+ * 左右カード254px固定のまま中央ステージだけが痩せて立ち絵・
+ * 影文字・カードが迫り合う幅帯では、立ち絵のサイズはPC幅の
+ * まま（横長案Dと同じくステージ＋左右カード列ぶん広げ、高さ
+ * 基準で contain）左右カードの背面に背景みたいに重ねる。
+ * カードは85%半透明（--panel-wide、ライト／ダークとも .85）＋
+ * 軽いブラーで、絵がうっすら透けつつ文字は読める濃さを保つ。
+ * 影文字は絵より下（.pc-quotes z-index:0 ＜ 立ち絵 z-index:2）、
+ * ステッカーは前面のまま。PC幅（1151px〜）は現行3列、
+ * スマホ（900px以下）は縦積みのまま変えない。 */
+@media (min-width: 901px) and (max-width: 1150px) {
+  .pc-hero .pc-illust-stack .illust-card[data-offset="0"],
+  .pc-hero .pc-illust-stack--single .illust-card[data-offset="0"],
+  .pc-hero .pc-illust-stack .illust-card:not([data-offset="0"]) {
+    width: calc(100% + 500px);
+  }
+  .pc-hero .pc-float-card {
+    background: var(--panel-wide);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    transition: background-color .45s ease;
+  }
+}
+
 /* PC詳細ステッカー（A案）：立ち絵の足元右に140px・-3°で貼る。
  * 四角い台紙は置かず、TOPステッカーと同じく透過形に沿った
  * 白フチ（drop-shadow 8方向）＋影。台詞はホバー／フォーカス／

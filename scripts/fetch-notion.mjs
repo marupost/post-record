@@ -2960,6 +2960,7 @@ const DISPLAY = {
     status: "状態",
     date: "開始日",
     endDate: "終了日",
+    propDate: "日付", // SESSIONカード左下の日付表示用（まる指定 2026-12-18）
     role: "立場",
     format: "形式",
     sort: "並び変えるよ！",
@@ -3362,7 +3363,7 @@ function trimItemForWrite(dbKey, item) {
     // GM/PL・システム／立場／形式・状態・カバー等は暗号文側にだけ
     // 入れ、公開JSONには残さない（まる指定 2026-12-17）。
     if (dbKey === "records" && out.locked) {
-      const keep = new Set(["date", "endDate", "pcIds", "pcNames", "pcText", "hint"]);
+      const keep = new Set(["date", "endDate", "propDate", "pcIds", "pcNames", "pcText", "hint"]);
       for (const name of Object.keys(display)) {
         if (!keep.has(name)) delete display[name];
       }
@@ -4080,6 +4081,7 @@ async function main() {
             const publicDisplay = {
               date: display.date ?? "",
               endDate: display.endDate ?? "",
+              propDate: display.propDate ?? "",
               pcIds: display.pcIds ?? [],
               pcNames: display.pcNames ?? "",
               pcText: display.pcText ?? "",
