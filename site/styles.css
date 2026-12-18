@@ -7,8 +7,9 @@
  * グローとグリッド／スキャンラインは控えめに。
  * 角はほぼ直角、線は細く、見出し・日付・件数は等幅フォントで。
  * 本文は読みやすさ優先で日本語サンセリフのまま。
- * 見出しだけ外部フォント（Google Fonts の WDXL Lubrifont JP N）を使う。
- * 本文・カード・ラベル・ボタンなどはシステムフォントのまま。
+ * 見出しは Google Fonts の WDXL Lubrifont JP N、
+ * 本文・カード・ラベル・ボタンなどは Zen Maru Gothic を使う
+ * （どちらも読めないときはシステムフォントへフォールバック）。
  */
 /* 吹き出し専用ドットフォント PixelMplus10 太字（A＋E10案）。
  * 同期時に「ぽぴー＋ステッカー台詞」の文字だけでサブセットWOFF2を
@@ -88,7 +89,9 @@
    * だけなので font-weight は 400 にする（合成ボールドを避ける）。
    * 読めないときは丸ゴシック寄りのシステムフォントにフォールバックする。 */
   --display: "WDXL Lubrifont JP N", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
-  --body: "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+  /* 本文・UIフォント（2026-12-19 まる決定：Zen Maru Gothic）。
+   * 読めないときは従来のシステムフォントへフォールバックする。 */
+  --body: "Zen Maru Gothic", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, -apple-system, sans-serif;
   /* 吹き出し専用のドットフォント（A＋E10案：PixelMplus10太字）。
    * 未収録文字は DotGothic16 へフォールバックする。 */
   --dot: "PixelMplus10", "DotGothic16", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
@@ -610,7 +613,7 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   flex: none;
   transform: translateY(-1px);
 }
-.section-ja { font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 0; letter-spacing: 0; text-transform: none; font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif; }
+.section-ja { font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 0; letter-spacing: 0; text-transform: none; font-family: var(--body); }
 .hint { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
 .count { color: var(--muted); font-size: 13px; font-family: var(--mono); letter-spacing: .04em; }
 .count::before { content: "[ "; color: var(--accent-text); }
