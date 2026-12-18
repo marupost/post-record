@@ -2495,6 +2495,22 @@ button.cal-entry--movie:hover, button.cal-entry--movie:focus-visible { color: #f
   border: 1px solid var(--line-strong);
   border-left: 4px solid var(--accent);
   border-radius: var(--radius);
+  transition: background .15s, border-color .15s, box-shadow .15s, transform .15s;
+}
+.quote-card[data-detail-id] { cursor: pointer; }
+.quote-card[data-detail-id]:hover {
+  background: var(--card-hover);
+  border-color: var(--accent);
+  box-shadow: 0 4px 14px var(--accent-glow);
+  transform: translateY(-1px);
+}
+.quote-card[data-detail-id]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .quote-card { transition: none; }
+  .quote-card[data-detail-id]:hover { transform: none; }
 }
 .quote-head {
   display: flex;
@@ -2513,12 +2529,17 @@ button.cal-entry--movie:hover, button.cal-entry--movie:focus-visible { color: #f
 .quote-card .quote-pc {
   margin: 0;
   font-size: 17px;
-  font-weight: 700;
+  /* PC名は見出し用フォントで出す。等幅指定だと日本語だけ
+   * 環境依存の明朝フォールバックに落ちることがあるため使わない。 */
+  font-weight: 400;
   color: var(--accent-dim);
-  font-family: var(--mono);
-  letter-spacing: .06em;
+  font-family: var(--display);
+  letter-spacing: .02em;
   white-space: normal;
 }
+/* 名前にLaTeXの書体指定が混ざっていても、雑一言のPC名は
+ * 従来の見出しフォントにそろえる。 */
+.quote-card .quote-pc :where(span) { font-family: inherit !important; }
 .quote-card .quote-text {
   margin: 0;
   font-size: 14px;

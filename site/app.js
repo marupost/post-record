@@ -906,7 +906,7 @@ function buildCalendar(year, month, entriesByDate) {
 }
 
 function quoteItems(quotes, pcList) {
-  const pcCovers = new Map((pcList ?? []).map((p) => [p.id, asString(p.display?.coverLocal)]));
+  const pcById = new Map((pcList ?? []).map((p) => [p.id, p]));
   return (quotes ?? [])
     .map((q) => {
       const d = q.display ?? {};
@@ -915,9 +915,17 @@ function quoteItems(quotes, pcList) {
       const text = asString(d.text);
       if (!text) return null;
       const pcIds = Array.isArray(d.pc) ? d.pc : [];
+      const pc = pcIds.map((id) => pcById.get(id)).find(Boolean);
       const icon = asString(d.iconLocal)
-        || pcIds.map((id) => pcCovers.get(id)).find(Boolean) || "";
-      return { pcName: q.title, text, sort: Number(d.sort) || 0, icon };
+        || pcIds.map((id) => asString(pcById.get(id)?.display?.coverLocal)).find(Boolean) || "";
+      return {
+        pcName: q.title,
+        pcId: pc?.id ?? "",
+        pcColor: pc ? pcColor(pc) : "",
+        text,
+        sort: Number(d.sort) || 0,
+        icon,
+      };
     })
     .filter(Boolean)
     .sort((a, b) => a.sort - b.sort || a.pcName.localeCompare(b.pcName, "ja"));
@@ -2581,8 +2589,15 @@ function showQuote(idx) {
   const q = quoteState.items[idx];
   if (!q) return;
   quoteState.idx = idx;
+  const pcNamePlain = latexPlainText(q.pcName).trim();
+  const linkAttrs = q.pcId
+    ? ` tabindex="0" role="link" aria-label="${esc(pcNamePlain)}の詳細ページを開く"`
+      + ` data-detail-db="pc" data-detail-id="${esc(q.pcId)}"`
+      + ` data-tooltip="${esc(pcNamePlain)}"`
+      + (q.pcColor ? ` style="--pc-color:${esc(q.pcColor)}"` : "")
+    : "";
   box.innerHTML = `
-    <blockquote class="quote-card">
+    <blockquote class="quote-card"${linkAttrs}>
       <div class="quote-head">
         ${q.icon ? `<img class="quote-icon" src="${esc(q.icon)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
         <p class="quote-pc">${richTextHtml(q.pcName)}</p>
@@ -4806,6 +4821,14 @@ function bindDetailLinks() {
           return;
         }
       }
+    }
+    if (e.key === " " || e.key === "Spacebar") {
+      // 雑一言カードはリンク扱いなので、Enterに加えてSpaceでも開く。
+      const quoteCard = e.target.closest?.(".quote-card[data-detail-id]");
+      if (!quoteCard || e.target.closest?.("a, button, summary, input, select")) return;
+      e.preventDefault();
+      location.hash = `${quoteCard.dataset.detailDb}/${quoteCard.dataset.detailId}`;
+      return;
     }
     if (e.key !== "Enter") return;
     const popupCard = e.target.closest?.("[data-person-popup-id]");
