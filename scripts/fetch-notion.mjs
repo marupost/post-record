@@ -3702,36 +3702,87 @@ async function ogResolveRel(rel) {
   }
   return "";
 }
+// 本文flowから最初の画像ローカルパスを拾う。SESSIONでは
+// ネタバレ等の伏せタブ（閲覧する／spoil／nsfw／ネタバレ／伏せ）の中身は
+// OGPに出さないため、そのタブ配下を除外して探す。
+function ogFirstBodyImage(items, { skipSpoilerTabs = false } = {}) {
+  for (const item of items ?? []) {
+    if (item?.type === "image" && item.src
+        && String(item.src).startsWith("images/")) return item.src;
+    if (Array.isArray(item?.items)) {
+      const found = ogFirstBodyImage(item.items, { skipSpoilerTabs });
+      if (found) return found;
+    }
+    if (item?.type === "tabs") {
+      for (const tab of item.tabs ?? []) {
+        if (skipSpoilerTabs) {
+          const label = String(tab?.label ?? "").normalize("NFKC").toLowerCase();
+          if (label.includes("閲覧する") || label.includes("spoil")
+              || label.includes("nsfw") || label.includes("ネタバレ")
+              || label.includes("伏せ")) continue;
+        }
+        const found = ogFirstBodyImage(tab?.items, { skipSpoilerTabs });
+        if (found) return found;
+      }
+    }
+    if (item?.type === "columns") {
+      for (const col of item.columns ?? []) {
+        const found = ogFirstBodyImage(col?.items, { skipSpoilerTabs });
+        if (found) return found;
+      }
+    }
+  }
+  return "";
+}
+async function ogDetailFirstImage(db, item, opts = {}) {
+  try {
+    const detail = JSON.parse(await readFile(
+      join(DETAIL_DIR, db, `${item.id}.json`), "utf-8"));
+    return ogFirstBodyImage(detail.flow ?? [], opts);
+  } catch { return ""; /* 詳細未取得なら呼び出し側のフォールバックへ */ }
+}
 async function ogBaseRel(db, item) {
   const d = item.display ?? {};
-  if (item.locked) return (await ogResolveRel(DEFAULT_OG_REL)) || "";
+  const fallback = async () => (await ogResolveRel(DEFAULT_OG_REL)) || "";
+  if (item.locked) return fallback();
   if (item.cushion || item.externalUrl || d.externalUrl) {
-    return (await ogResolveRel(d.warningImage))
-      || (await ogResolveRel(DEFAULT_OG_REL)) || "";
+    return (await ogResolveRel(d.warningImage)) || fallback();
   }
-  // PC詳細はNotionページのヘッダー画像（ページカバー）優先。
-  // メモ・イラスト詳細はそのページに登録されている最初の画像
-  // （詳細本文の先頭画像）優先、無ければカバー。
-  let memoFirst = "";
-  if (db === "memos") {
-    try {
-      const detail = JSON.parse(await readFile(
-        join(DETAIL_DIR, "memos", `${item.id}.json`), "utf-8"));
-      memoFirst = flowImageLocals(detail.flow ?? [])[0] ?? "";
-    } catch { /* 詳細未取得ならカバーへ */ }
+  // 画像の選び方（まる指定 2026-12-18）:
+  // PC詳細＝Notionページカバー、メモ詳細＝サイトデフォルト（汎用）、
+  // イラスト詳細＝Notionページカバー、SESSION詳細＝本文の最初の画像。
+  // その他（動画・人物・よその子等）は従来通り。
+  // 指定画像が無い／未取得の場合はデフォルト画像へ寄せる
+  // （動画だけは従来通り本文先頭→カバー→アイコン）。
+  let candidates;
+  if (db === "pc") {
+    // pageCoverLocal は実カバーだけ。coverLocal はアイコン等へ
+    // 差し替えられている場合があるため、実カバーの時だけ使う。
+    candidates = [d.pageCoverLocal,
+      d.coverSource === "cover" ? d.coverLocal : ""];
+  } else if (db === "memos" && d.isImage) {
+    // イラスト詳細: downloadMemoCovers の coverLocal がページカバー。
+    candidates = [d.coverLocal];
+  } else if (db === "memos" && !d.isVideo) {
+    // メモ詳細: サイトデフォルト画像（汎用）。
+    candidates = [];
+  } else if (db === "records") {
+    candidates = [await ogDetailFirstImage("records", item,
+      { skipSpoilerTabs: true })];
+  } else if (db === "memos") {
+    // 動画詳細は従来通り。
+    candidates = [await ogDetailFirstImage("memos", item),
+      d.coverLocal, d.pageIconLocal, d.iconImage];
+  } else if (db === "people") {
+    candidates = [d.coverLocal, d.pageIconLocal];
+  } else {
+    candidates = [d.coverLocal, d.pageIconLocal, d.iconImage];
   }
-  const candidates = db === "pc"
-    ? [d.pageCoverLocal, d.coverLocal, d.standingImages?.[0], d.heroImage, d.iconImage]
-    : db === "memos"
-      ? [memoFirst, d.coverLocal, d.pageIconLocal, d.iconImage]
-      : db === "people"
-        ? [d.coverLocal, d.pageIconLocal]
-        : [d.coverLocal, d.pageIconLocal, d.iconImage];
   for (const c of candidates) {
     const rel = await ogResolveRel(c);
     if (rel) return rel;
   }
-  return (await ogResolveRel(DEFAULT_OG_REL)) || "";
+  return fallback();
 }
 function ogMarkup(text, color, letterSpacing = 0) {
   const esc = String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
