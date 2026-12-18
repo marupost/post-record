@@ -6002,3 +6002,104 @@ body { font-size: 15px; }
 @media (max-width: 640px) {
   .tag-talk-list { max-height: 320px; }
 }
+
+/* ---- マイクロアニメーション（2026-12-19 まる選択、見比べ89）----
+ * ステッカー／プロフィール入口「ぽぴー」は現行のまま。
+ * まるが明示的に選んだ動きなので、prefers-reduced-motion 環境でも
+ * 見えるよう reduce 用の無効化は付けない（無限ループ無し・0.5秒以内）。 */
+
+/* リアクションバー登場（案Dスイング）：右下を支点に揺れて弾んで収まる。
+ * .rx-bar 自体は詳細ページごとに1回だけ作られ、render() は中身の
+ * チップだけ作り直すので、再描画のたびには再生されない。 */
+@keyframes rx-bar-in {
+  0% { opacity: 0; transform: rotate(-5deg) translateY(12px) scale(.92); }
+  45% { opacity: 1; transform: rotate(2.6deg) translateY(-3px) scale(1.02); }
+  68% { transform: rotate(-1.6deg) translateY(1px) scale(.995); }
+  85% { transform: rotate(.7deg) translateY(0) scale(1.005); }
+  100% { opacity: 1; transform: rotate(0) translateY(0) scale(1); }
+}
+.rx-bar { transform-origin: bottom right; animation: rx-bar-in .5s ease-out both; }
+
+/* 共有ボタン（案A）：ボタン全体・ツールチップではなく中のアイコンだけ
+ * 左下を支点に揺れて弾む。コピー完了のチェック切替には干渉しない。 */
+@keyframes share-icon-swing {
+  0% { transform: rotate(0) translateY(0); }
+  30% { transform: rotate(-14deg) translateY(-2px); }
+  55% { transform: rotate(9deg) translateY(0); }
+  75% { transform: rotate(-5deg) translateY(-1px); }
+  100% { transform: rotate(0) translateY(0); }
+}
+.share-copy-btn .share-copy-icon { transform-origin: bottom left; }
+.share-copy-btn:hover .share-copy-icon,
+.share-copy-btn:focus-visible .share-copy-icon { animation: share-icon-swing .45s ease-out; }
+
+/* タグチップ（案Bぷにっ）：クリックできるタグだけ
+ * （TAGクラウドの .badge／PC詳細のタグボタン）。非クリックの小さい
+ * ラベルには付けない。タッチ端末は :active の潰れで代替する。 */
+@keyframes tag-chip-squash {
+  0% { transform: scale(1, 1); }
+  35% { transform: scale(1.09, .84); }
+  62% { transform: scale(.95, 1.08); }
+  82% { transform: scale(1.03, .97); }
+  100% { transform: scale(1, 1); }
+}
+.tag-cloud .badge, button.badge.pc-tag-btn { transform-origin: bottom center; }
+.tag-cloud .badge:hover, button.badge.pc-tag-btn:hover,
+.tag-cloud .badge:focus-visible, button.badge.pc-tag-btn:focus-visible {
+  animation: tag-chip-squash .4s ease-out;
+}
+.tag-cloud .badge:active, button.badge.pc-tag-btn:active { transform: scale(1.07, .86); }
+
+/* 一覧カード（案C）：ホバーで浮いて少し傾き、影が伸びる。
+ * TOPヒーロー（カルーセルが transform 制御）と台詞 .quote-card は対象外。
+ * transform のみなので配置は崩れず、ホバー中だけ前面に出す。 */
+.card:hover, .session-card:hover, .update-pc-card:hover {
+  position: relative; z-index: 2;
+  transform: translateY(-4px) rotate(-.6deg);
+}
+.card:hover { box-shadow: 0 0 0 1px var(--accent), 0 12px 20px rgb(0 0 0 / .20); }
+.session-card:hover { box-shadow: 0 0 0 1px var(--accent), 0 12px 20px rgb(0 0 0 / .20), 0 0 12px var(--accent-glow); }
+.update-pc-card:hover {
+  box-shadow: 0 0 0 1px var(--pc-color, var(--accent)), 0 12px 20px rgb(0 0 0 / .20), 0 0 12px var(--accent-glow);
+  box-shadow: 0 0 0 1px var(--pc-color, var(--accent)), 0 12px 20px rgb(0 0 0 / .20), 0 0 12px color-mix(in srgb, var(--pc-color, var(--accent)) 28%, transparent);
+}
+
+/* 主ボタン（案E玩具ボタン）：「もっと見る」／合言葉フォームの送信／
+ * ダイアログの主ボタンだけ、硬い影に沈む押し込み。ナビ・サブタブは対象外。 */
+.more-btn, .lock-form button[type="submit"].lock-btn, .dialog-actions button:last-child {
+  box-shadow: 0 3px 0 var(--accent-dim);
+  transition: background .15s, box-shadow .08s, transform .08s;
+}
+.more-btn:hover, .lock-form button[type="submit"].lock-btn:hover {
+  box-shadow: 0 3px 0 var(--accent-dim), 0 0 6px var(--accent-glow);
+}
+.dialog-actions button:last-child { box-shadow: 0 3px 0 var(--line-strong); }
+.dialog-actions button:last-child:hover { box-shadow: 0 3px 0 var(--line-strong), 0 0 6px var(--accent-glow); }
+.more-btn:active, .lock-form button[type="submit"].lock-btn:active,
+.dialog-actions button:last-child:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--accent-dim);
+}
+.dialog-actions button:last-child:active { box-shadow: 0 1px 0 var(--line-strong); }
+
+/* リアクションを付けたとき（案D）：絵文字ポップ＋色粒。
+ * reactions.js がクリック位置に一時要素を出して、終わったら消す。 */
+.rx-burst { position: fixed; z-index: 90; pointer-events: none; }
+.rx-burst-emoji {
+  position: absolute; left: 0; top: 0; font-size: 22px; line-height: 1;
+  transform: translate(-50%, -50%);
+  animation: rx-burst-pop .45s ease-out both;
+}
+@keyframes rx-burst-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); }
+  45% { opacity: 1; transform: translate(-50%, -85%) scale(1.3); }
+  100% { opacity: 0; transform: translate(-50%, -130%) scale(1); }
+}
+.rx-burst-particle {
+  position: absolute; left: 0; top: 0; width: 6px; height: 6px; border-radius: 50%;
+  animation: rx-burst-particle .45s ease-out both;
+}
+@keyframes rx-burst-particle {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.4); }
+}
