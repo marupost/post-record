@@ -3443,6 +3443,65 @@ async function expandRelationProps(rows, dbKey) {
   return expanded;
 }
 
+// 旧 databases.query（@notionhq/client 2.x の既定APIバージョン）では、
+// Notion上に通常表示されている記録「ミゼッチュ！｜なちと」1件だけが
+// 取得できず、サイトに反映されなかった（2026-12-18 まる報告。
+// Notion記録DB 1,512件に対し同期取得は1,511件で、状態「……」の
+// 非表示2件を除く公開1,509件との差はこの1件だけだった）。
+// 新しい data source クエリ（archive_status: "all" でアーカイブ済みも
+// 含める）でも取得し、旧クエリとの和集合を取る。旧クエリの行を
+// 優先し、新クエリでしか取れない行だけを足すので、既存の取得結果が
+// 変わることはない。新クエリが失敗した場合は警告だけ出して旧クエリの
+// 結果で同期を続ける。
+async function notionApiRequest(path, body) {
+  const res = await fetch(`https://api.notion.com/v1/${path}`, {
+    method: body ? "POST" : "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Notion-Version": "2026-03-11",
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data?.message ?? `Notion API ${res.status}`);
+    err.status = res.status;
+    err.code = data?.code;
+    err.body = data;
+    err.headers = { "retry-after": res.headers.get("retry-after") };
+    throw err;
+  }
+  return data;
+}
+
+async function queryAllViaDataSources(databaseId) {
+  const db = await withNotionRetry(
+    () => notionApiRequest(`databases/${databaseId}`),
+    "databases.retrieve",
+  );
+  const dataSources = db?.data_sources ?? [];
+  if (!dataSources.length) throw new Error("data_sources が空です");
+  const rows = [];
+  for (const ds of dataSources) {
+    let cursor;
+    do {
+      const res = await withNotionRetry(
+        () => notionApiRequest(`data_sources/${ds.id}/query`, {
+          page_size: 100,
+          archive_status: "all",
+          ...(cursor ? { start_cursor: cursor } : {}),
+        }),
+        "data_sources.query",
+      );
+      rows.push(...(res.results ?? []));
+      cursor = res.has_more ? res.next_cursor : undefined;
+      if (cursor) await sleep(350);
+    } while (cursor);
+  }
+  return rows;
+}
+
 async function queryAll(databaseId) {
   const rows = [];
   let cursor;
@@ -3459,7 +3518,27 @@ async function queryAll(databaseId) {
     cursor = res.has_more ? res.next_cursor : undefined;
     if (cursor) await sleep(350);
   } while (cursor);
-  return rows;
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  try {
+    const extra = await queryAllViaDataSources(databaseId);
+    let added = 0;
+    for (const row of extra) {
+      if (!row?.id || byId.has(row.id)) continue;
+      // プロパティが取れていない行は足さない（形式違いの混入防止）。
+      if (!row.properties || !Object.keys(row.properties).length) continue;
+      byId.set(row.id, row);
+      added += 1;
+      const titleProp = Object.values(row.properties)
+        .find((p) => p?.type === "title");
+      const title = (titleProp?.title ?? [])
+        .map((t) => t?.plain_text ?? "").join("");
+      console.log(`  → 旧クエリで取れなかった行を補完: ${title || row.id}`);
+    }
+    if (added) console.log(`  → data source クエリで ${added} 件補完しました`);
+  } catch (err) {
+    console.warn(`  ⚠ data source クエリでの補完取得に失敗しました（旧クエリの結果で続けます）: ${err.message}`);
+  }
+  return [...byId.values()];
 }
 
 // ---- ルートページ右カラム（プロフィール欄）の取り込み ----
