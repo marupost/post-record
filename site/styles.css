@@ -2441,6 +2441,27 @@ button.cal-entry--movie:hover, button.cal-entry--movie:focus-visible { color: #f
 /* TOPタブ：遊びの記録カレンダー */
 .cal-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 .cal-nav .lock-btn { margin-top: 0; }
+/* PLAY LOG月ナビA案（2026-12-18 まる選択）：◀ 年月 ▶ ● の記号ボタン。
+ * スマホでも押しやすいよう48px四方。今月だけテーマカラーで塗り、
+ * 白い●で現在地を示す（ダークはくすみイエロー地に濃い●）。 */
+.cal-nav-btn {
+  width: 48px; height: 48px; padding: 0; flex: none;
+  display: inline-grid; place-items: center;
+  font-size: 16px; line-height: 1; letter-spacing: 0;
+  border-radius: 10px;
+}
+.cal-nav-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cal-nav-btn--today {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-size: 18px;
+}
+.cal-nav-btn--today:hover { background: var(--accent); filter: brightness(1.08); }
+:root:not([data-theme="light"]) .cal-nav-btn--today { color: var(--on-accent); }
 .cal-title { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--ink-strong); letter-spacing: .06em; margin: 0 4px; }
 .cal-grid {
   display: grid;

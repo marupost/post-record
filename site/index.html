@@ -26,7 +26,7 @@
   <meta name="twitter:title" content="POST LOG — maru / post" />
   <meta name="twitter:description" content="POST LOG — maru / post —" />
   <meta name="twitter:image" content="https://post-log.com/images/sessions/top-profile/profile-header.webp" />
-  <link rel="stylesheet" href="styles.css?v=20261218-quote-font-link" />
+  <link rel="stylesheet" href="styles.css?v=20261218-play-log-month-nav" />
   <link rel="preload" href="panels.js?v=20261218-notion-images" as="script" />
   <link rel="preload" href="app.js?v=20261218-quote-font-link" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -119,10 +119,10 @@
         <section id="play-calendar" class="section" aria-label="遊びの記録">
           <h2>PLAY LOG <span class="section-ja">遊びの記録</span></h2>
           <div class="cal-nav">
-            <button id="cal-prev" class="lock-btn" type="button">← 前の月</button>
+            <button id="cal-prev" class="lock-btn cal-nav-btn" type="button" aria-label="前の月" title="前の月"><span aria-hidden="true">◀</span></button>
             <span id="cal-title" class="cal-title"></span>
-            <button id="cal-next" class="lock-btn" type="button">次の月 →</button>
-            <button id="cal-today" class="lock-btn" type="button">今月</button>
+            <button id="cal-next" class="lock-btn cal-nav-btn" type="button" aria-label="次の月" title="次の月"><span aria-hidden="true">▶</span></button>
+            <button id="cal-today" class="lock-btn cal-nav-btn cal-nav-btn--today" type="button" aria-label="今月" title="今月"><span aria-hidden="true">●</span></button>
           </div>
           <div class="calendar" id="calendar"></div>
         </section>
