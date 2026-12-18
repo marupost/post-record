@@ -5261,7 +5261,9 @@ body.tag-popup-open { overflow: hidden; }
 }
 /* 該当PCが多いカードはアイコンを10人までにして、残りは +N に
  * まとめる（2026-12-19 まる指定）。+N にマウスオーバー／
- * フォーカスすると全員分のアイコンと名前のパネルが出る。 */
+ * フォーカス／タップすると全員分のアイコンパネルが出る。
+ * パネルはbody直下へ移してfixed配置し、画面内に収める
+ * （カード内absoluteだとカード・画面端で見切れたため）。 */
 .memo-card-pc-more {
   position: relative;
   display: inline-grid;
@@ -5282,47 +5284,46 @@ body.tag-popup-open { overflow: hidden; }
   outline-offset: 2px;
 }
 .memo-card-pc-more-panel {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 8px);
-  transform: translateX(-50%) translateY(4px);
-  z-index: 40;
-  width: 224px;
-  max-width: calc(100vw - 32px);
-  max-height: 264px;
+  position: fixed;
+  left: 8px;
+  top: 8px;
+  z-index: 300;
+  display: block;
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  max-height: min(340px, calc(100vh - 16px));
   overflow: auto;
-  padding: 10px;
+  padding: 12px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--card);
   box-shadow: 0 10px 28px rgb(0 0 0 / .28);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity .15s ease, transform .15s ease, visibility .15s;
+  transition: opacity .15s ease, visibility .15s;
 }
-.memo-card-pc-more:hover .memo-card-pc-more-panel,
-.memo-card-pc-more:focus-visible .memo-card-pc-more-panel,
-.memo-card-pc-more:focus-within .memo-card-pc-more-panel {
+.memo-card-pc-more-panel.is-open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transform: translateX(-50%) translateY(0);
 }
-.memo-card-pc-more-icons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.memo-card-pc-more-names {
+.memo-card-pc-more-head {
   display: block;
-  margin-top: 8px;
+  margin-bottom: 8px;
   font-family: var(--body);
   font-size: 12px;
-  font-weight: 400;
-  line-height: 1.6;
+  font-weight: 700;
   color: var(--ink-soft);
-  overflow-wrap: anywhere;
+}
+.memo-card-pc-more-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 38px);
+  gap: 7px;
+}
+.memo-card-pc-more-icons .memo-card-pc-icon {
+  width: 38px;
+  height: 38px;
 }
 @media (prefers-reduced-motion: reduce) {
   .memo-card-pc-more-panel { transition: none; }

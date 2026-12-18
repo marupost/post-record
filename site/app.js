@@ -1481,11 +1481,91 @@ function memoCardMetaHtml(m) {
   const restCount = icons.length - shownIcons.length;
   const allNames = icons.map(({ name }) => latexPlainText(name)).filter(Boolean).join("、");
   const moreHtml = restCount > 0
-    ? `<span class="memo-card-pc-more" tabindex="0" role="button" aria-label="該当PC全${icons.length}人：${esc(allNames)}">+${restCount}<span class="memo-card-pc-more-panel" aria-hidden="true"><span class="memo-card-pc-more-icons">${icons.map(iconImg).join("")}</span><span class="memo-card-pc-more-names">${esc(allNames)}</span></span></span>`
+    ? `<span class="memo-card-pc-more" tabindex="0" role="button" aria-expanded="false" aria-label="該当PC全${icons.length}人：${esc(allNames)}">+${restCount}<span class="memo-card-pc-more-panel" aria-hidden="true"><span class="memo-card-pc-more-head">該当PC 全${icons.length}人</span><span class="memo-card-pc-more-icons">${icons.map(iconImg).join("")}</span></span></span>`
     : "";
   return `${workNames.length ? `<p class="memo-card-works">${workNames.map((n) => richTextHtml(n)).join('<span class="session-name-sep">、</span>')}</p>` : ""}
       ${icons.length ? `<div class="memo-card-pc-icons">${shownIcons.map(iconImg).join("")}${moreHtml}</div>` : ""}`;
 }
+// +Nパネルはカード内absoluteだとカード・画面端で見切れるため、
+// 開くときにbody直下へ移してfixed配置し、画面内に収まるよう
+// 上下反転・左右クランプする（2026-12-19 まる報告の見切れ修正）。
+// 全員分は名前リストではなくアイコン表示を主にし、名前は
+// アイコンのツールチップ（title）で確認できる。
+let memoPcMoreOpen = null; // { chip, panel, pinned }
+function closeMemoPcMore() {
+  if (!memoPcMoreOpen) return;
+  memoPcMoreOpen.panel.classList.remove("is-open");
+  memoPcMoreOpen.chip.setAttribute("aria-expanded", "false");
+  memoPcMoreOpen = null;
+}
+function openMemoPcMore(chip, pinned = false) {
+  const panel = chip.querySelector(".memo-card-pc-more-panel")
+    || document.querySelector(`.memo-card-pc-more-panel[data-owner="${chip.dataset.moreId}"]`);
+  if (!panel) return;
+  if (memoPcMoreOpen?.chip === chip) {
+    memoPcMoreOpen.pinned = memoPcMoreOpen.pinned || pinned;
+    return;
+  }
+  closeMemoPcMore();
+  if (!chip.dataset.moreId)
+    chip.dataset.moreId = `m${Math.random().toString(36).slice(2, 9)}`;
+  panel.dataset.owner = chip.dataset.moreId;
+  document.body.appendChild(panel);
+  panel.classList.add("is-open");
+  chip.setAttribute("aria-expanded", "true");
+  memoPcMoreOpen = { chip, panel, pinned };
+  // 寸法を測ってから画面内に収める（上に出すのが基本、足りなければ下）。
+  const margin = 8;
+  const gap = 8;
+  const rect = chip.getBoundingClientRect();
+  const pw = panel.offsetWidth;
+  const ph = panel.offsetHeight;
+  let left = rect.left + rect.width / 2 - pw / 2;
+  left = Math.max(margin, Math.min(left, window.innerWidth - pw - margin));
+  let top = rect.top - ph - gap;
+  if (top < margin) top = rect.bottom + gap;
+  top = Math.max(margin, Math.min(top, window.innerHeight - ph - margin));
+  panel.style.left = `${Math.round(left)}px`;
+  panel.style.top = `${Math.round(top)}px`;
+}
+document.addEventListener("pointerover", (e) => {
+  const chip = e.target.closest?.(".memo-card-pc-more");
+  if (chip && e.pointerType !== "touch") openMemoPcMore(chip);
+});
+document.addEventListener("pointerout", (e) => {
+  if (!memoPcMoreOpen || memoPcMoreOpen.pinned) return;
+  const { chip, panel } = memoPcMoreOpen;
+  const to = e.relatedTarget;
+  if (to && (chip.contains(to) || panel.contains(to))) return;
+  if (chip.contains(e.target) || panel.contains(e.target)) closeMemoPcMore();
+});
+document.addEventListener("focusin", (e) => {
+  const chip = e.target.closest?.(".memo-card-pc-more");
+  if (chip) openMemoPcMore(chip);
+});
+document.addEventListener("focusout", (e) => {
+  if (!memoPcMoreOpen || memoPcMoreOpen.pinned) return;
+  if (memoPcMoreOpen.chip.contains(e.target)
+    && !memoPcMoreOpen.chip.contains(e.relatedTarget)) closeMemoPcMore();
+});
+document.addEventListener("click", (e) => {
+  const chip = e.target.closest?.(".memo-card-pc-more");
+  if (chip) {
+    // タップ／クリックで固定表示を切り替える（カード詳細へは飛ばない）。
+    if (memoPcMoreOpen?.chip === chip && memoPcMoreOpen.pinned) closeMemoPcMore();
+    else openMemoPcMore(chip, true);
+    return;
+  }
+  if (memoPcMoreOpen && !memoPcMoreOpen.panel.contains(e.target)) closeMemoPcMore();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeMemoPcMore();
+});
+window.addEventListener("resize", closeMemoPcMore);
+document.addEventListener("scroll", (e) => {
+  if (memoPcMoreOpen && !memoPcMoreOpen.panel.contains(e.target)) closeMemoPcMore();
+}, true);
+
 function memoTextCardHtml(m, opts = {}) {
   const d = m.display ?? {};
   const date = asString(d.date);
