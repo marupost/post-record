@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T01:45:20.582Z",
+  "generatedAt": "2026-12-18T02:36:00.209Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -99,15 +99,12 @@
   },
   "bodies": {
     "total": 4345,
-    "fetched": 219,
+    "fetched": 0,
     "refetched": 0,
-    "kept": 4126,
+    "kept": 4345,
     "pending": 0,
     "pendingByDb": {},
-    "fetchByDb": {
-      "pc": 218,
-      "memos": 1
-    },
+    "fetchByDb": {},
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
