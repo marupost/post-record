@@ -149,6 +149,7 @@ const WARNING_DIR = join(SESSIONS_DIR, "warning");
 const PEOPLE_COVERS_DIR = join(SESSIONS_DIR, "people");
 const PEOPLE_ICONS_DIR = join(SESSIONS_DIR, "people-icons");
 const TAG_ICONS_DIR = join(SESSIONS_DIR, "tag-icons");
+const CALLOUT_ICONS_DIR = join(SESSIONS_DIR, "callout-icons");
 const OTHERS_COVERS_DIR = join(SESSIONS_DIR, "others");
 const SESSION_IMAGE_MANIFEST = join(DATA_DIR, "session-images.json");
 const SESSION_IMAGE_NEW_PER_SYNC = 100;
@@ -208,7 +209,10 @@ const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 // v13: rich text の装飾（太字・斜体・下線・取消・コード）も保持する。
 //     プロフィールの色付き見出し等は太字＋色で、装飾を落とすと
 //     色付き文字の一部が反映されていないように見えていた。
-const FLOW_VERSION = 13;
+// v14: コールアウトのアイコン（カスタム絵文字・画像・内蔵アイコン）も
+//     取り込んで iconSrc として保持する。従来は絵文字以外を捨て、
+//     本文が空のアイコンだけのコールアウトは箱ごと省略されていた。
+const FLOW_VERSION = 14;
 // 詳細本文1ページ分のブロック取得API呼び出し上限。コールアウト＋
 // カラム等の入れ子が多いページは1項目で4回程度使うため、
 // 65人分並ぶようなページでは300回近く必要になる。
@@ -757,6 +761,7 @@ function imageSpecForRel(rel) {
   if (r.includes("sessions/top/") || r.includes("sessions/pc-icons/")) return { maxDim: 800, quality: 82 };
   if (r.includes("sessions/pc-face-icons/")) return { maxDim: 256, quality: 80 };
   if (r.includes("sessions/stickers/")) return { maxDim: 560, quality: 85 }; // PC詳細ステッカー
+  if (r.includes("sessions/callout-icons/")) return { maxDim: 128, quality: 85 }; // コールアウトアイコン
   if (r.startsWith("quote-icons/")) return { maxDim: 160, quality: 82 };
   if (r.startsWith("sessions/")) return { maxDim: 800, quality: 80 };
   if (r.startsWith("pc-covers/") || r.startsWith("memos/") || r.startsWith("on-this-day/")) {
@@ -1346,6 +1351,16 @@ async function fetchPageFlow(pageId, opts = {}) {
   // 外部URLページでは動画を平文ファイルにしない（ワンクッション内は
   // 画像と同様に平文ファイルとして置き、表示だけゲートで隠す）。
   const skipVideos = Boolean(opts.skipVideos);
+  // コールアウトの画像アイコン。合言葉付き（fetchEncryptedFlow）では
+  // 平文ファイルにしないため明示的に止める。外部URLページ（本文画像を
+  // 取り込まない）でも同様に止める。ワンクッション内は本文画像と
+  // 同じ扱い（平文ファイル＋表示ゲート）。
+  const skipCalloutIcons = Boolean(opts.skipCalloutIcons ?? skipImages);
+  const downloadCalloutIcon = opts.downloadCalloutIcon
+    ?? ((url, id) => downloadImageTo(url, CALLOUT_ICONS_DIR, id,
+      "images/sessions/callout-icons",
+      { maxDim: 128, quality: 85, keepAlpha: true, trackSource: true }));
+  const calloutIconCache = new Map();
   const videoDir = opts.videoDir ?? imageDir;
   const videoRel = opts.videoRel ?? imageRel;
   const videoStats = opts.videoStats ?? null;
@@ -1489,6 +1504,40 @@ async function fetchPageFlow(pageId, opts = {}) {
   function emojiIcon(icon) {
     return icon?.type === "emoji" && icon.emoji ? icon.emoji : null;
   }
+  // コールアウトのアイコンを flow アイテム用フィールドへ変換する。
+  // 絵文字は従来どおり icon 文字列、カスタム絵文字・画像・内蔵
+  // アイコンは同期時にダウンロードして iconSrc（ローカルパス）にする。
+  // ファイル名はカスタム絵文字ID／内蔵名＋色／URLハッシュだけから作り、
+  // ページ名等は含めない。同じアイコンは1ファイルに寄せる。
+  async function calloutIconFields(icon) {
+    const emoji = emojiIcon(icon);
+    if (emoji) return { icon: emoji };
+    if (skipCalloutIcons || !icon || typeof icon !== "object") return {};
+    const info = pageIconOf({ icon });
+    if (!info) return {};
+    let url = null;
+    let id = null;
+    if (info.name) {
+      const bi = notionBuiltinIcon(info);
+      if (!bi) return {};
+      url = `https://www.notion.so/icons/${bi.name}_${bi.color}.svg`;
+      id = `builtin-${bi.name}_${bi.color}`;
+    } else if (info.url) {
+      url = info.url;
+      const customId = icon.type === "custom_emoji"
+        ? String(icon.custom_emoji?.id ?? "").replace(/[^a-zA-Z0-9_-]/g, "") : "";
+      id = customId ? `custom-${customId}` : `url-${hashUrl(url)}`;
+    }
+    if (!url || !id) return {};
+    if (!calloutIconCache.has(id)) {
+      calloutIconCache.set(id, (async () => {
+        try { return await downloadCalloutIcon(url, id); }
+        catch { return null; } // アイコン1件の失敗で本文取得を止めない
+      })());
+    }
+    const local = await calloutIconCache.get(id);
+    return local ? { iconSrc: local } : {};
+  }
   async function listAll(blockId) {
     const children = [];
     let cursor;
@@ -1594,8 +1643,13 @@ async function fetchPageFlow(pageId, opts = {}) {
           try { inner = await collect(block.id, depth + 1); } catch { /* 子の取得失敗は無視 */ }
         }
         const text = blockText(block).trim();
-        if (text || inner.length) {
-          items.push(withColor({ type: "callout", icon: emojiIcon(block.callout?.icon), text, items: inner }, block));
+        const iconFields = await calloutIconFields(block.callout?.icon);
+        // 本文が空でもアイコンだけのコールアウトは残す（まる指定
+        // 2026-12-20、アドカレ記事のカスタム絵文字がその例）。
+        if (text || inner.length || iconFields.icon || iconFields.iconSrc) {
+          items.push(withColor({ type: "callout", icon: iconFields.icon ?? null,
+            ...(iconFields.iconSrc ? { iconSrc: iconFields.iconSrc } : {}),
+            text, items: inner }, block));
         }
         continue;
       }
@@ -2199,6 +2253,8 @@ function flowMediaLocals(items, out = []) {
   for (const item of items ?? []) {
     if ((item.type === "image" || item.type === "video") && item.src
         && String(item.src).startsWith("images/")) out.push(item.src);
+    if (item.type === "callout" && item.iconSrc
+        && String(item.iconSrc).startsWith("images/")) out.push(item.iconSrc);
     if (Array.isArray(item.items)) flowMediaLocals(item.items, out);
     if (item.type === "tabs") for (const t of item.tabs ?? []) flowMediaLocals(t.items, out);
     if (item.type === "columns") for (const c of item.columns ?? []) flowMediaLocals(c.items, out);
@@ -2330,6 +2386,13 @@ async function pruneDetailFiles(visibleIds, manifest) {
   return pruned;
 }
 
+// コールアウトアイコンはページ間で共有する1ファイルなので、
+// ページ単位の旧画像掃除では消さない（他ページ・TALK・プロフィールが
+// 同じアイコンを参照している可能性がある。孤児は数KB程度）。
+function isCalloutIconLocal(local) {
+  return String(local ?? "").startsWith("images/sessions/callout-icons/");
+}
+
 async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
   const manifest = await loadBodyManifest();
   const visible = (candidates ?? []).filter((c) => c && c.id && !c.locked);
@@ -2379,7 +2442,7 @@ async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
       await writeFile(join(DETAIL_DIR, c.db, `${c.id}.json`), JSON.stringify(detail), "utf-8");
       const oldImages = manifest.pages[c.id]?.images ?? [];
       for (const local of oldImages) {
-        if (!images.includes(local)) {
+        if (!images.includes(local) && !isCalloutIconLocal(local)) {
           try { await unlink(join(__dirname, "..", "site", local)); } catch { /* 既に無い等 */ }
         }
       }
@@ -2444,6 +2507,7 @@ async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
         fetchedAt: new Date().toISOString(), flowVersion: FLOW_VERSION, encrypted,
       }), "utf-8");
       for (const local of manifest.pages[c.id]?.images ?? []) {
+        if (isCalloutIconLocal(local)) continue;
         try { await unlink(join(__dirname, "..", "site", local)); } catch { /* 無ければよい */ }
       }
       try {
@@ -2467,6 +2531,7 @@ async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
       // （タイトル等が漏れるため。次回同期で暗号文を作り直す）。
       try { await unlink(join(DETAIL_DIR, c.db, `${c.id}.json`)); } catch { /* 無ければよい */ }
       for (const local of manifest.pages[c.id]?.images ?? []) {
+        if (isCalloutIconLocal(local)) continue;
         try { await unlink(join(__dirname, "..", "site", local)); } catch { /* 無ければよい */ }
       }
       try {
@@ -3439,6 +3504,9 @@ async function fetchEncryptedFlow(pageId, opts = {}) {
     onTruncate: opts.onTruncate,
     skipImages: Boolean(opts.skipImages),
     skipVideos: Boolean(opts.skipImages),
+    // 合言葉付き本文のコールアウトアイコンは平文ファイルにしない。
+    // 開封後も画像アイコンは出ない（絵文字アイコンは暗号文内で表示）。
+    skipCalloutIcons: true,
     linkTargets: opts.linkTargets,
   });
 }
@@ -4734,7 +4802,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

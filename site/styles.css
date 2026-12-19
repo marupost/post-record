@@ -1753,6 +1753,14 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   margin: 10px 0;
 }
 .talk-callout-icon { flex: none; font-size: 16px; line-height: 1.6; }
+.talk-callout-icon-img {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  margin-top: 2px;
+  border-radius: 4px;
+}
 .talk-callout-body { min-width: 0; flex: 1; }
 .talk-callout-body > :first-child { margin-top: 0; }
 .talk-callout-body > :last-child { margin-bottom: 0; }

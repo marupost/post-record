@@ -1881,7 +1881,7 @@ function talkFlowHtml(items, opts = {}) {
           && /関係|PL[：:]/.test(inner[1].text ?? "")) {
           return relEntryHtml(inner[0], inner[1].text, inner[2].text, { quoteRich: inner[1].rich, color: inner[1].color, descRich: inner[2].rich });
         }
-        return `<div class="talk-callout${notionBlockColorClass(item.color)}">${item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${flowRichHtml(item.rich, item.text)}</p>` : ""}${talkFlowHtml(item.items, opts)}</div></div>`;
+        return `<div class="talk-callout${notionBlockColorClass(item.color)}">${item.iconSrc ? `<img class="talk-callout-icon-img" src="${esc(item.iconSrc)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${flowRichHtml(item.rich, item.text)}</p>` : ""}${talkFlowHtml(item.items, opts)}</div></div>`;
       }
       case "toggle":
         return `<details class="talk-toggle${notionBlockColorClass(item.color)}"><summary>${item.text ? flowRichHtml(item.rich, item.text) : "▶"}</summary><div class="talk-toggle-body">${talkFlowHtml(item.items, opts)}</div></details>`;
