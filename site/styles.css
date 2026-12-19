@@ -1782,6 +1782,77 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 /* 引用内は段落間隔を少し詰める（引用の塊として読めるように）。 */
 .talk-quote > .talk-text + .talk-text,
 .talk-quote > .talk-quote-text + .talk-text { margin-top: 12px; }
+/* ブックマーク／リンクプレビュー（Notionのカード表示に寄せる）。
+   左にタイトル・説明・URL、右にサムネイル。ライト／ダーク共通で
+   既存の面・枠・文字色変数を使う。 */
+.flow-bookmark-figure { margin: 12px 0 0; }
+.flow-bookmark {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  margin: 12px 0 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--callout);
+  color: var(--ink);
+  text-decoration: none;
+}
+.flow-bookmark-figure .flow-bookmark { margin-top: 0; }
+.flow-bookmark:hover { background: var(--card-hover); }
+.flow-bookmark-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+}
+.flow-bookmark-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.flow-bookmark-desc {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.flow-bookmark-url {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  min-width: 0;
+}
+.flow-bookmark-url > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flow-bookmark-icon { flex: none; width: 16px; height: 16px; object-fit: contain; }
+.flow-bookmark-thumb { flex: none; width: min(220px, 38%); }
+.flow-bookmark-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 96px;
+  object-fit: cover;
+}
+.flow-bookmark-caption { text-align: left; }
+@media (max-width: 640px) {
+  .flow-bookmark-thumb { width: 34%; }
+  .flow-bookmark-body { padding: 10px 12px; }
+}
 .talk-figure { margin: 12px 0 0; text-align: center; }
 .talk-figure .talk-img { margin-top: 0; }
 .talk-caption { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: var(--muted); text-align: center; }

@@ -220,7 +220,10 @@ const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 // v16: 同じ親リスト内で中身が完全に同じ画像が重なっていたら
 //     最初の1枚だけ残す（まる指摘 2026-12-20）。保存済み本文にも
 //     同期のたびに適用するので、取り直しを待たずに直る。
-const FLOW_VERSION = 16;
+// v17: ブックマーク／リンクプレビューを、Notionのようにタイトル・
+//     説明・サムネイル付きカードで出す（まる指摘 2026-12-20）。
+//     同期時にリンク先のOGメタデータを取得して保持する。
+const FLOW_VERSION = 17;
 // 詳細本文1ページ分のブロック取得API呼び出し上限。コールアウト＋
 // カラム等の入れ子が多いページは1項目で4回程度使うため、
 // 65人分並ぶようなページでは300回近く必要になる。
@@ -1404,6 +1407,100 @@ function linkRelationIcons(items, linkTargets, pageId = "") {
   walk(items);
   return linked;
 }
+
+// ---- ブックマーク／リンクプレビュー ----
+// Notionのブックマークはタイトル・説明・URL・サムネイルのカードで
+// 表示される。公式APIはURLとキャプションしか返さないため、同期時に
+// リンク先のOGメタデータ（og:title等）を取得して保持する。
+// 取得に失敗したら従来通り通常リンクに落とす。
+const linkPreviewCache = new Map();
+function decodeHtmlEntities(text) {
+  return String(text ?? "")
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+}
+function parseLinkPreviewHtml(html, pageUrl) {
+  const head = String(html ?? "").slice(0, 512 * 1024);
+  const metas = new Map();
+  for (const m of head.matchAll(/<meta\b[^>]*>/gi)) {
+    const tag = m[0];
+    const key = (tag.match(/\b(?:property|name)\s*=\s*["']([^"']+)["']/i)?.[1] ?? "").toLowerCase();
+    const content = tag.match(/\bcontent\s*=\s*["']([^"']*)["']/i)?.[1]
+      ?? tag.match(/\bcontent\s*=\s*([^\s>]+)/i)?.[1] ?? "";
+    if (key && content && !metas.has(key)) metas.set(key, decodeHtmlEntities(content).trim());
+  }
+  const titleTag = head.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";
+  const clean = (v, max) => decodeHtmlEntities(String(v ?? "").replace(/<[^>]*>/g, " "))
+    .replace(/\s+/g, " ").trim().slice(0, max);
+  const resolve = (v) => {
+    if (!v) return "";
+    try {
+      const u = new URL(decodeHtmlEntities(v), pageUrl);
+      return ["https:", "http:"].includes(u.protocol) ? u.href : "";
+    } catch { return ""; }
+  };
+  let icon = "";
+  for (const m of head.matchAll(/<link\b[^>]*>/gi)) {
+    if (/\brel\s*=\s*["'][^"']*icon[^"']*["']/i.test(m[0])) {
+      icon = resolve(m[0].match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1] ?? "");
+      if (icon) break;
+    }
+  }
+  if (!icon) {
+    try { icon = new URL("/favicon.ico", pageUrl).href; } catch { icon = ""; }
+  }
+  return {
+    title: clean(metas.get("og:title") || metas.get("twitter:title") || titleTag, 200),
+    description: clean(metas.get("og:description") || metas.get("twitter:description")
+      || metas.get("description"), 500),
+    image: resolve(metas.get("og:image") || metas.get("twitter:image")),
+    icon,
+  };
+}
+async function fetchLinkPreview(url, fetchImpl = fetch) {
+  if (!/^https?:\/\//i.test(String(url ?? ""))) return null;
+  if (linkPreviewCache.has(url)) return linkPreviewCache.get(url);
+  const promise = (async () => {
+    try {
+      const res = await fetchImpl(url, {
+        signal: AbortSignal.timeout(10000),
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; post-record-sync/1.0)",
+          "Accept-Language": "ja,en;q=0.8" },
+      });
+      if (!res.ok) return null;
+      const ct = String(res.headers?.get?.("content-type") ?? "");
+      if (ct && !/text\/html|application\/xhtml/i.test(ct)) return null;
+      // 先頭512KBだけ読む（OGタグはheadにある）。巨大ページで止まらない。
+      let html = "";
+      if (res.body?.getReader) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let bytes = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          bytes += value?.length ?? 0;
+          html += decoder.decode(value, { stream: true });
+          if (bytes >= 512 * 1024 || /<\/head>/i.test(html)) {
+            try { await reader.cancel(); } catch { /* noop */ }
+            break;
+          }
+        }
+        html += decoder.decode();
+      } else {
+        html = (await res.text()).slice(0, 512 * 1024);
+      }
+      const preview = parseLinkPreviewHtml(html, res.url || url);
+      return preview.title || preview.description || preview.image ? preview : null;
+    } catch { return null; }
+  })();
+  linkPreviewCache.set(url, promise);
+  return promise;
+}
+
 async function fetchPageFlow(pageId, opts = {}) {
   const listChildren = opts.listChildren ?? ((blockId, cursor) => listNotionBlocks(blockId, cursor));
   const download = opts.download
@@ -1793,6 +1890,31 @@ const capRich = captionRich(block);
             const vItem = { type: "video", src: url, caption: captionText(block).trim() };
             if (capRich) vItem.captionRich = capRich;
             items.push(vItem);
+          } else if (["bookmark", "link_preview"].includes(block.type)) {
+            // Notionのカード表示に寄せる。メタデータが取れなければ
+            // 従来の通常リンクのまま（キャプションがリンク文字）。
+            const preview = skipImages && opts.skipLinkPreviews
+              ? null : await (opts.fetchLinkPreview ?? fetchLinkPreview)(url);
+            if (preview?.title || preview?.description || preview?.image) {
+              const bItem = { type: "bookmark", src: url,
+                text: captionText(block).trim(),
+                title: preview.title || url,
+                ...(preview.description ? { description: preview.description } : {}),
+                ...(preview.icon ? { icon: preview.icon } : {}) };
+              if (capRich) bItem.rich = capRich;
+              if (preview.image && !skipImages) {
+                try {
+                  const local = await download(preview.image, imageDir,
+                    imageId(preview.image, imgIndex), imageRel);
+                  if (local) { bItem.image = local; imgIndex += 1; }
+                } catch { /* サムネイル無しでカードだけ出す */ }
+              }
+              items.push(bItem);
+            } else {
+              const lItem = { type: "link", src: url, text: captionText(block).trim() };
+              if (capRich) lItem.rich = capRich;
+              items.push(lItem);
+            }
           } else {
             const lItem = { type: "link", src: url, text: captionText(block).trim() };
             if (capRich) lItem.rich = capRich;
@@ -1957,7 +2079,7 @@ function talkFlowText(items) {
     } else if (item.type === "image" && item.caption) parts.push(item.caption);
     else if (item.type === "code" && item.text) parts.push(item.text);
     else if (item.type === "video" && item.caption) parts.push(item.caption);
-    else if (item.type === "link" && item.text) parts.push(item.text);
+    else if ((item.type === "link" || item.type === "bookmark") && item.text) parts.push(item.text);
     else if (item.type === "table") parts.push((item.rows ?? []).map((r) => r.join(" ")).join("\n"));
     else if (item.type === "tabs") {
       for (const tab of item.tabs ?? []) {
@@ -2361,6 +2483,8 @@ function flowMediaLocals(items, out = []) {
   for (const item of items ?? []) {
     if ((item.type === "image" || item.type === "video") && item.src
         && String(item.src).startsWith("images/")) out.push(item.src);
+    if (item.type === "bookmark" && item.image
+        && String(item.image).startsWith("images/")) out.push(item.image);
     if (item.type === "callout" && item.iconSrc
         && String(item.iconSrc).startsWith("images/")) out.push(item.iconSrc);
     if (Array.isArray(item.items)) flowMediaLocals(item.items, out);
@@ -2532,6 +2656,7 @@ async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
           onTruncate: (calls) => console.warn(
             `  ⚠ 本文が大きすぎて取得を打ち切りました（${calls}回）: ${c.id} (${c.db})`),
           skipImages: Boolean(c.externalUrl),
+          skipLinkPreviews: Boolean(c.externalUrl),
           // 外部URLページの動画は取り込まない。ワンクッション内は
           // 警告画像クリック後に再生できるよう取り込む。
           skipVideos: Boolean(c.externalUrl),
@@ -2646,7 +2771,7 @@ async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
   for (const c of encryptedCandidates) {
     try {
       const flow = fetchFlow ? await fetchFlow(c)
-        : await fetchEncryptedFlow(c.id, { skipImages: Boolean(c.externalUrl),
+        : await fetchEncryptedFlow(c.id, { skipImages: Boolean(c.externalUrl), skipLinkPreviews: Boolean(c.externalUrl),
             linkTargets: opts.linkTargets });
       let cover = "";
       if (c.coverUrl && !c.externalUrl) {
@@ -3656,6 +3781,7 @@ async function fetchEncryptedFlow(pageId, opts = {}) {
     maxDepth: opts.maxDepth ?? 6, maxCalls: opts.maxCalls ?? DETAIL_MAX_CALLS,
     onTruncate: opts.onTruncate,
     skipImages: Boolean(opts.skipImages),
+    skipLinkPreviews: Boolean(opts.skipLinkPreviews),
     skipVideos: Boolean(opts.skipImages),
     // 合言葉付き本文のコールアウトアイコンは平文ファイルにしない。
     // 開封後も画像アイコンは出ない（絵文字アイコンは暗号文内で表示）。
@@ -4955,7 +5081,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
