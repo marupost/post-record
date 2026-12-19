@@ -5920,8 +5920,62 @@ function bindLocks() {
   });
 }
 
+// 一覧カードのホバー色（A案・順番循環、2026-12-19 まる選択）。
+// ライトだけ、表示順に赤→橙→黄→緑→青→紫→桃を繰り返す（赤は7枚に1枚）。
+// UPDATEの日付グループやMEMO・ILLUST／SESSION／YOUの再描画でも順番が
+// 続くよう、タブ／ポップアップ単位で数えて --hover-color を配る。
+// ダークは黄緑一色のままなので、CSS側でライト限定にしている。
+// PCアイコン・TAGカード・誕生日行など、PC／タグ色や虹枠が意味を持つ
+// ものは対象外（既存仕様を優先）。PLAY LOG等のツールチップだけの
+// 要素も同じ順番で色を持ち、枠とツールチップの色を揃える。
+const HOVER_COLORS = [
+  ["#f03228", "#ffffff"], // 赤
+  ["#ff8c00", "#161616"], // 橙（明るいので黒文字）
+  ["#ffd400", "#161616"], // 黄（明るいので黒文字）
+  ["#00a651", "#ffffff"], // 緑
+  ["#0066ff", "#ffffff"], // 青
+  ["#7c3aed", "#ffffff"], // 紫
+  ["#ec407a", "#ffffff"], // 桃
+];
+const HOVER_COLOR_SELECTOR = [
+  ".card", // MEMOテキストカード等
+  ".session-card", // SESSION
+  ".update-tl-card", // UPDATE
+  ".update-pc-card", // MEMO・ILLUST画像カード／ON THIS DAY等
+  ".you-card[data-detail-id]", // YOU
+  ".person-record-card", ".person-other-row", ".person-line-row",
+  ".childdb-grid-card", ".tag-illust-card",
+  ".tag-related-row[data-person-popup-id]",
+  ".cal-entry", ".session-name-link", ".talk-pc-link", // ツールチップ用
+].join(", ");
+function bindHoverColors() {
+  let queued = false;
+  const assign = () => {
+    queued = false;
+    const counts = new Map();
+    for (const el of document.querySelectorAll(HOVER_COLOR_SELECTOR)) {
+      const root = el.closest("dialog, .tag-popup-backdrop, .tab-panel") ?? document.body;
+      const i = counts.get(root) ?? 0;
+      counts.set(root, i + 1);
+      const [color, on] = HOVER_COLORS[i % HOVER_COLORS.length];
+      if (el.style.getPropertyValue("--hover-color") !== color)
+        el.style.setProperty("--hover-color", color);
+      if (el.style.getPropertyValue("--hover-on") !== on)
+        el.style.setProperty("--hover-on", on);
+    }
+  };
+  const queue = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(assign);
+  };
+  assign();
+  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
+}
+
 // ホバーツールチップ。色が設定されたPCはそのPCの色背景＋明度で黒/白文字、
-// それ以外はライトで赤背景・白文字、ダークで #b7d94a背景・黒文字。
+// それ以外はライトでカードの循環色（無ければ赤）＋対応する文字色、
+// ダークで #b7d94a背景・黒文字。
 // 対象は PLAY LOG、SESSION詳細リンク、PCアイコン、PC詳細へのリンクだけ。
 function bindSiteTooltip() {
   const tip = document.createElement("div");
@@ -5967,9 +6021,17 @@ function bindSiteTooltip() {
       tip.style.background = `rgb(${rgb.join(" ")})`;
       tip.style.color = textOn(rgb);
     } else if (document.documentElement.dataset.theme === "light") {
-      // ライトでは、PC色が無いタイトル（PLAY LOG・SESSION・色なしPC等）は赤＋白文字
-      tip.style.background = "#f03228";
-      tip.style.color = "#fff";
+      // ライトでは、PC色が無いものはカードの循環色に合わせる
+      // （黄色・橙など明るい色は黒文字）。色が配られていない
+      // 要素（色なしPCアイコン等）は従来の赤＋白文字。
+      const hoverRgb = parseColor(getComputedStyle(el).getPropertyValue("--hover-color"));
+      if (hoverRgb) {
+        tip.style.background = `rgb(${hoverRgb.join(" ")})`;
+        tip.style.color = getComputedStyle(el).getPropertyValue("--hover-on").trim() || textOn(hoverRgb);
+      } else {
+        tip.style.background = "#f03228";
+        tip.style.color = "#fff";
+      }
     } else {
       tip.style.background = "#b7d94a";
       tip.style.color = "#000";
@@ -6144,6 +6206,7 @@ function main() {
   });
 
   renderTopProfile();
+  bindHoverColors();
   bindSiteTooltip();
   bindDetailLinks();
   bindLightbox();

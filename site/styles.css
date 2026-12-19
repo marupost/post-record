@@ -6148,3 +6148,38 @@ body { font-size: 15px; }
   0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.4); }
 }
+
+/* 一覧カードのホバー色（A案・順番循環、2026-12-19 まる選択）。
+ * ライトだけ、app.js が表示順に配る --hover-color
+ * （赤→橙→黄→緑→青→紫→桃、赤は7枚に1枚）で枠と発光を色分けする。
+ * 対象は SESSION／MEMO・ILLUST（テキスト・画像とも）／UPDATE／YOU等の
+ * 一覧カード全般。ダークは黄緑一色のまま（この規則自体がライト限定）。
+ * PCアイコン・TAGカード・誕生日行はPC／タグ色・虹枠の既存仕様を優先し対象外。
+ * ツールチップも同じ色になる（PC色がある場合はPC色優先、app.js側）。 */
+:root[data-theme="light"] :is(
+  .card, .session-card, .update-tl-card, .update-pc-card,
+  .you-card[data-detail-id], .person-record-card, .person-other-row,
+  .childdb-grid-card, .tag-illust-card,
+  .tag-related-row[data-person-popup-id]
+):is(:hover, :focus-visible, :focus-within) {
+  border-color: var(--hover-color, var(--accent));
+  box-shadow: 0 0 0 1px var(--hover-color, var(--accent)),
+    0 0 12px color-mix(in srgb, var(--hover-color, var(--accent)) 28%, transparent);
+}
+/* 浮いて傾く3種は、伸びた影を保ったまま枠・発光だけ循環色にする。 */
+:root[data-theme="light"] :is(.card, .session-card, .update-pc-card):hover {
+  box-shadow: 0 0 0 1px var(--hover-color, var(--accent)),
+    0 12px 20px rgb(0 0 0 / .20),
+    0 0 12px color-mix(in srgb, var(--hover-color, var(--accent)) 28%, transparent);
+}
+/* 1行リスト（人物詳細の記録／伏せ／遊び）は枠が上辺だけなので、
+ * 上辺とタイトル文字を循環色にする。黄など明るい色の文字は
+ * 黒を混ぜて白地で読める濃さにする。 */
+:root[data-theme="light"] .person-line-row:is(:hover, :focus-visible) {
+  border-top-color: var(--hover-color, var(--accent));
+  box-shadow: inset 0 1px 0 var(--hover-color, var(--accent));
+}
+:root[data-theme="light"] .person-line-row:is(:hover, :focus-visible) .person-line-title,
+:root[data-theme="light"] .person-record-card:is(:hover, :focus-visible) .person-record-card-title {
+  color: color-mix(in srgb, var(--hover-color, var(--accent)) 68%, #000000);
+}
