@@ -217,7 +217,10 @@ const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 //     リスト・引用・トグル・コールアウト・to_do）や子ブロック付きの
 //     空段落も spacer として残す。前後どちらかに中身がある場合だけ
 //     （先頭・末尾の空きは従来通り落とす）。
-const FLOW_VERSION = 15;
+// v16: 同じ親リスト内で中身が完全に同じ画像が重なっていたら
+//     最初の1枚だけ残す（まる指摘 2026-12-20）。保存済み本文にも
+//     同期のたびに適用するので、取り直しを待たずに直る。
+const FLOW_VERSION = 16;
 // 詳細本文1ページ分のブロック取得API呼び出し上限。コールアウト＋
 // カラム等の入れ子が多いページは1項目で4回程度使うため、
 // 65人分並ぶようなページでは300回近く必要になる。
@@ -1187,6 +1190,64 @@ function normalizeSpacers(items) {
   return list;
 }
 
+// 同じ親リストの中に、中身が完全に同じ画像が複数ある場合は
+// 最初の1枚だけ残す（まる指摘 2026-12-20「2023箪笥アドカレ」:
+// 外部画像とアップロード画像で同じトゥート画像が2枚並んでいた）。
+// ファイル名は取得元URLのハッシュなので名前では判定できず、
+// 呼び出し側が渡す hashOf（ファイル内容のハッシュ等）で比べる。
+// タブ・カラム・引用等をまたいだ繰り返しは意図的な配置の可能性が
+// あるため触らない。キャプション／リンクが両方あって食い違う
+// 繰り返しも残し、片方だけにある場合は残す側へ引き継ぐ。
+async function dedupeDuplicateFlowImages(items, hashOf, opts = {}) {
+  const list = [...(items ?? [])];
+  if (opts.recursive) {
+    for (const item of list) {
+      if (Array.isArray(item?.items)) {
+        item.items = (await dedupeDuplicateFlowImages(item.items, hashOf, opts)).items;
+      }
+      if (item?.type === "tabs") {
+        for (const tab of item.tabs ?? []) {
+          tab.items = (await dedupeDuplicateFlowImages(tab.items, hashOf, opts)).items;
+        }
+      }
+      if (item?.type === "columns") {
+        for (const col of item.columns ?? []) {
+          col.items = (await dedupeDuplicateFlowImages(col.items, hashOf, opts)).items;
+        }
+      }
+    }
+  }
+  const keptByKey = new Map();
+  const out = [];
+  let removed = 0;
+  for (const item of list) {
+    if (item?.type !== "image" || !item.src) { out.push(item); continue; }
+    let key = null;
+    try { key = await hashOf(item); } catch { key = null; }
+    if (!key) { out.push(item); continue; }
+    const caption = String(item.caption ?? "").trim();
+    const href = String(item.href ?? "").trim();
+    const kept = (keptByKey.get(key) ?? []).find((k) => {
+      const kCaption = String(k.caption ?? "").trim();
+      const kHref = String(k.href ?? "").trim();
+      return (!caption || !kCaption || caption === kCaption)
+        && (!href || !kHref || href === kHref);
+    });
+    if (!kept) {
+      out.push(item);
+      keptByKey.set(key, [...(keptByKey.get(key) ?? []), item]);
+      continue;
+    }
+    if (!String(kept.caption ?? "").trim() && caption) {
+      kept.caption = item.caption;
+      if (item.captionRich) kept.captionRich = item.captionRich;
+    }
+    if (!String(kept.href ?? "").trim() && href) kept.href = item.href;
+    removed += 1;
+  }
+  return { items: normalizeSpacers(out), removed };
+}
+
 // 本文リンクの変換先。サイトに詳細ページがあるDBだけを対象にし、
 // 非表示化されたページ（⚠️ネガ寄り・最終更新空欄・非表示状態の卓等）は
 // itemsByDb に入っていないため、リンク先として出てこない。
@@ -1848,7 +1909,29 @@ const cells = row.table_row?.cells ?? [];
         try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
       }
     }
-    return normalizeSpacers(items);
+    const deduped = await dedupeDuplicateFlowImages(items, imageContentKey);
+    return deduped.items;
+  }
+  // 画像の中身の同一判定。ローカルファイルは内容ハッシュ、
+  // 合言葉付きの data URI は文字列そのもののハッシュで比べる。
+  // ファイルが読めない場合（プロフィール用の仮パス等）は
+  // src 文字列が同じものだけを重複とみなす。
+  const imageKeyCache = new Map();
+  async function imageContentKey(item) {
+    const src = String(item.src ?? "");
+    if (!src) return null;
+    if (imageKeyCache.has(src)) return imageKeyCache.get(src);
+    let key = `src:${src}`;
+    if (src.startsWith("data:")) {
+      key = `data:${createHash("sha256").update(src).digest("hex")}`;
+    } else if (src.startsWith(`${imageRel}/`)) {
+      try {
+        const buf = await readFile(join(imageDir, src.slice(imageRel.length + 1)));
+        key = `file:${createHash("sha256").update(buf).digest("hex")}`;
+      } catch { /* 読めなければ src 判定のまま */ }
+    }
+    imageKeyCache.set(src, key);
+    return key;
   }
   const flow = await collect(pageId, 0);
   if (truncated && typeof opts.onTruncate === "function") opts.onTruncate(calls);
@@ -2484,15 +2567,35 @@ async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
     await sleep(250);
   }
 
-  // 保存済み本文にもアイコン自動リンクを付け直す。照合条件を直しても
-  // FLOW_VERSION を上げて全件取り直す（300件/同期の段階再取得）まで
-  // 反映されないため、キャッシュ済み flow へその場で適用して書き戻す。
-  // 既に href がある画像・同名複数・自分自身は linkRelationIcons 側で
-  // 触らないので、毎同期実行しても増えるのは未リンク分だけ。
-  if (opts.linkTargets instanceof Map && opts.linkTargets.size) {
+  // 保存済み本文にもアイコン自動リンクと重複画像の除去を適用する。
+  // 照合条件を直しても FLOW_VERSION を上げて全件取り直す
+  // （300件/同期の段階再取得）まで反映されないため、キャッシュ済み
+  // flow へその場で適用して書き戻す。既に href がある画像・同名複数・
+  // 自分自身は linkRelationIcons 側で触らないので、毎同期実行しても
+  // 増えるのは未リンク分だけ。重複除去は中身が完全に同じ画像だけが
+  // 対象で、合言葉付き（visible に含まれない）本文には触らない。
+  {
     const fetchedIds = new Set(plan.fetch.map((c) => c.id));
+    const linkTargets = opts.linkTargets instanceof Map ? opts.linkTargets : new Map();
     let relinkedPages = 0;
     let relinkedIcons = 0;
+    let dedupedPages = 0;
+    let dedupedImages = 0;
+    const fileKeyCache = new Map();
+    const cachedImageKey = async (item) => {
+      const src = String(item.src ?? "");
+      if (!src) return null;
+      if (fileKeyCache.has(src)) return fileKeyCache.get(src);
+      let key = `src:${src}`;
+      if (src.startsWith("images/")) {
+        try {
+          const buf = await readFile(join(__dirname, "..", "site", src));
+          key = `file:${createHash("sha256").update(buf).digest("hex")}`;
+        } catch { /* 読めなければ src 判定のまま */ }
+      }
+      fileKeyCache.set(src, key);
+      return key;
+    };
     for (const c of visible) {
       if (fetchedIds.has(c.id) || !manifest.pages[c.id]) continue;
       const path = join(DETAIL_DIR, c.db, `${c.id}.json`);
@@ -2501,16 +2604,41 @@ async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
         detail = JSON.parse(await readFile(path, "utf-8"));
       } catch { continue; }
       if (!Array.isArray(detail?.flow)) continue;
-      const added = linkRelationIcons(detail.flow, opts.linkTargets, c.id);
-      if (!added) continue;
+      const beforeImages = flowMediaLocals(detail.flow);
+      const deduped = await dedupeDuplicateFlowImages(
+        detail.flow, cachedImageKey, { recursive: true });
+      detail.flow = deduped.items;
+      const added = linkTargets.size
+        ? linkRelationIcons(detail.flow, linkTargets, c.id) : 0;
+      if (!added && !deduped.removed) continue;
       try {
         await writeFile(path, JSON.stringify(detail), "utf-8");
-        relinkedPages += 1;
-        relinkedIcons += added;
+        if (added) {
+          relinkedPages += 1;
+          relinkedIcons += added;
+        }
+        if (deduped.removed) {
+          dedupedPages += 1;
+          dedupedImages += deduped.removed;
+          const afterImages = flowMediaLocals(detail.flow);
+          manifest.pages[c.id] = {
+            ...manifest.pages[c.id], images: afterImages,
+          };
+          // 参照が消えた重複ファイルは、このページ専用の本文画像
+          // （ファイル名がページID始まり）だけ消す。
+          for (const local of beforeImages) {
+            if (afterImages.includes(local) || isCalloutIconLocal(local)) continue;
+            if (!local.startsWith(`images/sessions/detail/${c.id}-`)) continue;
+            try { await unlink(join(__dirname, "..", "site", local)); } catch { /* 無ければよい */ }
+          }
+        }
       } catch { /* 書き戻し失敗は次回同期で再試行 */ }
     }
     if (relinkedIcons) {
       console.log(`  → 保存済み本文のアイコン自動リンク：${relinkedPages} ページに ${relinkedIcons} 件追加・整理`);
+    }
+    if (dedupedImages) {
+      console.log(`  → 保存済み本文の重複画像を除去：${dedupedPages} ページで ${dedupedImages} 枚`);
     }
   }
 
@@ -4827,7 +4955,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
