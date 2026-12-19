@@ -1830,8 +1830,15 @@ function talkFlowHtml(items, opts = {}) {
           continue;
         }
         const hasDesc = !innerDescs.length && c?.type === "text" && c.style === "paragraph";
+        // 説明文の間の空白ブロックは空行として残す。
+        const innerDescText = (b.items ?? []).reduce((acc, it) => {
+          if (it.type === "spacer") return acc ? `${acc}\n` : acc;
+          if (it.type === "text" && it.style === "paragraph")
+            return acc ? `${acc}\n\n${it.text}` : it.text;
+          return acc;
+        }, "");
         merged.push({ type: "relentry", image: a, quote: b.text, quoteRich: b.rich, color: b.color,
-          desc: innerDescs.length ? innerDescs.map((d) => d.text).join("\n\n") : hasDesc ? c.text : "",
+          desc: innerDescs.length ? innerDescText : hasDesc ? c.text : "",
           descRich: innerDescs.length === 1 ? innerDescs[0].rich : hasDesc ? c.rich : null });
         i += hasDesc ? 2 : 1;
       } else merged.push(a);
@@ -1964,8 +1971,17 @@ function talkFlowHtml(items, opts = {}) {
           if (iconItems.length === 1 && iconItems[0].type === "image" && quote
             && (!inner.length || inner.length === innerDescs.length)
             && textItems.length === outerDescs.length + 1) {
+            // 説明文の間の空白ブロックは空行として残す。
+            const descText = [...(textCol.items ?? []).slice(
+              (textCol.items ?? []).findIndex((it) => it === quote) + 1),
+              ...(quote.items ?? [])].reduce((acc, it) => {
+              if (it.type === "spacer") return acc ? `${acc}\n` : acc;
+              if (it.type === "text" && it.style === "paragraph")
+                return acc ? `${acc}\n\n${it.text}` : it.text;
+              return acc;
+            }, "");
             return relEntryHtml(iconItems[0], quote.text,
-              descs.map((d) => d.text).join("\n\n"),
+              descText || descs.map((d) => d.text).join("\n\n"),
               { quoteRich: quote.rich, color: quote.color, descRich: descs.length === 1 ? descs[0].rich : null });
           }
         }
@@ -3411,13 +3427,12 @@ function pcDedupeFlow(items, rows) {
     }
   }
   if (!removedAny) return out;
-  // 行が消えたことで連続した区切り・空きを畳む（消えていない場所の
-  // レイアウトは触らない）。
+  // 行が消えたことで連続した区切り線だけ畳む。空白ブロックの
+  // 空きは間として個数どおり残す（まる希望 2026-12-20）。
   const cleaned = [];
   for (const it of out) {
     const last = cleaned[cleaned.length - 1];
-    if ((it.type === "divider" || it.type === "spacer")
-      && last && (last.type === "divider" || last.type === "spacer")) continue;
+    if (it.type === "divider" && last?.type === "divider") continue;
     cleaned.push(it);
   }
   while (cleaned.length && (cleaned[0].type === "divider" || cleaned[0].type === "spacer")) cleaned.shift();
@@ -3547,8 +3562,9 @@ function pcBodyParts(flow, item) {
   const rest = [];
   for (const it of items.filter((_, i) => !remove.has(i))) {
     const last = rest[rest.length - 1];
-    if ((it.type === "divider" || it.type === "spacer")
-      && last && (last.type === "divider" || last.type === "spacer")) continue;
+    // 空白ブロックの空きは間として個数どおり残す（区切り線の
+    // 連続だけ畳む）。
+    if (it.type === "divider" && last?.type === "divider") continue;
     rest.push(it);
   }
   while (rest.length && (rest[0].type === "divider" || rest[0].type === "spacer")) rest.shift();
@@ -4023,7 +4039,10 @@ function sessionDetailBodyHtml(flow, sessionId = "") {
   let plain = [];
   let tabIndex = 0;
   const flushPlain = () => {
-    const items = plain.filter((it) => it?.type !== "spacer");
+    // 空白ブロックの空きは間として残す（先頭・末尾だけ落とす）。
+    const items = [...plain];
+    while (items.length && (items[0]?.type === "spacer" || items[0]?.type === "divider")) items.shift();
+    while (items.length && (items.at(-1)?.type === "spacer" || items.at(-1)?.type === "divider")) items.pop();
     plain = [];
     if (!sessionFlowMeaningful(items)) return;
     entries.push(`<section class="session-timeline-entry session-timeline-entry--plain">

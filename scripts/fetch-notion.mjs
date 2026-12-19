@@ -212,7 +212,12 @@ const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 // v14: コールアウトのアイコン（カスタム絵文字・画像・内蔵アイコン）も
 //     取り込んで iconSrc として保持する。従来は絵文字以外を捨て、
 //     本文が空のアイコンだけのコールアウトは箱ごと省略されていた。
-const FLOW_VERSION = 14;
+// v15: 空白ブロックを間としてそのまま残す（まる希望 2026-12-20）。
+//     連続する空きも個数どおり残し、段落以外の空ブロック（見出し・
+//     リスト・引用・トグル・コールアウト・to_do）や子ブロック付きの
+//     空段落も spacer として残す。前後どちらかに中身がある場合だけ
+//     （先頭・末尾の空きは従来通り落とす）。
+const FLOW_VERSION = 15;
 // 詳細本文1ページ分のブロック取得API呼び出し上限。コールアウト＋
 // カラム等の入れ子が多いページは1項目で4回程度使うため、
 // 65人分並ぶようなページでは300回近く必要になる。
@@ -1170,15 +1175,13 @@ async function downloadQuoteIcons(items, pcIconInfo) {
 }
 
 function normalizeSpacers(items) {
-  const out = [];
-  for (const item of items ?? []) {
-    if (item.type === "spacer") {
-      if (!out.length || out[out.length - 1].type === "spacer") continue;
-    }
-    out.push(item);
-  }
-  while (out.length && out[out.length - 1].type === "spacer") out.pop();
-  return out;
+  // 空白ブロックは間を取るために入っていることが大半（まる
+  // 2026-12-20）なので、連続していても個数どおり残す。
+  // 先頭・末尾の空きだけ落とす（前後に文・画像等がある分を残す）。
+  const list = [...(items ?? [])];
+  while (list.length && list[0].type === "spacer") list.shift();
+  while (list.length && list[list.length - 1].type === "spacer") list.pop();
+  return list;
 }
 
 // 本文リンクの変換先。サイトに詳細ページがあるDBだけを対象にし、
@@ -1599,8 +1602,14 @@ async function fetchPageFlow(pageId, opts = {}) {
     const items = [];
     for (const block of await listAll(blockId)) {
       if (block.type === "divider") { items.push({ type: "divider" }); continue; }
-      if (block.type === "paragraph" && !block.has_children && !blockText(block).trim()) {
-        items.push({ type: "spacer" });
+      if (block.type === "paragraph" && !blockText(block).trim()) {
+        // 空段落は間として残す。改行だけの段落は改行の数だけ、
+        // 子ブロック付きでも空き自体は落とさない。
+        const breaks = (blockText(block).match(/\n/g) ?? []).length;
+        for (let i = 0; i < Math.max(1, breaks); i += 1) items.push({ type: "spacer" });
+        if (block.has_children && depth < maxDepth) {
+          try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
+        }
         continue;
       }
       if (block.type === "image") {
@@ -1650,6 +1659,9 @@ async function fetchPageFlow(pageId, opts = {}) {
           items.push(withColor({ type: "callout", icon: iconFields.icon ?? null,
             ...(iconFields.iconSrc ? { iconSrc: iconFields.iconSrc } : {}),
             text, items: inner }, block));
+        } else {
+          // 中身もアイコンも無いコールアウトは、間としてだけ残す。
+          items.push({ type: "spacer" });
         }
         continue;
       }
@@ -1665,6 +1677,8 @@ async function fetchPageFlow(pageId, opts = {}) {
           const item = { type: "text", style: "quote", text };
           if (inner.length) item.items = inner;
           items.push(withColor(item, block));
+        } else {
+          items.push({ type: "spacer" });
         }
         continue;
       }
@@ -1676,6 +1690,8 @@ async function fetchPageFlow(pageId, opts = {}) {
         const text = blockText(block).trim();
         if (text || inner.length) {
           items.push(withColor({ type: "toggle", style: block.type, text, items: inner }, block));
+        } else {
+          items.push({ type: "spacer" });
         }
         continue;
       }
@@ -1734,6 +1750,7 @@ const capRich = captionRich(block);
       if (block.type === "to_do") {
         const text = blockText(block).trim();
         if (text) items.push(withColor({ type: "text", style: "to_do", text, checked: Boolean(block.to_do?.checked) }, block));
+        else items.push({ type: "spacer" });
         if (block.has_children && depth < maxDepth) {
           try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
         }
@@ -1819,6 +1836,11 @@ const cells = row.table_row?.cells ?? [];
       }
       const text = blockText(block).trim();
       if (text) items.push(withColor({ type: "text", style: block.type, text }, block));
+      else if (["heading_1", "heading_2", "heading_3", "bulleted_list_item",
+        "numbered_list_item"].includes(block.type)) {
+        // 空の見出し・リストも間として残す。
+        items.push({ type: "spacer" });
+      }
       if (block.has_children && depth < maxDepth) {
         try { items.push(...await collect(block.id, depth + 1)); } catch { /* 子の取得失敗は無視 */ }
       }

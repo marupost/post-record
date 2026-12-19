@@ -585,12 +585,13 @@ function pcUniMeaningful(items) {
     return true;
   });
 }
-// 空の入れ物を落とし、前後・連続の区切りを畳む（中身の原文は触らない。
-// トグル内には入らない）。
+// 空の入れ物を落とし、前後の空き・連続の区切り線を畳む（中身の
+// 原文は触らない。トグル内には入らない）。空白ブロックの空きは
+// 間として個数どおり残す（まる希望 2026-12-20）。
 function pcUniClean(items) {
   const out = [];
   for (const it of items ?? []) {
-    if (!it || it.type === "spacer") continue;
+    if (!it) continue;
     if (it.type === "text" && !String(it.text ?? "").trim()
       && !pcUniMeaningful(it.items)) continue;
     if ((it.type === "callout" || it.type === "toggle")
@@ -600,7 +601,9 @@ function pcUniClean(items) {
     if (it.type === "divider" && (!out.length || out[out.length - 1].type === "divider")) continue;
     out.push(it);
   }
-  while (out.length && out[out.length - 1].type === "divider") out.pop();
+  while (out.length && (out[0].type === "divider" || out[0].type === "spacer")) out.shift();
+  while (out.length && (out[out.length - 1].type === "divider"
+    || out[out.length - 1].type === "spacer")) out.pop();
   return out;
 }
 // 「項目チップ＋値」行の項目名と値を取る（重複判定と同じ形）。
@@ -620,6 +623,7 @@ function pcUniDataClean(items, rows) {
     if (it.type === "text" && ["paragraph", "bulleted_list_item", "numbered_list_item"].includes(it.style ?? "paragraph")) {
       for (const line of String(it.text ?? "").split("\n")) {
         if (line.trim()) flat.push({ ...it, text: line });
+        else if (flat.length) flat.push({ type: "spacer" });
       }
     } else if (it.type === "table") {
       const kept = (it.rows ?? []).filter((row) => !Array.isArray(row) || row.length !== 2

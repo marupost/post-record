@@ -6773,3 +6773,68 @@ html.detail-only .header-inner { padding-bottom: 16px; }
 @media (max-width: 640px) {
   .share-copy-btn--only { height: 42px; }
 }
+
+/* ---- 2026-12-20 空白ブロックとコールアウト色（まる希望）----
+ * 空白ブロックは間を取るために入っていることが大半なので、
+ * 空き1つで通常の段落間より1行分広くなるようにする。
+ * 従来は空きの高さ（1.5em）だけが間になり、段落同士の
+ * 24px より狭くなっていた。連続する空きは個数どおり積む。
+ * コールアウトは Notion の背景色を反映し、背景がデフォルト
+ * のときは枠だけ出して背景は色なしにする。 */
+.flow-spacer { height: 1.65em; margin: 0; }
+.talk-text + .flow-spacer,
+.talk-heading + .flow-spacer,
+.talk-quote + .flow-spacer { margin-top: 24px; }
+.talk-figure + .flow-spacer,
+.flow-images + .flow-spacer,
+.talk-callout + .flow-spacer,
+.flow-columns + .flow-spacer,
+.talk-tabs-wrap + .flow-spacer,
+.talk-toggle + .flow-spacer,
+.flow-table-wrap + .flow-spacer,
+.flow-code + .flow-spacer { margin-top: 12px; }
+.flow-spacer + .talk-figure,
+.flow-spacer + .flow-images,
+.flow-spacer + .flow-columns { margin-top: 0; }
+@media (max-width: 640px) {
+  .talk-text + .flow-spacer,
+  .talk-heading + .flow-spacer,
+  .talk-quote + .flow-spacer { margin-top: 16px; }
+}
+.talk-callout { background: transparent; }
+.talk-callout.notion-block-bg--gray, .talk-callout.notion-block--gray {
+  background: var(--nb-gray);
+  border-color: color-mix(in srgb, var(--nt-gray) 45%, transparent);
+}
+.talk-callout.notion-block-bg--brown, .talk-callout.notion-block--brown {
+  background: var(--nb-brown);
+  border-color: color-mix(in srgb, var(--nt-brown) 45%, transparent);
+}
+.talk-callout.notion-block-bg--orange, .talk-callout.notion-block--orange {
+  background: var(--nb-orange);
+  border-color: color-mix(in srgb, var(--nt-orange) 45%, transparent);
+}
+.talk-callout.notion-block-bg--yellow, .talk-callout.notion-block--yellow {
+  background: var(--nb-yellow);
+  border-color: color-mix(in srgb, var(--nt-yellow) 45%, transparent);
+}
+.talk-callout.notion-block-bg--green, .talk-callout.notion-block--green {
+  background: var(--nb-green);
+  border-color: color-mix(in srgb, var(--nt-green) 45%, transparent);
+}
+.talk-callout.notion-block-bg--blue, .talk-callout.notion-block--blue {
+  background: var(--nb-blue);
+  border-color: color-mix(in srgb, var(--nt-blue) 45%, transparent);
+}
+.talk-callout.notion-block-bg--purple, .talk-callout.notion-block--purple {
+  background: var(--nb-purple);
+  border-color: color-mix(in srgb, var(--nt-purple) 45%, transparent);
+}
+.talk-callout.notion-block-bg--pink, .talk-callout.notion-block--pink {
+  background: var(--nb-pink);
+  border-color: color-mix(in srgb, var(--nt-pink) 45%, transparent);
+}
+.talk-callout.notion-block-bg--red, .talk-callout.notion-block--red {
+  background: var(--nb-red);
+  border-color: color-mix(in srgb, var(--nt-red) 45%, transparent);
+}
