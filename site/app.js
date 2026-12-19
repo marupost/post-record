@@ -1735,7 +1735,7 @@ function memoImageCardHtml(m, showCount = false, opts = {}) {
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${cover ? `<img class="update-pc-cover-img${thumb.blur ? " cushion-img" : ""}" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
-        ${memoIsImage(m) || memoIsVideo(m) ? "" : `<span class="memo-cover-label">${memoTypeLabels(m)}</span>`}
+        ${opts.kindLabel || !(memoIsImage(m) || memoIsVideo(m)) ? `<span class="memo-cover-label">${memoTypeLabels(m)}</span>` : ""}
         ${showCount && !m.locked && imageCount > 1 ? `<span class="memo-count-badge">#${imageCount}</span>` : ""}
         <span class="update-pc-name">${lockedTitleHtml(m.title, m.locked)}</span>
         <div class="update-pc-hover">
@@ -2182,7 +2182,10 @@ function renderMemos(data) {
     const items = sortMemoItems(applyMemoFilters(pool));
     if (count) count.textContent = `${items.length} 件 / 全 ${pool.length} 件`;
     const visible = items.slice(0, shown.memo);
-    list.innerHTML = visible.map((m) => memoImageCardHtml(m, memoSubTab !== "movie")).join("") || `<p>該当する投稿がありません。</p>`;
+    // ADVENTARは種別が混ざる横断タブなので、このタブの時だけ
+    // 左上に ILLUST / MEMO / MOVIE の種別ラベルを出す（まる指定 2026-12-20）。
+    list.innerHTML = visible.map((m) => memoImageCardHtml(m, memoSubTab !== "movie",
+      { kindLabel: memoSubTab === "adventar" })).join("") || `<p>該当する投稿がありません。</p>`;
     moreButton(list, visible.length, items.length, () => { shown.memo += 60; renderMemos(data); });
     return;
   }
