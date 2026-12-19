@@ -6709,3 +6709,31 @@ button.badge:not(.pc-tag-btn):active,
 .pc-uni-panel--relation .flow-column .talk-text { font-size: 12px; }
 .pc-uni-panel--data .talk-text,
 .pc-uni-panel--data .talk-quote { font-size: 14px; }
+
+/* ---- 2026-12-20 PC詳細「関係」欄を枠なしに（まる希望）----
+ * よそ／うち等の入れ子パネルだけ、灰色の面と枠を外して
+ * 他の欄（W2：箱なし）と同じ見た目にする。見出しの色バーは残す。
+ * 「PL：～」はチップの枠をやめ、Notionのマーカー（色の面だけ）にする。 */
+.pc-uni-panel--relation .pc-split-panel,
+.pc-uni-panel--relation .pc-split-panel .pc-split-panel {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 4px 0;
+}
+.rel-pl {
+  border: none;
+  border-radius: 2px;
+  padding: 1px 6px;
+  background: color-mix(in srgb, var(--pc-color, var(--accent)) 24%, transparent);
+}
+.rel-entry[class*="notion-color--"] .rel-pl {
+  border: none;
+  background: color-mix(in srgb, var(--label-accent) 24%, transparent);
+}
+:root:not([data-theme="light"]) .rel-pl {
+  background: color-mix(in srgb, var(--pc-color, var(--accent)) 34%, transparent);
+}
+:root:not([data-theme="light"]) .rel-entry[class*="notion-color--"] .rel-pl {
+  background: color-mix(in srgb, var(--label-accent) 34%, transparent);
+}
