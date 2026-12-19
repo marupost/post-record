@@ -12,6 +12,12 @@
     /* ライト／ダーク：誰が開いても最初はライト。以前保存されたダーク選択も
        無視して消し、描画前にライトを反映してちらつきを防ぐ。 */
     document.documentElement.dataset.theme = "light";
+    /* 詳細だけ共有（?only=1）：描画前に印を付け、タブ列等を出さない。 */
+    try {
+      if (new URLSearchParams(location.search).get("only") === "1") {
+        document.documentElement.classList.add("detail-only");
+      }
+    } catch (e) {}
     try { localStorage.removeItem("post-record-theme"); } catch (e) {}
   </script>
   <meta name="description" content="POST LOG — maru / post —" />
@@ -27,9 +33,9 @@
   <meta name="twitter:title" content="POST LOG — maru / post" />
   <meta name="twitter:description" content="POST LOG — maru / post —" />
   <meta name="twitter:image" content="https://post-log.com/images/sessions/top-profile/profile-header.webp" />
-  <link rel="stylesheet" href="styles.css?v=20261220-relation-marker" />
+  <link rel="stylesheet" href="styles.css?v=20261220-detail-only-share" />
   <link rel="preload" href="panels.js?v=20261219-five-fixes" as="script" />
-  <link rel="preload" href="app.js?v=20261220-reactions-gate" as="script" />
+  <link rel="preload" href="app.js?v=20261220-detail-only-share" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Shippori+Mincho+B1:wght@800&family=WDXL+Lubrifont+JP+N:wght@400&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -314,7 +320,7 @@
           data-goatcounter-settings='{"no_onload":true}'
           async src="//gc.zgo.at/count.js"></script>
   <script src="panels.js?v=20261219-five-fixes"></script>
-  <script src="app.js?v=20261220-reactions-gate"></script>
+  <script src="app.js?v=20261220-detail-only-share"></script>
   <script src="reactions.js?v=20261220-reactions-gate"></script>
 </body>
 </html>

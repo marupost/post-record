@@ -4163,7 +4163,7 @@ function shareStubHtml(db, item, imageUrl, generated) {
 <meta name="twitter:description" content="${ogEsc(desc)}" />
 <meta name="twitter:image" content="${ogEsc(imageUrl)}" />
 <meta http-equiv="refresh" content="0; url=${ogEsc(target)}" />
-<script>location.replace(${JSON.stringify(target)});</script>
+<script>location.replace(new URLSearchParams(location.search).get("only")==="1"?${JSON.stringify(`/?only=1#${db}/${item.id}`)}:${JSON.stringify(target)});</script>
 </head>
 <body><p><a href="${ogEsc(target)}">POST LOG を開く</a></p></body>
 </html>

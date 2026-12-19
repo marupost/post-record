@@ -3230,6 +3230,14 @@ function showTab(name) {
 
 // ---- 各ページ詳細 ----
 const DETAIL_PARENT_TAB = { pc: "pc", records: "session", memos: "memo", people: "you", "others-children": "you" };
+// 詳細だけ共有（B案）：?only=1 で開くとタブ列・右ナビ・一覧へを出さず
+// 詳細だけ見せる。詳細内リンクはそのまま（ポップアップ／別詳細へ移動、
+// 移動先も詳細だけのまま）。リアクション・鍵・クッションは従来通り。
+const DETAIL_ONLY = (() => {
+  try { return new URLSearchParams(location.search).get("only") === "1"; }
+  catch { return false; }
+})();
+if (DETAIL_ONLY) document.documentElement.classList.add("detail-only");
 const SITE_TITLE = "POST LOG — maru / post";
 let detailRequestSeq = 0;
 
@@ -4702,7 +4710,7 @@ async function showDetail(data, db, id) {
   box.dataset.detailPending = "1";
   const item = (data[db] ?? []).find((i) => i.id === id);
   const shareIcon = `<svg class="share-copy-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="12" r="3" fill="currentColor" stroke="none"/><circle cx="18" cy="5" r="3" fill="currentColor" stroke="none"/><circle cx="18" cy="19" r="3" fill="currentColor" stroke="none"/><path d="M8.6 10.6 15.4 6.4M8.6 13.4l6.8 4.2"/></svg><svg class="share-copy-check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6"/></svg>`;
-  const back = `<p class="detail-back"><button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button><button type="button" class="share-copy-btn" data-share-db="${esc(db)}" data-share-id="${esc(id)}" aria-label="共有URLをコピー" data-tooltip="共有URLをコピー">${shareIcon}<span class="share-copy-live" aria-live="polite"></span></button></p>`;
+  const back = `<p class="detail-back">${DETAIL_ONLY ? "" : `<button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button>`}<button type="button" class="share-copy-btn" data-share-db="${esc(db)}" data-share-id="${esc(id)}" aria-label="共有URLをコピー" data-tooltip="共有URLをコピー">${shareIcon}<span class="share-copy-live" aria-live="polite"></span></button><button type="button" class="share-copy-btn share-copy-btn--only" data-share-db="${esc(db)}" data-share-id="${esc(id)}" data-share-only="1" aria-label="詳細だけ共有URLをコピー" data-tooltip="詳細だけ共有URLをコピー">${shareIcon}<span class="share-copy-label">詳細だけ</span><span class="share-copy-live" aria-live="polite"></span></button></p>`;
   if (!item || (item.locked && db !== "memos" && db !== "records")) {
     document.title = SITE_TITLE;
     box.classList.remove("pc-detail", "memo-detail", "session-detail", "person-detail");
@@ -5031,15 +5039,18 @@ function bindDetailLinks() {
     const shareBtn = e.target.closest?.("[data-share-db]");
     if (shareBtn) {
       // 共有先でサムネイルが出るスタブURLをコピーする。
-      const url = `${location.origin}/data/s/${shareBtn.dataset.shareDb}/${shareBtn.dataset.shareId}/`;
+      // 詳細だけ共有は同じスタブに ?only=1 を付け、スタブが
+      // ?only=1 付きの詳細へ飛ばす（スタブを増やさない）。
+      const only = shareBtn.dataset.shareOnly === "1";
+      const url = `${location.origin}/data/s/${shareBtn.dataset.shareDb}/${shareBtn.dataset.shareId}/${only ? "?only=1" : ""}`;
       const done = () => {
         shareBtn.classList.add("is-copied");
         shareBtn.dataset.tooltip = "コピーしました";
         const live = shareBtn.querySelector(".share-copy-live");
-        if (live) live.textContent = "共有URLをコピーしました";
+        if (live) live.textContent = only ? "詳細だけ共有URLをコピーしました" : "共有URLをコピーしました";
         setTimeout(() => {
           shareBtn.classList.remove("is-copied");
-          shareBtn.dataset.tooltip = "共有URLをコピー";
+          shareBtn.dataset.tooltip = only ? "詳細だけ共有URLをコピー" : "共有URLをコピー";
           if (live) live.textContent = "";
         }, 1800);
       };
@@ -6008,6 +6019,18 @@ function activateRoute() {
       if (seq !== routeSeq) return; // 別のページへ移動済み
       showDetail(data, detail.db, detail.id);
     });
+    return;
+  }
+  if (DETAIL_ONLY) {
+    // 詳細だけ共有ではタブ（一覧）を出さない。タブへのハッシュでも
+    // 今の詳細のままにし、最初から詳細が無ければ表示不可だけ出す。
+    const panel = document.getElementById("tab-detail");
+    const box = document.getElementById("detail");
+    if (panel && box && !panel.classList.contains("active")) {
+      for (const t of TABS) document.getElementById(`tab-${t}`)?.classList.remove("active");
+      panel.classList.add("active");
+      box.innerHTML = `<p class="hint">このページは表示できません。</p>`;
+    }
     return;
   }
   const hash = (location.hash || "").replace(/^#/, "");

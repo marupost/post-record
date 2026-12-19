@@ -6737,3 +6737,31 @@ button.badge:not(.pc-tag-btn):active,
 :root:not([data-theme="light"]) .rel-entry[class*="notion-color--"] .rel-pl {
   background: color-mix(in srgb, var(--label-accent) 34%, transparent);
 }
+
+/* ---- 2026-12-20 詳細だけ共有（B案：通常共有と使い分け）----
+ * ?only=1 で開いたときだけ、タブ列・右ナビ／スマホ右下ボタン・
+ * プロフィール入口（タブ列内）・PC閲覧推奨を出さない。
+ * POST LOG の見出し・テーマ切替・フッター（転載禁止）は残す。
+ * TAGタブへ飛ぶリンクも詳細だけでは出さない。 */
+html.detail-only .nav,
+html.detail-only .side-nav,
+html.detail-only .side-nav-fab,
+html.detail-only .side-nav-backdrop,
+html.detail-only .pc-note,
+html.detail-only .tag-popup-foot a[href="#tag"] {
+  display: none !important;
+}
+html.detail-only .header-inner { padding-bottom: 16px; }
+/* 詳細だけ共有ボタン（通常のアイコンだけの隣に文字付きで置く） */
+.share-copy-btn--only {
+  width: auto;
+  padding: 0 12px;
+  gap: 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .share-copy-btn--only { height: 42px; }
+}
