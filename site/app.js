@@ -2252,7 +2252,8 @@ function personRelationColors(p) {
 
 // YOUカードはD案（2026-12-19 まる選択）：アイコンを左に置き、右に
 // 名前・合計・バーを集約して縦を短くする。同卓／遊んだの内訳数字は
-// 常時表示せず、ホバー／フォーカスのツールチップで出す（G案）。
+// 常時表示せず、一覧ではホバーでも出さず、詳細画面（人物詳細・
+// ポップアップ）の時だけホバーのツールチップで出す（まる指定）。
 function youCardHtml(p, opts = {}) {
   const { together, played, total } = peopleCounts(p);
   const pctTogether = total > 0 ? (together / total) * 100 : 0;
@@ -2265,7 +2266,7 @@ function youCardHtml(p, opts = {}) {
         </div>
       </div>`;
   return `
-    <article class="you-card" data-tooltip="同卓 ${together}・遊んだ ${played}"${opts.linkDetail ? ` tabindex="0" data-detail-db="people" data-detail-id="${esc(p.id)}"` : ""}>
+    <article class="you-card"${opts.countsTooltip ? ` data-tooltip="同卓 ${together}・遊んだ ${played}"` : ""}${opts.linkDetail ? ` tabindex="0" data-detail-db="people" data-detail-id="${esc(p.id)}"` : ""}>
       ${opts.hideHead ? countRow : `<div class="you-card-main">
         ${personIconHtml(p, "card")}
         <div class="you-card-body">
@@ -4088,7 +4089,7 @@ function sessionPopupHtml(kind, item) {
   return `
     <h3 class="tag-preview-name">${richTextHtml(item.title)}</h3>
     ${chips ? `<div class="badge-row">${chips}</div>` : ""}
-    ${youCardHtml(item, { hideRelation: true })}
+    ${youCardHtml(item, { hideRelation: true, countsTooltip: true })}
     <p class="tag-popup-foot"><a href="#people/${esc(item.id)}" data-session-popup-close>詳細を見る →</a></p>`;
 }
 async function openSessionPopup(kind, id, trigger) {
@@ -4514,7 +4515,7 @@ function personDetailHtml(data, person) {
   const games = gamesForPerson(data, person);
   const chips = colorBadges(d.group, d.groupColors) + colorBadges(d.relation, d.relationColors);
   // 概要タブは無くし、概要（合計バー＋本文）は左の名前の下にそのまま置く。
-  const overview = `<div class="person-summary">${youCardHtml(person, { hideRelation: true, hideHead: true })}
+  const overview = `<div class="person-summary">${youCardHtml(person, { hideRelation: true, hideHead: true, countsTooltip: true })}
     <div class="detail-body-slot" id="detail-body"><p class="hint">本文を読み込んでいます…</p></div></div>`;
   // 関係PCの最近のシナリオ：この人との記録を優先し、無ければそのPCの最新記録。
   const latestByPc = new Map();
@@ -6178,7 +6179,7 @@ function bindHoverColors() {
 // それ以外はライトでカードの循環色（無ければ赤）＋対応する文字色、
 // ダークで #b7d94a背景・黒文字。
 // 対象は PLAY LOG、SESSION詳細リンク、PCアイコン、PC詳細へのリンクと、
-// YOUカードの同卓／遊んだ内訳（ホバー／フォーカスで出す）。
+// YOUカードの同卓／遊んだ内訳（詳細画面のホバーでのみ出す）。
 function bindSiteTooltip() {
   const tip = document.createElement("div");
   tip.className = "site-tooltip";
