@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T17:19:29.501Z",
+  "generatedAt": "2026-12-19T18:24:49.841Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -53,7 +53,7 @@
     },
     "memos": {
       "name": "感想・絵・動画",
-      "count": 282,
+      "count": 286,
       "locked": 14,
       "cushion": 112,
       "hiddenWithoutPassword": 0,
@@ -98,24 +98,25 @@
     }
   },
   "bodies": {
-    "total": 4342,
+    "total": 4346,
     "fetched": 300,
-    "refetched": 300,
-    "kept": 3239,
-    "pending": 803,
+    "refetched": 275,
+    "kept": 3518,
+    "pending": 528,
     "pendingByDb": {
-      "others-children": 266,
-      "records": 537
+      "records": 528
     },
     "fetchByDb": {
-      "records": 86,
-      "others-children": 214
+      "pc": 20,
+      "memos": 5,
+      "others-children": 266,
+      "records": 9
     },
-    "refetchPending": 803,
+    "refetchPending": 528,
     "failed": 0,
     "pruned": 0,
     "encrypted": 16,
-    "stored": 4358
+    "stored": 4362
   },
   "coverBodyMatch": {
     "checked": 92,
@@ -155,15 +156,15 @@
     "generatedRows": 2598
   },
   "topProfile": {
-    "items": 9,
+    "items": 10,
     "images": 5,
-    "profileSupplements": 2,
+    "profileSupplements": 3,
     "trigger": true,
     "header": true
   },
   "imageMigration": {
-    "scanned": 7488,
-    "totalBytes": 280724490,
+    "scanned": 7548,
+    "totalBytes": 288406247,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
@@ -173,13 +174,13 @@
     "refsUpdated": 0
   },
   "shareStubs": {
-    "total": 3409,
-    "written": 86,
-    "unchanged": 3323,
+    "total": 3413,
+    "written": 3413,
+    "unchanged": 0,
     "pruned": 0,
-    "ogGenerated": 86,
-    "ogCached": 3323,
-    "ogBytes": 112886262,
+    "ogGenerated": 14,
+    "ogCached": 3399,
+    "ogBytes": 113098885,
     "ogFailed": 0
   }
 }
