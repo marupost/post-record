@@ -5757,7 +5757,10 @@ body.tag-popup-open .rx-dock, body.lightbox-open .rx-dock { display: none; }
 }
 .rx-chip b { font-size: 13px; font-family: var(--mono); }
 .rx-chip:hover { background: var(--card-hover); }
-.rx-chip--on, .rx-chip--on:hover {
+/* .rx-bar .rx-chip の透明背景より強くしないと、背景だけ透明のまま
+ * 文字色が --on-accent（ライト白／ダーク黒）になり数字が同化する */
+.rx-chip--on, .rx-chip--on:hover,
+.rx-bar .rx-chip--on, .rx-bar .rx-chip--on:hover {
   background: var(--accent); border-color: var(--accent); color: var(--on-accent);
 }
 .rx-plus {
