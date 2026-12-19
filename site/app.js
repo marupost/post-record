@@ -2901,7 +2901,6 @@ function showQuote(idx) {
   const linkAttrs = q.pcId
     ? ` tabindex="0" role="link" aria-label="${esc(pcNamePlain)}の詳細ページを開く"`
       + ` data-detail-db="pc" data-detail-id="${esc(q.pcId)}"`
-      + ` data-tooltip="${esc(pcNamePlain)}"`
       + (q.pcColor ? ` style="--pc-color:${esc(q.pcColor)}"` : "")
     : "";
   box.innerHTML = `

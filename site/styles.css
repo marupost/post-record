@@ -2135,7 +2135,7 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .profile-dialog {
   border: 1px solid var(--line-strong);
   border-radius: 16px;
-  padding: 18px 20px 22px;
+  padding: 14px 18px 18px;
   width: min(860px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
   overflow: auto;
@@ -2145,14 +2145,14 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 }
 .profile-hero {
   position: relative;
-  margin: 2px 0 38px;
+  margin: 0 0 26px;
 }
 .profile-hero[hidden] { display: none; }
 .profile-hero-img {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 210px;
+  max-height: 130px;
   object-fit: contain;
   background: #fff;
   border: 1px solid var(--line-strong);
@@ -2161,9 +2161,9 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .profile-hero-sticker {
   position: absolute;
   right: 16px;
-  bottom: -28px;
-  width: 92px;
-  height: 92px;
+  bottom: -20px;
+  width: 64px;
+  height: 64px;
   object-fit: contain;
   padding: 6px;
   background: #fff;
@@ -2183,8 +2183,8 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .profile-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0 0 12px;
+  gap: 6px;
+  margin: 0 0 10px;
 }
 .profile-tab-btn {
   --profile-color: var(--accent);
@@ -2193,12 +2193,12 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   background: var(--card);
   color: var(--ink);
   font-family: var(--body);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: .04em;
   line-height: 1.35;
   overflow-wrap: anywhere;
-  padding: 10px 6px;
+  padding: 7px 6px;
   text-align: center;
 }
 .profile-tab-btn:hover {
@@ -2221,8 +2221,8 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   border: 2px solid var(--profile-color);
   border-radius: 14px;
   background: var(--card);
-  padding: 16px 20px 18px;
-  min-height: 160px;
+  padding: 14px 18px 16px;
+  min-height: 120px;
 }
 .profile-tab-panel-title {
   margin: 0 0 10px;
@@ -2356,7 +2356,7 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .profile-dialog::backdrop { background: rgb(0 0 0 / .55); }
 .profile-dialog-head {
   display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; margin-bottom: 10px;
+  gap: 12px; margin-bottom: 8px;
 }
 .profile-dialog-head h2 {
   margin: 0; font-family: var(--mono); font-size: 18px;
@@ -2382,16 +2382,16 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 @media (max-width: 640px) {
   .profile-trigger { width: 40px; height: 38px; }
   .profile-trigger img { width: 36px; height: 36px; }
-  .profile-dialog { padding: 14px 14px 18px; width: calc(100% - 20px); }
+  .profile-dialog { padding: 12px 12px 14px; width: calc(100% - 20px); }
   /* スマホ幅もタブは3列のまま。ステッカーは少し小さく。 */
-  .profile-hero { margin-bottom: 34px; }
-  .profile-hero-img { max-height: 160px; }
+  .profile-hero { margin-bottom: 24px; }
+  .profile-hero-img { max-height: 110px; }
   .profile-hero-sticker {
-    right: 10px; bottom: -24px;
-    width: 72px; height: 72px;
+    right: 10px; bottom: -18px;
+    width: 56px; height: 56px;
   }
   .profile-tabs { gap: 6px; }
-  .profile-tab-btn { font-size: 12px; padding: 8px 2px; }
+  .profile-tab-btn { font-size: 12px; padding: 6px 2px; }
   .profile-tab-panel { padding: 14px 14px 16px; }
 }
 #tab-top > .top-row > .section,
