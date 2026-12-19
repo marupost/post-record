@@ -1503,8 +1503,8 @@ function renderSessions(data) {
 // ---- MEMO・ILLUSTタブのサブタブ ----
 let memoSubTab = "memo";
 
-// MEMO・ILLUST・MOVIE絞り込み（TALKは対象外）。PCタブと同じチップ複数選択式：
-// 同じ絞り込み内はOR、絞り込み同士・検索とはAND。3つのサブタブで共通。
+// MEMO・ILLUST・MOVIE・ADVENTAR絞り込み（TALKは対象外）。PCタブと同じチップ複数選択式：
+// 同じ絞り込み内はOR、絞り込み同士・検索とはAND。4つのサブタブで共通。
 const MEMO_FILTERS = [
   { key: "genre", label: "ジャンル" },
   { key: "type", label: "タイプ" },
@@ -1580,6 +1580,9 @@ function memoIsImage(m) {
 }
 function memoIsVideo(m) {
   return memoFlag(m?.display?.isVideo ?? m?.properties?.["動画～？"]);
+}
+function memoIsAdventar(m) {
+  return memoFlag(m?.display?.isAdventar ?? m?.properties?.["アドカレ？"]);
 }
 // MEMOカード用：作品リストの名前と関係PCアイコン。
 // 同期側で埋め込んだ workNames / pcIcons を優先し、無ければ
@@ -2125,6 +2128,7 @@ function renderMemos(data) {
   const memos = data.memos ?? [];
   const isIllust = (m) => memoIsImage(m);
   const isMovie = (m) => memoIsVideo(m);
+  const isAdventar = (m) => memoIsAdventar(m);
 
   const controls = document.getElementById("memo-controls");
   if (controls) controls.hidden = memoSubTab === "talk";
@@ -2150,18 +2154,19 @@ function renderMemos(data) {
     return;
   }
 
-  if (memoSubTab === "illust" || memoSubTab === "movie") {
+  if (memoSubTab === "illust" || memoSubTab === "movie" || memoSubTab === "adventar") {
     list.className = "update-pc-grid";
     if (data.failed.has("memos")) {
       if (count) count.textContent = "";
       list.innerHTML = loadErrorHtml();
       return;
     }
-    const pool = memos.filter((m) => (memoSubTab === "illust" ? isIllust(m) : isMovie(m)));
+    const pool = memos.filter((m) => (memoSubTab === "illust" ? isIllust(m)
+      : memoSubTab === "movie" ? isMovie(m) : isAdventar(m)));
     const items = sortMemoItems(applyMemoFilters(pool));
     if (count) count.textContent = `${items.length} 件 / 全 ${pool.length} 件`;
     const visible = items.slice(0, shown.memo);
-    list.innerHTML = visible.map((m) => memoImageCardHtml(m, memoSubTab === "illust")).join("") || `<p>該当する投稿がありません。</p>`;
+    list.innerHTML = visible.map((m) => memoImageCardHtml(m, memoSubTab !== "movie")).join("") || `<p>該当する投稿がありません。</p>`;
     moreButton(list, visible.length, items.length, () => { shown.memo += 60; renderMemos(data); });
     return;
   }
@@ -3149,6 +3154,7 @@ const ANALYTICS_TITLES = {
   "/memo/talk": "TALK",
   "/memo/illust": "ILLUST",
   "/memo/movie": "MOVIE",
+  "/memo/adventar": "ADVENTAR",
   "/you": "YOU",
   "/pc/detail": "PC detail",
   "/session/detail": "SESSION detail",
@@ -3197,7 +3203,7 @@ function trackPageView(path, dedupeKey = path) {
 
 function trackTab(tab) {
   if (tab === "memo") {
-    const sub = ["memo", "talk", "illust", "movie"].includes(memoSubTab) ? memoSubTab : "memo";
+    const sub = ["memo", "talk", "illust", "movie", "adventar"].includes(memoSubTab) ? memoSubTab : "memo";
     trackPageView(`/memo/${sub}`);
   } else {
     trackPageView(`/${tab}`);

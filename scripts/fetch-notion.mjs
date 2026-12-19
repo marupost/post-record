@@ -3089,6 +3089,7 @@ const DISPLAY = {
     spoiler: "ネタバレ有無",
     isImage: "絵～？",
     isVideo: "動画～？",
+    isAdventar: "アドカレ？",
     date: "最終更新",
     updatedLabel: "最終更新表示",
     externalUrl: "外部URL",
@@ -3247,11 +3248,12 @@ function displayFields(dbKey, props) {
   if (dbKey === "memos") {
     const pcIds = Array.isArray(props["ᴘᴄ"]) ? props["ᴘᴄ"] : [];
     if (pcIds.length) out.pcIds = pcIds;
-    // 「絵～？」「動画～？」は真偽値に正規化する（文字列 "false" 等の誤判定防止）。
+    // 「絵～？」「動画～？」「アドカレ？」は真偽値に正規化する（文字列 "false" 等の誤判定防止）。
     const flag = (v) => v === true
       || (typeof v === "string" && ["true", "yes", "1"].includes(v.trim().toLowerCase()));
     out.isImage = flag(out.isImage);
     out.isVideo = flag(out.isVideo);
+    out.isAdventar = flag(out.isAdventar);
   }
   if (dbKey === "tags") {
     const pcIds = Array.isArray(props["PCリスト"]) ? props["PCリスト"] : [];
@@ -3470,6 +3472,8 @@ function trimItemForWrite(dbKey, item) {
     if (dbKey === "memos" && (out.locked || (out.cushion && display.warningImage))) {
       delete display.coverLocal;
     }
+    // アドカレ対象でない分はキーごと落とす（表示側は未定義＝対象外）。
+    if (dbKey === "memos" && !display.isAdventar) delete display.isAdventar;
     // 合言葉付き記録（SESSION）は日付とPCだけ公開する。タイトル・
     // GM/PL・システム／立場／形式・状態・カバー等は暗号文側にだけ
     // 入れ、公開JSONには残さない（まる指定 2026-12-17）。
