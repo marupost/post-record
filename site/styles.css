@@ -6374,3 +6374,173 @@ body { font-size: 15px; }
   .session-grid--list .session-rows { margin-top: 6px; }
   .session-grid--list .session-row { padding: 4px 0; font-size: 12px; }
 }
+
+/* SESSION表形式（2026-12-19 まる選択、GベースA＋F・スマホB）。
+ * 日付｜システム｜シナリオ名｜立場｜PCアイコン。縦罫なし・横罫だけ、
+ * 行高42px目安。ホバーはライトで循環色の薄い面、ダークで黄緑の薄い面。
+ * スマホ（640px以下）はB案2段組み（1段目シナリオ名、2段目に残り）。 */
+.session-grid--table {
+  display: block;
+}
+.session-table-head,
+.session-table-row {
+  display: grid;
+  grid-template-columns:
+    minmax(168px, 1.25fr) minmax(112px, .85fr) minmax(220px, 2.15fr)
+    minmax(86px, .62fr) minmax(122px, .95fr);
+  align-items: center;
+}
+.session-table-head {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.session-table-row {
+  min-height: 42px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 42px;
+  transition: background .15s;
+}
+.session-table-row--locked { cursor: default; }
+.session-table-row:hover { background: var(--accent-soft); }
+:root[data-theme="light"] .session-table-row:hover {
+  background: color-mix(in srgb, var(--hover-color, var(--accent)) 14%, transparent);
+}
+.session-table-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.session-table-cell {
+  min-width: 0;
+  padding: 2px 12px;
+}
+.session-table-cell--date {
+  font-size: 14.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.session-table-cell--system .session-tag,
+.session-table-cell--role .session-tag {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.session-table-cell--title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink-strong);
+}
+.session-table-play {
+  flex: none;
+  font-size: 10px;
+  color: var(--muted);
+}
+.session-table-title-text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.session-table-lock-btn {
+  flex: none;
+  margin-top: 0;
+  padding: 2px 12px;
+  font-size: 12.5px;
+}
+.session-table-none { color: var(--muted); }
+.session-table-pc-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+}
+.session-table-pc-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  overflow: hidden;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: #888888;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-shadow: 0 1px 3px rgb(0 0 0 / .55);
+}
+.session-table-pc-icon img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.session-table-pc-more {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: #888888;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+@media (max-width: 900px) {
+  .session-table-head,
+  .session-table-row {
+    grid-template-columns:
+      minmax(128px, 1.15fr) minmax(90px, .75fr) minmax(150px, 1.9fr)
+      minmax(74px, .55fr) minmax(98px, .8fr);
+  }
+  .session-table-cell { padding: 2px 8px; }
+  .session-table-cell--date { font-size: 13.5px; }
+  .session-table-cell--title { font-size: 14.5px; gap: 7px; }
+}
+@media (max-width: 640px) {
+  /* スマホB案2段組み：1段目シナリオ名、2段目に日付・システム・立場・PC。
+   * 収まらなければ2段目の中で折り返す（横に溢れさせない）。 */
+  .session-table-head { display: none; }
+  .session-table-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 3px;
+    min-height: 0;
+    padding: 8px 4px;
+    contain-intrinsic-size: auto 64px;
+  }
+  .session-table-cell { padding: 0; }
+  .session-table-cell--title {
+    order: -1;
+    flex: 1 1 100%;
+    font-size: 15px;
+  }
+  .session-table-cell--date {
+    font-size: 13px;
+    color: var(--muted);
+    overflow: visible;
+  }
+  .session-table-cell--system .session-tag,
+  .session-table-cell--role .session-tag {
+    padding: 1px 7px;
+    font-size: 11px;
+  }
+  .session-table-pc-icon { width: 24px; height: 24px; font-size: 11px; }
+  .session-table-pc-more { min-width: 24px; height: 20px; }
+}

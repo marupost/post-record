@@ -27,9 +27,9 @@
   <meta name="twitter:title" content="POST LOG — maru / post" />
   <meta name="twitter:description" content="POST LOG — maru / post —" />
   <meta name="twitter:image" content="https://post-log.com/images/sessions/top-profile/profile-header.webp" />
-  <link rel="stylesheet" href="styles.css?v=20261219-session-list-view" />
+  <link rel="stylesheet" href="styles.css?v=20261219-session-table-view" />
   <link rel="preload" href="panels.js?v=20261219-five-fixes" as="script" />
-  <link rel="preload" href="app.js?v=20261219-session-list-view" as="script" />
+  <link rel="preload" href="app.js?v=20261219-session-table-view" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Shippori+Mincho+B1:wght@800&family=WDXL+Lubrifont+JP+N:wght@400&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -167,8 +167,11 @@
               <button type="button" class="session-view-btn" data-session-view="grid" aria-pressed="false" aria-label="グリッド形式" title="グリッド形式">
                 <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2" fill="currentColor"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2" fill="currentColor"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2" fill="currentColor"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.2" fill="currentColor"/></svg>
               </button>
-              <button type="button" class="session-view-btn" data-session-view="list" aria-pressed="true" aria-label="リスト形式" title="リスト形式">
+              <button type="button" class="session-view-btn" data-session-view="list" aria-pressed="true" aria-label="横並び形式" title="横並び形式">
                 <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="1.5" y="2" width="4.5" height="3.4" rx="1" fill="currentColor"/><rect x="7.5" y="2.7" width="7" height="2" rx="1" fill="currentColor"/><rect x="1.5" y="6.3" width="4.5" height="3.4" rx="1" fill="currentColor"/><rect x="7.5" y="7" width="7" height="2" rx="1" fill="currentColor"/><rect x="1.5" y="10.6" width="4.5" height="3.4" rx="1" fill="currentColor"/><rect x="7.5" y="11.3" width="7" height="2" rx="1" fill="currentColor"/></svg>
+              </button>
+              <button type="button" class="session-view-btn" data-session-view="table" aria-pressed="false" aria-label="表形式" title="表形式">
+                <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="1.5" y="2" width="13" height="1.8" rx=".9" fill="currentColor"/><rect x="1.5" y="5.4" width="13" height="1.8" rx=".9" fill="currentColor" opacity=".55"/><rect x="1.5" y="8.8" width="13" height="1.8" rx=".9" fill="currentColor" opacity=".55"/><rect x="1.5" y="12.2" width="13" height="1.8" rx=".9" fill="currentColor" opacity=".55"/><rect x="5.6" y="1.5" width="1.4" height="13" rx=".7" fill="currentColor"/></svg>
               </button>
             </div>
           </div>
@@ -311,7 +314,7 @@
           data-goatcounter-settings='{"no_onload":true}'
           async src="//gc.zgo.at/count.js"></script>
   <script src="panels.js?v=20261219-five-fixes"></script>
-  <script src="app.js?v=20261219-session-list-view"></script>
+  <script src="app.js?v=20261219-session-table-view"></script>
   <script src="reactions.js?v=20261219-micro-anim"></script>
 </body>
 </html>

@@ -1262,17 +1262,20 @@ const sessionFilterSelections = Object.fromEntries(
 let sessionSort = "date";
 let sessionSortDir = "desc";
 // SESSION表示形式：既定はA案横並び（list）を試し、右上アイコンで
-// 従来のグリッド（grid）と切り替える。選んだ形式は次回も保つ。
+// 従来のグリッド（grid）／横並び（list）／表（table）の3形式を
+// 切り替える（表は2026-12-19 まる選択、GベースA＋F・スマホB）。
+// 選んだ形式は次回も保つ。
 let sessionView = "list";
 try {
   const saved = localStorage.getItem("post-log-session-view");
-  if (saved === "grid" || saved === "list") sessionView = saved;
+  if (saved === "grid" || saved === "list" || saved === "table") sessionView = saved;
 } catch (e) {}
 function applySessionView() {
   const list = document.getElementById("session-list");
   if (list) {
     list.classList.toggle("session-grid--list", sessionView === "list");
     list.classList.toggle("session-grid--grid", sessionView === "grid");
+    list.classList.toggle("session-grid--table", sessionView === "table");
   }
   document.querySelectorAll(".session-view-btn[data-session-view]").forEach((btn) => {
     const active = btn.dataset.sessionView === sessionView;
@@ -1334,6 +1337,99 @@ function sortSessionItems(items) {
   });
 }
 
+// 表形式の日付列：プロパティ「日付」の範囲をそのまま
+// 「2024/12/28 → 2025/05/28」で出す（まる画像の表と同じ形）。
+// 空／未同期の古いデータでは開始日→終了日の範囲へフォールバックする。
+function sessionTableDate(display) {
+  const raw = String(display?.propDate || "").trim();
+  const dates = [...raw.matchAll(/(\d{4})[-/](\d{2})[-/](\d{2})/g)]
+    .map((m) => `${m[1]}/${m[2]}/${m[3]}`);
+  if (dates.length) return [...new Set(dates)].join(" → ");
+  return formatSessionDate(display) || raw;
+}
+
+// 表形式のPC列：アイコン3つまで＋「+n」。ホバー／フォーカスで
+// PC名ツールチップ（F案）。合言葉付き記録でもPCは公開範囲なので出す。
+function sessionTablePcHtml(item, pcObjById) {
+  const d = item.display ?? {};
+  const uuidLike = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const ids = Array.isArray(d.pcIds) ? d.pcIds : [];
+  let pcs = ids.map((id) => pcObjById.get(id)).filter(Boolean)
+    .map((pc) => {
+      const pd = pc.display ?? {};
+      return {
+        name: latexPlainText(pc.title),
+        src: asString(pd.iconImage) || asString(pd.heroImage) || asString(pd.coverLocal),
+        color: pcColor(pc),
+      };
+    });
+  if (!pcs.length) {
+    // pcIds が無い／解決できない古いデータでは名前だけから頭文字アイコン。
+    const names = asArray(d.pcNames).map((v) => asString(v).trim())
+      .filter((v) => v && !uuidLike.test(v));
+    const text = asString(d.pcText).trim();
+    pcs = (names.length ? names : text ? [text] : [])
+      .map((name) => ({ name: latexPlainText(name), src: "", color: "" }));
+  }
+  if (!pcs.length) return { html: `<span class="session-table-none">—</span>`, names: "" };
+  const shownPcs = pcs.slice(0, 3);
+  const rest = pcs.length - shownPcs.length;
+  const allNames = pcs.map((p) => p.name).filter(Boolean).join("、");
+  const iconHtml = shownPcs.map((p) => {
+    const initial = [...p.name][0] ?? "?";
+    const style = p.color ? ` style="--pc-color:${esc(p.color)};background:${esc(p.color)}"` : "";
+    return `<span class="session-table-pc-icon" data-tooltip="${esc(p.name)}"${style} aria-hidden="true">${esc(initial)}${p.src ? `<img src="${esc(p.src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}</span>`;
+  }).join("");
+  const moreHtml = rest > 0
+    ? `<span class="session-table-pc-more" data-tooltip="${esc(allNames)}" aria-hidden="true">+${rest}</span>` : "";
+  return { html: `<span class="session-table-pc-icons">${iconHtml}${moreHtml}</span>`, names: allNames };
+}
+
+// 表形式（GベースA＋F、スマホB 2段組み）：
+// 日付｜システム｜シナリオ名｜立場｜PCアイコン。縦罫なし・行高42px目安。
+// 合言葉付きは日付とPCだけ公開し、システム・立場・タイトルは出さない。
+function sessionTableHtml(visible, pcObjById) {
+  const head = `
+    <div class="session-table-head" aria-hidden="true">
+      <span class="session-table-cell session-table-cell--date">▦ 日付</span>
+      <span class="session-table-cell session-table-cell--system"># システム</span>
+      <span class="session-table-cell session-table-cell--title">Aa シナリオ名</span>
+      <span class="session-table-cell session-table-cell--role">◎ 立場</span>
+      <span class="session-table-cell session-table-cell--pc">● PC</span>
+    </div>`;
+  const rows = visible.map((r) => {
+    const d = r.display ?? {};
+    const date = sessionTableDate(d);
+    const pc = sessionTablePcHtml(r, pcObjById);
+    const tipAttr = pc.names ? ` data-tooltip="${esc(pc.names)}"` : "";
+    if (r.locked) {
+      const hintAttr = asString(d.hint).trim() ? ` data-hint="${esc(d.hint)}"` : "";
+      return `
+    <article class="session-table-row session-table-row--locked"${tipAttr}>
+      <span class="session-table-cell session-table-cell--date">${esc(date)}</span>
+      <span class="session-table-cell session-table-cell--system"><span class="session-table-none">—</span></span>
+      <span class="session-table-cell session-table-cell--title"><span class="session-table-play" aria-hidden="true">▶</span>${lockIcon()}<span class="session-table-title-text">合言葉付き</span><button type="button" class="lock-btn session-table-lock-btn" data-lock-db="records" data-lock-id="${esc(r.id)}" data-title="鍵付きページ"${hintAttr} aria-label="合言葉を入力して開く">開く</button></span>
+      <span class="session-table-cell session-table-cell--role"><span class="session-table-none">—</span></span>
+      <span class="session-table-cell session-table-cell--pc">${pc.html}</span>
+    </article>`;
+    }
+    const firstColor = (colors) => (Array.isArray(colors) ? colors[0] : colors);
+    const system = sessionTagHtml("system", d.system, firstColor(d.systemColors));
+    const role = sessionTagHtml("role", d.role, firstColor(d.roleColors));
+    const titlePlain = latexPlainText(r.title);
+    const aria = pc.names ? `${titlePlain}（PC：${pc.names}）` : titlePlain;
+    return `
+    <article class="session-table-row" tabindex="0" role="button" data-detail-db="records" data-detail-id="${esc(r.id)}" aria-label="${esc(aria)}"${tipAttr}>
+      <span class="session-table-cell session-table-cell--date">${esc(date)}</span>
+      <span class="session-table-cell session-table-cell--system">${system || `<span class="session-table-none">—</span>`}</span>
+      <span class="session-table-cell session-table-cell--title"><span class="session-table-play" aria-hidden="true">▶</span><span class="session-table-title-text">${richTextHtml(r.title)}</span></span>
+      <span class="session-table-cell session-table-cell--role">${role || `<span class="session-table-none">—</span>`}</span>
+      <span class="session-table-cell session-table-cell--pc">${pc.html}</span>
+    </article>`;
+  }).join("");
+  return head + rows;
+}
+
 function renderSessions(data) {
   applySessionView();
   const list = document.getElementById("session-list");
@@ -1349,6 +1445,14 @@ function renderSessions(data) {
   const visible = filtered.slice(0, shown.records);
   const pcById = new Map(data.pc.map((p) => [p.id, p.title]));
   const peopleById = new Map(data.people.map((p) => [p.id, p.title]));
+  if (sessionView === "table") {
+    const pcObjById = new Map(data.pc.map((p) => [p.id, p]));
+    list.innerHTML = visible.length
+      ? sessionTableHtml(visible, pcObjById)
+      : `<p>該当する卓がありません。</p>`;
+    moreButton(list, visible.length, filtered.length, () => { shown.records += 30; renderSessions(data); });
+    return;
+  }
   list.innerHTML = visible.map((r) => {
     const d = r.display;
     if (r.locked) {
@@ -5982,7 +6086,7 @@ const HOVER_COLORS = [
 ];
 const HOVER_COLOR_SELECTOR = [
   ".card", // MEMOテキストカード等
-  ".session-card", // SESSION
+  ".session-card", ".session-table-row", // SESSION
   ".update-tl-card", // UPDATE
   ".update-pc-card", // MEMO・ILLUST画像カード／ON THIS DAY等
   ".you-card[data-detail-id]", // YOU
@@ -6058,7 +6162,7 @@ function bindSiteTooltip() {
     return contrastBlack >= contrastWhite ? "#000" : "#fff";
   };
   const paintTip = (el) => {
-    const isPc = el.matches(".talk-pc-link, .pc-icon, a[href^='#pc/'], [data-detail-db='pc'], .session-name-link[data-session-popup-kind='pc']");
+    const isPc = el.matches(".talk-pc-link, .pc-icon, a[href^='#pc/'], [data-detail-db='pc'], .session-name-link[data-session-popup-kind='pc'], .session-table-pc-icon");
     const raw = isPc ? getComputedStyle(el).getPropertyValue("--pc-color") : "";
     const rgb = parseColor(raw);
     if (rgb) {
@@ -6091,7 +6195,9 @@ function bindSiteTooltip() {
     if (aria) return aria;
     return clean(el.textContent);
   };
-  const TOOLTIP_SELECTOR = ".talk-pc-link, .cal-entry, .session-card[data-detail-db='records'], .pc-icon, a[href^='#pc/'], [data-detail-db='pc'], .session-name-link[data-session-popup-kind='pc'], .you-card[data-tooltip]";
+  // 表形式のPC名（F案）はアイコン／+n のホバーと、行フォーカスで出す。
+  // 行そのものはマウスホバーでは出さない（:focus 付きで拾う）。
+  const TOOLTIP_SELECTOR = ".talk-pc-link, .cal-entry, .session-card[data-detail-db='records'], .pc-icon, a[href^='#pc/'], [data-detail-db='pc'], .session-name-link[data-session-popup-kind='pc'], .you-card[data-tooltip], .session-table-pc-icon[data-tooltip], .session-table-pc-more[data-tooltip], .session-table-row[data-tooltip]:focus";
   const show = (el) => {
     if (!el || el === current) return false;
     const text = textFor(el);
@@ -6262,7 +6368,8 @@ function main() {
   applySessionView();
   document.querySelectorAll(".session-view-btn[data-session-view]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      sessionView = btn.dataset.sessionView === "grid" ? "grid" : "list";
+      sessionView = ["grid", "list", "table"].includes(btn.dataset.sessionView)
+        ? btn.dataset.sessionView : "list";
       try { localStorage.setItem("post-log-session-view", sessionView); } catch (e) {}
       applySessionView();
     });
