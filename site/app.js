@@ -2400,7 +2400,7 @@ function renderBirthdays(data, today = jstTodayParts()) {
     return `<article class="birthday-row${item.isToday ? " birthday-row--today" : ""}" tabindex="0"${style} data-detail-db="pc" data-detail-id="${esc(item.id)}">
       ${icon ? `<img class="birthday-icon" src="${esc(icon)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<span class="birthday-icon birthday-icon--none" aria-hidden="true"></span>`}
       <span class="birthday-name">${richTextHtml(item.title)}</span>
-      ${item.isToday ? `<span class="birthday-today">今日！</span>` : ""}
+      ${item.isToday ? `<span class="sr-only">今日が誕生日</span>` : ""}
       <time class="birthday-date">${esc(item.label)}</time>
     </article>`;
   }).join("") || `<p class="hint">前後1週間の誕生日はありません。</p>`;
