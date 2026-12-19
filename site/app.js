@@ -4696,6 +4696,10 @@ async function showDetail(data, db, id) {
   });
   window.scrollTo(0, 0);
   const seq = ++detailRequestSeq;
+  // 本文JSON取得前は骨組みだけ先に出る。鍵・クッション判定が
+  // 確定するまでリアクション取得を始めないよう印を付ける
+  // （reactions.js がこの印の間は付けない）。
+  box.dataset.detailPending = "1";
   const item = (data[db] ?? []).find((i) => i.id === id);
   const shareIcon = `<svg class="share-copy-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="12" r="3" fill="currentColor" stroke="none"/><circle cx="18" cy="5" r="3" fill="currentColor" stroke="none"/><circle cx="18" cy="19" r="3" fill="currentColor" stroke="none"/><path d="M8.6 10.6 15.4 6.4M8.6 13.4l6.8 4.2"/></svg><svg class="share-copy-check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6"/></svg>`;
   const back = `<p class="detail-back"><button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button><button type="button" class="share-copy-btn" data-share-db="${esc(db)}" data-share-id="${esc(id)}" aria-label="共有URLをコピー" data-tooltip="共有URLをコピー">${shareIcon}<span class="share-copy-live" aria-live="polite"></span></button></p>`;
@@ -4703,6 +4707,7 @@ async function showDetail(data, db, id) {
     document.title = SITE_TITLE;
     box.classList.remove("pc-detail", "memo-detail", "session-detail", "person-detail");
     box.innerHTML = `${back}<p class="hint">このページは表示できません。</p>`;
+    delete box.dataset.detailPending;
     return;
   }
   document.title = db === "records" && item.locked
@@ -4877,6 +4882,10 @@ async function showDetail(data, db, id) {
     bodyBox.innerHTML = externalHtml
       ? (item.cushion ? cushionGateHtml(externalHtml, item.display?.warningImage, { imageReveal: true }) : externalHtml)
       : `${illustCoverHtml ? `<div class="memo-body-card">${illustCoverHtml}</div>` : ""}<p class="hint">本文はまだ取得されていません。</p>`;
+  } finally {
+    // 鍵・クッションの判定が確定した時点で印を外す
+    // （別の詳細へ移動済みなら、その描画の印は触らない）。
+    if (seq === detailRequestSeq) delete box.dataset.detailPending;
   }
 }
 

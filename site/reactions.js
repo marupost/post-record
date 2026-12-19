@@ -1,7 +1,8 @@
 // 絵文字リアクション（詳細ページのみ）。
 // 窓口は Cloudflare Worker + D1（reactions/ 参照）。数えるのは
 // 「ページ × 絵文字」の数だけで、タイトル等の情報は送らない。
-// app.js には手を入れず、ハッシュと #detail の変化を見て付ける。
+// ハッシュと #detail の変化を見て付ける。本文取得中は app.js が
+// #detail に付ける印（data-detail-pending）の間、付けない。
 // 鍵付き（パスワードフォーム表示中）／ワンクッション未開封の間は
 // 取得も表示もしない。窓口が止まっていてもページ表示は邪魔しない。
 (() => {
@@ -272,6 +273,12 @@
       if (bottom && !bottom.isConnected) box.append(bottom);
       return;
     }
+    if (box.dataset.detailPending) {
+      // 本文取得前は鍵・クッション判定が未確定。骨組みだけ見て
+      // 取得を始めない（確定したら MutationObserver で拾う）。
+      if (currentKey) unmount();
+      return;
+    }
     if (gated(box)) {
       if (currentKey) unmount();
       return; // 開いたら MutationObserver で拾う
@@ -308,7 +315,7 @@
   });
   const start = () => {
     const box = document.getElementById("detail");
-    if (box) observer.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+    if (box) observer.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class", "data-detail-pending"] });
     queueCheck();
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
