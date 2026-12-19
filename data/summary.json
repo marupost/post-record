@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T13:32:48.466Z",
+  "generatedAt": "2026-12-19T13:53:21.321Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -100,23 +100,23 @@
   "bodies": {
     "total": 4347,
     "fetched": 300,
-    "refetched": 299,
-    "kept": 1495,
-    "pending": 2552,
+    "refetched": 300,
+    "kept": 1795,
+    "pending": 2252,
     "pendingByDb": {
-      "games": 541,
-      "people": 134,
-      "others-children": 646,
-      "records": 1168,
-      "imagesongs": 63
+      "games": 381,
+      "records": 1162,
+      "others-children": 645,
+      "imagesongs": 63,
+      "people": 1
     },
     "fetchByDb": {
-      "memos": 1,
-      "records": 32,
-      "games": 263,
-      "others-children": 4
+      "games": 160,
+      "people": 133,
+      "others-children": 1,
+      "records": 6
     },
-    "refetchPending": 2552,
+    "refetchPending": 2252,
     "failed": 0,
     "pruned": 0,
     "encrypted": 10,
@@ -148,10 +148,10 @@
     "icon": 0,
     "none": 242
   },
-  "placeholderCovers": 0,
+  "placeholderCovers": 19,
   "pageCovers": {
-    "done": 343,
-    "none": 0
+    "done": 324,
+    "none": 19
   },
   "pcPanels": {
     "files": 343,
@@ -168,10 +168,10 @@
   },
   "imageMigration": {
     "scanned": 7485,
-    "totalBytes": 280766578,
-    "candidates": 0,
-    "converted": 0,
-    "savedBytes": 0,
+    "totalBytes": 280772138,
+    "candidates": 1,
+    "converted": 1,
+    "savedBytes": 5560,
     "skipped": 0,
     "remaining": 0,
     "remainingBytes": 0,
@@ -179,12 +179,12 @@
   },
   "shareStubs": {
     "total": 3409,
-    "written": 32,
-    "unchanged": 3377,
+    "written": 25,
+    "unchanged": 3384,
     "pruned": 0,
-    "ogGenerated": 32,
-    "ogCached": 3377,
-    "ogBytes": 112663306,
+    "ogGenerated": 25,
+    "ogCached": 3384,
+    "ogBytes": 112941198,
     "ogFailed": 0
   }
 }
