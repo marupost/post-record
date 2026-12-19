@@ -2071,23 +2071,32 @@ function personRelationColors(p) {
   return Array.isArray(colors) ? colors : [colors];
 }
 
+// YOUカードはD案（2026-12-19 まる選択）：アイコンを左に置き、右に
+// 名前・合計・バーを集約して縦を短くする。同卓／遊んだの内訳数字は
+// 常時表示せず、ホバー／フォーカスのツールチップで出す（G案）。
 function youCardHtml(p, opts = {}) {
   const { together, played, total } = peopleCounts(p);
   const pctTogether = total > 0 ? (together / total) * 100 : 0;
   const pctPlayed = total > 0 ? (played / total) * 100 : 0;
   const relations = opts.hideRelation ? [] : personRelations(p);
+  const countRow = `<div class="you-count-row">
+        <p class="you-total">合計 <span class="you-total-num">${total}</span> 回</p>
+        <div class="you-bar" role="img" aria-label="合計 ${total} 回（同卓 ${together} 回、遊んだ ${played} 回）">
+          <span class="you-bar-seg you-bar-seg--together" style="width:${pctTogether.toFixed(1)}%"></span><span class="you-bar-seg you-bar-seg--played" style="width:${pctPlayed.toFixed(1)}%"></span>
+        </div>
+      </div>`;
   return `
-    <article class="you-card"${opts.linkDetail ? ` tabindex="0" data-detail-db="people" data-detail-id="${esc(p.id)}"` : ""}>
-      ${opts.hideHead ? "" : `<div class="you-card-head">
+    <article class="you-card" data-tooltip="同卓 ${together}・遊んだ ${played}"${opts.linkDetail ? ` tabindex="0" data-detail-db="people" data-detail-id="${esc(p.id)}"` : ""}>
+      ${opts.hideHead ? countRow : `<div class="you-card-main">
         ${personIconHtml(p, "card")}
-        <h3 class="you-name">${richTextHtml(p.title)}</h3>
-        ${relations.length ? `<span class="you-relations">${relations.map((r, i) => `<span class="you-relation ${notionColorClass(personRelationColors(p)[i])}">${richTextHtml(r)}</span>`).join("")}</span>` : ""}
+        <div class="you-card-body">
+          <div class="you-card-head">
+            <h3 class="you-name">${richTextHtml(p.title)}</h3>
+            ${relations.length ? `<span class="you-relations">${relations.map((r, i) => `<span class="you-relation ${notionColorClass(personRelationColors(p)[i])}">${richTextHtml(r)}</span>`).join("")}</span>` : ""}
+          </div>
+          ${countRow}
+        </div>
       </div>`}
-      <p class="you-total">合計 <span class="you-total-num">${total}</span> 回</p>
-      <div class="you-bar" role="img" aria-label="合計 ${total} 回（同卓 ${together} 回、遊んだ ${played} 回）">
-        <span class="you-bar-seg you-bar-seg--together" style="width:${pctTogether.toFixed(1)}%"></span><span class="you-bar-seg you-bar-seg--played" style="width:${pctPlayed.toFixed(1)}%"></span>
-      </div>
-      <p class="you-parts"><span class="you-part you-part--together">同卓 ${together}</span><span class="you-part you-part--played">遊んだ ${played}</span></p>
     </article>`;
 }
 
@@ -5990,7 +5999,8 @@ function bindHoverColors() {
 // ホバーツールチップ。色が設定されたPCはそのPCの色背景＋明度で黒/白文字、
 // それ以外はライトでカードの循環色（無ければ赤）＋対応する文字色、
 // ダークで #b7d94a背景・黒文字。
-// 対象は PLAY LOG、SESSION詳細リンク、PCアイコン、PC詳細へのリンクだけ。
+// 対象は PLAY LOG、SESSION詳細リンク、PCアイコン、PC詳細へのリンクと、
+// YOUカードの同卓／遊んだ内訳（ホバー／フォーカスで出す）。
 function bindSiteTooltip() {
   const tip = document.createElement("div");
   tip.className = "site-tooltip";
@@ -6061,11 +6071,11 @@ function bindSiteTooltip() {
     if (aria) return aria;
     return clean(el.textContent);
   };
-  document.addEventListener("mouseover", (e) => {
-    const el = e.target.closest?.(".talk-pc-link, .cal-entry, .session-card[data-detail-db='records'], .pc-icon, a[href^='#pc/'], [data-detail-db='pc'], .session-name-link[data-session-popup-kind='pc']");
-    if (!el || el === current) return;
+  const TOOLTIP_SELECTOR = ".talk-pc-link, .cal-entry, .session-card[data-detail-db='records'], .pc-icon, a[href^='#pc/'], [data-detail-db='pc'], .session-name-link[data-session-popup-kind='pc'], .you-card[data-tooltip]";
+  const show = (el) => {
+    if (!el || el === current) return false;
     const text = textFor(el);
-    if (!text) { hide(); return; }
+    if (!text) { hide(); return false; }
     hide();
     current = el;
     if (el.hasAttribute("title")) {
@@ -6075,6 +6085,25 @@ function bindSiteTooltip() {
     tip.textContent = text;
     paintTip(el);
     tip.hidden = false;
+    return true;
+  };
+  document.addEventListener("mouseover", (e) => {
+    show(e.target.closest?.(TOOLTIP_SELECTOR));
+  });
+  // キーボードフォーカスでも出す（YOUカードの内訳など）。
+  // 位置は要素の上、収まらなければ下。左右は画面端8px以内に収める。
+  document.addEventListener("focusin", (e) => {
+    const el = e.target.closest?.(TOOLTIP_SELECTOR);
+    if (!el || !show(el)) return;
+    const r = el.getBoundingClientRect();
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    const x = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - w - 8));
+    const y = r.top - h - 8 >= 8 ? r.top - h - 8 : r.bottom + 8;
+    tip.style.left = `${x}px`;
+    tip.style.top = `${Math.min(y, Math.max(8, window.innerHeight - h - 8))}px`;
+  });
+  document.addEventListener("focusout", (e) => {
+    if (current && !current.contains(e.relatedTarget) && !current.matches(":hover")) hide();
   });
   document.addEventListener("mousemove", (e) => {
     if (tip.hidden) return;
@@ -6087,7 +6116,8 @@ function bindSiteTooltip() {
     tip.style.top = `${Math.max(8, y)}px`;
   });
   document.addEventListener("mouseout", (e) => {
-    if (current && !current.contains(e.relatedTarget)) hide();
+    if (current && !current.contains(e.relatedTarget)
+      && !current.contains(document.activeElement)) hide();
   });
   document.addEventListener("click", hide, true);
   window.addEventListener("scroll", hide, { passive: true });
