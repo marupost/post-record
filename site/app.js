@@ -4795,7 +4795,7 @@ async function showDetail(data, db, id) {
           <label>合言葉 <input type="text" class="lock-password-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="合言葉を入力" required></label>
           ${lockHintHtml(item.display?.hint)}
           <button type="submit" class="lock-btn">開く</button>
-          <p class="lock-error" hidden>合言葉が違います。もう一度お試しください。</p>
+          <p class="lock-error" hidden>違うよー！</p>
         </form>`;
         bodyBox.querySelector("#memo-lock-form").addEventListener("submit", async (e) => {
           e.preventDefault();
@@ -4832,7 +4832,7 @@ async function showDetail(data, db, id) {
           <label>合言葉 <input type="text" class="lock-password-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="合言葉を入力" required></label>
           ${lockHintHtml(item.display?.hint)}
           <button type="submit" class="lock-btn">開く</button>
-          <p class="lock-error" hidden>合言葉が違います。もう一度お試しください。</p>
+          <p class="lock-error" hidden>違うよー！</p>
         </form>`;
         bodyBox.querySelector("#session-lock-form").addEventListener("submit", async (e) => {
           e.preventDefault();
