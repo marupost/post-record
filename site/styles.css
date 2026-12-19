@@ -6694,3 +6694,21 @@ button.badge:not(.pc-tag-btn):active,
 .talk-callout-body, .flow-column, .memo-detail-main, .session-detail-main {
   min-width: 0;
 }
+
+/* ---- 2026-12-19 本文フォントを少しだけ小さく（まる希望）----
+ * 詳細本文・TALK・引用・人物概要・PC紹介文を 15px → 14.5px。
+ * 見出し（.talk-heading、トグル見出し）、立ち絵台詞、ステッカー、
+ * DATA欄（14px）、小さいカード（12.5px/12px）は変更しない。 */
+.talk-text,
+.talk-quote,
+.detail-body .talk-text,
+.memo-body-card .talk-text,
+.session-body-card .talk-text,
+.person-summary .detail-body-slot,
+.pc-intro {
+  font-size: 14.5px;
+}
+.pc-uni-panel--bun .talk-text { font-size: 12.5px; }
+.pc-uni-panel--relation .flow-column .talk-text { font-size: 12px; }
+.pc-uni-panel--data .talk-text,
+.pc-uni-panel--data .talk-quote { font-size: 14px; }
