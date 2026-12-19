@@ -3768,7 +3768,10 @@ function findTopProfileImage(items, pending = [], { captionIncludes = "", nameIn
   };
   return walk(items) ?? byName;
 }
-const PROFILE_SUPPLEMENT_TITLES = ["SYSTEM-LIST", "PL SYSTEM-LIST", "SNS LIST"];
+const PROFILE_SUPPLEMENT_TITLES = ["SYSTEM-LIST", "LETTER", "SNS LIST"];
+// LETTER は補足所ページではなく、まる指定のお手紙フォーム
+// （フォームビルダー）ページ。URLはまる提示のものをそのまま使う。
+const PROFILE_LETTER_URL = "https://tmazs.notion.site/2f6975335d7b801197fedf2b111f75cb";
 function selectProfileSupplements(items) {
   const byTitle = new Map();
   for (const item of items ?? []) {
@@ -3798,12 +3801,29 @@ async function fetchTopProfile(linkTargets, supplementItems = []) {
   });
   const items = extractTopProfileFlow(flow);
   if (!items.length) throw new Error("プロフィール欄（PROFILE トグル）が見つかりませんでした");
-  // 補足所の SYSTEM-LIST / PL SYSTEM-LIST / SNS LIST を、既存の
+  // 補足所の SYSTEM-LIST / SNS LIST と LETTER（お手紙フォーム）を、既存の
   // プロフィールトグルと同じ形で末尾へ足す。表示側はB案タブ式の
   // まま3列×3段になる。ルート側に同名トグルが増えた場合は重複させない。
   const existingLabels = new Set(topProfileToggleLabels(items));
   let profileSupplements = 0;
-  for (const supplement of selectProfileSupplements(supplementItems)) {
+  const supplementByTitle = new Map(selectProfileSupplements(supplementItems)
+    .map((item) => [topProfileLabel(item.display?.title), item]));
+  for (const supplementTitle of PROFILE_SUPPLEMENT_TITLES) {
+    if (supplementTitle === "LETTER") {
+      if (!existingLabels.has("LETTER")) {
+        items.push({
+          type: "toggle",
+          text: "𝗟𝗘𝗧𝗧𝗘𝗥",
+          color: "pink",
+          items: [{ type: "link", src: PROFILE_LETTER_URL, text: "お手紙" }],
+        });
+        existingLabels.add("LETTER");
+        profileSupplements += 1;
+      }
+      continue;
+    }
+    const supplement = supplementByTitle.get(topProfileLabel(supplementTitle));
+    if (!supplement) continue;
     const title = String(supplement.display?.title ?? "").trim();
     if (!title || existingLabels.has(topProfileLabel(title))) continue;
     try {

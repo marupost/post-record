@@ -2232,6 +2232,23 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .profile-tab-btn.notion-block--red, .profile-tab-btn.notion-block-bg--red,
 .profile-tab-panel.notion-block--red, .profile-tab-panel.notion-block-bg--red
   { --profile-color: #f03228; --profile-heading: var(--nt-red); }
+/* プロフィール本文の太字見出しは、Notionで色指定が無い分も
+ * トグル（コールアウト）の色で出る（PROFILEの紫等）。
+ * 色指定セグメント内の太字はその色を優先する。 */
+.profile-tab-panel-body strong { color: var(--profile-heading); }
+.profile-tab-panel-body [class*="notion-text--"] strong,
+.profile-tab-panel-body [class*="notion-bg--"] strong { color: inherit; }
+/* ブロック色（段落・見出し全体の色）は本文色より優先する。
+ * .talk-text 等の後段定義に負けないよう複合セレクタで上書き。 */
+.talk-text.notion-block--gray, .talk-heading.notion-block--gray, .talk-quote.notion-block--gray { color: var(--nt-gray); }
+.talk-text.notion-block--brown, .talk-heading.notion-block--brown, .talk-quote.notion-block--brown { color: var(--nt-brown); }
+.talk-text.notion-block--orange, .talk-heading.notion-block--orange, .talk-quote.notion-block--orange { color: var(--nt-orange); }
+.talk-text.notion-block--yellow, .talk-heading.notion-block--yellow, .talk-quote.notion-block--yellow { color: var(--nt-yellow); }
+.talk-text.notion-block--green, .talk-heading.notion-block--green, .talk-quote.notion-block--green { color: var(--nt-green); }
+.talk-text.notion-block--blue, .talk-heading.notion-block--blue, .talk-quote.notion-block--blue { color: var(--nt-blue); }
+.talk-text.notion-block--purple, .talk-heading.notion-block--purple, .talk-quote.notion-block--purple { color: var(--nt-purple); }
+.talk-text.notion-block--pink, .talk-heading.notion-block--pink, .talk-quote.notion-block--pink { color: var(--nt-pink); }
+.talk-text.notion-block--red, .talk-heading.notion-block--red, .talk-quote.notion-block--red { color: var(--nt-red); }
 .profile-dialog-rest { margin-top: 18px; }
 .profile-dialog::backdrop { background: rgb(0 0 0 / .55); }
 .profile-dialog-head {
