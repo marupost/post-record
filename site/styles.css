@@ -6209,9 +6209,10 @@ body { font-size: 15px; }
 .share-copy-btn:hover .share-copy-icon,
 .share-copy-btn:focus-visible .share-copy-icon { animation: share-icon-swing .45s ease-out; }
 
-/* タグチップ（案Bぷにっ）：クリックできるタグだけ
- * （TAGクラウドの .badge／PC詳細のタグボタン）。非クリックの小さい
- * ラベルには付けない。タッチ端末は :active の潰れで代替する。 */
+/* タグチップ（案Bぷにっ）：TAGクラウドの .badge だけ。
+ * 非クリックの小さいラベルには付けない。
+ * タッチ端末は :active の潰れで代替する。
+ * PC詳細のタグボタンは下のG案に差し替え済み（2026-12-19 まる選択）。 */
 @keyframes tag-chip-squash {
   0% { transform: scale(1, 1); }
   35% { transform: scale(1.09, .84); }
@@ -6219,12 +6220,38 @@ body { font-size: 15px; }
   82% { transform: scale(1.03, .97); }
   100% { transform: scale(1, 1); }
 }
-.tag-cloud .badge, button.badge.pc-tag-btn { transform-origin: bottom center; }
-.tag-cloud .badge:hover, button.badge.pc-tag-btn:hover,
-.tag-cloud .badge:focus-visible, button.badge.pc-tag-btn:focus-visible {
+.tag-cloud .badge { transform-origin: bottom center; }
+.tag-cloud .badge:hover,
+.tag-cloud .badge:focus-visible {
   animation: tag-chip-squash .4s ease-out;
 }
-.tag-cloud .badge:active, button.badge.pc-tag-btn:active { transform: scale(1.07, .86); }
+.tag-cloud .badge:active { transform: scale(1.07, .86); }
+
+/* PC詳細タグ（案G硬影に沈む、2026-12-19 まる選択）：
+ * ぷにっと潰れる動きをやめ、タグ色を暗くした硬い影に沈む
+ * 押し込みにする（主ボタンの案Eと同じ質感）。
+ * 対象はPC詳細のタグボタンだけ。他のクリック可能タグ
+ * （TAGクラウド）は上のぷにっとのまま。
+ * 行間gap 5pxの中に影3pxが収まるので、配置は崩れない。 */
+button.badge.pc-tag-btn {
+  --pc-tag-shadow: color-mix(in srgb, var(--label-accent, var(--green)) 62%, #000);
+  box-shadow: 0 3px 0 var(--pc-tag-shadow);
+  transition: transform .1s, box-shadow .1s;
+}
+:root[data-theme="light"] button.badge.pc-tag-btn {
+  --pc-tag-shadow: color-mix(in srgb, var(--label-accent, #0099e6) 62%, #000);
+}
+button.badge.pc-tag-btn:hover,
+button.badge.pc-tag-btn:focus-visible {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--pc-tag-shadow),
+    0 0 0 1px var(--label-accent, var(--accent-text)), 0 0 10px var(--accent-glow);
+}
+button.badge.pc-tag-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--pc-tag-shadow),
+    0 0 0 1px var(--label-accent, var(--accent-text)), 0 0 10px var(--accent-glow);
+}
 
 /* 一覧カード（案C）：ホバーで浮いて少し傾き、影が伸びる。
  * TOPヒーロー（カルーセルが transform 制御）と台詞 .quote-card は対象外。
