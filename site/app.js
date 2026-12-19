@@ -1967,6 +1967,14 @@ function talkFlowHtml(items, opts = {}) {
         }
         return `<p class="talk-text"><a class="flow-link" href="${esc(item.src)}" target="_blank" rel="noopener noreferrer">${richTextHtml(item.caption || item.src)}</a></p>`;
       }
+      case "embed": {
+        // Notion公式埋め込みURL（/ebd/）だけiframe化する。通常URLは
+        // Notion側のframe-ancestorsで拒否されるため対象外。
+        const src = String(item.src ?? "");
+        if (!/^https:\/\/[a-z0-9-]+\.notion\.site\/ebd\/[0-9a-f]{32}$/.test(src)) return "";
+        const href = String(item.href ?? "");
+        return `<div class="flow-notion-embed"><iframe src="${esc(src)}" title="${esc(item.text || "embed")}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>${/^https:\/\//.test(href) ? `<p class="flow-notion-embed-fallback"><a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(item.text || href)}を別タブで開く</a></p>` : ""}</div>`;
+      }
       case "link": {
         // embed/bookmark由来の動画・ポスト埋め込みは、対応サービスだけ
         // iframe化する（同期済みJSONではlinkとして保存されている分も拾う）。

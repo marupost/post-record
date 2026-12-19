@@ -2233,6 +2233,26 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 }
 .profile-tab-panel-body > :first-child { margin-top: 0; }
 .profile-tab-panel-body > :last-child { margin-bottom: 0; }
+/* LETTERのお手紙フォーム埋め込み（Notion /ebd/）。地は白固定で
+ * ライト／ダークどちらでもフォームが読めるようにする。 */
+.flow-notion-embed iframe {
+  display: block;
+  width: 100%;
+  height: min(68dvh, 700px);
+  min-height: 480px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: #ffffff;
+}
+.flow-notion-embed-fallback { margin: 10px 0 0; text-align: right; }
+.flow-notion-embed-fallback a {
+  color: var(--profile-heading, var(--accent-text));
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .flow-notion-embed iframe { height: min(72dvh, 620px); min-height: 440px; }
+}
 .profile-tab-btn.notion-block--gray, .profile-tab-btn.notion-block-bg--gray,
 .profile-tab-panel.notion-block--gray, .profile-tab-panel.notion-block-bg--gray
   { --profile-color: #737373; --profile-heading: var(--nt-gray); }

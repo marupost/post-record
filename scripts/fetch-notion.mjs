@@ -3772,6 +3772,9 @@ const PROFILE_SUPPLEMENT_TITLES = ["SYSTEM-LIST", "LETTER", "SNS LIST"];
 // LETTER は補足所ページではなく、まる指定のお手紙フォーム
 // （フォームビルダー）ページ。URLはまる提示のものをそのまま使う。
 const PROFILE_LETTER_URL = "https://tmazs.notion.site/2f6975335d7b801197fedf2b111f75cb";
+// 通常URLはNotion側のframe-ancestorsで他サイト埋め込み拒否のため、
+// 公式の埋め込み用URL（/ebd/）を使う。開けない環境向けに通常URLも残す。
+const PROFILE_LETTER_EMBED_URL = "https://tmazs.notion.site/ebd/2f6975335d7b801197fedf2b111f75cb";
 function selectProfileSupplements(items) {
   const byTitle = new Map();
   for (const item of items ?? []) {
@@ -3815,7 +3818,7 @@ async function fetchTopProfile(linkTargets, supplementItems = []) {
           type: "toggle",
           text: "𝗟𝗘𝗧𝗧𝗘𝗥",
           color: "pink",
-          items: [{ type: "link", src: PROFILE_LETTER_URL, text: "お手紙" }],
+          items: [{ type: "embed", src: PROFILE_LETTER_EMBED_URL, href: PROFILE_LETTER_URL, text: "お手紙" }],
         });
         existingLabels.add("LETTER");
         profileSupplements += 1;
