@@ -3782,7 +3782,13 @@ function findTopProfileImage(items, pending = [], { captionIncludes = "", nameIn
   };
   return walk(items) ?? byName;
 }
-const PROFILE_SUPPLEMENT_TITLES = ["SYSTEM-LIST", "LETTER", "SNS LIST"];
+// 補足所ページ名はハイフン／空白のゆれを吸収して拾う
+// （「SYSTEM LIST」でも旧名「SYSTEM-LIST」でも同じ項目として扱う）。
+// 表示名はNotionのタイトルそのまま使う。
+const PROFILE_SUPPLEMENT_TITLES = ["SYSTEM LIST", "LETTER", "SNS LIST"];
+function profileSupplementKey(text) {
+  return topProfileLabel(text).replace(/[-_]+/gu, " ").replace(/\s+/gu, " ").trim();
+}
 // LETTER は補足所ページではなく、まる指定のお手紙フォーム
 // （フォームビルダー）ページ。URLはまる提示のものをそのまま使う。
 const PROFILE_LETTER_URL = "https://tmazs.notion.site/2f6975335d7b801197fedf2b111f75cb";
@@ -3793,11 +3799,11 @@ function selectProfileSupplements(items) {
   const byTitle = new Map();
   for (const item of items ?? []) {
     if (!item?.id || item.locked || item.cushion) continue;
-    const key = topProfileLabel(item.display?.title);
+    const key = profileSupplementKey(item.display?.title);
     if (key && !byTitle.has(key)) byTitle.set(key, item);
   }
   return PROFILE_SUPPLEMENT_TITLES
-    .map((title) => byTitle.get(topProfileLabel(title)))
+    .map((title) => byTitle.get(profileSupplementKey(title)))
     .filter(Boolean);
 }
 async function fetchTopProfile(linkTargets, supplementItems = []) {
@@ -3818,19 +3824,19 @@ async function fetchTopProfile(linkTargets, supplementItems = []) {
   });
   const items = extractTopProfileFlow(flow);
   if (!items.length) throw new Error("プロフィール欄（PROFILE トグル）が見つかりませんでした");
-  // 補足所の SYSTEM-LIST / SNS LIST と LETTER（お手紙フォーム）を、既存の
+  // 補足所の SYSTEM LIST（旧名 SYSTEM-LIST も可）/ SNS LIST と LETTER（お手紙フォーム）を、既存の
   // プロフィールトグルと同じ形で末尾へ足す。表示側はB案タブ式の
   // まま3列×3段になる。ルート側に同名トグルが増えた場合は重複させない。
   const existingLabels = new Set(topProfileToggleLabels(items));
   let profileSupplements = 0;
   const supplementByTitle = new Map(selectProfileSupplements(supplementItems)
-    .map((item) => [topProfileLabel(item.display?.title), item]));
+    .map((item) => [profileSupplementKey(item.display?.title), item]));
   for (const supplementTitle of PROFILE_SUPPLEMENT_TITLES) {
     if (supplementTitle === "LETTER") {
       if (!existingLabels.has("LETTER")) {
         items.push({
           type: "toggle",
-          text: "𝗟𝗘𝗧𝗧𝗘𝗥",
+          text: "LETTER",
           color: "pink",
           items: [{ type: "embed", src: PROFILE_LETTER_EMBED_URL, href: PROFILE_LETTER_URL, text: "お手紙" }],
         });
@@ -3839,10 +3845,11 @@ async function fetchTopProfile(linkTargets, supplementItems = []) {
       }
       continue;
     }
-    const supplement = supplementByTitle.get(topProfileLabel(supplementTitle));
+    const supplement = supplementByTitle.get(profileSupplementKey(supplementTitle));
     if (!supplement) continue;
     const title = String(supplement.display?.title ?? "").trim();
-    if (!title || existingLabels.has(topProfileLabel(title))) continue;
+    if (!title || [...existingLabels].some(
+      (label) => profileSupplementKey(label) === profileSupplementKey(title))) continue;
     try {
       const supplementFlow = await fetchPageFlow(supplement.id, {
         maxDepth: 8,
