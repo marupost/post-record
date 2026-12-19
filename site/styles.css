@@ -3086,6 +3086,7 @@ details.session-timeline-entry > summary.session-timeline-head:focus-visible { c
 .flow-link { color: var(--green); word-break: break-all; }
 .flow-link:hover { color: var(--accent-text); }
 .flow-inline-link { text-decoration: underline; text-underline-offset: 2px; }
+.flow-inline-code { font-family: var(--mono); font-size: .92em; background: var(--hover-wash); border-radius: 3px; padding: 0 .25em; }
 /* 色指定なし本文リンク J5-B1（まる指定 2026-12-16）:
  * 通常時は黒文字（ダークは白文字）＋中灰の細い下線、
  * ホバー／フォーカス時だけ下線が玩具カラーの虹になる。

@@ -316,7 +316,16 @@ function flowRichHtml(segments, fallbackText, options = {}) {
   if (!Array.isArray(segments) || !segments.length) return richTextHtml(fallbackText);
   return segments.map((seg) => {
     const cls = notionTextColorClass(seg?.c);
-    const html = richTextHtml(seg?.t ?? "");
+    let html = richTextHtml(seg?.t ?? "");
+    // Notionの装飾（太字・斜体・下線・取消・コード）も引き継ぐ。
+    // プロフィールの色付き見出しは太字＋色のため、装飾を落とすと
+    // 色付き文字が反映されていないように見えていた。
+    const deco = String(seg?.a ?? "");
+    if (deco.includes("c")) html = `<code class="flow-inline-code">${html}</code>`;
+    if (deco.includes("s")) html = `<s>${html}</s>`;
+    if (deco.includes("u")) html = `<u>${html}</u>`;
+    if (deco.includes("i")) html = `<em>${html}</em>`;
+    if (deco.includes("b")) html = `<strong>${html}</strong>`;
     const href = options.noLink ? "" : flowSegmentHref(seg);
     if (href) {
       const external = !href.startsWith("#");
@@ -2870,7 +2879,7 @@ function renderTopProfile() {
           ${toggles.map((t, i) => `<button type="button" class="talk-tab-btn profile-tab-btn${notionBlockColorClass(t.color)}${i === profileTabIdx ? " active" : ""}" id="profile-tab-${i}" data-sec="${i}" role="tab" aria-selected="${i === profileTabIdx}" aria-controls="profile-panel-${i}" tabindex="${i === profileTabIdx ? 0 : -1}">${esc(t.text || `その${i + 1}`)}</button>`).join("")}
         </div>
         ${toggles.map((t, i) => `<section class="talk-sec profile-tab-panel${notionBlockColorClass(t.color)}${i === profileTabIdx ? " active" : ""}" id="profile-panel-${i}" data-sec="${i}" role="tabpanel" aria-labelledby="profile-tab-${i}"${i === profileTabIdx ? "" : " hidden"}>
-          <h3 class="profile-tab-panel-title">${esc(t.text || `その${i + 1}`)}</h3>
+          <h3 class="profile-tab-panel-title">${t.rich ? flowRichHtml(t.rich, t.text, { noLink: true }) : esc(t.text || `その${i + 1}`)}</h3>
           <div class="profile-tab-panel-body">${talkFlowHtml(t.items)}</div>
         </section>`).join("")}
       </div>` : "";
@@ -4815,8 +4824,10 @@ function bindDetailLinks() {
   document.addEventListener("click", (e) => {
     const backBtn = e.target.closest?.("[data-detail-back]");
     if (backBtn) {
-      if (history.length > 1) history.back();
-      else location.hash = backBtn.dataset.detailBack;
+      // 「一覧へ」は遷移元（TOP等）ではなく、詳細の種類に応じた
+      // 一覧タブへ常に戻る。履歴で戻るとTOP等へ帰ってしまうため。
+      location.hash = backBtn.dataset.detailBack;
+      window.scrollTo(0, 0);
       return;
     }
     const shareBtn = e.target.closest?.("[data-share-db]");

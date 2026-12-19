@@ -202,7 +202,10 @@ const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
 //     続く形でも、名前がPC／よその子のタイトルと一意に一致する
 //     場合だけ詳細ページへのリンクとして補完する（まる質問
 //     2026-12-17、墓下 乙巴・猫宮 与七のカード例）。
-const FLOW_VERSION = 12;
+// v13: rich text の装飾（太字・斜体・下線・取消・コード）も保持する。
+//     プロフィールの色付き見出し等は太字＋色で、装飾を落とすと
+//     色付き文字の一部が反映されていないように見えていた。
+const FLOW_VERSION = 13;
 // 詳細本文1ページ分のブロック取得API呼び出し上限。コールアウト＋
 // カラム等の入れ子が多いページは1項目で4回程度使うため、
 // 65人分並ぶようなページでは300回近く必要になる。
@@ -1432,11 +1435,20 @@ async function fetchPageFlow(pageId, opts = {}) {
       const color = RICH_COLORS.has(raw) || (raw.endsWith("_background")
         && RICH_COLORS.has(raw.slice(0, -"_background".length))) ? raw : "default";
       const href = segmentHref(t);
+      const ann = t.annotations ?? {};
+      const deco = [ann.bold && "b", ann.italic && "i", ann.underline && "u",
+        ann.strikethrough && "s", ann.code && "c"].filter(Boolean).join("");
       const last = segs.at(-1);
-      if (last && last.c === color && (last.href ?? null) === href) last.t += text;
-      else segs.push(href ? { t: text, c: color, href } : { t: text, c: color });
+      if (last && last.c === color && (last.href ?? null) === href
+        && (last.a ?? "") === deco) last.t += text;
+      else {
+        const seg = { t: text, c: color };
+        if (href) seg.href = href;
+        if (deco) seg.a = deco;
+        segs.push(seg);
+      }
     }
-    if (!segs.some((seg) => seg.c !== "default" || seg.href)) return null;
+    if (!segs.some((seg) => seg.c !== "default" || seg.href || seg.a)) return null;
     // text 側の trim と揃える
     while (segs.length) {
       segs[0].t = segs[0].t.replace(/^\s+/, "");
