@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T16:54:40.891Z",
+  "generatedAt": "2026-12-19T17:19:29.501Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -100,21 +100,18 @@
   "bodies": {
     "total": 4342,
     "fetched": 300,
-    "refetched": 289,
-    "kept": 2939,
-    "pending": 1103,
+    "refetched": 300,
+    "kept": 3239,
+    "pending": 803,
     "pendingByDb": {
-      "records": 623,
-      "others-children": 480
+      "others-children": 266,
+      "records": 537
     },
     "fetchByDb": {
-      "pc": 10,
-      "games": 50,
-      "records": 229,
-      "others-children": 10,
-      "imagesongs": 1
+      "records": 86,
+      "others-children": 214
     },
-    "refetchPending": 1103,
+    "refetchPending": 803,
     "failed": 0,
     "pruned": 0,
     "encrypted": 16,
@@ -177,12 +174,12 @@
   },
   "shareStubs": {
     "total": 3409,
-    "written": 229,
-    "unchanged": 3180,
+    "written": 86,
+    "unchanged": 3323,
     "pruned": 0,
-    "ogGenerated": 229,
-    "ogCached": 3180,
-    "ogBytes": 112756308,
+    "ogGenerated": 86,
+    "ogCached": 3323,
+    "ogBytes": 112886262,
     "ogFailed": 0
   }
 }
