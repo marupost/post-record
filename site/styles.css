@@ -2253,6 +2253,59 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 @media (max-width: 640px) {
   .flow-notion-embed iframe { height: min(72dvh, 620px); min-height: 440px; }
 }
+/* SNS LISTのURL直置きリンク（A案ベタ塗りボタン、まる選択
+ * 2026-12-19）。橙→紫→青→緑→桃→赤の順に循環し、ライト／
+ * ダークとも同じベタ塗り＋白文字。行き先ドメインは小さく添える。 */
+.sns-link-row { margin: 12px 0 0; }
+.sns-link-row + .sns-link-row { margin-top: 10px; }
+.sns-link-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  color: #ffffff;
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.sns-link-btn--orange { background: #e66a00; }
+.sns-link-btn--purple { background: #7c3aed; }
+.sns-link-btn--blue { background: #0066ff; }
+.sns-link-btn--green { background: #00a651; }
+.sns-link-btn--pink { background: #ec407a; }
+.sns-link-btn--red { background: #f03228; }
+.sns-link-btn:hover { filter: brightness(1.08); }
+.sns-link-btn:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.sns-link-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sns-link-sub {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: rgb(255 255 255 / .82);
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sns-link-arrow { flex: none; margin-left: auto; font-size: 15px; }
+@media (max-width: 640px) {
+  .sns-link-btn { gap: 8px; min-height: 48px; padding: 9px 14px; }
+  .sns-link-label { font-size: 14px; }
+  .sns-link-sub { font-size: 11px; }
+}
 .profile-tab-btn.notion-block--gray, .profile-tab-btn.notion-block-bg--gray,
 .profile-tab-panel.notion-block--gray, .profile-tab-panel.notion-block-bg--gray
   { --profile-color: #737373; --profile-heading: var(--nt-gray); }

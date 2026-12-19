@@ -1780,6 +1780,37 @@ function flowTextLength(items) {
   return n;
 }
 
+// SNS LIST（プロフィール）のURL直置きリンクは、A案ベタ塗りボタンで
+// 出す（まる選択 2026-12-19）。原文・リンク先は変えず、ラベルは
+// URL由来（@ユーザー名等）か機能表示（招待リンク）、行き先ドメインを
+// 小さく添える。色は橙→紫→青→緑→桃→赤の順に循環する。
+const SNS_LINK_BUTTON_COLORS = ["orange", "purple", "blue", "green", "pink", "red"];
+function snsLinkButtonHtml(src, labelText, opts) {
+  const href = String(src ?? "").trim();
+  if (!/^https?:\/\//i.test(href)) return "";
+  let url;
+  try { url = new URL(href); } catch { return ""; }
+  const host = url.hostname.replace(/^www\./i, "");
+  const segments = url.pathname.split("/").filter(Boolean).map((seg) => {
+    try { return decodeURIComponent(seg); } catch { return seg; }
+  });
+  const inviteSeg = segments.find((seg) => /^(invitations?|invite)$/i.test(seg));
+  const given = String(labelText ?? "").trim();
+  let label = given && given !== href ? given : "";
+  let sub = host;
+  if (inviteSeg) {
+    if (!label) label = "招待リンク";
+    sub = `${host}/${inviteSeg}/…`;
+  } else if (!label) {
+    label = segments.at(-1) || host;
+    if (segments.length > 1) sub = `${host}/${segments[0]}/…`;
+  }
+  const idx = Number(opts?.snsLinkIndex ?? 0);
+  if (opts) opts.snsLinkIndex = idx + 1;
+  const color = SNS_LINK_BUTTON_COLORS[idx % SNS_LINK_BUTTON_COLORS.length];
+  return `<p class="sns-link-row"><a class="sns-link-btn sns-link-btn--${color}" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(href)}" aria-label="${esc(label)}（${esc(host)}）を別タブで開く"><span class="sns-link-label">${esc(label)}</span>${sub ? `<span class="sns-link-sub">${esc(sub)}</span>` : ""}<span class="sns-link-arrow" aria-hidden="true">↗</span></a></p>`;
+}
+
 function talkFlowHtml(items, opts = {}) {
   let numbered = 0;
   if (opts.rel) {
@@ -1983,9 +2014,25 @@ function talkFlowHtml(items, opts = {}) {
           const tweet = embed.includes("platform.twitter.com");
           return `<figure class="talk-figure${opts.notionImages ? " flow-figure--notion" : ""}"><div class="${tweet ? "flow-tweet" : "flow-video"}"><iframe src="${esc(embed)}" title="${tweet ? "post" : "video"}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${item.text ? `<figcaption class="talk-caption">${flowRichHtml(item.rich, item.text)}</figcaption>` : ""}</figure>`;
         }
+        if (opts.snsLinks) {
+          const btn = snsLinkButtonHtml(item.src, item.text, opts);
+          if (btn) return btn;
+        }
         return `<p class="talk-text"><a class="flow-link" href="${esc(item.src)}" target="_blank" rel="noopener noreferrer">${item.text ? flowRichHtml(item.rich, item.text, { noLink: true }) : esc(item.src)}</a></p>`;
       }
       case "text": {
+        // SNS LISTで段落全体がURL直置き（リンク付き文字含む）の場合も
+        // 同じボタンにする。文章中のリンクは原文のまま触らない。
+        if (opts.snsLinks && (!item.style || item.style === "paragraph")) {
+          const text = String(item.text ?? "").trim();
+          const segHref = Array.isArray(item.rich) && item.rich.length === 1
+            ? flowSegmentHref(item.rich[0]) : "";
+          const bare = /^https?:\/\/\S+$/.test(text) ? text : "";
+          if (bare || (segHref && String(item.rich[0]?.t ?? "").trim() === segHref)) {
+            const btn = snsLinkButtonHtml(bare || segHref, "", opts);
+            if (btn) return btn;
+          }
+        }
         if (item.style === "to_do") return `<p class="talk-text talk-li${notionBlockColorClass(item.color)}"><span class="talk-li-mark">${item.checked ? "☑" : "☐"}</span>${flowRichHtml(item.rich, item.text)}</p>`;
         if (item.style === "equation") return `<p class="talk-text flow-equation">${richTextHtml(item.text, { equation: true })}</p>`;
         if (item.style === "child_page" || item.style === "child_database") return `<p class="flow-child">${richTextHtml(item.text)}</p>`;
@@ -3022,7 +3069,7 @@ function renderTopProfile() {
         </div>
         ${toggles.map((t, i) => `<section class="talk-sec profile-tab-panel${notionBlockColorClass(t.color)}${i === profileTabIdx ? " active" : ""}" id="profile-panel-${i}" data-sec="${i}" role="tabpanel" aria-labelledby="profile-tab-${i}"${i === profileTabIdx ? "" : " hidden"}>
           <h3 class="profile-tab-panel-title">${t.rich ? flowRichHtml(t.rich, t.text, { noLink: true }) : esc(t.text || `その${i + 1}`)}</h3>
-          <div class="profile-tab-panel-body">${talkFlowHtml(t.items)}</div>
+          <div class="profile-tab-panel-body">${talkFlowHtml(t.items, { snsLinks: String(t.text ?? "").normalize("NFKC").trim().toUpperCase() === "SNS LIST" })}</div>
         </section>`).join("")}
       </div>` : "";
       box.innerHTML = toggles.length
