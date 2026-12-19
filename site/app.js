@@ -1408,7 +1408,7 @@ function sessionTableHtml(visible, pcObjById) {
     <article class="session-table-row session-table-row--locked"${tipAttr}>
       <span class="session-table-cell session-table-cell--date">${esc(date)}</span>
       <span class="session-table-cell session-table-cell--system"><span class="session-table-none">—</span></span>
-      <span class="session-table-cell session-table-cell--title"><span class="session-table-play" aria-hidden="true">▶</span>${lockIcon()}<span class="session-table-title-text">合言葉付き</span><button type="button" class="lock-btn session-table-lock-btn" data-lock-db="records" data-lock-id="${esc(r.id)}" data-title="鍵付きページ"${hintAttr} aria-label="合言葉を入力して開く">開く</button></span>
+      <span class="session-table-cell session-table-cell--title">${lockIcon()}<span class="session-table-title-text">合言葉付き</span><button type="button" class="lock-btn session-table-lock-btn" data-lock-db="records" data-lock-id="${esc(r.id)}" data-title="鍵付きページ"${hintAttr} aria-label="合言葉を入力して開く">開く</button></span>
       <span class="session-table-cell session-table-cell--role"><span class="session-table-none">—</span></span>
       <span class="session-table-cell session-table-cell--pc">${pc.html}</span>
     </article>`;
@@ -1422,7 +1422,7 @@ function sessionTableHtml(visible, pcObjById) {
     <article class="session-table-row" tabindex="0" role="button" data-detail-db="records" data-detail-id="${esc(r.id)}" aria-label="${esc(aria)}"${tipAttr}>
       <span class="session-table-cell session-table-cell--date">${esc(date)}</span>
       <span class="session-table-cell session-table-cell--system">${system || `<span class="session-table-none">—</span>`}</span>
-      <span class="session-table-cell session-table-cell--title"><span class="session-table-play" aria-hidden="true">▶</span><span class="session-table-title-text">${richTextHtml(r.title)}</span></span>
+      <span class="session-table-cell session-table-cell--title"><span class="session-table-title-text">${richTextHtml(r.title)}</span></span>
       <span class="session-table-cell session-table-cell--role">${role || `<span class="session-table-none">—</span>`}</span>
       <span class="session-table-cell session-table-cell--pc">${pc.html}</span>
     </article>`;
