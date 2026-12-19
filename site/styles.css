@@ -6403,6 +6403,26 @@ button.badge.pc-tag-btn:active {
     0 0 12px color-mix(in srgb, var(--hover-color, var(--accent)) 28%, transparent);
 }
 
+/* PC詳細のILLUST・MEMOカードはPC色で枠取り（2026-12-19 まる希望）。
+ * 一覧カードのホバー循環色・J案の循環色硬影より、そのPCの色
+ * （--pc-color、詳細本文に付く）を優先する。ライト／ダーク共通で、
+ * 通常時はPC色寄りの枠＋硬影、ホバー／フォーカス時は枠・影・
+ * 発光ともPC色にする。色未設定PCは従来通りアクセント色。
+ * 記録カード等、他の一覧カードの循環色はそのまま。 */
+:root .pc-detail :is(.pc-uni-panel--e, .pc-uni-panel--memo) .childdb-grid-card,
+:root .pc-detail .childdb-grid--memo .childdb-grid-card {
+  border-color: color-mix(in srgb, var(--pc-color, var(--accent)) 65%, var(--line));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pc-color, var(--accent)) 35%, var(--line)),
+    3px 3px 0 color-mix(in srgb, var(--pc-color, var(--accent)) 50%, transparent);
+}
+:root .pc-detail :is(.pc-uni-panel--e, .pc-uni-panel--memo) .childdb-grid-card:is(:hover, :focus-visible),
+:root .pc-detail .childdb-grid--memo .childdb-grid-card:is(:hover, :focus-visible) {
+  border-color: var(--pc-color, var(--accent));
+  box-shadow: 0 0 0 1px var(--pc-color, var(--accent)),
+    4px 4px 0 color-mix(in srgb, var(--pc-color, var(--accent)) 55%, transparent),
+    0 0 12px color-mix(in srgb, var(--pc-color, var(--accent)) 28%, transparent);
+}
+
 /* SESSION表示形式の切り替え（2026-12-19 まる選択）。
  * 既定はA案横並び2列（list、画像左42%・右にタイトル／タグ／GM・PL・PC）、
  * 右上アイコンで従来グリッド（grid）と切り替える。影・ホバー色は既存仕様のまま。 */
