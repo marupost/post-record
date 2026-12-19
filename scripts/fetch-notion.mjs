@@ -3140,6 +3140,7 @@ const DISPLAY = {
 function optionColorNames(prop) {
   if (!prop) return null;
   if (prop.type === "select") return prop.select?.color ?? null;
+  if (prop.type === "status") return prop.status?.color ?? null;
   if (prop.type === "multi_select") return (prop.multi_select ?? []).map((o) => o?.color ?? null);
   return null;
 }
@@ -4291,6 +4292,7 @@ async function main() {
             // lockedDisplay に分けて暗号文側へ入れる（まる指定
             // 2026-12-17）。状態が非表示の記録はこの手前で除外済み。
             display.systemColors = optionColorNames(props["システム"]);
+            display.statusColors = optionColorNames(props["状態"]);
             display.roleColors = optionColorNames(props["立場"]);
             display.formatColors = optionColorNames(props["形式"]);
             const publicDisplay = {
@@ -4356,9 +4358,10 @@ async function main() {
               }
             }
             if (db.key === "records") {
-              // システム／立場／形式のラベル色を値ごとに固定するため、
-              // Notion の選択肢色をそのまま持ち回る。
+              // システム／状態／立場／形式のラベル色は Notion の
+              // 選択肢色をそのまま持ち回る（まる指定 2026-12-19）。
               d.systemColors = optionColorNames(props["システム"]);
+              d.statusColors = optionColorNames(props["状態"]);
               d.roleColors = optionColorNames(props["立場"]);
               d.formatColors = optionColorNames(props["形式"]);
             }
@@ -4368,6 +4371,13 @@ async function main() {
               d.hairColors = optionColorNames(props["髪色"]);
               d.eyeColors = optionColorNames(props["瞳色"]);
               d.attributeColors = optionColorNames(props["属性"]);
+            }
+            if (db.key === "people") {
+              d.groupColors = optionColorNames(props["集合"]);
+              d.relationColors = optionColorNames(props["関係"]);
+            }
+            if (db.key === "works") {
+              d.kindColors = optionColorNames(props["選択"]);
             }
             if (db.key === "tags") {
               d.iconColor = pageIconColorName(page.icon);

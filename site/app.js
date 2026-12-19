@@ -47,7 +47,10 @@ function notionColorClass(color) {
 
 function colorBadges(values, colors) {
   const list = asArray(values);
-  const cols = Array.isArray(colors) ? colors : [];
+  // 同期側は select の色を文字列、multi_select の色を配列で渡す。
+  // 文字列を落とすと Notion の色が付かず既定色になるため、両方受ける
+  // （まる指定 2026-12-19: ラベル色は Notion の色を引き継ぐ）。
+  const cols = Array.isArray(colors) ? colors : [colors];
   return list.map((s, i) => `<span class="badge ${notionColorClass(cols[i])}">${richTextHtml(s)}</span>`).join("");
 }
 
@@ -1128,25 +1131,22 @@ function renderPc(data, query, filters) {
 }
 
 // ---- SESSIONタブ ----
-// システム／立場／形式のラベル色は値ごとに固定する。
-// 同期で Notion の選択肢色（systemColors 等）が届けばそれを使い、
-// 無い古い JSON では値のハッシュで決定的に色を割り当てるので、
-// 同じ値は一覧でも詳細でもいつも同じ色になる。
-const SESSION_TAG_COLORS = ["red", "blue", "yellow", "green", "purple", "pink", "orange", "brown"];
-function sessionTagColorName(kind, value, notionColor) {
-  if (typeof notionColor === "string" && NOTION_COLOR_NAMES.has(notionColor)
-      && notionColor !== "default" && notionColor !== "gray") return notionColor;
-  const text = `${kind}:${String(value ?? "").trim()}`;
-  let h = 0;
-  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0;
-  return SESSION_TAG_COLORS[h % SESSION_TAG_COLORS.length];
+// システム／状態／立場／形式のラベル色は、同期で届く Notion の
+// 選択肢色（systemColors 等）をそのまま使う（まる指定 2026-12-19）。
+// default / gray も Notion の灰色として引き継ぐ。以前はこの2色を
+// 除外して値のハッシュで色を割り当てていたため、灰色の「GM less」が
+// 茶色になっていた。色が無い古い JSON では色を invent せず default
+// （灰色）にする。
+function sessionTagColorName(notionColor) {
+  return typeof notionColor === "string" && NOTION_COLOR_NAMES.has(notionColor)
+    ? notionColor : "default";
 }
 function sessionTagHtml(kind, value, notionColor) {
   const v = asString(value).trim();
   if (!v) return "";
-  if (kind === "status") return `<span class="session-tag session-tag--status">${richTextHtml(v)}</span>`;
-  const color = sessionTagColorName(kind, v, notionColor);
-  return `<span class="session-tag notion-color--${color}">${richTextHtml(v)}</span>`;
+  const color = sessionTagColorName(notionColor);
+  const statusCls = kind === "status" ? " session-tag--status" : "";
+  return `<span class="session-tag${statusCls} notion-color--${color}">${richTextHtml(v)}</span>`;
 }
 function sessionTagsHtml(display, opts = {}) {
   const d = display ?? {};
@@ -1154,7 +1154,7 @@ function sessionTagsHtml(display, opts = {}) {
   return [
     sessionTagHtml("system", d.system, firstColor(d.systemColors)),
     // SESSION カードでは状態タグ（終幕 等）を出さない。詳細では出す。
-    opts.hideStatus ? "" : sessionTagHtml("status", d.status),
+    opts.hideStatus ? "" : sessionTagHtml("status", d.status, firstColor(d.statusColors)),
     sessionTagHtml("role", d.role, firstColor(d.roleColors)),
     sessionTagHtml("format", d.format, firstColor(d.formatColors)),
   ].filter(Boolean).join("");
@@ -2057,6 +2057,10 @@ function personRelations(p) {
   return asArray(p.display?.relation ?? p.properties?.["関係"])
     .map((v) => asString(v).trim()).filter(Boolean);
 }
+function personRelationColors(p) {
+  const colors = p.display?.relationColors;
+  return Array.isArray(colors) ? colors : [colors];
+}
 
 function youCardHtml(p, opts = {}) {
   const { together, played, total } = peopleCounts(p);
@@ -2068,7 +2072,7 @@ function youCardHtml(p, opts = {}) {
       ${opts.hideHead ? "" : `<div class="you-card-head">
         ${personIconHtml(p, "card")}
         <h3 class="you-name">${richTextHtml(p.title)}</h3>
-        ${relations.length ? `<span class="you-relations">${relations.map((r) => `<span class="you-relation">${richTextHtml(r)}</span>`).join("")}</span>` : ""}
+        ${relations.length ? `<span class="you-relations">${relations.map((r, i) => `<span class="you-relation ${notionColorClass(personRelationColors(p)[i])}">${richTextHtml(r)}</span>`).join("")}</span>` : ""}
       </div>`}
       <p class="you-total">合計 <span class="you-total-num">${total}</span> 回</p>
       <div class="you-bar" role="img" aria-label="合計 ${total} 回（同卓 ${together} 回、遊んだ ${played} 回）">
@@ -3883,8 +3887,7 @@ function sessionPopupHtml(kind, item) {
       ${rows ? `<div class="detail-rows">${rows}</div>` : ""}
       ${item.locked ? "" : `<p class="tag-popup-foot"><a href="#pc/${esc(item.id)}" data-session-popup-close>詳細プロフィール →</a></p>`}`;
   }
-  const chips = [asString(d.group), asString(d.relation)].filter(Boolean)
-    .map((s) => `<span class="badge">${richTextHtml(s)}</span>`).join("");
+  const chips = colorBadges(d.group, d.groupColors) + colorBadges(d.relation, d.relationColors);
   return `
     <h3 class="tag-preview-name">${richTextHtml(item.title)}</h3>
     ${chips ? `<div class="badge-row">${chips}</div>` : ""}
@@ -4312,8 +4315,7 @@ function personDetailHtml(data, person) {
   const illusts = memos.filter((m) => memoIsImage(m) && !m.cushion && !m.locked);
   const hiddenMemos = memos.filter((m) => m.cushion || m.locked);
   const games = gamesForPerson(data, person);
-  const chips = [asString(d.group), ...asArray(d.relation).map(asString)].filter(Boolean)
-    .map((x) => `<span class="badge">${richTextHtml(x)}</span>`).join("");
+  const chips = colorBadges(d.group, d.groupColors) + colorBadges(d.relation, d.relationColors);
   // 概要タブは無くし、概要（合計バー＋本文）は左の名前の下にそのまま置く。
   const overview = `<div class="person-summary">${youCardHtml(person, { hideRelation: true, hideHead: true })}
     <div class="detail-body-slot" id="detail-body"><p class="hint">本文を読み込んでいます…</p></div></div>`;

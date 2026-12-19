@@ -1070,6 +1070,13 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   letter-spacing: .04em;
   white-space: nowrap;
 }
+.you-relation[class*="notion-color--"] {
+  background: var(--label-bg); color: var(--label-fg);
+  border: 1px solid var(--label-border);
+}
+:root[data-theme="light"] .you-relation[class*="notion-color--"] {
+  background: var(--label-border); border-color: var(--label-border); color: #ffffff;
+}
 .you-total { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
 .you-total-num { font-size: 16px; font-weight: 700; color: var(--ink-strong); font-family: var(--mono); }
 .you-bar {
