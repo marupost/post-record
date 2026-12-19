@@ -2143,7 +2143,7 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   transform: rotate(-6deg);
 }
 .profile-hero-sticker[hidden] { display: none; }
-/* B案タブ式：タブは3列×2段（スマホ幅も3列のまま）。
+/* B案タブ式：タブは3列（補足所3項目を足して3段、スマホ幅も3列のまま）。
  * 非選択は白地（ダークはカード地）＋色枠、選択中はその色の
  * ベタ塗り＋白文字。パネルは選択中の色の枠で、中身を全幅で
  * 大きく読めるようにする。色は notion-block--* ごとに
@@ -2166,6 +2166,8 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   font-size: 14px;
   font-weight: 700;
   letter-spacing: .04em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
   padding: 10px 6px;
   text-align: center;
 }
@@ -2261,7 +2263,7 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   .profile-trigger { width: 40px; height: 38px; }
   .profile-trigger img { width: 36px; height: 36px; }
   .profile-dialog { padding: 14px 14px 18px; width: calc(100% - 20px); }
-  /* スマホ幅もタブは3列×2段のまま。ステッカーは少し小さく。 */
+  /* スマホ幅もタブは3列のまま。ステッカーは少し小さく。 */
   .profile-hero { margin-bottom: 34px; }
   .profile-hero-img { max-height: 160px; }
   .profile-hero-sticker {

@@ -167,6 +167,9 @@ const DETAIL_IMAGES_DIR = join(SESSIONS_DIR, "detail");
 // ルートページ（POST LOG）右カラムのプロフィール欄。MENU / PROFILE /
 // TRPG / LIKE / GOOD AT / DISLIKE / NOT GOOD AT のトグルと貼り付け画像は
 // どのDBにも属さないため、従来は同期対象外でサイトに出ていなかった。
+// MENU のボタン自体は Notion API で中身を取得できないため、まる指定
+// （2026-12-19）の3項目は補足所DBの同名ページ本文を同期して
+// プロフィールの追加タブとして出す。URLは推測しない。
 const ROOT_PAGE_ID = "22597533-5d7b-8050-98a7-e540760e7031";
 const TOP_PROFILE_DIR = join(SESSIONS_DIR, "top-profile");
 const BODY_MANIFEST = join(DATA_DIR, "page-bodies.json");
@@ -3765,7 +3768,19 @@ function findTopProfileImage(items, pending = [], { captionIncludes = "", nameIn
   };
   return walk(items) ?? byName;
 }
-async function fetchTopProfile(linkTargets) {
+const PROFILE_SUPPLEMENT_TITLES = ["SYSTEM-LIST", "PL SYSTEM-LIST", "SNS LIST"];
+function selectProfileSupplements(items) {
+  const byTitle = new Map();
+  for (const item of items ?? []) {
+    if (!item?.id || item.locked || item.cushion) continue;
+    const key = topProfileLabel(item.display?.title);
+    if (key && !byTitle.has(key)) byTitle.set(key, item);
+  }
+  return PROFILE_SUPPLEMENT_TITLES
+    .map((title) => byTitle.get(topProfileLabel(title)))
+    .filter(Boolean);
+}
+async function fetchTopProfile(linkTargets, supplementItems = []) {
   const pending = [];
   const flow = await fetchPageFlow(ROOT_PAGE_ID, {
     maxDepth: 8,
@@ -3783,6 +3798,41 @@ async function fetchTopProfile(linkTargets) {
   });
   const items = extractTopProfileFlow(flow);
   if (!items.length) throw new Error("プロフィール欄（PROFILE トグル）が見つかりませんでした");
+  // 補足所の SYSTEM-LIST / PL SYSTEM-LIST / SNS LIST を、既存の
+  // プロフィールトグルと同じ形で末尾へ足す。表示側はB案タブ式の
+  // まま3列×3段になる。ルート側に同名トグルが増えた場合は重複させない。
+  const existingLabels = new Set(topProfileToggleLabels(items));
+  let profileSupplements = 0;
+  for (const supplement of selectProfileSupplements(supplementItems)) {
+    const title = String(supplement.display?.title ?? "").trim();
+    if (!title || existingLabels.has(topProfileLabel(title))) continue;
+    try {
+      const supplementFlow = await fetchPageFlow(supplement.id, {
+        maxDepth: 8,
+        maxCalls: DETAIL_MAX_CALLS,
+        linkTargets,
+        download: async (url) => {
+          const i = pending.length;
+          pending.push(url);
+          return `pending-top-profile-${i}`;
+        },
+        onTruncate: (calls) => console.warn(
+          `  ⚠ プロフィール追加項目の本文取得を打ち切りました（${calls}回）: ${title}`),
+      });
+      const inner = cleanTopProfileItems(supplementFlow);
+      if (!topProfileMeaningful(inner)) continue;
+      items.push({
+        type: "toggle",
+        text: title,
+        ...(supplement.display?.iconColor ? { color: supplement.display.iconColor } : {}),
+        items: inner,
+      });
+      existingLabels.add(topProfileLabel(title));
+      profileSupplements += 1;
+    } catch (err) {
+      console.warn(`  ⚠ プロフィール追加項目の取得に失敗しました: ${title} ${err.message}`);
+    }
+  }
   let images = 0;
   const replaceImages = async (list) => {
     for (const it of list ?? []) {
@@ -3825,8 +3875,8 @@ async function fetchTopProfile(linkTargets) {
     "profile-header", 1400);
   await writeFile(join(DATA_DIR, "top-profile.json"),
     JSON.stringify({ generatedAt: new Date().toISOString(), flow: items, trigger, header }), "utf-8");
-  console.log(`  → ルートページのプロフィール欄を data/top-profile.json に保存（画像 ${images} 件、入口画像 ${trigger ? "あり" : "なし"}、ヘッダー画像 ${header ? "あり" : "なし"}）`);
-  return { items: items.length, images, trigger: Boolean(trigger), header: Boolean(header) };
+  console.log(`  → ルートページのプロフィール欄を data/top-profile.json に保存（画像 ${images} 件、追加項目 ${profileSupplements} 件、入口画像 ${trigger ? "あり" : "なし"}、ヘッダー画像 ${header ? "あり" : "なし"}）`);
+  return { items: items.length, images, profileSupplements, trigger: Boolean(trigger), header: Boolean(header) };
 }
 
 // ---- 共有サムネイル（OGP）スタブ生成 ----
@@ -4391,6 +4441,10 @@ async function main() {
             if (db.key === "works") {
               d.kindColors = optionColorNames(props["選択"]);
             }
+            if (db.key === "supplements") {
+              // プロフィール追加タブの色に使う（ページアイコンの色）。
+              d.iconColor = pageIconColorName(page.icon);
+            }
             if (db.key === "tags") {
               d.iconColor = pageIconColorName(page.icon);
               d.groupColor = optionColorNames(props["大分類"]);
@@ -4602,7 +4656,7 @@ async function main() {
   // ルートページ右カラムのプロフィール欄（トグル・貼り付け画像）。
   // 失敗しても前回の top-profile.json を残し、同期全体は止めない。
   try {
-    summary.topProfile = await fetchTopProfile(buildLinkTargets(itemsByDb));
+    summary.topProfile = await fetchTopProfile(buildLinkTargets(itemsByDb), itemsByDb.supplements ?? []);
   } catch (err) {
     console.warn(`  ⚠ プロフィール欄の取得に失敗しました（前回の表示を維持）: ${err.message}`);
   }
@@ -4625,7 +4679,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, pageIconOf, downloadPeopleIcons, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
