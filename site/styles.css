@@ -6183,3 +6183,64 @@ body { font-size: 15px; }
 :root[data-theme="light"] .person-record-card:is(:hover, :focus-visible) .person-record-card-title {
   color: color-mix(in srgb, var(--hover-color, var(--accent)) 68%, #000000);
 }
+
+/* カード影の玩具カラー（J案、2026-12-19 まる選択・一旦実装）。
+ * 一覧カードの硬影だけ、ホバー色分けと同じ循環色（--hover-color）を
+ * 細め3px・半透明で付ける。ライトはカラフル、ダークはカラフルにせず
+ * サイトカラー黄緑で統一する。まるが「うるさくなるかも」と悩み中のため
+ * 控えめな濃さにし、公開後に見直せるようこの節だけで完結させる。
+ * PCアイコン・TAGカード・誕生日行（虹枠）は既存仕様を優先し対象外。
+ * 1行リスト（.person-line-row）も影の形が合わないため対象外。 */
+:is(
+  .card, .session-card, .update-tl-card, .update-pc-card,
+  .you-card[data-detail-id], .person-record-card, .person-other-row,
+  .childdb-grid-card, .tag-illust-card,
+  .tag-related-row[data-person-popup-id]
+) {
+  box-shadow: 0 0 0 1px var(--line),
+    3px 3px 0 color-mix(in srgb, #b7d94a 45%, transparent);
+}
+:root[data-theme="light"] :is(
+  .card, .session-card, .update-tl-card, .update-pc-card,
+  .you-card[data-detail-id], .person-record-card, .person-other-row,
+  .childdb-grid-card, .tag-illust-card,
+  .tag-related-row[data-person-popup-id]
+) {
+  box-shadow: 0 0 0 1px var(--line),
+    3px 3px 0 color-mix(in srgb, var(--hover-color, var(--accent)) 50%, transparent);
+}
+/* ホバー／フォーカス時は枠・発光の既存仕様を保ち、硬影だけ少し伸ばす。
+ * ライトは循環色、ダークは黄緑のまま。 */
+:is(
+  .card, .session-card, .update-tl-card, .update-pc-card,
+  .you-card[data-detail-id], .person-record-card, .person-other-row,
+  .childdb-grid-card, .tag-illust-card,
+  .tag-related-row[data-person-popup-id]
+):is(:hover, :focus-visible, :focus-within) {
+  box-shadow: 0 0 0 1px var(--accent),
+    4px 4px 0 color-mix(in srgb, #b7d94a 55%, transparent),
+    0 0 12px var(--accent-glow);
+}
+:root[data-theme="light"] :is(
+  .card, .session-card, .update-tl-card, .update-pc-card,
+  .you-card[data-detail-id], .person-record-card, .person-other-row,
+  .childdb-grid-card, .tag-illust-card,
+  .tag-related-row[data-person-popup-id]
+):is(:hover, :focus-visible, :focus-within) {
+  border-color: var(--hover-color, var(--accent));
+  box-shadow: 0 0 0 1px var(--hover-color, var(--accent)),
+    4px 4px 0 color-mix(in srgb, var(--hover-color, var(--accent)) 55%, transparent),
+    0 0 12px color-mix(in srgb, var(--hover-color, var(--accent)) 28%, transparent);
+}
+/* 浮いて傾く3種は、浮いた分の柔らかい影も重ねる。 */
+:is(.card, .session-card, .update-pc-card):hover {
+  box-shadow: 0 0 0 1px var(--accent),
+    4px 6px 0 color-mix(in srgb, #b7d94a 55%, transparent),
+    0 12px 20px rgb(0 0 0 / .20), 0 0 12px var(--accent-glow);
+}
+:root[data-theme="light"] :is(.card, .session-card, .update-pc-card):hover {
+  box-shadow: 0 0 0 1px var(--hover-color, var(--accent)),
+    4px 6px 0 color-mix(in srgb, var(--hover-color, var(--accent)) 55%, transparent),
+    0 12px 20px rgb(0 0 0 / .20),
+    0 0 12px color-mix(in srgb, var(--hover-color, var(--accent)) 28%, transparent);
+}
