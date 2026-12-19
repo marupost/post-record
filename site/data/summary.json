@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T16:30:26.579Z",
+  "generatedAt": "2026-12-19T16:54:40.891Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -25,7 +25,7 @@
     },
     "imagesongs": {
       "name": "イメソン",
-      "count": 86,
+      "count": 87,
       "locked": 0,
       "cushion": 0,
       "hiddenWithoutPassword": 0
@@ -98,27 +98,27 @@
     }
   },
   "bodies": {
-    "total": 4341,
+    "total": 4342,
     "fetched": 300,
-    "refetched": 268,
-    "kept": 2649,
-    "pending": 1392,
+    "refetched": 289,
+    "kept": 2939,
+    "pending": 1103,
     "pendingByDb": {
-      "games": 50,
-      "records": 852,
-      "others-children": 490
+      "records": 623,
+      "others-children": 480
     },
     "fetchByDb": {
-      "pc": 32,
-      "records": 54,
-      "games": 206,
-      "others-children": 8
+      "pc": 10,
+      "games": 50,
+      "records": 229,
+      "others-children": 10,
+      "imagesongs": 1
     },
-    "refetchPending": 1392,
+    "refetchPending": 1103,
     "failed": 0,
     "pruned": 0,
     "encrypted": 16,
-    "stored": 4357
+    "stored": 4358
   },
   "coverBodyMatch": {
     "checked": 92,
@@ -153,14 +153,14 @@
   },
   "pcPanels": {
     "files": 343,
-    "rows": 3319,
+    "rows": 3320,
     "generatedFiles": 305,
     "generatedRows": 2598
   },
   "topProfile": {
-    "items": 10,
+    "items": 9,
     "images": 5,
-    "profileSupplements": 3,
+    "profileSupplements": 2,
     "trigger": true,
     "header": true
   },
@@ -177,12 +177,12 @@
   },
   "shareStubs": {
     "total": 3409,
-    "written": 54,
-    "unchanged": 3355,
+    "written": 229,
+    "unchanged": 3180,
     "pruned": 0,
-    "ogGenerated": 54,
-    "ogCached": 3355,
-    "ogBytes": 112975574,
+    "ogGenerated": 229,
+    "ogCached": 3180,
+    "ogBytes": 112756308,
     "ogFailed": 0
   }
 }
