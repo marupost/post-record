@@ -1890,8 +1890,12 @@ function talkFlowHtml(items, opts = {}) {
         }
         return `<div class="talk-callout${notionBlockColorClass(item.color)}">${item.iconSrc ? `<img class="talk-callout-icon-img" src="${esc(item.iconSrc)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${flowRichHtml(item.rich, item.text)}</p>` : ""}${talkFlowHtml(item.items, opts)}</div></div>`;
       }
-      case "toggle":
-        return `<details class="talk-toggle${notionBlockColorClass(item.color)}"><summary>${item.text ? flowRichHtml(item.rich, item.text) : "▶"}</summary><div class="talk-toggle-body">${talkFlowHtml(item.items, opts)}</div></details>`;
+      case "toggle": {
+        // トグル見出し（heading_1〜4 + is_toggleable）は見出しの大きさで出す。
+        const hm = /^heading_([1-4])$/.exec(item.style ?? "");
+        const hcls = hm ? ` class="talk-heading talk-heading--h${hm[1]}"` : "";
+        return `<details class="talk-toggle${notionBlockColorClass(item.color)}"><summary${hcls}>${item.text ? flowRichHtml(item.rich, item.text) : "▶"}</summary><div class="talk-toggle-body">${talkFlowHtml(item.items, opts)}</div></details>`;
+      }
       case "tabs": {
         const tabs = item.tabs ?? [];
         if (!tabs.length) return "";
@@ -2055,7 +2059,8 @@ function talkFlowHtml(items, opts = {}) {
         if (item.style === "to_do") return `<p class="talk-text talk-li${notionBlockColorClass(item.color)}"><span class="talk-li-mark">${item.checked ? "☑" : "☐"}</span>${flowRichHtml(item.rich, item.text)}</p>`;
         if (item.style === "equation") return `<p class="talk-text flow-equation">${richTextHtml(item.text, { equation: true })}</p>`;
         if (item.style === "child_page" || item.style === "child_database") return `<p class="flow-child">${richTextHtml(item.text)}</p>`;
-        if (/^heading_[123]$/.test(item.style ?? "")) return `<p class="talk-heading${notionBlockColorClass(item.color)}">${flowRichHtml(item.rich, item.text)}</p>`;
+        const hm = /^heading_([1-4])$/.exec(item.style ?? "");
+        if (hm) return `<p class="talk-heading talk-heading--h${hm[1]}${notionBlockColorClass(item.color)}">${flowRichHtml(item.rich, item.text)}</p>`;
         if (item.style === "bulleted_list_item") return `<p class="talk-text talk-li${notionBlockColorClass(item.color)}"><span class="talk-li-mark">•</span>${flowRichHtml(item.rich, item.text)}</p>`;
         if (item.style === "numbered_list_item") { numbered += 1; return `<p class="talk-text talk-li${notionBlockColorClass(item.color)}"><span class="talk-li-mark">${numbered}.</span>${flowRichHtml(item.rich, item.text)}</p>`; }
         if (item.style === "quote") return `<blockquote class="talk-quote${notionBlockColorClass(item.color)}">${item.text ? `<p class="talk-quote-text">${flowRichHtml(item.rich, item.text)}</p>` : ""}${talkFlowHtml(item.items, opts)}</blockquote>`;

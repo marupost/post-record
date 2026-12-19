@@ -1024,7 +1024,10 @@ async function downloadMemoCovers(items, candidates) {
   const targets = [...items].filter((item) => {
     if (item.locked || item.externalUrl || item.display?.externalUrl) return false;
     const d = item.display ?? {};
-    return d.isImage || d.isVideo;
+    // 絵・動画に加え、アドカレ対象（「アドカレ？」チェック入り）だけは
+    // MEMOでもNotionページカバーをサムネイルに使う（まる指定 2026-12-20）。
+    // チェックの無いMEMOは従来通りカバーを取得しない。
+    return d.isImage || d.isVideo || d.isAdventar;
   });
   await mkdir(MEMOS_DIR, { recursive: true });
   // 外部URL／合言葉付きへ切り替えたページの旧カバーが
@@ -1836,7 +1839,7 @@ const cells = row.table_row?.cells ?? [];
       }
       const text = blockText(block).trim();
       if (text) items.push(withColor({ type: "text", style: block.type, text }, block));
-      else if (["heading_1", "heading_2", "heading_3", "bulleted_list_item",
+      else if (["heading_1", "heading_2", "heading_3", "heading_4", "bulleted_list_item",
         "numbered_list_item"].includes(block.type)) {
         // 空の見出し・リストも間として残す。
         items.push({ type: "spacer" });

@@ -6841,3 +6841,33 @@ html.detail-only .header-inner { padding-bottom: 16px; }
   background: var(--nb-red);
   border-color: color-mix(in srgb, var(--nt-red) 45%, transparent);
 }
+
+/* ---- 2026-12-20 Notion見出しのレベル差（まる希望）----
+ * 見出し自体は従来から反映されていたが H1〜H3 が全部15pxで
+ * 本文14.5pxとほぼ同じだったため、レベル別に大きさを分ける。
+ * 色は従来通り（Notion色指定があればその色、無ければ本文色）で
+ * ライト／ダーク共通。トグル見出しの summary にも同じクラスが付く。 */
+.talk-heading { font-weight: 700; line-height: 1.55; }
+.talk-heading--h1 { font-size: 21px; margin-top: 30px; }
+.talk-heading--h2 { font-size: 18.5px; margin-top: 26px; }
+.talk-heading--h3 { font-size: 16.5px; margin-top: 22px; }
+.talk-heading--h4 { font-size: 15px; margin-top: 18px; }
+.talk-heading:first-child { margin-top: 0; }
+.talk-toggle > summary.talk-heading { margin-top: 0; }
+.talk-toggle:has(> summary.talk-heading--h1) { margin-top: 30px; }
+.talk-toggle:has(> summary.talk-heading--h2) { margin-top: 26px; }
+.talk-toggle:has(> summary.talk-heading--h3) { margin-top: 22px; }
+.talk-toggle:has(> summary.talk-heading--h4) { margin-top: 18px; }
+/* PC詳細パネル内は本文が小さいので見出しも一段小さくする。 */
+.pc-uni-panel .talk-heading--h1 { font-size: 18px; margin-top: 20px; }
+.pc-uni-panel .talk-heading--h2 { font-size: 16.5px; margin-top: 18px; }
+.pc-uni-panel .talk-heading--h3 { font-size: 15.5px; margin-top: 16px; }
+.pc-uni-panel .talk-heading--h4 { font-size: 14.5px; margin-top: 14px; }
+.pc-uni-panel .talk-heading:first-child { margin-top: 0; }
+@media (max-width: 640px) {
+  .talk-heading--h1 { font-size: 19px; margin-top: 24px; }
+  .talk-heading--h2 { font-size: 17.5px; margin-top: 22px; }
+  .talk-heading--h3 { font-size: 16px; margin-top: 18px; }
+  .talk-heading--h4 { font-size: 15px; margin-top: 16px; }
+  .talk-heading:first-child { margin-top: 0; }
+}
