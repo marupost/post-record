@@ -1261,6 +1261,25 @@ const sessionFilterSelections = Object.fromEntries(
   SESSION_FILTERS.map((f) => [f.key, new Set()]));
 let sessionSort = "date";
 let sessionSortDir = "desc";
+// SESSION表示形式：既定はA案横並び（list）を試し、右上アイコンで
+// 従来のグリッド（grid）と切り替える。選んだ形式は次回も保つ。
+let sessionView = "list";
+try {
+  const saved = localStorage.getItem("post-log-session-view");
+  if (saved === "grid" || saved === "list") sessionView = saved;
+} catch (e) {}
+function applySessionView() {
+  const list = document.getElementById("session-list");
+  if (list) {
+    list.classList.toggle("session-grid--list", sessionView === "list");
+    list.classList.toggle("session-grid--grid", sessionView === "grid");
+  }
+  document.querySelectorAll(".session-view-btn[data-session-view]").forEach((btn) => {
+    const active = btn.dataset.sessionView === sessionView;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+}
 
 function sessionYearOf(item) {
   const d = item.display ?? {};
@@ -1316,6 +1335,7 @@ function sortSessionItems(items) {
 }
 
 function renderSessions(data) {
+  applySessionView();
   const list = document.getElementById("session-list");
   const count = document.getElementById("session-count");
   if (data.failed.has("records")) {
@@ -6239,6 +6259,14 @@ function main() {
     sessionSearchTimer = setTimeout(() => { shown.records = 30; rerenderSession(); }, 120);
   });
   document.addEventListener("session-filters-changed", () => { shown.records = 30; rerenderSession(); });
+  applySessionView();
+  document.querySelectorAll(".session-view-btn[data-session-view]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      sessionView = btn.dataset.sessionView === "grid" ? "grid" : "list";
+      try { localStorage.setItem("post-log-session-view", sessionView); } catch (e) {}
+      applySessionView();
+    });
+  });
   document.getElementById("session-filter-reset")?.addEventListener("click", () => {
     if (sessionSearch) sessionSearch.value = "";
     for (const f of SESSION_FILTERS) {

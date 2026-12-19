@@ -6302,3 +6302,75 @@ body { font-size: 15px; }
     0 12px 20px rgb(0 0 0 / .20),
     0 0 12px color-mix(in srgb, var(--hover-color, var(--accent)) 28%, transparent);
 }
+
+/* SESSION表示形式の切り替え（2026-12-19 まる選択）。
+ * 既定はA案横並び2列（list、画像左42%・右にタイトル／タグ／GM・PL・PC）、
+ * 右上アイコンで従来グリッド（grid）と切り替える。影・ホバー色は既存仕様のまま。 */
+.list-head-right {
+  display: flex; align-items: center; gap: 12px; margin-left: auto;
+}
+.session-view-toggle {
+  display: inline-flex; gap: 2px; padding: 2px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--card);
+}
+.session-view-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 28px; padding: 0;
+  border: 0; border-radius: 7px; background: transparent;
+  color: var(--muted); cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.session-view-btn:hover { color: var(--ink); }
+.session-view-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.session-view-btn.active { background: var(--accent); color: var(--on-accent); }
+
+.session-grid--list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.session-grid--list .session-card {
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  gap: 14px;
+  padding: 10px;
+  min-height: 168px;
+  contain-intrinsic-size: auto 168px;
+}
+.session-grid--list .session-cover {
+  aspect-ratio: auto;
+  height: 100%;
+  min-height: 148px;
+}
+.session-grid--list .session-body {
+  padding: 4px 4px 4px 0;
+  min-width: 0;
+  align-self: center;
+}
+.session-grid--list .session-title {
+  font-size: 17px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.session-grid--list .session-row { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .session-grid--list { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .session-grid--list .session-card {
+    grid-template-columns: 38% minmax(0, 1fr);
+    gap: 11px;
+    padding: 8px;
+    min-height: 132px;
+    contain-intrinsic-size: auto 132px;
+  }
+  .session-grid--list .session-cover { min-height: 116px; }
+  .session-grid--list .session-cover-date { left: 8px; bottom: 6px; font-size: 11px; }
+  .session-grid--list .session-title { font-size: 15px; margin-bottom: 5px; }
+  .session-grid--list .session-tags .session-tag:nth-child(n + 3) { display: none; }
+  .session-grid--list .session-tag { padding: 1px 7px; font-size: 11px; }
+  .session-grid--list .session-rows { margin-top: 6px; }
+  .session-grid--list .session-row { padding: 4px 0; font-size: 12px; }
+}
