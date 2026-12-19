@@ -50,7 +50,8 @@
 
   // 鍵・ワンクッションが閉じている間は付けない。
   function gated(box) {
-    if (box.querySelector("#memo-lock-form")) return true;
+    // MEMO・SESSIONどちらの合言葉フォームでも、開く前は付けない。
+    if (box.querySelector("#memo-lock-form, #session-lock-form, .lock-form")) return true;
     const gate = box.querySelector(".cushion-gate:not(.cushion-gate--open)");
     if (gate && gate.querySelector(".cushion-body[hidden]")) return true;
     return false;
@@ -71,7 +72,7 @@
     const n = document.createElement("b");
     n.textContent = String(count);
     btn.append(e, n);
-    btn.addEventListener("click", (ev) => toggle(emoji, ev));
+    btn.addEventListener("click", (e) => toggle(emoji, e));
     return btn;
   }
 
@@ -84,7 +85,7 @@
       btn.className = "rx-picker-btn" + (mine.has(emoji) ? " rx-picker-btn--on" : "");
       btn.textContent = emoji;
       btn.setAttribute("aria-label", emoji);
-      btn.addEventListener("click", (ev) => onPick(emoji, ev));
+      btn.addEventListener("click", (e) => onPick(emoji, e));
       grid.append(btn);
     }
     return grid;
@@ -123,8 +124,8 @@
         empty.textContent = "まだありません";
         row.append(empty);
       }
-      panel.replaceChildren(head, row, pickerGrid((emoji, ev) => {
-        if (!mine.has(emoji)) toggle(emoji, ev);
+      panel.replaceChildren(head, row, pickerGrid((emoji, e) => {
+        if (!mine.has(emoji)) toggle(emoji, e);
         panelOpen = false;
         render();
       }));
@@ -144,55 +145,46 @@
     const slot = bottom.querySelector(".rx-picker-slot");
     slot.replaceChildren();
     if (bottomPickerOpen) {
-      slot.append(pickerGrid((emoji, ev) => {
-        if (!mine.has(emoji)) toggle(emoji, ev);
+      slot.append(pickerGrid((emoji, e) => {
+        if (!mine.has(emoji)) toggle(emoji, e);
         bottomPickerOpen = false;
         render();
       }));
     }
   }
 
-  // 付けたときだけ、クリック位置で絵文字ポップ＋色粒（案D）。
-  // render() でチップが作り直されても消えないよう body 直下の一時要素。
-  function burst(emoji, ev) {
-    let x = ev?.clientX || 0;
-    let y = ev?.clientY || 0;
-    if (!x && !y && ev?.currentTarget?.getBoundingClientRect) {
-      const r = ev.currentTarget.getBoundingClientRect();
-      x = r.left + r.width / 2;
-      y = r.top + r.height / 2;
-    }
-    if (!x && !y) return;
+  // 付けたときのポップ＋色粒（マイクロアニメーション案D）。
+  function burst(emoji, event) {
+    const x = event?.clientX, y = event?.clientY;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     const box = document.createElement("div");
     box.className = "rx-burst";
-    box.setAttribute("aria-hidden", "true");
     box.style.left = `${x}px`;
     box.style.top = `${y}px`;
+    box.setAttribute("aria-hidden", "true");
     const pop = document.createElement("span");
     pop.className = "rx-burst-emoji";
     pop.textContent = emoji;
     box.append(pop);
-    const colors = ["#f2c94c", "#4cc38a", "#f2994a", "#56ccf2", "#eb5757", "#bb6bd9"];
-    for (let i = 0; i < 12; i++) {
+    const colors = ["#f03228", "#ff8c00", "#ffd400", "#00a651", "#0066ff", "#7c3aed", "#ec407a"];
+    colors.forEach((color, i) => {
       const dot = document.createElement("span");
       dot.className = "rx-burst-particle";
-      const angle = (i / 12) * Math.PI * 2;
-      const dist = 26 + (i % 3) * 8;
-      dot.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
-      dot.style.setProperty("--dy", `${Math.sin(angle) * dist - 10}px`);
-      dot.style.background = colors[i % colors.length];
+      const angle = (i / colors.length) * Math.PI * 2;
+      dot.style.background = color;
+      dot.style.setProperty("--dx", `${Math.round(Math.cos(angle) * 34)}px`);
+      dot.style.setProperty("--dy", `${Math.round(Math.sin(angle) * 34 - 10)}px`);
       box.append(dot);
-    }
+    });
     document.body.append(box);
-    setTimeout(() => box.remove(), 500);
+    setTimeout(() => box.remove(), 520);
   }
 
-  async function toggle(emoji, ev) {
+  async function toggle(emoji, event) {
     if (busy || !currentKey) return;
     busy = true;
     const key = currentKey;
     const adding = !mine.has(emoji);
-    if (adding) burst(emoji, ev);
     const prevCounts = counts;
     const prevMine = new Set(mine);
     // 先に画面へ反映し、失敗したら戻す。
@@ -203,6 +195,7 @@
     else if (adding) counts.push({ emoji, count: 1 });
     counts = counts.filter((r) => r.count > 0);
     saveMine();
+    if (adding) burst(emoji, event);
     render();
     try {
       const res = await fetch(API, {
@@ -274,6 +267,7 @@
       return;
     }
     if (key === currentKey) {
+      if (gated(box)) { unmount(); return; }
       // 本文の差し替えで下部表示が消えていたら付け直す。
       if (bottom && !bottom.isConnected) box.append(bottom);
       return;

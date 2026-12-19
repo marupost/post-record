@@ -2792,7 +2792,8 @@ button.cal-entry--movie:hover, button.cal-entry--movie:focus-visible { color: #f
 .share-copy-btn.is-copied .share-copy-icon { display: none; }
 .share-copy-btn.is-copied .share-copy-check { display: block; }
 .share-copy-btn::after {
-  content: attr(data-tooltip);
+  /* ツールチップは app.js の共通表示に統一（CSS版は出さない）。 */
+  content: none;
   position: absolute; left: 50%; bottom: calc(100% + 7px);
   transform: translateX(-50%) translateY(2px);
   padding: 4px 9px; border-radius: 6px;
@@ -6663,4 +6664,33 @@ button.badge.pc-tag-btn:active {
   }
   .session-table-pc-icon { width: 24px; height: 24px; font-size: 11px; }
   .session-table-pc-more { min-width: 24px; height: 20px; }
+}
+
+/* ---- 2026-12-19 不具合修正まとめ ---- */
+/* タグぷにっと（案B）：クリックできるタグだけ。PC詳細タグはG案硬影のまま、
+ * 非クリックの小さいラベルには付けない。 */
+button.badge:not(.pc-tag-btn), .childdb-row--tag { transform-origin: bottom center; }
+button.badge:not(.pc-tag-btn):hover,
+button.badge:not(.pc-tag-btn):focus-visible,
+.childdb-row--tag:hover,
+.childdb-row--tag:focus-visible {
+  animation: tag-chip-squash .4s ease-out;
+}
+button.badge:not(.pc-tag-btn):active,
+.childdb-row--tag:active { transform: scale(1.07, .86); }
+
+/* パロ欄：スマホ幅では1列（後段の2列規則に負けないよう末尾で確定）。 */
+@media (max-width: 640px) {
+  .parody-grid, .parody-grid--4 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 長い「！」「〜」連続やURL等で本文が横に飛び出さないようにする。
+ * 通常の日本語の折り返しは変えず、収まらない連続だけ割る。 */
+.talk-text, .talk-quote, .talk-quote-text, .talk-heading, .talk-li,
+.talk-callout-body, .talk-toggle > summary, .talk-caption,
+.flow-table td, .detail-body, .memo-body-card, .session-body-card {
+  overflow-wrap: anywhere;
+}
+.talk-callout-body, .flow-column, .memo-detail-main, .session-detail-main {
+  min-width: 0;
 }

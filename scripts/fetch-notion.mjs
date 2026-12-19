@@ -1017,9 +1017,10 @@ async function downloadMemoCovers(items, candidates) {
     return d.isImage || d.isVideo;
   });
   await mkdir(MEMOS_DIR, { recursive: true });
-  // 外部URLへ切り替えたページの旧カバーがリポジトリに残らないよう消す。
+  // 外部URL／合言葉付きへ切り替えたページの旧カバーが
+  // リポジトリに平文で残らないよう消す。
   for (const item of items ?? []) {
-    if (!item.externalUrl && !item.display?.externalUrl) continue;
+    if (!item.locked && !item.externalUrl && !item.display?.externalUrl) continue;
     item.display = item.display ?? {};
     item.display.coverLocal = null;
     try {
@@ -2456,18 +2457,31 @@ async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
         await removeImageFiles(SESSIONS_DIR, c.id);
         await removeImageFiles(ON_THIS_DAY_DIR, c.id);
       }
+      if (c.db === "memos") await removeImageFiles(MEMOS_DIR, c.id);
       manifest.pages[c.id] = { db: c.db, lastEdited: c.lastEdited ?? null,
         fetchedAt: new Date().toISOString(), flowVersion: FLOW_VERSION, images: [], encrypted: true };
       encryptedDone += 1;
     } catch (err) {
       failed += 1;
-      // 合言葉付き記録は、取得に失敗しても旧い平文詳細を残さない
+      // 合言葉付きは、取得に失敗しても旧い平文詳細・画像を残さない
       // （タイトル等が漏れるため。次回同期で暗号文を作り直す）。
+      try { await unlink(join(DETAIL_DIR, c.db, `${c.id}.json`)); } catch { /* 無ければよい */ }
+      for (const local of manifest.pages[c.id]?.images ?? []) {
+        try { await unlink(join(__dirname, "..", "site", local)); } catch { /* 無ければよい */ }
+      }
+      try {
+        for (const f of await readdir(DETAIL_IMAGES_DIR)) {
+          if (f.startsWith(`${c.id}-`)) await unlink(join(DETAIL_IMAGES_DIR, f));
+        }
+      } catch { /* 画像 dir 無し等 */ }
+      if (manifest.pages[c.id]) manifest.pages[c.id] = {
+        ...manifest.pages[c.id], images: [], encrypted: true,
+      };
       if (c.db === "records") {
-        try { await unlink(join(DETAIL_DIR, c.db, `${c.id}.json`)); } catch { /* 無ければよい */ }
         await removeImageFiles(SESSIONS_DIR, c.id);
         await removeImageFiles(ON_THIS_DAY_DIR, c.id);
       }
+      if (c.db === "memos") await removeImageFiles(MEMOS_DIR, c.id);
       console.warn(`  ⚠ 暗号化本文の取得に失敗しました（次の同期で再試行）: ${c.id} (${c.db}) ${err.message}`);
     }
     await sleep(250);
@@ -2856,7 +2870,7 @@ async function applyPcFaceIcons(pcItems, candidates) {
 async function dropPlaceholderHeroImages(pcItems) {
   const hashOf = async (rel) => {
     try {
-      const buf = await readFile(join(siteDir ?? join(__dirname, "..", "site"), rel));
+      const buf = await readFile(join(__dirname, "..", "site", rel));
       return createHash("sha256").update(buf).digest("hex");
     } catch { return ""; }
   };
@@ -2894,7 +2908,7 @@ async function dropPlaceholderHeroImages(pcItems) {
 async function dropPlaceholderPcCovers(pcItems) {
   const hashOf = async (rel) => {
     try {
-      const buf = await readFile(join(siteDir ?? join(__dirname, "..", "site"), rel));
+      const buf = await readFile(join(__dirname, "..", "site", rel));
       return createHash("sha256").update(buf).digest("hex");
     } catch { return ""; }
   };
@@ -4561,6 +4575,13 @@ async function main() {
         try {
           item.display = item.display ?? {};
           if (item.locked) {
+            // 公開→合言葉付きへ切り替えた直後に、旧本文画像が
+            // 平文ファイルで残らないよう先に消す（失敗時も残さない）。
+            try {
+              for (const f of await readdir(TALK_DIR)) {
+                if (f.startsWith(`${item.id}-`)) await unlink(join(TALK_DIR, f));
+              }
+            } catch { /* 画像 dir 無し等 */ }
             const flow = await fetchEncryptedFlow(item.id,
               { maxDepth: 6, maxCalls: 300, linkTargets });
             item.encrypted = await encryptPayload(pagePasswords.get(item.id), { flow });

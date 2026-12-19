@@ -6217,7 +6217,7 @@ function bindSiteTooltip() {
     return contrastBlack >= contrastWhite ? "#000" : "#fff";
   };
   const paintTip = (el) => {
-    const isPc = el.matches(".talk-pc-link, .pc-icon, a[href^='#pc/'], [data-detail-db='pc'], .session-name-link[data-session-popup-kind='pc'], .session-table-pc-icon");
+    const isPc = el.matches(".talk-pc-link, .pc-icon, a[href^='#pc/'], [data-detail-db='pc']:not(.quote-card), .session-name-link[data-session-popup-kind='pc'], .session-table-pc-icon");
     const raw = isPc ? getComputedStyle(el).getPropertyValue("--pc-color") : "";
     const rgb = parseColor(raw);
     if (rgb) {
@@ -6252,7 +6252,7 @@ function bindSiteTooltip() {
   };
   // 表形式のPC名（F案）はアイコン／+n のホバーと、行フォーカスで出す。
   // 行そのものはマウスホバーでは出さない（:focus 付きで拾う）。
-  const TOOLTIP_SELECTOR = ".talk-pc-link, .cal-entry, .session-card[data-detail-db='records'], .pc-icon, a[href^='#pc/'], [data-detail-db='pc'], .session-name-link[data-session-popup-kind='pc'], .you-card[data-tooltip], .session-table-pc-icon[data-tooltip], .session-table-pc-more[data-tooltip], .session-table-row[data-tooltip]:focus";
+  const TOOLTIP_SELECTOR = ".talk-pc-link, .cal-entry, .session-card[data-detail-db='records'], .pc-icon, a[href^='#pc/'], [data-detail-db='pc']:not(.quote-card), .share-copy-btn[data-tooltip], .session-name-link[data-session-popup-kind='pc'], .you-card[data-tooltip], .session-table-pc-icon[data-tooltip], .session-table-pc-more[data-tooltip], .session-table-row[data-tooltip]:focus";
   const show = (el) => {
     if (!el || el === current) return false;
     const text = textFor(el);
@@ -6427,6 +6427,9 @@ function main() {
         ? btn.dataset.sessionView : "list";
       try { localStorage.setItem("post-log-session-view", sessionView); } catch (e) {}
       applySessionView();
+      // 形式ごとに中身の形が違う（カード／表の行）ので、クラスだけ
+      // 替えても崩れる。切り替え時は必ず描き直す。
+      rerenderSession();
     });
   });
   document.getElementById("session-filter-reset")?.addEventListener("click", () => {
