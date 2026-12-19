@@ -6750,13 +6750,16 @@ button.badge:not(.pc-tag-btn):active,
  * ?only=1 で開いたときだけ、タブ列・右ナビ／スマホ右下ボタン・
  * プロフィール入口（タブ列内）・PC閲覧推奨を出さない。
  * POST LOG の見出し・テーマ切替・フッター（転載禁止）は残す。
- * TAGタブへ飛ぶリンクも詳細だけでは出さない。 */
+ * 共有ボタン類と、ポップアップ下部の「詳細を見る／TAGタブで見る」
+ * 類も詳細だけでは出さない（内部リンクは要約ポップアップのみ）。 */
 html.detail-only .nav,
 html.detail-only .side-nav,
 html.detail-only .side-nav-fab,
 html.detail-only .side-nav-backdrop,
 html.detail-only .pc-note,
-html.detail-only .tag-popup-foot a[href="#tag"] {
+html.detail-only .detail-back,
+html.detail-only .share-copy-btn,
+html.detail-only .tag-popup-foot {
   display: none !important;
 }
 html.detail-only .header-inner { padding-bottom: 16px; }

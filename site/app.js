@@ -2844,7 +2844,7 @@ async function openPlayPopup(id, trigger) {
         b.toggleAttribute("aria-current", b === sw));
       backdrop.querySelector(".play-popup-head").innerHTML = detailHeadHtml(data, "records", rec);
       backdrop.querySelector(".play-popup-flow").innerHTML = rec.locked
-        ? `<p class="hint">🔒 合言葉付きです。<a href="#records/${esc(rec.id)}">詳細ページで開く →</a></p>` : "";
+        ? DETAIL_ONLY ? `<p class="hint">🔒 合言葉付きです。</p>` : `<p class="hint">🔒 合言葉付きです。<a href="#records/${esc(rec.id)}">詳細ページで開く →</a></p>` : "";
       if (!rec.locked) fillPlayPopupFlow(backdrop, "records", rec.id);
     }
   });
@@ -2852,7 +2852,7 @@ async function openPlayPopup(id, trigger) {
     ? (data.records ?? []).find((r) => r.id === flowId) : null;
   if (flowItem?.locked) {
     backdrop.querySelector(".play-popup-flow").innerHTML =
-      `<p class="hint">🔒 合言葉付きです。<a href="#records/${esc(flowItem.id)}">詳細ページで開く →</a></p>`;
+      DETAIL_ONLY ? `<p class="hint">🔒 合言葉付きです。</p>` : `<p class="hint">🔒 合言葉付きです。<a href="#records/${esc(flowItem.id)}">詳細ページで開く →</a></p>`;
   } else {
     fillPlayPopupFlow(backdrop, flowDb, flowId);
   }
@@ -3252,14 +3252,68 @@ function showTab(name) {
 
 // ---- 各ページ詳細 ----
 const DETAIL_PARENT_TAB = { pc: "pc", records: "session", memos: "memo", people: "you", "others-children": "you" };
-// 詳細だけ共有（B案）：?only=1 で開くとタブ列・右ナビ・一覧へを出さず
-// 詳細だけ見せる。詳細内リンクはそのまま（ポップアップ／別詳細へ移動、
-// 移動先も詳細だけのまま）。リアクション・鍵・クッションは従来通り。
+// 詳細だけ共有（B案）：?only=1 で開くとタブ列・右ナビ・一覧へ・
+// 共有ボタン類を出さず、最初に開いた詳細だけ見せる（まる指摘
+// 2026-12-20）。詳細内のリンク／カードは別詳細へ遷移させず、
+// 既存の要約ポップアップで少しだけ見せる。ポップアップ内の
+// 「詳細を見る」類も出さない。リアクション・鍵・クッションは従来通り。
+// ※タブが見えないだけでアクセス制御ではない（URLを知れば本体へ行ける）。
 const DETAIL_ONLY = (() => {
   try { return new URLSearchParams(location.search).get("only") === "1"; }
   catch { return false; }
 })();
 if (DETAIL_ONLY) document.documentElement.classList.add("detail-only");
+// 詳細だけ表示で固定する最初の詳細。ハッシュを書き換えても
+// 別詳細／一覧へは移らない（activateRoute で戻す）。
+let detailOnlyHome = DETAIL_ONLY ? parseDetailHash(location.hash || "") : null;
+function detailOnlyRestoreHash() {
+  if (!detailOnlyHome) return;
+  try {
+    history.replaceState(null, "",
+      `${location.pathname}${location.search}#${detailOnlyHome.db}/${detailOnlyHome.id}`);
+  } catch { /* 戻せなくても表示は今の詳細のまま */ }
+}
+function openDetailOnlyPopup(db, id, trigger) {
+  // 開いているポップアップを閉じてから要約ポップアップを開く
+  // （重なって「詳細を見る」等が残らないように）。
+  try { closeTagPopup(); } catch { /* panels.js 未読込時 */ }
+  closePlayPopup();
+  closeSessionPopup();
+  closePersonListPopup();
+  openPersonListPopup(db, id, trigger);
+}
+if (DETAIL_ONLY) {
+  // 遷移系クリックを捕捉段階で横取りする。ポップアップを開く
+  // 既存トリガー（タグ／関係チップ／人物カード等）・鍵・クッション・
+  // テーマ・リアクション・画像拡大・外部リンクはそのまま通す。
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.("a[href^='#']");
+    if (a) {
+      const target = parseDetailHash(a.getAttribute("href") || "");
+      e.preventDefault();
+      e.stopPropagation();
+      // 修飾キー付きでも別タブで別詳細を開かせない。
+      if (target) openDetailOnlyPopup(target.db, target.id, a);
+      return;
+    }
+    if (e.target.closest?.("a, button, summary, input, select, textarea, dialog, .memo-card-pc-more")) return;
+    const card = e.target.closest?.("[data-detail-id]");
+    if (card) {
+      e.preventDefault();
+      e.stopPropagation();
+      openDetailOnlyPopup(card.dataset.detailDb, card.dataset.detailId, card);
+    }
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " " && e.key !== "Spacebar") return;
+    if (e.target.closest?.("a, button, summary, input, select, textarea, dialog, .memo-card-pc-more")) return;
+    const card = e.target.closest?.("[data-detail-id]");
+    if (!card) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) openDetailOnlyPopup(card.dataset.detailDb, card.dataset.detailId, card);
+  }, true);
+}
 const SITE_TITLE = "POST LOG — maru / post";
 let detailRequestSeq = 0;
 
@@ -4492,11 +4546,13 @@ async function openPersonListPopup(db, id, trigger) {
   });
   const flowBox = backdrop.querySelector(".play-popup-flow");
   if (item.locked) {
-    flowBox.innerHTML = `<p class="hint">🔒 合言葉付きです。詳細ページで開いてください。</p>`;
+    flowBox.innerHTML = DETAIL_ONLY
+      ? `<p class="hint">🔒 合言葉付きです。</p>`
+      : `<p class="hint">🔒 合言葉付きです。詳細ページで開いてください。</p>`;
     return;
   }
   if (item.cushion) {
-    flowBox.innerHTML = `${warningImageHtml(item.display?.warningImage)}<p class="hint">閲覧注意の内容です。詳細ページで表示してください。</p>`;
+    flowBox.innerHTML = `${warningImageHtml(item.display?.warningImage)}<p class="hint">閲覧注意の内容です。${DETAIL_ONLY ? "" : "詳細ページで表示してください。"}</p>`;
     return;
   }
   if (db === "works") return; // 作品は見出し（名前・種類）だけ
@@ -4735,7 +4791,9 @@ async function showDetail(data, db, id) {
   box.dataset.detailPending = "1";
   const item = (data[db] ?? []).find((i) => i.id === id);
   const shareIcon = `<svg class="share-copy-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="12" r="3" fill="currentColor" stroke="none"/><circle cx="18" cy="5" r="3" fill="currentColor" stroke="none"/><circle cx="18" cy="19" r="3" fill="currentColor" stroke="none"/><path d="M8.6 10.6 15.4 6.4M8.6 13.4l6.8 4.2"/></svg><svg class="share-copy-check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6"/></svg>`;
-  const back = `<p class="detail-back">${DETAIL_ONLY ? "" : `<button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button>`}<button type="button" class="share-copy-btn" data-share-db="${esc(db)}" data-share-id="${esc(id)}" aria-label="共有URLをコピー" data-tooltip="共有URLをコピー">${shareIcon}<span class="share-copy-live" aria-live="polite"></span></button><button type="button" class="share-copy-btn share-copy-btn--only" data-share-db="${esc(db)}" data-share-id="${esc(id)}" data-share-only="1" aria-label="詳細だけ共有URLをコピー" data-tooltip="詳細だけ共有URLをコピー">${shareIcon}<span class="share-copy-label">詳細だけ</span><span class="share-copy-live" aria-live="polite"></span></button></p>`;
+  // 詳細だけ表示では一覧へも共有ボタン類も出さない
+  // （通常共有URLが残ると本体へ入れてしまうため）。
+  const back = DETAIL_ONLY ? "" : `<p class="detail-back"><button type="button" class="lock-btn" data-detail-back="${esc(DETAIL_PARENT_TAB[db])}">← 一覧へ</button><button type="button" class="share-copy-btn" data-share-db="${esc(db)}" data-share-id="${esc(id)}" aria-label="共有URLをコピー" data-tooltip="共有URLをコピー">${shareIcon}<span class="share-copy-live" aria-live="polite"></span></button><button type="button" class="share-copy-btn share-copy-btn--only" data-share-db="${esc(db)}" data-share-id="${esc(id)}" data-share-only="1" aria-label="詳細だけ共有URLをコピー" data-tooltip="詳細だけ共有URLをコピー">${shareIcon}<span class="share-copy-label">詳細だけ</span><span class="share-copy-live" aria-live="polite"></span></button></p>`;
   if (!item || (item.locked && db !== "memos" && db !== "records")) {
     document.title = SITE_TITLE;
     box.classList.remove("pc-detail", "memo-detail", "session-detail", "person-detail");
@@ -6022,6 +6080,14 @@ let routeSeq = 0;
 function activateRoute() {
   const seq = ++routeSeq;
   const detail = parseDetailHash(location.hash || "");
+  if (DETAIL_ONLY && detail) {
+    if (!detailOnlyHome) detailOnlyHome = detail;
+    else if (detail.db !== detailOnlyHome.db || detail.id !== detailOnlyHome.id) {
+      // 別詳細へのハッシュ書き換え／履歴移動でも移らない。
+      detailOnlyRestoreHash();
+      return;
+    }
+  }
   if (detail) {
     trackDetail(detail.db, detail.id);
     showDetailShell(detail.db);
@@ -6048,7 +6114,9 @@ function activateRoute() {
   }
   if (DETAIL_ONLY) {
     // 詳細だけ共有ではタブ（一覧）を出さない。タブへのハッシュでも
-    // 今の詳細のままにし、最初から詳細が無ければ表示不可だけ出す。
+    // 今の詳細のままにし、URLも最初の詳細へ戻す。最初から詳細が
+    // 無ければ表示不可だけ出す。
+    detailOnlyRestoreHash();
     const panel = document.getElementById("tab-detail");
     const box = document.getElementById("detail");
     if (panel && box && !panel.classList.contains("active")) {
@@ -6153,6 +6221,7 @@ function bindLocks() {
         input.value = "";
         dialog.close();
         if (location.hash === `#records/${id}`) showDetail(data, "records", id);
+        else if (DETAIL_ONLY) openDetailOnlyPopup("records", id, null);
         else location.hash = `records/${id}`;
       } catch { errorEl.hidden = false; }
       return;
