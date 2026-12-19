@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T10:17:37.199Z",
+  "generatedAt": "2026-12-19T10:44:46.149Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -101,25 +101,26 @@
     "total": 4347,
     "fetched": 300,
     "refetched": 300,
-    "kept": 0,
-    "pending": 4047,
+    "kept": 300,
+    "pending": 3747,
     "pendingByDb": {
-      "people": 196,
-      "memos": 229,
-      "records": 1507,
-      "games": 861,
-      "pc": 92,
-      "others-children": 1076,
-      "imagesongs": 86
+      "records": 1487,
+      "imagesongs": 83,
+      "memos": 122,
+      "others-children": 1075,
+      "games": 844,
+      "people": 136
     },
     "fetchByDb": {
-      "records": 1,
-      "games": 1,
-      "memos": 45,
-      "pc": 251,
-      "people": 2
+      "people": 60,
+      "memos": 107,
+      "records": 20,
+      "games": 17,
+      "pc": 92,
+      "others-children": 1,
+      "imagesongs": 3
     },
-    "refetchPending": 4047,
+    "refetchPending": 3747,
     "failed": 0,
     "pruned": 0,
     "encrypted": 10,
@@ -159,8 +160,8 @@
   "pcPanels": {
     "files": 343,
     "rows": 3319,
-    "generatedFiles": 306,
-    "generatedRows": 2599
+    "generatedFiles": 305,
+    "generatedRows": 2598
   },
   "topProfile": {
     "items": 10,
@@ -182,11 +183,11 @@
   },
   "shareStubs": {
     "total": 3409,
-    "written": 1,
-    "unchanged": 3408,
+    "written": 20,
+    "unchanged": 3389,
     "pruned": 0,
-    "ogGenerated": 1,
-    "ogCached": 3408,
+    "ogGenerated": 20,
+    "ogCached": 3389,
     "ogBytes": 112663321,
     "ogFailed": 0
   }
