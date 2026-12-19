@@ -1199,16 +1199,19 @@ function sessionCoverDate(display) {
 }
 
 // SESSIONタブのカード画像左下の日付は、プロパティ「日付」のもの
-// （まる指定 2026-12-18）。「日付」が空／未同期の古いデータでは
-// 従来の開始日表示へフォールバックする。詳細カバー等の日付は
-// sessionCoverDate のまま変えない。合言葉付き記録も日付だけの
-// 公開ルールの中で同じ表示にする。
+// （まる指定 2026-12-18）。「日付」は "2026/11/11 → 2026/12/09"
+// のような範囲文字列で入っているため、先頭の日付だけを切り取ると
+// 従来の開始日表示と見た目が変わらない（2026-12-19 まる報告）。
+// 範囲はそのまま「開始 → 終了」で出し、区切りだけ従来のドット形式に
+// そろえる。「日付」が空／未同期の古いデータでは従来の開始日表示へ
+// フォールバックする。詳細カバー等の日付は sessionCoverDate のまま
+// 変えない。合言葉付き記録も日付だけの公開ルールの中で同じ表示にする。
 function sessionCardCoverDate(display) {
-  const raw = String(display?.propDate || "");
-  const iso = raw.slice(0, 10);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso.replaceAll("-", ".");
-  const found = raw.match(/(\d{4})\/(\d{2})\/(\d{2})/);
-  if (found) return `${found[1]}.${found[2]}.${found[3]}`;
+  const raw = String(display?.propDate || "").trim();
+  const dates = [...raw.matchAll(/(\d{4})[-/](\d{2})[-/](\d{2})/g)]
+    .map((m) => `${m[1]}.${m[2]}.${m[3]}`);
+  if (dates.length) return [...new Set(dates)].join(" → ");
+  if (raw) return raw;
   return sessionCoverDate(display);
 }
 

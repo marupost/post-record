@@ -1144,11 +1144,13 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   pointer-events: none;
 }
 .session-cover-date {
+  /* 「日付」プロパティの範囲表示（開始 → 終了）でもカバー内に収める */
   position: absolute; left: 12px; bottom: 9px; z-index: 2;
+  max-width: calc(100% - 24px);
   font-family: var(--mono);
   font-size: 14px;
   font-weight: 700;
-  letter-spacing: .04em;
+  letter-spacing: .02em;
   color: #ffffff;
   text-shadow: 0 1px 4px rgb(0 0 0 / .8);
 }
