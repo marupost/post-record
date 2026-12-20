@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T04:29:38.874Z",
+  "generatedAt": "2026-12-20T05:26:44.855Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -100,17 +100,17 @@
   "bodies": {
     "total": 4347,
     "fetched": 300,
-    "refetched": 300,
-    "kept": 3586,
-    "pending": 461,
+    "refetched": 297,
+    "kept": 3883,
+    "pending": 164,
     "pendingByDb": {
-      "records": 461
+      "records": 164
     },
     "fetchByDb": {
-      "others-children": 224,
-      "records": 76
+      "memos": 3,
+      "records": 297
     },
-    "refetchPending": 461,
+    "refetchPending": 164,
     "failed": 0,
     "pruned": 0,
     "encrypted": 17,
@@ -161,8 +161,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 7750,
-    "totalBytes": 292659090,
+    "scanned": 7770,
+    "totalBytes": 292671588,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
@@ -173,12 +173,12 @@
   },
   "shareStubs": {
     "total": 3415,
-    "written": 76,
-    "unchanged": 3339,
+    "written": 297,
+    "unchanged": 3118,
     "pruned": 0,
-    "ogGenerated": 76,
-    "ogCached": 3339,
-    "ogBytes": 113159423,
+    "ogGenerated": 297,
+    "ogCached": 3118,
+    "ogBytes": 112831593,
     "ogFailed": 0
   }
 }
