@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T01:39:22.631Z",
+  "generatedAt": "2026-12-20T02:17:52.762Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -53,8 +53,8 @@
     },
     "memos": {
       "name": "感想・絵・動画",
-      "count": 287,
-      "locked": 14,
+      "count": 288,
+      "locked": 15,
       "cushion": 112,
       "hiddenWithoutPassword": 0,
       "hiddenNegative": 3,
@@ -90,7 +90,7 @@
     },
     "talk": {
       "name": "壁打ち",
-      "count": 139,
+      "count": 141,
       "locked": 0,
       "cushion": 7,
       "hiddenWithoutPassword": 0,
@@ -101,26 +101,24 @@
     "total": 4347,
     "fetched": 300,
     "refetched": 299,
-    "kept": 2092,
-    "pending": 1955,
+    "kept": 2391,
+    "pending": 1656,
     "pendingByDb": {
-      "records": 1107,
-      "games": 268,
-      "others-children": 580
+      "records": 902,
+      "games": 256,
+      "others-children": 498
     },
     "fetchByDb": {
       "memos": 1,
-      "games": 115,
-      "records": 55,
-      "others-children": 65,
-      "imagesongs": 63,
-      "people": 1
+      "records": 205,
+      "games": 12,
+      "others-children": 82
     },
-    "refetchPending": 1955,
+    "refetchPending": 1656,
     "failed": 0,
     "pruned": 0,
-    "encrypted": 16,
-    "stored": 4363
+    "encrypted": 17,
+    "stored": 4364
   },
   "coverBodyMatch": {
     "checked": 97,
@@ -155,7 +153,7 @@
   },
   "pcPanels": {
     "files": 343,
-    "rows": 3326,
+    "rows": 3327,
     "generatedFiles": 305,
     "generatedRows": 2601
   },
@@ -167,8 +165,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 7715,
-    "totalBytes": 292579694,
+    "scanned": 7724,
+    "totalBytes": 292614174,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
@@ -178,13 +176,13 @@
     "refsUpdated": 0
   },
   "shareStubs": {
-    "total": 3414,
-    "written": 55,
-    "unchanged": 3359,
+    "total": 3415,
+    "written": 206,
+    "unchanged": 3209,
     "pruned": 0,
-    "ogGenerated": 55,
-    "ogCached": 3359,
-    "ogBytes": 113192091,
+    "ogGenerated": 206,
+    "ogCached": 3209,
+    "ogBytes": 113122457,
     "ogFailed": 0
   }
 }
