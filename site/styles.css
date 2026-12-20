@@ -7050,9 +7050,10 @@ a.link-banner:focus-visible .link-banner-name { text-decoration: underline; }
   color: var(--ink-strong);
   overflow-wrap: anywhere;
 }
-.link-name { color: inherit; text-decoration: none; }
+.link-name { color: inherit; text-decoration: none; transition: color .15s ease; }
+/* 名前ホバー／フォーカスでカード色（--link-c。ライトは循環色、ダークは黄緑）に変わる */
 a.link-name:hover, a.link-name:focus-visible {
-  color: var(--accent-text);
+  color: var(--link-c);
   text-decoration: underline;
 }
 .link-desc {
