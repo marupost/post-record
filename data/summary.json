@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T14:39:43.780Z",
+  "generatedAt": "2026-12-20T14:58:08.081Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -76,7 +76,7 @@
     },
     "games": {
       "name": "ゲーム三昧",
-      "count": 862,
+      "count": 863,
       "locked": 0,
       "cushion": 0,
       "hiddenWithoutPassword": 0
@@ -98,18 +98,22 @@
     }
   },
   "bodies": {
-    "total": 4347,
-    "fetched": 0,
+    "total": 4348,
+    "fetched": 5,
     "refetched": 0,
-    "kept": 4347,
+    "kept": 4343,
     "pending": 0,
     "pendingByDb": {},
-    "fetchByDb": {},
+    "fetchByDb": {
+      "people": 3,
+      "records": 1,
+      "games": 1
+    },
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
     "encrypted": 17,
-    "stored": 4364
+    "stored": 4365
   },
   "coverBodyMatch": {
     "checked": 97,
@@ -156,8 +160,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 7805,
-    "totalBytes": 292770440,
+    "scanned": 7814,
+    "totalBytes": 292898318,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
@@ -168,12 +172,12 @@
   },
   "shareStubs": {
     "total": 3415,
-    "written": 0,
-    "unchanged": 3415,
+    "written": 1,
+    "unchanged": 3414,
     "pruned": 0,
-    "ogGenerated": 0,
-    "ogCached": 3415,
-    "ogBytes": 113227869,
+    "ogGenerated": 1,
+    "ogCached": 3414,
+    "ogBytes": 113227874,
     "ogFailed": 0
   }
 }
