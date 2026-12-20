@@ -1811,7 +1811,7 @@ function snsLinkButtonHtml(src, labelText, opts) {
   const idx = Number(opts?.snsLinkIndex ?? 0);
   if (opts) opts.snsLinkIndex = idx + 1;
   const color = SNS_LINK_BUTTON_COLORS[idx % SNS_LINK_BUTTON_COLORS.length];
-  return `<p class="sns-link-row"><a class="sns-link-btn sns-link-btn--${color}" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(href)}" aria-label="${esc(label)}（${esc(host)}）を別タブで開く"><span class="sns-link-label">${esc(label)}</span>${sub ? `<span class="sns-link-sub">${esc(sub)}</span>` : ""}<span class="sns-link-arrow" aria-hidden="true">↗</span></a></p>`;
+  return `<p class="sns-link-row"><a class="sns-link-btn sns-link-btn--${color}" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(href)}" aria-label="${esc(label)}（${esc(host)}）を別タブで開く"><span class="sns-link-label">${esc(label)}</span>${sub ? `<span class="sns-link-sub">${esc(sub)}</span>` : ""}<span class="sns-link-arrow" aria-hidden="true">↗︎</span></a></p>`;
 }
 
 function talkFlowHtml(items, opts = {}) {
@@ -1894,7 +1894,7 @@ function talkFlowHtml(items, opts = {}) {
         // トグル見出し（heading_1〜4 + is_toggleable）は見出しの大きさで出す。
         const hm = /^heading_([1-4])$/.exec(item.style ?? "");
         const hcls = hm ? ` class="talk-heading talk-heading--h${hm[1]}"` : "";
-        return `<details class="talk-toggle${notionBlockColorClass(item.color)}"><summary${hcls}>${item.text ? flowRichHtml(item.rich, item.text) : "▶"}</summary><div class="talk-toggle-body">${talkFlowHtml(item.items, opts)}</div></details>`;
+        return `<details class="talk-toggle${notionBlockColorClass(item.color)}"><summary${hcls}>${item.text ? flowRichHtml(item.rich, item.text) : "▶︎"}</summary><div class="talk-toggle-body">${talkFlowHtml(item.items, opts)}</div></details>`;
       }
       case "tabs": {
         const tabs = item.tabs ?? [];
@@ -2070,7 +2070,7 @@ function talkFlowHtml(items, opts = {}) {
             if (btn) return btn;
           }
         }
-        if (item.style === "to_do") return `<p class="talk-text talk-li${notionBlockColorClass(item.color)}"><span class="talk-li-mark">${item.checked ? "☑" : "☐"}</span>${flowRichHtml(item.rich, item.text)}</p>`;
+        if (item.style === "to_do") return `<p class="talk-text talk-li${notionBlockColorClass(item.color)}"><span class="talk-li-mark">${item.checked ? "☑︎" : "☐"}</span>${flowRichHtml(item.rich, item.text)}</p>`;
         if (item.style === "equation") return `<p class="talk-text flow-equation">${richTextHtml(item.text, { equation: true })}</p>`;
         if (item.style === "child_page" || item.style === "child_database") return `<p class="flow-child">${richTextHtml(item.text)}</p>`;
         const hm = /^heading_([1-4])$/.exec(item.style ?? "");

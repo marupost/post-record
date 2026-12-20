@@ -24,6 +24,19 @@
   font-display: swap;
 }
 
+/* UI記号の文字表示（2026-12-20 まる指摘：絵文字フォールバックで
+ * PLAY LOG月ナビの◀▶などが青い絵文字になってしまった）。
+ * ◀▶↗☑など本来は文字表示の記号だけ、絵文字フォントより先に
+ * ローカルの記号フォントで描く。本文中の同じ記号も元の文字表示に戻る。
+ * 🫘や🔒など本来の絵文字は対象外なので絵文字のまま。 */
+@font-face {
+  font-family: "Text Symbols";
+  src: local("Segoe UI Symbol"), local("Apple Symbols"),
+       local("Noto Sans Symbols 2"), local("Noto Sans Symbols"),
+       local("Symbola"), local("DejaVu Sans");
+  unicode-range: U+2194-2199, U+21A9-21AA, U+25AA-25AB, U+25B6,
+                 U+25C0, U+25FB-25FE, U+2611;
+}
 :root {
   color-scheme: dark;
   --ink: #e9e9e5;            /* 本文：やわらかいオフホワイト */
@@ -90,19 +103,19 @@
    * iPhone/Mac は Apple、Windows は Segoe に無い新しい絵文字・合体絵文字を
    * Google Fonts の Noto Color Emoji（unicode-range で必要な分だけ取得）で補う。
    * ライト／ダーク共通。 */
-  --mono: "SF Mono", "Cascadia Code", Consolas, "Roboto Mono", "Noto Sans Mono CJK JP", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", monospace;
+  --mono: "SF Mono", "Cascadia Code", Consolas, "Roboto Mono", "Noto Sans Mono CJK JP", "Text Symbols", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", monospace;
   /* 大きな見出し専用の表示フォント。WDXL Lubrifont JP N は 400 の1ウェイト
    * だけなので font-weight は 400 にする（合成ボールドを避ける）。
    * 読めないときは丸ゴシック寄りのシステムフォントにフォールバックする。 */
-  --display: "WDXL Lubrifont JP N", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", system-ui, sans-serif;
+  --display: "WDXL Lubrifont JP N", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Text Symbols", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", system-ui, sans-serif;
   /* 本文・UIフォント（2026-12-19 まる決定：Zen Maru Gothic）。
    * 読めないときは従来のシステムフォントへフォールバックする。 */
-  --body: "Zen Maru Gothic", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", system-ui, -apple-system, sans-serif;
+  --body: "Zen Maru Gothic", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Text Symbols", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", system-ui, -apple-system, sans-serif;
   /* 吹き出し専用のドットフォント（A＋E10案：PixelMplus10太字）。
    * 未収録文字は DotGothic16 へフォールバックする。 */
-  --dot: "PixelMplus10", "DotGothic16", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif;
+  --dot: "PixelMplus10", "DotGothic16", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Text Symbols", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif;
   /* 台詞の影文字専用の太め明朝（2026-12-18 まる決定、A案）。 */
-  --serif: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", serif;
+  --serif: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", "Text Symbols", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", serif;
   --quote-opacity: .55; /* ダーク：影文字の濃さ（A案75%・濃さ+15%） */
 }
 
