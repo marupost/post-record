@@ -33,9 +33,9 @@
   <meta name="twitter:title" content="POST LOG — maru / post" />
   <meta name="twitter:description" content="POST LOG — maru / post —" />
   <meta name="twitter:image" content="https://post-log.com/images/sessions/top-profile/profile-header.webp" />
-  <link rel="stylesheet" href="styles.css?v=20261220-mobile-font-fix" />
+  <link rel="stylesheet" href="styles.css?v=20261220-link-tab" />
   <link rel="preload" href="panels.js?v=20261220-emoji-fallback" as="script" />
-  <link rel="preload" href="app.js?v=20261220-ui-text-symbols" as="script" />
+  <link rel="preload" href="app.js?v=20261220-link-tab" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Color+Emoji&family=Shippori+Mincho+B1:wght@800&family=WDXL+Lubrifont+JP+N:wght@400&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -55,6 +55,7 @@
       <a href="#tag" data-tab="tag">TAG</a>
       <a href="#memo" data-tab="memo">MEMO・ILLUST</a>
       <a href="#you" data-tab="you">YOU</a>
+      <a href="#link" data-tab="link">LINK</a>
       <!-- プロフィール入口。Notion ルートページ左カラム末尾の
            「なう ろーでぃんぐ…▼」画像を同期が top-profile.json の
            trigger に入れ、app.js がここへ出す。押すとポップアップ。 -->
@@ -91,6 +92,7 @@
     <a href="#tag" data-tab="tag" tabindex="-1">TAG</a>
     <a href="#memo" data-tab="memo" tabindex="-1">MEMO・ILLUST</a>
     <a href="#you" data-tab="you" tabindex="-1">YOU</a>
+    <a href="#link" data-tab="link" tabindex="-1">LINK</a>
   </nav>
 
   <main class="wrap">
@@ -270,6 +272,13 @@
         <div class="you-groups" id="people-list"></div>
       </section>
     </div>
+
+    <div class="tab-panel" id="tab-link">
+      <section id="link" class="section">
+        <h2>LINK <span class="section-ja">リンク</span></h2>
+        <div id="link-list"></div>
+      </section>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -321,7 +330,7 @@
           data-goatcounter-settings='{"no_onload":true}'
           async src="//gc.zgo.at/count.js"></script>
   <script src="panels.js?v=20261220-emoji-fallback"></script>
-  <script src="app.js?v=20261220-ui-text-symbols"></script>
+  <script src="app.js?v=20261220-link-tab"></script>
   <script src="reactions.js?v=20261220-reactions-gate"></script>
 </body>
 </html>

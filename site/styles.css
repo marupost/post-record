@@ -6969,3 +6969,153 @@ html.detail-only .header-inner { padding-bottom: 16px; }
   .talk-heading--h4 { font-size: 15px; margin-top: 16px; }
   .talk-heading:first-child { margin-top: 0; }
 }
+
+/* ---- 2026-12-20 LINKタブ（まる希望、Aカード）----
+ * YOUの隣に置く、他の人の個人サイトへのリンク集。
+ * バナー（無ければ名前バナー）と名前がリンク先への入口で、
+ * URL自体は表示しない。カードにLINKタグは付けない。
+ * ライトは循環色の硬影、ダークは黄緑統一（J案と同じ扱い）。 */
+.link-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 4px 0 14px;
+}
+@media (max-width: 1100px) { .link-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .link-card-grid { grid-template-columns: minmax(0, 1fr); } }
+.link-card {
+  --link-c: #f03228;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--link-c) 50%, transparent);
+  transition: box-shadow .15s ease, transform .15s ease;
+}
+.link-card:nth-child(7n+2) { --link-c: #ff8c00; }
+.link-card:nth-child(7n+3) { --link-c: #d9a400; }
+.link-card:nth-child(7n+4) { --link-c: #00a651; }
+.link-card:nth-child(7n+5) { --link-c: #0066ff; }
+.link-card:nth-child(7n+6) { --link-c: #7c3aed; }
+.link-card:nth-child(7n) { --link-c: #ec407a; }
+:root:not([data-theme="light"]) .link-card {
+  --link-c: #b7d94a;
+  box-shadow: 3px 3px 0 rgb(183 217 74 / .55);
+}
+.link-card:hover, .link-card:focus-within {
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--link-c) 65%, transparent);
+}
+.link-banner {
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  border-radius: 10px;
+  overflow: hidden;
+  text-decoration: none;
+  background: linear-gradient(135deg, var(--link-c), color-mix(in srgb, var(--link-c) 55%, #333));
+  margin-bottom: 12px;
+}
+.link-banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 120px;
+  object-fit: contain;
+  background: var(--card);
+}
+.link-banner-name {
+  padding: 10px 12px;
+  text-align: center;
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+/* ダークの代用バナーは黄緑地なので文字を濃くする（白だと淡い） */
+:root:not([data-theme="light"]) .link-banner-name { color: #1e1e22; }
+a.link-banner:hover .link-banner-name,
+a.link-banner:focus-visible .link-banner-name { text-decoration: underline; }
+/* バナー画像の読み込み失敗時に出すリンクタイトル（普段は隠しておく） */
+.link-banner-name[hidden] { display: none; }
+.link-card-name {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+  font-family: var(--display);
+  font-weight: 700;
+  color: var(--ink-strong);
+  overflow-wrap: anywhere;
+}
+.link-name { color: inherit; text-decoration: none; }
+a.link-name:hover, a.link-name:focus-visible {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+.link-desc {
+  margin: 7px 0 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* maru/post だけの例外表示（2026-12-20 21:24 まる希望）。
+ * LINKタブのトップに横いっぱいで置き、バナー登録画像を並べ、
+ * LINKはリンク化せず原文テキスト（等幅・選択コピーしやすい箱）で出す。
+ * リンク説明は通常カードと同じ .link-desc でそのまま。 */
+.link-own {
+  --link-c: #f03228;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  margin: 4px 0 18px;
+  min-width: 0;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--link-c) 50%, transparent);
+}
+:root:not([data-theme="light"]) .link-own {
+  --link-c: #b7d94a;
+  box-shadow: 3px 3px 0 rgb(183 217 74 / .55);
+}
+.link-own-banners {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+.link-own-banners img {
+  display: block;
+  max-width: min(100%, 468px);
+  max-height: 120px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.link-own .link-banner {
+  margin: 0;
+  min-width: min(100%, 280px);
+}
+.link-own-text {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+@media (max-width: 640px) {
+  .link-own { padding: 14px; }
+}

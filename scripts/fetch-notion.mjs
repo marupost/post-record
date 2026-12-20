@@ -148,6 +148,7 @@ const PC_STICKER_DIR = join(SESSIONS_DIR, "stickers");
 const WARNING_DIR = join(SESSIONS_DIR, "warning");
 const PEOPLE_COVERS_DIR = join(SESSIONS_DIR, "people");
 const PEOPLE_ICONS_DIR = join(SESSIONS_DIR, "people-icons");
+const PEOPLE_BANNERS_DIR = join(SESSIONS_DIR, "people-banners");
 const TAG_ICONS_DIR = join(SESSIONS_DIR, "tag-icons");
 const CALLOUT_ICONS_DIR = join(SESSIONS_DIR, "callout-icons");
 const OTHERS_COVERS_DIR = join(SESSIONS_DIR, "others");
@@ -344,6 +345,89 @@ async function downloadPeopleIcons(items, candidates, opts = {}) {
   }
   console.log(`  → 人物ページアイコン：画像 ${done} 件、絵文字 ${emoji} 件、内蔵 ${builtin} 件、無し ${none} 件`);
   return { done, emoji, builtin, none };
+}
+
+// LINKタブで maru/post（まる本人）だけ例外表示にするための判定
+// （まる希望 2026-12-20 21:24）。名前の表記ゆれ（全角スラッシュ・
+// 縦棒・空白・大文字）だけ吸収し、他の人は通常カードのまま。
+function isMaruPostName(value) {
+  const name = String(value ?? "").normalize("NFKC").trim().toLowerCase()
+    .replace(/\s+/g, "").replace(/[／|｜]/g, "/");
+  return name === "maru/post" || name === "まる/ポスト";
+}
+
+// LINKタブのバナー（まる希望 2026-12-20）。一緒に遊んだ人DBの
+// 「バナー」プロパティの画像を、外部直リンクせず同期で取り込んで
+// サイト内に置く（相手サイトの負荷・リンク切れ回避）。取得に
+// 失敗しても display.linkBanner（入力ありの印）は残し、表示側で
+// リンクタイトル表示に落とす。バナーを消したら古いローカル表示も消える。
+// maru/post だけは登録画像を全部並べるため候補が配列で来る
+// （1枚目は従来のファイル名、2枚目以降は -2, -3 …）。
+async function downloadPeopleBanners(items, candidates, opts = {}) {
+  const dir = opts.dir ?? PEOPLE_BANNERS_DIR;
+  const download = opts.download ?? ((url, id) =>
+    downloadImageTo(url, dir, id, "images/sessions/people-banners",
+      { maxDim: 1000, quality: 90, keepAlpha: true }));
+  await mkdir(dir, { recursive: true });
+  let done = 0, none = 0, failed = 0;
+  for (const item of items ?? []) {
+    item.display = item.display ?? {};
+    delete item.display.linkBannerLocal;
+    delete item.display.linkBannerLocals;
+    const candidate = candidates?.get(item.id) ?? null;
+    const urls = (Array.isArray(candidate) ? candidate : [candidate]).filter(Boolean);
+    if (!urls.length) { delete item.display.linkBanner; none += 1; continue; }
+    item.display.linkBanner = true;
+    const locals = [];
+    for (const [index, url] of urls.entries()) {
+      try {
+        const local = await download(url, index === 0 ? item.id : `${item.id}-${index + 1}`);
+        if (local) { locals.push(local); done += 1; }
+        else failed += 1;
+      } catch (err) {
+        failed += 1;
+        console.warn(`  ⚠ LINKバナー取得に失敗しました: ${item.id} ${err.message}`);
+      }
+    }
+    if (locals.length) item.display.linkBannerLocal = locals[0];
+    if (locals.length > 1) item.display.linkBannerLocals = locals;
+  }
+  console.log(`  → LINKバナー：画像 ${done} 件、無し ${none} 件、失敗 ${failed} 件`);
+  return { done, none, failed };
+}
+
+// LINKプロパティのURL検証。http/https だけ許可し、それ以外
+// （javascript: 等）やURLでない文字列は空にする。rich_text に
+// 文中URLの形で入っていても最初のURLだけ拾う。
+function sanitizeLinkUrl(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  const m = raw.match(/https?:\/\/[^\s<>"'）)」]+/i);
+  const candidate = m ? m[0] : raw;
+  try {
+    const url = new URL(candidate);
+    return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+// 「バナー」プロパティから画像URLを拾う。files 型が本命だが、
+// url／rich_text 型で画像URLが入っていても拾えるようにする。
+function bannerFileUrl(prop) {
+  const fromFiles = firstFileUrl(prop);
+  if (fromFiles) return fromFiles;
+  const text = plainText(prop);
+  return sanitizeLinkUrl(text) || null;
+}
+
+// maru/post の例外表示用：登録されているバナー画像を全部拾う。
+// files 型なら全ファイル、url／rich_text 型なら従来通り1件。
+function bannerFileUrls(prop) {
+  const urls = fileUrls(prop);
+  if (urls.length) return urls;
+  const one = bannerFileUrl(prop);
+  return one ? [one] : [];
 }
 
 // Notion内蔵アイコン（名前＋色）を正規化する。APIの name は
@@ -3456,6 +3540,9 @@ const DISPLAY = {
     relation: "関係",
     count: "同卓回数",
     played: "遊んだ回数",
+    linkUrl: "LINK",
+    linkTitle: "リンクタイトル",
+    linkDescription: "リンク説明",
   },
   "others-children": {
     title: "名前",
@@ -3597,6 +3684,17 @@ function displayFields(dbKey, props) {
     out.isImage = flag(out.isImage);
     out.isVideo = flag(out.isVideo);
     out.isAdventar = flag(out.isAdventar);
+  }
+  if (dbKey === "people") {
+    // LINKタブ用（まる希望 2026-12-20）。URLは http/https だけ、
+    // リンクタイトル（バナー代用表示）と説明は原文のまま。
+    // maru/post だけは LINK をURLとしてではなく、そのまま
+    // テキストとして表示するため原文も残す（21:24 まる希望）。
+    const rawLink = String(out.linkUrl ?? "").trim();
+    out.linkUrl = sanitizeLinkUrl(rawLink);
+    if (isMaruPostName(out.title) && rawLink) out.linkText = rawLink;
+    out.linkTitle = String(out.linkTitle ?? "").trim();
+    out.linkDescription = String(out.linkDescription ?? "").trim();
   }
   if (dbKey === "tags") {
     const pcIds = Array.isArray(props["PCリスト"]) ? props["PCリスト"] : [];
@@ -4638,6 +4736,7 @@ async function main() {
   const warningCandidates = new Map();
   const peopleCoverCandidates = new Map();
   const peopleIconCandidates = new Map();
+  const peopleBannerCandidates = new Map();
   const tagIconCandidates = new Map();
   const othersCoverCandidates = new Map();
   let miscFilteredOut = 0;
@@ -4689,6 +4788,10 @@ async function main() {
         if (db.key === "people") {
           peopleCoverCandidates.set(page.id, coverUrlOf(page));
           peopleIconCandidates.set(page.id, pageIconOf(page));
+          // maru/post だけバナー登録画像を全部並べる（21:24 まる希望）。
+          peopleBannerCandidates.set(page.id, isMaruPostName(plainText(props["名前"] ?? props["名前 "]))
+            ? bannerFileUrls(props["バナー"] ?? props["バナー "])
+            : bannerFileUrl(props["バナー"] ?? props["バナー "]));
         }
         if (db.key === "tags") {
           tagIconCandidates.set(page.id, pageIconOf(page));
@@ -4902,6 +5005,7 @@ async function main() {
     if (db.key === "people") {
       await downloadDetailCovers(items, peopleCoverCandidates, PEOPLE_COVERS_DIR, "images/sessions/people", "人物");
       await downloadPeopleIcons(items, peopleIconCandidates);
+      await downloadPeopleBanners(items, peopleBannerCandidates);
     }
     if (db.key === "tags") {
       await downloadTagIcons(items, tagIconCandidates);
@@ -5081,7 +5185,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
+export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadPeopleBanners, sanitizeLinkUrl, bannerFileUrl, bannerFileUrls, isMaruPostName, displayFields, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

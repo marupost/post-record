@@ -7,7 +7,7 @@ const DISPLAY_FALLBACK = {
   memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新", workIds: "作品リスト", otherIds: "関係よそPC", recordIds: "関連卓", peopleIds: "関係者" },
   works: { title: "名前", kind: "選択" },
   tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", description: "説明", count: "PCリスト", updated: "更新日時" },
-  people: { title: "名前", group: "集合", relation: "関係", count: "同卓回数", played: "遊んだ回数" },
+  people: { title: "名前", group: "集合", relation: "関係", count: "同卓回数", played: "遊んだ回数", linkUrl: "LINK", linkTitle: "リンクタイトル", linkDescription: "リンク説明" },
   "others-children": { title: "名前", note: "読み方", date: "数式", plIds: "PL", recordIds: "通過済", relatedPcIds: "出力" },
   games: { title: "名前", date: "📅", game: "🎮", camera: "📷", movie: "🎬", recordIds: " ", members: " 👥 メンバー", peopleIds: "一緒に遊んだ人" },
   "misc-quotes": { title: "名前", text: "雑一言", pc: "PC", show: "表示する？", sort: "整列", pcName: "" },
@@ -101,6 +101,7 @@ const TAB_KEYS = {
   tag: ["tags", "pc"], // pc は紐づく PC の顔アイコン・名前解決用
   memo: ["memos", "talk"],
   you: ["people"], // よその子は一覧を出さず、人物詳細からだけ開く
+  link: ["people"], // LINKタブも一緒に遊んだ人DBから出す
 };
 const DETAIL_KEYS = {
   pc: ["pc", "records"],
@@ -2465,6 +2466,109 @@ function renderPeople(data) {
   list.parentElement.querySelector(".more-btn")?.remove();
 }
 
+// ---- LINKタブ：他の人の個人サイトへのリンク ----
+// 一緒に遊んだ人DBの「LINK」「バナー」「リンクタイトル」「リンク説明」の
+// どれかに入力がある人だけ出す（まる希望 2026-12-20、Aカード）。
+// バナーを押すとリンク先へ別タブで飛び、URL自体は表示しない。
+// カードにLINKタグは付けない。名前を押すとYOU詳細へ行く
+// （別途「YOUで見る」リンクは置かない、まる希望 2026-12-20 21:13）。
+// バナー画像が無い／読めない場合の代用表示は「リンクタイトル」
+// （未入力なら名前）を使う。
+// 例外は maru/post（まる本人）だけ（21:24 まる希望）：LINKタブの
+// トップに置き、バナー登録画像を並べ、LINKはURLとしてではなく
+// そのままテキストで表示し、リンク説明もそのまま出す。
+function linkUrlOf(p) {
+  const raw = asString(p.display?.linkUrl ?? p.properties?.["LINK"]).trim();
+  if (!raw) return "";
+  try {
+    const url = new URL(raw);
+    return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+function isMaruPost(p) {
+  const name = asString(p.display?.title ?? p.title).normalize("NFKC").trim().toLowerCase()
+    .replace(/\s+/g, "").replace(/[／|｜]/g, "/");
+  return name === "maru/post" || name === "まる/ポスト";
+}
+
+function linkBannerLocalsOf(p) {
+  const d = p.display ?? {};
+  const locals = Array.isArray(d.linkBannerLocals) ? d.linkBannerLocals.filter(Boolean) : [];
+  return locals.length ? locals : (d.linkBannerLocal ? [d.linkBannerLocal] : []);
+}
+
+// maru/post の例外表示。バナーはリンクにせず登録画像をそのまま並べ、
+// LINKはリンク化せず原文テキストで出す（コピーしやすいよう等幅の箱）。
+function ownLinkHtml(p) {
+  const d = p.display ?? {};
+  const desc = asString(d.linkDescription ?? p.properties?.["リンク説明"]).trim();
+  const bannerTitle = asString(d.linkTitle ?? p.properties?.["リンクタイトル"]).trim() || p.title;
+  const linkText = asString(d.linkText ?? p.properties?.["LINK"]).trim();
+  const locals = linkBannerLocalsOf(p);
+  const banners = locals.length
+    ? locals.map((src) => `<img src="${esc(src)}" alt="${esc(bannerTitle)}" loading="lazy" decoding="async" onerror="this.remove()">`).join("")
+    : `<div class="link-banner"><span class="link-banner-name">${richTextHtml(bannerTitle)}</span></div>`;
+  const name = `<a class="link-name" href="#people/${esc(p.id)}">${richTextHtml(p.title)}</a>`;
+  return `
+    <article class="link-own">
+      <h3 class="link-card-name">${name}</h3>
+      <div class="link-own-banners">${banners}</div>
+      ${linkText ? `<p class="link-own-text">${esc(linkText)}</p>` : ""}
+      ${desc ? `<p class="link-desc">${richTextHtml(desc)}</p>` : ""}
+    </article>`;
+}
+
+function linkCardHtml(p) {
+  const d = p.display ?? {};
+  const url = linkUrlOf(p);
+  const desc = asString(d.linkDescription ?? p.properties?.["リンク説明"]).trim();
+  const bannerTitle = asString(d.linkTitle ?? p.properties?.["リンクタイトル"]).trim() || p.title;
+  const bannerLocal = asString(d.linkBannerLocal);
+  // バナーファイルが欠けている・読めない場合もリンクタイトル表示に落とす
+  // （同期側の「取得失敗時は代用表示」と揃え、壊れた画像アイコンを出さない）。
+  // リンクタイトルは最初から隠して併記し、読み込み失敗時に画像と入れ替える。
+  const bannerInner = bannerLocal
+    ? `<img src="${esc(bannerLocal)}" alt="" loading="lazy" decoding="async" onerror="this.nextElementSibling.hidden=false;this.remove()"><span class="link-banner-name" hidden>${richTextHtml(bannerTitle)}</span>`
+    : `<span class="link-banner-name">${richTextHtml(bannerTitle)}</span>`;
+  const banner = url
+    ? `<a class="link-banner" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(bannerTitle)}へ">${bannerInner}</a>`
+    : `<div class="link-banner">${bannerInner}</div>`;
+  // 名前クリックはYOU詳細へ（外部リンクはバナーだけ）。
+  const name = `<a class="link-name" href="#people/${esc(p.id)}">${richTextHtml(p.title)}</a>`;
+  return `
+    <article class="link-card">
+      ${banner}
+      <h3 class="link-card-name">${name}</h3>
+      ${desc ? `<p class="link-desc">${richTextHtml(desc)}</p>` : ""}
+    </article>`;
+}
+
+function renderLinks(data) {
+  const list = document.getElementById("link-list");
+  if (!list) return;
+  if (data.failed.has("people")) {
+    list.innerHTML = loadErrorHtml();
+    return;
+  }
+  const items = (data.people ?? []).filter((p) => {
+    const d = p.display ?? {};
+    return Boolean(linkUrlOf(p) || d.linkBannerLocal || d.linkBanner
+      || asString(d.linkText).trim()
+      || asString(d.linkTitle ?? p.properties?.["リンクタイトル"]).trim()
+      || asString(d.linkDescription ?? p.properties?.["リンク説明"]).trim());
+  }).sort((a, b) => a.title.localeCompare(b.title, "ja"));
+  // maru/post は名前順に入れず、LINKタブのトップに例外表示で置く。
+  const own = items.filter(isMaruPost);
+  const others = items.filter((p) => !isMaruPost(p));
+  list.innerHTML = items.length
+    ? `${own.map(ownLinkHtml).join("")}${others.length
+      ? `<div class="link-card-grid">${others.map(linkCardHtml).join("")}</div>` : ""}`
+    : `<p class="you-empty">リンクはまだありません。</p>`;
+}
+
 // ---- UPDATEタブ ----
 
 function memoTypeLabels(item) {
@@ -3194,6 +3298,7 @@ const ANALYTICS_TITLES = {
   "/memo/movie": "MOVIE",
   "/memo/adventar": "ADVENTAR",
   "/you": "YOU",
+  "/link": "LINK",
   "/pc/detail": "PC detail",
   "/session/detail": "SESSION detail",
   "/memo/detail": "MEMO・ILLUST detail",
@@ -3254,7 +3359,7 @@ function trackDetail(db, id) {
 }
 // ---- アクセス解析ここまで ----
 
-const TABS = ["top", "update", "session", "pc", "tag", "memo", "you"];
+const TABS = ["top", "update", "session", "pc", "tag", "memo", "you", "link"];
 
 function showTab(name) {
   const tab = TABS.includes(name) ? name : "top";
@@ -6009,6 +6114,9 @@ function renderTab(tab) {
     case "you":
       renderPeople(data);
       break;
+    case "link":
+      renderLinks(data);
+      break;
   }
 }
 
@@ -6293,6 +6401,7 @@ const HOVER_COLOR_SELECTOR = [
   ".update-tl-card", // UPDATE
   ".update-pc-card", // MEMO・ILLUST画像カード／ON THIS DAY等
   ".you-card[data-detail-id]", // YOU
+  ".link-card", // LINK
   ".person-record-card", ".person-other-row", ".person-line-row",
   ".childdb-grid-card", ".tag-illust-card",
   ".tag-related-row[data-person-popup-id]",
