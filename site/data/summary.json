@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T17:43:16.611Z",
+  "generatedAt": "2026-12-20T18:38:00.492Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -156,8 +156,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 7826,
-    "totalBytes": 292941918,
+    "scanned": 7829,
+    "totalBytes": 292952818,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
