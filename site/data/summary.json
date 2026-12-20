@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T14:58:08.081Z",
+  "generatedAt": "2026-12-20T15:28:17.174Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -99,16 +99,12 @@
   },
   "bodies": {
     "total": 4348,
-    "fetched": 5,
+    "fetched": 0,
     "refetched": 0,
-    "kept": 4343,
+    "kept": 4348,
     "pending": 0,
     "pendingByDb": {},
-    "fetchByDb": {
-      "people": 3,
-      "records": 1,
-      "games": 1
-    },
+    "fetchByDb": {},
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
@@ -160,8 +156,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 7814,
-    "totalBytes": 292898318,
+    "scanned": 7817,
+    "totalBytes": 292909218,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
@@ -172,11 +168,11 @@
   },
   "shareStubs": {
     "total": 3415,
-    "written": 1,
-    "unchanged": 3414,
+    "written": 0,
+    "unchanged": 3415,
     "pruned": 0,
-    "ogGenerated": 1,
-    "ogCached": 3414,
+    "ogGenerated": 0,
+    "ogCached": 3415,
     "ogBytes": 113227874,
     "ogFailed": 0
   }
