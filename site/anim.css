@@ -395,16 +395,14 @@ html[data-data-label^="para-"] .anim-data-label{clip-path:var(--dl-clip)}
    下記だけ WDXL に上書きする。カード見出し分け案（長題名BIZ太字/
    名前WDXL）は詳細度の高い既存ルールが優先され、そのまま。 */
 :root{--anim-wdxl:"WDXL Lubrifont JP N","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+/* 2026-12-22 05:05 まる訂正: サイトタイトル（POST LOG）や
+   BIRTHDAY / PLAY LOG のような大きな見出しは図電ピッピのまま。
+   上の見出し類・プロフィール名/PROFILE見出しの WDXL 上書きは外し、
+   PC名だけ WDXL に残す（検索/フィルター行・カード題名等は従来通り。
+   .pc-card-title は分け案の WDXL がそのまま効く）。 */
 html[data-font-heading="zuden"][data-font-body][data-filter-font="heading"] :is(
-  h1,h2,h3,h4,h5,h6,.eyebrow,.update-group,.tag-cloud h3,
-  .pc-card-title,.childdb-group,.pc-select-head,.pc-icon-group-label,
-  .tag-preview-box h4,.tag-preview-pcs-head,.cal-title,.lock-dialog h3,
-  .profile-dialog-head h2,.talk-head,.pc-section-title,.detail-title,
-  .pc-name,.pc-preview-name,.tag-preview-name,.you-current-group,
-  .person-year-head,.memo-linked-head,.anim-profile-name){
+  .pc-name,.pc-preview-name,.tag-preview-name){
   font-family:var(--anim-wdxl);font-weight:400}
-html[data-profile-style^="video"][data-font-heading] .profile-tab-panel-title{
-  font-family:var(--anim-wdxl) !important;font-weight:400}
 /* 検索/フィルター行（リセット/状態/システム/立場/年・検索入力・並び順） */
 html[data-font-body][data-filter-font="heading"] :is(
   .pc-filter-tab,.controls .pc-filter-reset,.controls input,.controls select,
