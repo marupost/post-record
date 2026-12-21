@@ -449,3 +449,18 @@ html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab.active{
 html:not([data-theme="light"]) .tag-sub-tabs .tag-sub-tab.active{color:#1e1e22}
 html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab:focus-visible{
   outline:2px solid var(--label-accent,var(--tag-sel));outline-offset:2px}
+
+/* 2026-12-22 04:46 まる フォント追加調整:
+   雑一言のPC名・セッション／アップデートのカードタイトル・
+   PC詳細の代表シナリオは WDXL Lubrifont に。
+   （分け案で長題名BIZ太字だった分を上書き。MEMO等の題名はそのまま） */
+html[data-card-title-font][data-font-heading][data-font-body][data-filter-font] :is(
+  .session-title,.update-tl-title,.session-table-cell--title,
+  .pc-scenario-title,.quote-card .quote-pc){
+  font-family:var(--anim-wdxl);font-weight:400;letter-spacing:.02em}
+
+/* 2026-12-22 04:47 まる追加: PC詳細・名前横のひし形はPCカラー。
+   色未設定のPCは従来のアクセント色のまま。 */
+.pc-hero .pc-name::before{
+  background:var(--pc-color,var(--accent));
+  box-shadow:0 0 4px color-mix(in srgb,var(--pc-color,var(--accent)) 55%,transparent)}

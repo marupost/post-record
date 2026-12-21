@@ -198,6 +198,14 @@
     if (force) host.querySelectorAll(":scope > .anim-frame, :scope > .anim-label")
       .forEach(el => el.remove());
     if (host.querySelector(":scope > .anim-frame")) return;
+    // 2026-12-22 04:46 まる: ワンクッション後の紫の線はずっと
+    // 残らないように。開封枠＋ラベルは描き終わったら少し置いて
+    // フェードアウトして消す。消えた後に MutationObserver が
+    // 再発火しないよう、開封済みの印を付けて一度だけにする。
+    if (kind === "open") {
+      if (host.dataset.animOpened) return;
+      host.dataset.animOpened = "1";
+    }
     const cs = getComputedStyle(host);
     if (cs.position === "static") host.style.position = "relative";
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -221,11 +229,30 @@
     lab.className = "anim-label anim-label--" + kind; lab.textContent = label;
     lab.setAttribute("aria-hidden", "true");
     host.appendChild(lab);
-    lab.animate([
-      { opacity: 0, transform: "translateY(8px)" },
-      { opacity: 1, transform: "translateY(0)", offset: .35 },
-      { opacity: 1, transform: "translateY(0)" }
-    ], { duration: ms, easing: EASE, fill: "forwards" });
+    if (kind === "open") {
+      // 描画 (ms) → 少し保持 → 枠もラベルも消える。
+      const fadeAt = ms + 350, fadeMs = 550;
+      svg.animate([
+        { opacity: 1, offset: 0 },
+        { opacity: 1, offset: fadeAt / (fadeAt + fadeMs) },
+        { opacity: 0, offset: 1 }
+      ], { duration: fadeAt + fadeMs, easing: EASE, fill: "forwards" })
+        .finished.then(() => svg.remove()).catch(() => svg.remove());
+      lab.animate([
+        { opacity: 0, transform: "translateY(8px)", offset: 0 },
+        { opacity: 1, transform: "translateY(0)", offset: .22 },
+        { opacity: 1, transform: "translateY(0)",
+          offset: fadeAt / (fadeAt + fadeMs) },
+        { opacity: 0, transform: "translateY(-4px)", offset: 1 }
+      ], { duration: fadeAt + fadeMs, easing: EASE, fill: "forwards" })
+        .finished.then(() => lab.remove()).catch(() => lab.remove());
+    } else {
+      lab.animate([
+        { opacity: 0, transform: "translateY(8px)" },
+        { opacity: 1, transform: "translateY(0)", offset: .35 },
+        { opacity: 1, transform: "translateY(0)" }
+      ], { duration: ms, easing: EASE, fill: "forwards" });
+    }
   }
 
 
@@ -319,7 +346,9 @@
     const name = document.querySelector(".pc-preview-name");
     if (!name || (!force && name.textContent === lastPreviewName)) return;
     lastPreviewName = name.textContent;
-    nameC(name);
+    // 2026-12-22 04:46 まる: PCプレビュー画面の名前が左右から
+    // 中央に寄るアニメーション (PC名C) はなくていい。画像・メタの
+    // フェードAはそのまま。PC詳細の名前アニメは残す。
     if (!settings.pcFade) return;
     const img = document.querySelector(".pc-preview-illust img");
     if (img) img.animate([{ opacity: .15, transform: "scale(1.025)" },
@@ -1371,9 +1400,53 @@
         if (body && !body.hidden) borderDraw(gate, "OPEN　開封", "open", 1400);
       }, 60);
     }, true);
+    // 2026-12-22 04:46 まる: パスワード入力した際のOPEN
+    // アニメーションが出ていない。詳細ページの合言葉フォーム
+    // (#memo-lock-form / #session-lock-form) は成功すると本文に
+    // 置き換わるので、フォームがあった本文箱を覚えておき、
+    // フォームが消えて本文が出たら同じ開封アニメーションを出す。
+    // 間違えた場合はフォームが残るので出ない。
+    const lockHosts = new Set();
+    const scanLockForms = () => {
+      document.querySelectorAll("#memo-lock-form, #session-lock-form")
+        .forEach(f => {
+          const h = f.closest("#detail-body") || f.parentElement;
+          if (h) lockHosts.add(h);
+        });
+      for (const h of [...lockHosts]) {
+        if (!h.isConnected) { lockHosts.delete(h); continue; }
+        if (h.querySelector("#memo-lock-form, #session-lock-form")) continue;
+        lockHosts.delete(h);
+        if (h.children.length || h.textContent.trim())
+          borderDraw(h, "OPEN　開封", "open", 1400);
+      }
+    };
+    // 一覧などから合言葉ダイアログで記録を開く経路: 成功すると
+    // ダイアログが閉じて詳細本文が描かれる。送信直後で、エラーが
+    // 出ておらずダイアログが閉じていたら、詳細本文に開封を出す。
+    let lockSubmitAt = 0;
+    document.addEventListener("click", (e) => {
+      if (e.target.closest && e.target.closest("#lock-submit"))
+        lockSubmitAt = Date.now();
+    }, true);
+    const scanDialogUnlock = () => {
+      if (!lockSubmitAt || Date.now() - lockSubmitAt > 6000) return;
+      const dlg = document.getElementById("lock-dialog");
+      const err = document.getElementById("lock-error");
+      if (!dlg || dlg.open || (err && !err.hidden)) return;
+      if (!/^#records\/[0-9a-f-]{36}$/i.test(location.hash || "")) return;
+      const body = document.getElementById("detail-body");
+      if (!body || body.querySelector("#session-lock-form")) return;
+      if (!body.children.length && !body.textContent.trim()) return;
+      lockSubmitAt = 0;
+      borderDraw(body, "OPEN　開封", "open", 1400);
+    };
     new MutationObserver(() => {
+      scanLockForms();
+      scanDialogUnlock();
       document.querySelectorAll(".lock-body-target").forEach(t => {
-        if (t.children.length && !t.querySelector(":scope > .anim-frame"))
+        if (t.children.length && !t.dataset.animOpened &&
+            !t.querySelector(":scope > .anim-frame"))
           borderDraw(t, "OPEN　開封", "open", 1400);
       });
       buildProfileHead();
