@@ -476,3 +476,42 @@ html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab{
 html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab:hover,
 html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab.active{
   text-shadow:none;filter:none}
+
+/* 2026-12-22 05:11 まる決定: MEMOタブは横長カード1列。
+   カード内も可能な限り1行に収める（題名｜最終更新｜作品リスト｜
+   関係PCアイコン｜タグ）。長い作品リスト・題名は省略表示、
+   タグが多い時だけ右端で折り返す。ILLUST/MOVIE/TALKは対象外
+   （#memo-list.cards は MEMO サブタブの時だけ付く）。 */
+#memo-list.cards{grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+#memo-list .memo-card{
+  display:grid;align-items:center;column-gap:14px;row-gap:4px;
+  grid-template-columns:minmax(140px,1fr) auto minmax(0,auto) auto auto;
+  grid-template-areas:"title date works icons badges";
+  min-height:0;padding:10px 16px}
+#memo-list .memo-card h3{
+  grid-area:title;margin:0;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#memo-list .memo-card .reading{grid-area:date;white-space:nowrap}
+#memo-list .memo-card .memo-card-works{
+  grid-area:works;margin:0;min-width:0;max-width:240px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#memo-list .memo-card .memo-card-pc-icons{
+  grid-area:icons;margin:0;flex-wrap:nowrap;gap:4px}
+#memo-list .memo-card .memo-card-pc-icon,
+#memo-list .memo-card .memo-card-pc-more{width:26px;height:26px;flex:none}
+#memo-list .memo-card .badge-row{
+  grid-area:badges;margin:0;flex-wrap:wrap;justify-content:flex-end;
+  max-width:430px}
+/* 狭い画面では1行に詰め込まず、題名の下に残りを流す。 */
+@media (max-width:1100px){
+  #memo-list .memo-card{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px}
+  #memo-list .memo-card h3{flex:1 1 55%}
+  #memo-list .memo-card .memo-card-works{max-width:100%}
+  #memo-list .memo-card .badge-row{margin-left:auto}
+}
+@media (max-width:640px){
+  #memo-list .memo-card{padding:10px 13px}
+  #memo-list .memo-card h3{flex-basis:100%;white-space:normal}
+  #memo-list .memo-card .memo-card-pc-icons{flex-wrap:wrap}
+  #memo-list .memo-card .badge-row{margin-left:0;justify-content:flex-start;max-width:100%}
+}
