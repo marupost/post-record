@@ -548,3 +548,12 @@ html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab.active{
   padding:0;margin:10px 0}
 .memo-body-card .talk-tabs{margin-bottom:10px}
 .memo-body-card .talk-tab-btn{font-size:12px;padding:3px 10px}
+
+/* 2026-12-22 07:36 まる希望: 詳細ページのタイトルは図電ピッピではなく
+   WDXL Lubrifont に。対象は .detail-title（MEMO・SESSION・YOU人物/
+   よその子・汎用詳細）。サイトタイトルや BIRTHDAY / PLAY LOG 等の
+   大きな見出し、タブ、Voice ナンバーは図電ピッピのまま。
+   PC名は既に WDXL。 */
+html[data-card-title-font][data-font-heading][data-font-body][data-filter-font] :is(
+  .detail-title){
+  font-family:var(--anim-wdxl);font-weight:400;letter-spacing:.02em}
