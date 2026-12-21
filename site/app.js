@@ -1588,8 +1588,8 @@ function memoIsAdventar(m) {
 // MEMOカード用：作品リストの名前と関係PCアイコン。
 // 同期側で埋め込んだ workNames / pcIcons を優先し、無ければ
 // 読み込み済みデータから解決する（未解決のIDは出さない）。
-function memoCardMetaHtml(m) {
-  if (m.locked) return "";
+function memoCardMetaParts(m) {
+  if (m.locked) return { worksHtml: "", iconsHtml: "" };
   const d = m.display ?? {};
   const uuidLike = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   let workNames = asArray(d.workNames).map((v) => asString(v).trim()).filter(Boolean);
@@ -1610,7 +1610,7 @@ function memoCardMetaHtml(m) {
     const name = pcNames[i] || pc?.title || "";
     return src ? { src, name } : null;
   }).filter(Boolean);
-  if (!workNames.length && !icons.length) return "";
+  if (!workNames.length && !icons.length) return { worksHtml: "", iconsHtml: "" };
   const iconImg = ({ src, name }) =>
     `<img class="memo-card-pc-icon" src="${esc(src)}" alt="" title="${esc(latexPlainText(name))}" loading="lazy" decoding="async" onerror="this.remove()">`;
   // 該当PCが多いとカードが縦に長くなるので、アイコンは10人まで。
@@ -1623,8 +1623,15 @@ function memoCardMetaHtml(m) {
   const moreHtml = restCount > 0
     ? `<span class="memo-card-pc-more" tabindex="0" role="button" aria-expanded="false" aria-label="該当PC全${icons.length}人：${esc(allNames)}">+${restCount}<span class="memo-card-pc-more-panel" aria-hidden="true"><span class="memo-card-pc-more-head">該当PC 全${icons.length}人</span><span class="memo-card-pc-more-icons">${icons.map(iconImg).join("")}</span></span></span>`
     : "";
-  return `${workNames.length ? `<p class="memo-card-works">${workNames.map((n) => richTextHtml(n)).join('<span class="session-name-sep">、</span>')}</p>` : ""}
-      ${icons.length ? `<div class="memo-card-pc-icons">${shownIcons.map(iconImg).join("")}${moreHtml}</div>` : ""}`;
+  return {
+    worksHtml: workNames.length ? `<p class="memo-card-works">${workNames.map((n) => richTextHtml(n)).join('<span class="session-name-sep">、</span>')}</p>` : "",
+    iconsHtml: icons.length ? `<div class="memo-card-pc-icons">${shownIcons.map(iconImg).join("")}${moreHtml}</div>` : "",
+  };
+}
+function memoCardMetaHtml(m) {
+  const parts = memoCardMetaParts(m);
+  return `${parts.worksHtml}
+      ${parts.iconsHtml}`;
 }
 // +Nパネルはカード内absoluteだとカード・画面端で見切れるため、
 // 開くときにbody直下へ移してfixed配置し、画面内に収まるよう
@@ -1709,16 +1716,36 @@ document.addEventListener("scroll", (e) => {
 function memoTextCardHtml(m, opts = {}) {
   const d = m.display ?? {};
   const date = asString(d.date);
+  const badgesHtml = `
+        ${colorBadges(d.genre, d.genreColors)}
+        ${colorBadges(d.type, d.typeColors)}
+        ${memoIsImage(m) ? `<span class="badge">絵</span>` : ""}
+        ${memoIsVideo(m) ? `<span class="badge">動画</span>` : ""}`;
+  // MEMOタブ（C改・2026-12-22 まる決定）: 普段は題名・最終更新・
+  // 関係PCアイコンだけ。作品リストと色付きタグはホバー／フォーカス
+  // 時に浮く詳細へ入れる（タグは通常表示と同じ色付きバッジ）。
+  if (opts.hoverDetail) {
+    const parts = memoCardMetaParts(m);
+    const hasBadges = badgesHtml.trim().length > 0;
+    const detailHtml = (parts.worksHtml || hasBadges) ? `
+      <div class="memo-card-hover-detail">
+        ${parts.worksHtml ? `<b class="memo-card-hover-head">作品リスト</b>${parts.worksHtml}` : ""}
+        ${hasBadges ? `<div class="memo-card-hover-tags">${badgesHtml}</div>` : ""}
+      </div>` : "";
+    return `
+    <article class="card memo-card" tabindex="0" data-detail-db="memos" data-detail-id="${esc(m.id)}">
+      <h3>${lockedTitleHtml(m.title, m.locked)}</h3>
+      ${date ? `<p class="reading">最終更新：${esc(date)}</p>` : ""}
+      ${parts.iconsHtml}
+      ${detailHtml}
+    </article>`;
+  }
   return `
     <article class="card${opts.withMeta ? " memo-card" : ""}" tabindex="0" ${opts.popup ? `data-person-popup-db="memos" data-person-popup-id="${esc(m.id)}"` : `data-detail-db="memos" data-detail-id="${esc(m.id)}"`}>
       <h3>${lockedTitleHtml(m.title, m.locked)}</h3>
       ${date ? `<p class="reading">${opts.withMeta ? "最終更新：" : ""}${esc(date)}</p>` : ""}
       ${opts.withMeta ? memoCardMetaHtml(m) : ""}
-      <div class="badge-row">
-        ${colorBadges(d.genre, d.genreColors)}
-        ${colorBadges(d.type, d.typeColors)}
-        ${memoIsImage(m) ? `<span class="badge">絵</span>` : ""}
-        ${memoIsVideo(m) ? `<span class="badge">動画</span>` : ""}
+      <div class="badge-row">${badgesHtml}
       </div>
     </article>`;
 }
@@ -2220,7 +2247,7 @@ function renderMemos(data) {
   const items = sortMemoItems(applyMemoFilters(pool));
   if (count) count.textContent = `${items.length} 件 / 全 ${pool.length} 件`;
   const visible = items.slice(0, shown.memo);
-  list.innerHTML = visible.map((m) => memoTextCardHtml(m, { withMeta: true })).join("") || `<p>感想・絵・動画がありません。</p>`;
+  list.innerHTML = visible.map((m) => memoTextCardHtml(m, { withMeta: true, hoverDetail: true })).join("") || `<p>感想・絵・動画がありません。</p>`;
   moreButton(list, visible.length, items.length, () => { shown.memo += 60; renderMemos(data); });
 }
 

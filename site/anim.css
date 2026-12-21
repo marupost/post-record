@@ -54,6 +54,7 @@ html[data-gap-add="0"]{--anim-gap-add:0px}
 .pc-hero-col{gap:calc(10px + var(--anim-gap-add,0px))}
 @media (max-width:640px){.update-pc-grid{gap:calc(8px + var(--anim-gap-add,0px))}}
 html[data-body-font="13.5"]{--anim-body-fs:13.5px}
+html[data-body-font="14"]{--anim-body-fs:14px}
 body{font-size:calc(var(--anim-body-fs,14.5px) + .5px)}
 .talk-text,.talk-quote,.detail-body .talk-text,.memo-body-card .talk-text,.session-body-card .talk-text,.person-summary .detail-body-slot,.pc-intro{font-size:var(--anim-body-fs,14.5px)}
 html[data-heading-scale="90"]{--anim-head:.9}
@@ -477,43 +478,73 @@ html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab:hover,
 html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab.active{
   text-shadow:none;filter:none}
 
-/* 2026-12-22 05:11 まる決定: MEMOタブは横長カード1列。
-   カード内も可能な限り1行に収める（最終更新｜題名｜作品リスト｜
-   関係PCアイコン｜タグ。05:19 まる希望で最終更新を一番左端に）。
-   長い作品リスト・題名は省略表示、
-   タグが多い時だけ右端で折り返す。ILLUST/MOVIE/TALKは対象外
-   （#memo-list.cards は MEMO サブタブの時だけ付く）。 */
-#memo-list.cards{grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+/* 2026-12-22 05:38 まる決定: MEMOタブはC改。4列カードで普段は
+   題名・最終更新・関係PCアイコンだけ（高さ均一）、作品リストと
+   タグはホバー／フォーカス時に浮く詳細で出す。タグは文字だけ
+   ではなく通常表示と同じ平行四辺形の色付きバッジ（.badge複製
+   ではなく実物そのもの）。1行1列（05:11〜05:21）は置き換え。
+   ILLUST/MOVIE/TALKは対象外（#memo-list.cards はMEMO時だけ）。 */
+#memo-list.cards{
+  grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
 #memo-list .memo-card{
-  display:grid;align-items:center;column-gap:14px;row-gap:4px;
-  grid-template-columns:auto minmax(140px,1fr) minmax(0,auto) auto auto;
-  grid-template-areas:"date title works icons badges";
-  min-height:0;padding:10px 16px}
+  /* content-visibility:auto の paint containment だとホバー詳細が
+     カード外で切れるため、このカードだけ visible にする。 */
+  content-visibility:visible;
+  position:relative;display:flex;flex-direction:column;gap:5px;
+  min-height:104px;padding:12px 14px}
+#memo-list .memo-card:hover,#memo-list .memo-card:focus-within{z-index:5}
 #memo-list .memo-card h3{
-  grid-area:title;margin:0;min-width:0;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#memo-list .memo-card .reading{grid-area:date;white-space:nowrap}
-#memo-list .memo-card .memo-card-works{
-  grid-area:works;margin:0;min-width:0;max-width:240px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#memo-list .memo-card .memo-card-pc-icons{
-  grid-area:icons;margin:0;flex-wrap:nowrap;gap:4px}
+  margin:0;font-size:15px;line-height:1.35;min-height:0;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical}
+#memo-list .memo-card .reading{font-size:12px}
+#memo-list .memo-card .memo-card-pc-icons{margin:auto 0 0;gap:4px}
 #memo-list .memo-card .memo-card-pc-icon,
-#memo-list .memo-card .memo-card-pc-more{width:26px;height:26px;flex:none}
-#memo-list .memo-card .badge-row{
-  grid-area:badges;margin:0;flex-wrap:wrap;justify-content:flex-end;
-  max-width:430px}
-/* 狭い画面では1行に詰め込まず、題名の下に残りを流す。 */
-@media (max-width:1100px){
-  #memo-list .memo-card{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px}
-  #memo-list .memo-card .reading{order:-1}
-  #memo-list .memo-card h3{flex:1 1 55%}
-  #memo-list .memo-card .memo-card-works{max-width:100%}
-  #memo-list .memo-card .badge-row{margin-left:auto}
-}
-@media (max-width:640px){
-  #memo-list .memo-card{padding:10px 13px}
-  #memo-list .memo-card h3{flex:1 1 55%;white-space:normal}
-  #memo-list .memo-card .memo-card-pc-icons{flex-wrap:wrap}
-  #memo-list .memo-card .badge-row{margin-left:0;justify-content:flex-start;max-width:100%}
-}
+#memo-list .memo-card .memo-card-pc-more{width:24px;height:24px;flex:none}
+#memo-list .memo-card-hover-detail{
+  position:absolute;left:-6px;right:-6px;top:calc(100% - 8px);z-index:6;
+  background:var(--card);border:2px solid var(--accent);border-radius:12px;
+  padding:10px 12px;box-shadow:0 14px 30px rgb(0 0 0 / .22);
+  font-size:12.5px;line-height:1.6;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateY(4px);
+  transition:opacity .16s ease,transform .16s ease,visibility .16s}
+#memo-list .memo-card:hover .memo-card-hover-detail,
+#memo-list .memo-card:focus-within .memo-card-hover-detail{
+  opacity:1;visibility:visible;pointer-events:auto;transform:none}
+.memo-card-hover-head{
+  display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+#memo-list .memo-card-hover-detail .memo-card-works{
+  margin:0;font-size:inherit;line-height:inherit;color:inherit}
+.memo-card-hover-tags{
+  margin-top:7px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.memo-card-hover-tags .badge{font-size:10.5px;padding:2px 7px}
+.memo-card-hover-tags:first-child{margin-top:0}
+@media (max-width:900px){
+  #memo-list.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){
+  #memo-list.cards{grid-template-columns:minmax(0,1fr)}
+  #memo-list .memo-card{min-height:0}}
+/* ホバーが無い端末（スマホ・タブレット幅）では詳細をカード内に
+   常時出す（タップは詳細ページへ飛ぶため、隠したままにしない）。
+   幅条件も付けるのは、hover判定が無い環境でPC幅まで常時表示に
+   ならないようにするため。 */
+@media (hover:none) and (max-width:900px), (max-width:560px){
+  #memo-list .memo-card-hover-detail{
+    position:static;box-shadow:none;border:none;border-radius:0;
+    background:transparent;padding:8px 0 0;margin-top:2px;
+    opacity:1;visibility:visible;pointer-events:auto;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  #memo-list .memo-card-hover-detail{transition:none;transform:none}}
+
+/* 2026-12-22 05:38 まる希望: Notionのタブブロックは、サイトの
+   TALKと同じように基本枠なし・背景は無色。MEMO/ILLUST本文と
+   SESSION本文（タイムライン）だけ枠＋色背景が付いていたので
+   外し、タブボタンの大きさもTALKの既定にそろえる。プロフィール
+   や人物詳細などサイト側UIのタブは対象外。 */
+.memo-body-card .talk-tabs-wrap,
+.session-timeline-content .talk-tabs-wrap{
+  border:none;border-radius:0;background:transparent;
+  padding:0;margin:10px 0}
+.memo-body-card .talk-tabs{margin-bottom:10px}
+.memo-body-card .talk-tab-btn{font-size:12px;padding:3px 10px}

@@ -5,7 +5,7 @@
    profile video-matched + fixed height / Voice card / DATA label D /
    fonts: Zu-Den-Pippi headings+filter, BIZ UDPGothic body,
    Shippori Mincho B1 dialogue, card titles split (BIZ bold / WDXL names) /
-   overall 90% / body 13.5px / heading -10% / underline filter /
+   overall 90% / body 14px / heading -10% / underline filter /
    small parallelogram tags / parallelogram detail buttons /
    reaction number-pop only. Detail entrance OFF.
    Derived from the preview overlay with the control panel, embedded-data
@@ -43,7 +43,7 @@
     sizePreset: "custom", // まる設定 2026-12-22 // current | sukkiri | more | gap-only | custom
     sizeScale: "90",      // 100 | 95 | 90 | 85 (relative to current)
     gapAdd: "0",           // 0 | 4 | 8 | 12 (px added to card gaps)
-    bodyFont: "13.5",      // detail body text px (current 14.5)
+    bodyFont: "14",        // detail body text px (まる希望 2026-12-22: 13.5→14)
     headingScale: "90",   // 100 | 90 | 80
     // Free tweaks (2026-12-21 06:39): fonts / filter tabs / hover shape.
     // Defaults = current site (WDXL heading, Zen Maru body, Shippori
