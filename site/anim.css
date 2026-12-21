@@ -464,3 +464,7 @@ html[data-card-title-font][data-font-heading][data-font-body][data-filter-font] 
 .pc-hero .pc-name::before{
   background:var(--pc-color,var(--accent));
   box-shadow:0 0 4px color-mix(in srgb,var(--pc-color,var(--accent)) 55%,transparent)}
+
+/* 2026-12-22 04:49 まる追加: Voiceラベルは他と同じ灰色に。
+   （PCカラーの薄地をやめ、他の .pc-card-title と同じ --raised） */
+.anim-voice .pc-card-title{background:var(--raised);color:var(--ink)}
