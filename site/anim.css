@@ -468,3 +468,13 @@ html[data-card-title-font][data-font-heading][data-font-body][data-filter-font] 
 /* 2026-12-22 04:49 まる追加: Voiceラベルは他と同じ灰色に。
    （PCカラーの薄地をやめ、他の .pc-card-title と同じ --raised） */
 .anim-voice .pc-card-title{background:var(--raised);color:var(--ink)}
+
+/* 2026-12-22 04:53 まる追加: TAG小分類は WDXL Lubrifont に戻す。
+   平行四辺形カードの drop-shadow は文字の形にも影を落として
+   文字が二重に見えるため、影を外す（形とラベル色はそのまま）。 */
+html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab{
+  font-family:var(--anim-wdxl);font-weight:400;letter-spacing:.02em;
+  text-shadow:none;filter:none}
+html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab:hover,
+html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab.active{
+  text-shadow:none;filter:none}
