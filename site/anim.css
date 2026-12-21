@@ -387,3 +387,65 @@ html:not([data-data-label="current"]) .anim-data-label{display:inline-block;vert
 html:not([data-data-label="current"]) .anim-data-label *{color:inherit !important;font-size:inherit !important;
   font-family:inherit !important;font-weight:inherit !important}
 html[data-data-label^="para-"] .anim-data-label{clip-path:var(--dl-clip)}
+
+/* 2026-12-22 04:20 まる フォント調整:
+   大きい文字・PC名・検索/フィルター行は WDXL Lubrifont へ。
+   タブ（ヘッダー/サイド/サブタブ等）と Voice ナンバーは図電ピッピのまま。
+   dataset は fontHeading=zuden のまま（--display=図電ピッピ）で、
+   下記だけ WDXL に上書きする。カード見出し分け案（長題名BIZ太字/
+   名前WDXL）は詳細度の高い既存ルールが優先され、そのまま。 */
+:root{--anim-wdxl:"WDXL Lubrifont JP N","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+html[data-font-heading="zuden"][data-font-body][data-filter-font="heading"] :is(
+  h1,h2,h3,h4,h5,h6,.eyebrow,.update-group,.tag-cloud h3,
+  .pc-card-title,.childdb-group,.pc-select-head,.pc-icon-group-label,
+  .tag-preview-box h4,.tag-preview-pcs-head,.cal-title,.lock-dialog h3,
+  .profile-dialog-head h2,.talk-head,.pc-section-title,.detail-title,
+  .pc-name,.pc-preview-name,.tag-preview-name,.you-current-group,
+  .person-year-head,.memo-linked-head,.anim-profile-name){
+  font-family:var(--anim-wdxl);font-weight:400}
+html[data-profile-style^="video"][data-font-heading] .profile-tab-panel-title{
+  font-family:var(--anim-wdxl) !important;font-weight:400}
+/* 検索/フィルター行（リセット/状態/システム/立場/年・検索入力・並び順） */
+html[data-font-body][data-filter-font="heading"] :is(
+  .pc-filter-tab,.controls .pc-filter-reset,.controls input,.controls select,
+  .controls .search input,.memo-chip-search,.you-controls .search input,
+  .list-controls .search input,.pc-sort-label,.list-sort-host .pc-chip,
+  .pc-filter-bodies .pc-chip){font-family:var(--anim-wdxl)}
+/* Voice ナンバーは図電ピッピ */
+.anim-voice-no{font-family:"Zu-Den-Pippi","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  font-size:11px;letter-spacing:.04em}
+/* 台詞サイズ: 横長立ち絵だけ --q-size*.82 の小さいままになっていた
+   （他は .pc-quote の大きな影文字サイズ）。横長でも同じ大きさの
+   82% まで上げ、台詞が大きくならないPCをなくす。 */
+.pc-hero--wide-illust .pc-quote--slot{
+  font-size:calc(clamp(19.5px,calc(480px / var(--quote-chars,8)),63px)
+    * var(--anim-head,1) * .82)}
+.pc-hero--wide-illust .pc-quote:not(.pc-quote--slot){
+  font-size:max(clamp(19.5px,2.7vw,34.5px),
+    calc(clamp(19.5px,calc(480px / var(--quote-chars,8)),63px)
+      * var(--anim-head,1) * .82))}
+
+/* カード見出し分け案の長題名（BIZ太字）を上記見出し上書きより優先 */
+html[data-card-title-font][data-font-heading][data-font-body][data-filter-font] :is(
+  .session-title,.memo-list-title,.update-tl-title,.childdb-memo-title,
+  .childdb-title,.childdb-grid-hover-title,.person-line-title,
+  .person-record-card-title,.person-other-latest-title,.pc-scenario-title,
+  .session-table-cell--title){
+  font-family:var(--body);font-weight:700;letter-spacing:.01em}
+/* 2026-12-22 まる追加: TAG小分類は下線でなく平行四辺形カードに。
+   Notionラベル色（--label-*）はそのまま、選択中はベタ塗り。 */
+html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab{
+  padding:9px 16px 9px 18px;border:none;border-bottom:none;border-radius:0;
+  background:var(--label-bg,var(--card));color:var(--label-fg,var(--muted));
+  clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);
+  filter:drop-shadow(3px 3px 0 color-mix(in srgb,var(--label-accent,var(--tag-sel)) 45%,transparent));
+  transition:background .15s,color .15s,filter .15s,transform .15s}
+html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab:hover{
+  color:var(--label-fg,var(--ink));transform:translate(-1px,-1px);
+  filter:drop-shadow(4px 4px 0 color-mix(in srgb,var(--label-accent,var(--tag-sel)) 60%,transparent))}
+html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab.active{
+  background:var(--label-accent,var(--tag-sel));color:#ffffff;
+  filter:drop-shadow(3px 3px 0 color-mix(in srgb,var(--label-accent,var(--tag-sel)) 55%,transparent))}
+html:not([data-theme="light"]) .tag-sub-tabs .tag-sub-tab.active{color:#1e1e22}
+html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab:focus-visible{
+  outline:2px solid var(--label-accent,var(--tag-sel));outline-offset:2px}
