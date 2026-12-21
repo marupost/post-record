@@ -557,3 +557,25 @@ html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab.active{
 html[data-card-title-font][data-font-heading][data-font-body][data-filter-font] :is(
   .detail-title){
   font-family:var(--anim-wdxl);font-weight:400;letter-spacing:.02em}
+
+/* 2026-12-22 07:53 まる決定: 本文C案。詳細本文は14pxのまま
+   行間1.95・段落16px・字間0.01emで長文を読みやすくする。
+   PC詳細DATA欄の詰めた表示とVoice吹き出しは対象外。 */
+:is(.memo-body-card,.session-body-card,.detail-body)
+  :is(.talk-text,.talk-li,.talk-quote,.talk-quote-text,
+      .talk-toggle>summary,.talk-callout-body){
+  line-height:1.95;letter-spacing:.01em}
+:is(.memo-body-card,.session-body-card,.detail-body)
+  :is(.talk-text+.talk-text,.talk-text+.talk-quote,
+      .talk-quote+.talk-text,.talk-li+.talk-text:not(.talk-li)){
+  margin-top:16px}
+/* DATA欄・小さいパネル・Voiceは従来の詰めた表示に戻す */
+.detail-body .pc-uni-panel--data :is(.talk-text,.talk-quote),
+.detail-body .pc-uni-panel--bun .talk-text,
+.detail-body .pc-uni-panel--relation .flow-column .talk-text{
+  line-height:1.65;letter-spacing:normal}
+.detail-body .pc-uni-panel--data
+  :is(.talk-text+.talk-text,.talk-text+.talk-quote,
+      .talk-quote+.talk-text,.talk-li+.talk-text:not(.talk-li)){
+  margin-top:8px}
+.detail-body .anim-voice-text{line-height:1.75;letter-spacing:normal}
