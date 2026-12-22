@@ -1096,23 +1096,11 @@ function renderPc(data, query, filters) {
   }
   const q = (query || "").trim().toLowerCase();
   const active = typeof filters === "string" ? { system: [filters] } : (filters ?? {});
-  // 既定ではタグ「財団職員」と「見目ある？＝顔あるけど…」の PC を一覧に出さない。
-  // タグ絞り込みで「財団職員」を選んだときだけ財団職員を出す
-  // （「顔あるけど…」はその場合も出さない）。検索や他の絞り込みでは出てこない。
-  const tagSel = active.tag instanceof Set ? active.tag : new Set(asArray(active.tag).filter(Boolean));
-  const showFoundation = tagSel.has("財団職員");
-  // 「財団職員」は属性タグ表示だけでなく、tag DB の PCリスト（tag リレーション）でも判定する。
-  // 同名の通常版PC（財団職員タグなし）は別エントリなので既定でも出る。
-  const foundationIds = new Set();
-  for (const t of data.tags ?? []) {
-    if (asString(t.display?.title).trim() !== "財団職員") continue;
-    for (const id of asArray(t.display?.pcIds)) foundationIds.add(id);
-  }
+  // 既定では「見目ある？＝顔あるけど…」の PC だけ一覧に出さない。
+  // タグ「財団職員」の PC は初期表示にも出す（まる指定 2026-12-23）。
   const pool = data.pc.filter((p) => {
     const face = asString(p.display?.face).trim().replace(/[…‥.]+$/, "…");
     if (face === "顔あるけど…") return false;
-    if (!showFoundation
-      && (foundationIds.has(p.id) || pcFilterValues(p, "attributeTags").includes("財団職員"))) return false;
     return true;
   });
   const filtered = pool.filter((p) => {
