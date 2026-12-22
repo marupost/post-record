@@ -2064,8 +2064,11 @@ function talkFlowHtml(items, opts = {}) {
         if (!/^https?:\/\//.test(src)) return "";
         const icon = /^https?:\/\//.test(String(item.icon ?? ""))
           ? `<img class="flow-bookmark-icon" src="${esc(item.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
-        const image = item.image
-          ? `<span class="flow-bookmark-thumb"><img src="${esc(item.image)}" alt="" loading="lazy"></span>` : "";
+        // サムネイルは同期済みローカル画像（images/…）か外部URLだけ出す。
+        // 同期途中のプレースホルダ等が混ざっても壊れた画像枠を出さない
+        // （SNS LIST の mixi2 カードで発生、まる指摘 2026-12-22）。
+        const image = /^(images\/|https?:\/\/|data:image\/)/.test(String(item.image ?? ""))
+          ? `<span class="flow-bookmark-thumb"><img src="${esc(item.image)}" alt="" loading="lazy" onerror="this.closest('.flow-bookmark-thumb')?.remove()"></span>` : "";
         const card = `<a class="flow-bookmark" href="${esc(src)}" target="_blank" rel="noopener noreferrer"><span class="flow-bookmark-body"><span class="flow-bookmark-title">${esc(item.title || src)}</span>${item.description ? `<span class="flow-bookmark-desc">${esc(item.description)}</span>` : ""}<span class="flow-bookmark-url">${icon}<span>${esc(src)}</span></span></span>${image}</a>`;
         return item.text
           ? `<figure class="flow-bookmark-figure">${card}<figcaption class="talk-caption flow-bookmark-caption">${flowRichHtml(item.rich, item.text, { noLink: true })}</figcaption></figure>`

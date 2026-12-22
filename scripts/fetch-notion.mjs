@@ -4132,7 +4132,7 @@ function topProfileMeaningful(items) {
     return true;
   });
 }
-function cleanTopProfileItems(items) {
+function cleanTopProfileItems(items, opts = {}) {
   const out = [];
   for (const it of items ?? []) {
     if (!it) continue;
@@ -4140,7 +4140,11 @@ function cleanTopProfileItems(items) {
       // DB リンクと、TOP で既にグラフ表示している THIS YEAR 見出しは除く。
       if (["child_database", "child_page", "link_to_page"].includes(it.style)) continue;
       if (/THIS[\s~]*YEAR/.test(topProfileLabel(it.text))) continue;
-      const inner = cleanTopProfileItems(it.items);
+      // 引用の見出し（例 SNS LIST の「mixi2」）直下の区切り線は、
+      // 見出しと本文を分ける線なので先頭でも落とさない
+      // （まる指摘 2026-12-22。従来は先頭の区切り線として消えていた）。
+      const inner = cleanTopProfileItems(it.items,
+        { keepLeadingDivider: Boolean(String(it.text ?? "").trim()) });
       if (!String(it.text ?? "").trim() && !topProfileMeaningful(inner)) continue;
       out.push(inner.length ? { ...it, items: inner } : it);
       continue;
@@ -4169,11 +4173,13 @@ function cleanTopProfileItems(items) {
     }
     out.push(it);
   }
-  // 前後・連続の区切り線と空きを畳む。
+  // 前後・連続の区切り線と空きを畳む。見出し直下の線だけは
+  // keepLeadingDivider のとき先頭でも残す（連続・末尾は畳む）。
   const folded = [];
   for (const it of normalizeSpacers(out)) {
     if (it.type === "divider"
-      && (!folded.length || folded.at(-1).type === "divider")) continue;
+      && ((!folded.length && !opts.keepLeadingDivider)
+        || folded.at(-1)?.type === "divider")) continue;
     folded.push(it);
   }
   while (folded.length && folded.at(-1).type === "divider") folded.pop();
@@ -4329,16 +4335,24 @@ async function fetchTopProfile(linkTargets, supplementItems = []) {
   let images = 0;
   const replaceImages = async (list) => {
     for (const it of list ?? []) {
-      if (it?.type === "image" && typeof it.src === "string"
-        && it.src.startsWith("pending-top-profile-")) {
-        const url = pending[Number(it.src.slice("pending-top-profile-".length))];
+      // 画像ブロック（src）だけでなく、ブックマーク／リンクプレビューの
+      // サムネイル（image）も同じ download 経由で pending になる。
+      // 従来は image 側を置き換え忘れ、SNS LIST の mixi2 カード等で
+      // "pending-top-profile-N" がそのまま公開JSONに残って画像が
+      // 読み込めなかった（まる指摘 2026-12-22）。
+      for (const field of ["src", "image"]) {
+        if (typeof it?.[field] !== "string"
+          || !it[field].startsWith("pending-top-profile-")) continue;
+        const url = pending[Number(it[field].slice("pending-top-profile-".length))];
         images += 1;
         const local = url
           ? await downloadImageTo(url, TOP_PROFILE_DIR, `top-profile-${images}`,
             "images/sessions/top-profile",
             { maxDim: 1400, quality: 85, keepAlpha: true, trackSource: true })
           : null;
-        it.src = local ?? "";
+        if (local) it[field] = local;
+        else if (field === "image") delete it[field];
+        else it[field] = "";
       }
       await replaceImages(it?.items);
       for (const t of it?.tabs ?? []) await replaceImages(t.items);
