@@ -3493,15 +3493,33 @@ function parsePcQuote(text) {
     segs.push({ content: m[1], start: m.index, end: segRe.lastIndex });
   }
   if (!segs.length) {
-    const lines = [];
+    // 普通書き（数式ブロックに装飾なしで「…」）でも、装飾形式と
+    // 同じく台詞と台詞の間に \\ を2回（\\　\\ 等）入れると
+    // Voice を分けられる（まる希望 2026-12-22）。\\ 1回は同じ
+    // 台詞の改行、空行だけでは分かれない。
+    const bubbles = [];
+    let cur = [];
+    let prevEnd = null;
+    let pendingBreak = false;
     const re = /「([^」]*)」([^\s\\{}][^\\{}]*)?/g;
     while ((m = re.exec(src)) !== null) {
+      if (prevEnd !== null) {
+        const gap = src.slice(prevEnd, m.index);
+        if ((gap.match(/\\\\/g) ?? []).length >= 2) pendingBreak = true;
+      }
+      prevEnd = re.lastIndex;
       const body = m[1].trim();
       if (!body) continue;
+      if (pendingBreak && cur.length) {
+        bubbles.push(cur);
+        cur = [];
+      }
+      pendingBreak = false;
       const tail = String(m[2] ?? "").replace(/[　\s]+$/u, "").trim();
-      lines.push(`「${body}」${tail}`);
+      cur.push(`「${body}」${tail}`);
     }
-    return lines.length ? [lines] : [];
+    if (cur.length) bubbles.push(cur);
+    return bubbles;
   }
   const bubbles = [];
   let cur = [];
