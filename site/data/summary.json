@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T22:29:21.746Z",
+  "generatedAt": "2026-12-22T23:26:11.846Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -99,14 +99,12 @@
   },
   "bodies": {
     "total": 4349,
-    "fetched": 1,
+    "fetched": 0,
     "refetched": 0,
-    "kept": 4348,
+    "kept": 4349,
     "pending": 0,
     "pendingByDb": {},
-    "fetchByDb": {
-      "pc": 1
-    },
+    "fetchByDb": {},
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
@@ -158,8 +156,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 7918,
-    "totalBytes": 291984380,
+    "scanned": 7921,
+    "totalBytes": 291995280,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
