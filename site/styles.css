@@ -7133,6 +7133,19 @@ a.link-name:hover, a.link-name:focus-visible {
   margin: 30px 10px 34px 8px;
   min-width: 0;
 }
+/* アイコンと名前プレートは吹き出し上辺から約15pxはみ出すので、
+ * タブパネルや本文カードの先頭に来ても上余白を消さない
+ * （消えるとタブボタンに被る。2026-12-23 まる報告）。 */
+.memo-body-card .talk-sec > .speech-row:first-child,
+.memo-body-card > .speech-row:first-child,
+.session-body-card > .speech-row:first-child,
+.session-timeline-content > .speech-row:first-child,
+.talk-toggle-body > .speech-row:first-child,
+.flow-column > .speech-row:first-child,
+.talk-callout-body > .speech-row:first-child,
+.talk-quote > .speech-row:first-child {
+  margin-top: 26px;
+}
 .speech-bubble {
   background: #ffffff;
   border: 2.5px solid #222222;
