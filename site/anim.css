@@ -579,3 +579,16 @@ html[data-card-title-font][data-font-heading][data-font-body][data-filter-font] 
       .talk-quote+.talk-text,.talk-li+.talk-text:not(.talk-li)){
   margin-top:8px}
 .detail-body .anim-voice-text{line-height:1.75;letter-spacing:normal}
+
+/* 2026-12-22 09:31 まる決定: サイト名以外の図電ピッピは
+   WDXL Lubrifont に戻す（05:05の大きな見出し図電ピッピ据え置きと
+   タブ・Voiceナンバーの図電ピッピを置き換え）。
+   --display 自体を WDXL に戻すので、見出し・タブ・プロフィール名・
+   PROFILE見出し・リアクション数字等、var(--display) を使うものは
+   すべて WDXL になる。図電ピッピはサイト名（h1.eyebrow の
+   POST LOG）だけに残す。カード題名の分け案（長題名BIZ太字）と
+   本文・台詞フォントは変更しない。 */
+html[data-font-heading="zuden"]{--display:"WDXL Lubrifont JP N","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP","Text Symbols",system-ui,sans-serif,"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji"}
+html[data-font-heading="zuden"][data-font-body][data-filter-font] h1.eyebrow{
+  font-family:"Zu-Den-Pippi","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+.anim-voice-no{font-family:var(--anim-wdxl)}
