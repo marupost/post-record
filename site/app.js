@@ -3494,26 +3494,65 @@ function parsePcQuote(text) {
   }
   if (!segs.length) {
     // 普通書き（数式ブロックに装飾なしで「…」）でも、装飾形式と
-    // 同じく台詞と台詞の間に \\ を2回（\\　\\ 等）入れると
-    // Voice を分けられる（まる希望 2026-12-22）。\\ 1回は同じ
-    // 台詞の改行、空行だけでは分かれない。「」の中の改行（Enter）や
-    // \\ 1回も同じ台詞の改行として行に分ける（2026-12-22 まる報告:
-    // 普通書きの改行が効いていなかった）。「」の中で \\ を2回
-    // 入れた場合も Voice を分ける。
+    // 同じく \\ を2回（\\　\\ 等）入れると Voice を分けられる
+    // （まる希望 2026-12-22）。\\ 1回や改行（Enter）は同じ台詞の
+    // 改行、空行だけでは分かれない。「」の中でも外でも同じ扱いで、
+    // 「」の外に書いた文字も同じ Voice の行として拾う
+    // （2026-12-22 まる希望: 「」の外にあるものも改行できるように）。
+    // 「」にくっついて書いた語尾は従来どおり同じ行に付く。
+    if (!src.includes("「")) return [];
     const bubbles = [];
     let cur = [];
-    let prevEnd = null;
     let pendingBreak = false;
-    const re = /「([^」]*)」([^\s\\{}][^\\{}]*)?/g;
+    const flush = () => {
+      if (cur.length) bubbles.push(cur);
+      cur = [];
+    };
+    const pushLine = (line, attach = false) => {
+      if (!line) return;
+      if (pendingBreak) { flush(); pendingBreak = false; }
+      if (attach && cur.length) cur[cur.length - 1] += line;
+      else cur.push(line);
+    };
+    // 「」の外の文字列を行に分けて拾う。次の「」にくっついている
+    // 最後の断片は接頭辞として返し、台詞の行の頭に付ける。
+    const outside = (text, { afterQuote, beforeQuote }) => {
+      const norm = text
+        .replace(/(?:[\s　]*\\\\[\s　]*){2,}/g, "\u0001")
+        .replace(/\\\\/g, "\n");
+      const pieces = norm.split(/(\u0001|\n)/);
+      let prefix = "";
+      pieces.forEach((piece, i) => {
+        if (piece === "\u0001") { pendingBreak = true; return; }
+        if (piece === "\n") return;
+        const line = piece
+          .replace(/\\color\{[^{}]*\}/g, "")
+          .replace(/\\[A-Za-z]+\{([^{}]*)\}/g, "$1")
+          .replace(/\\[A-Za-z]+/g, "")
+          .replace(/[{}$]/g, "")
+          .trim();
+        if (!line) return;
+        const first = i === 0;
+        const last = i === pieces.length - 1;
+        if (first && afterQuote && !pendingBreak) {
+          pushLine(line, true);
+        } else if (last && beforeQuote) {
+          prefix = line;
+        } else {
+          pushLine(line);
+        }
+      });
+      return prefix;
+    };
+    const re = /「([^」]*)」/g;
+    let pos = 0;
+    let afterQuote = false;
     while ((m = re.exec(src)) !== null) {
-      if (prevEnd !== null) {
-        const gap = src.slice(prevEnd, m.index);
-        if ((gap.match(/\\\\/g) ?? []).length >= 2) pendingBreak = true;
-      }
-      prevEnd = re.lastIndex;
+      const prefix = outside(src.slice(pos, m.index),
+        { afterQuote, beforeQuote: true });
+      pos = re.lastIndex;
+      afterQuote = true;
       const body = m[1].trim();
-      if (!body) continue;
-      const tail = String(m[2] ?? "").replace(/[　\s]+$/u, "").trim();
       // 「」の中身を、\\ 2回で Voice ごとに、改行／\\ 1回で
       // 行ごとに分ける。鍵括弧は最初の行の頭と最後の行の尻にだけ
       // 残し、台詞全体は割らない。
@@ -3522,22 +3561,22 @@ function parsePcQuote(text) {
         .map((chunk) => chunk.split(/(?:\\\\|[\r\n])+/)
           .map((part) => part.trim()).filter(Boolean))
         .filter((parts) => parts.length);
-      if (!chunks.length) continue;
+      if (!chunks.length) {
+        if (prefix) pushLine(prefix);
+        continue;
+      }
       chunks.forEach((parts, ci) => {
-        if ((pendingBreak || ci > 0) && cur.length) {
-          bubbles.push(cur);
-          cur = [];
-        }
-        pendingBreak = false;
+        if (ci > 0) pendingBreak = true;
         parts.forEach((part, pi) => {
-          const head = ci === 0 && pi === 0 ? "「" : "";
+          const head = ci === 0 && pi === 0 ? `${prefix}「` : "";
           const foot = ci === chunks.length - 1 && pi === parts.length - 1
-            ? `」${tail}` : "";
-          cur.push(`${head}${part}${foot}`);
+            ? "」" : "";
+          pushLine(`${head}${part}${foot}`);
         });
       });
     }
-    if (cur.length) bubbles.push(cur);
+    outside(src.slice(pos), { afterQuote, beforeQuote: false });
+    flush();
     return bubbles;
   }
   const bubbles = [];
