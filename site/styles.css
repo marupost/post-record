@@ -7123,3 +7123,109 @@ a.link-name:hover, a.link-name:focus-visible {
 @media (max-width: 640px) {
   .link-own { padding: 14px; }
 }
+
+/* 本文の吹き出し化（まる決定 2026-12-23：L2+L5合体＋傾き控えめ）。
+ * MEMO/SESSION/ILLUST本文で、コールアウト1行目がPC名だけの形を
+ * 四角ステッカーアイコン（交互に控えめ傾き）＋平行四辺形名前
+ * プレート（上辺左）＋白い吹き出し＋PCカラー硬影で出す。 */
+.speech-row {
+  position: relative;
+  margin: 30px 10px 34px 8px;
+  min-width: 0;
+}
+.speech-bubble {
+  background: #ffffff;
+  border: 2.5px solid #222222;
+  border-radius: 14px;
+  padding: 25px 22px 17px 90px;
+  min-height: 84px;
+  box-shadow: 6px 6px 0 var(--speech-c, #737373);
+}
+.speech-body { min-width: 0; }
+.speech-body > :first-child { margin-top: 0; }
+.speech-body > :last-child { margin-bottom: 0; }
+.speech-icon {
+  position: absolute;
+  left: -6px;
+  top: -14px;
+  width: 72px;
+  height: 72px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #eeeeee;
+  border: 4px solid #ffffff;
+  outline: 2.5px solid #222222;
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--speech-c, #737373);
+  transform: rotate(var(--speech-tilt, -2.5deg));
+  text-decoration: none;
+}
+.speech-icon::before {
+  content: attr(data-initial);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 700;
+  color: #737373;
+}
+.speech-icon-img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.speech-icon-img--contain { object-fit: contain; background: #ffffff; }
+.speech-icon-emoji { font-size: 36px; line-height: 1; }
+.speech-icon-initial {
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--speech-ct, #222222);
+  background: var(--speech-c, #737373);
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.speech-plate {
+  position: absolute;
+  left: 88px;
+  top: -15px;
+  z-index: 4;
+  max-width: calc(100% - 96px);
+  background: var(--speech-c, #737373);
+  color: var(--speech-ct, #ffffff);
+  font-weight: 700;
+  font-size: 15.5px;
+  line-height: 1.35;
+  padding: 2px 30px 2px 16px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.speech-plate:hover, .speech-plate:focus-visible { text-decoration: underline; }
+:root:not([data-theme="light"]) .speech-bubble {
+  background: #2b2b31;
+  border-color: #b7d94a;
+  box-shadow: 6px 6px 0 #b7d94a;
+}
+:root:not([data-theme="light"]) .speech-icon {
+  outline-color: #222222;
+  box-shadow: 4px 4px 0 #b7d94a;
+}
+@media (max-width: 640px) {
+  .speech-row { margin: 26px 6px 30px 4px; }
+  .speech-bubble { padding: 34px 15px 15px 72px; min-height: 78px; }
+  .speech-icon { width: 58px; height: 58px; left: -4px; top: -10px; border-width: 3px; border-radius: 12px; }
+  .speech-icon-emoji { font-size: 30px; }
+  .speech-plate { left: 70px; top: -13px; font-size: 14.5px; max-width: calc(100% - 76px); }
+}

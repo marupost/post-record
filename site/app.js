@@ -1842,6 +1842,104 @@ function snsLinkButtonHtml(src, labelText, opts) {
   return `<p class="sns-link-row"><a class="sns-link-btn sns-link-btn--${color}" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(href)}" aria-label="${esc(label)}（${esc(host)}）を別タブで開く"><span class="sns-link-label">${esc(label)}</span>${sub ? `<span class="sns-link-sub">${esc(sub)}</span>` : ""}<span class="sns-link-arrow" aria-hidden="true">↗︎</span></a></p>`;
 }
 
+// ---- 本文の吹き出し化（まる決定 2026-12-23） ----
+// MEMO/SESSION/ILLUST本文で、コールアウトの1行目がPC名だけ
+// （メンションでも普通の文字でも可）、2行目から台詞、の形だけを
+// PCアイコン＋吹き出しにする。1行目が通常文のコールアウトや、
+// 同名PCが複数いて普通文字では特定できない場合は、誤変換を避けて
+// 通常コールアウトのまま出す。顔アイコンは任意で、コールアウトに
+// 設定があれば優先し、未設定ならPCのアイコン・PCカラーを自動で出す。
+// 同期データでは未設定は icon=null・iconSrcなし。Notion既定の💡が
+// 来た場合も「設定済み」と誤判定しないよう未設定として扱う。
+let speechPcIndexCache = null;
+function speechPcIndex() {
+  const pcs = Array.isArray(data.pc) ? data.pc : [];
+  if (speechPcIndexCache?.src === pcs) return speechPcIndexCache;
+  const byId = new Map();
+  const byName = new Map();
+  for (const pc of pcs) {
+    if (!pc?.id) continue;
+    byId.set(pc.id, pc);
+    const name = latexPlainText(pc.title ?? pc.display?.title ?? "").trim().normalize("NFC");
+    if (!name) continue;
+    if (!byName.has(name)) byName.set(name, []);
+    byName.get(name).push(pc);
+  }
+  speechPcIndexCache = { src: pcs, byId, byName };
+  return speechPcIndexCache;
+}
+// richセグメントを最初の改行で分け、台詞側の装飾・リンクを保つ。
+function speechSplitRich(segments) {
+  if (!Array.isArray(segments) || !segments.length) return null;
+  const first = [];
+  const rest = [];
+  let inRest = false;
+  for (const seg of segments) {
+    const text = String(seg?.t ?? "");
+    if (inRest) { rest.push(seg); continue; }
+    const idx = text.indexOf("\n");
+    if (idx < 0) { first.push(seg); continue; }
+    if (idx > 0) first.push({ ...seg, t: text.slice(0, idx) });
+    const tail = text.slice(idx + 1);
+    if (tail) rest.push({ ...seg, t: tail });
+    inRest = true;
+  }
+  return { first, rest };
+}
+function speechBubbleHtml(item, opts) {
+  if (!opts?.speechBubble) return null;
+  const text = String(item.text ?? "");
+  const nl = text.indexOf("\n");
+  const firstLine = (nl < 0 ? text : text.slice(0, nl)).trim().normalize("NFC");
+  const restText = nl < 0 ? "" : text.slice(nl + 1);
+  const inner = item.items ?? [];
+  if (!firstLine || (!restText.trim() && !inner.length)) return null;
+  const split = speechSplitRich(item.rich);
+  const firstSegs = split?.first ?? [];
+  const { byId, byName } = speechPcIndex();
+  let pc = null;
+  const mentionSeg = firstSegs.find((seg) => /^#pc\/[0-9a-f-]{36}$/i.test(String(seg?.href ?? "")));
+  if (mentionSeg) {
+    // メンションはPC idで確実に特定する。1行目にメンション以外の
+    // 文字が混ざる場合は「PC名だけ」ではないので変換しない。
+    const others = firstSegs.filter((seg) => seg !== mentionSeg)
+      .map((seg) => String(seg?.t ?? "")).join("").trim();
+    if (others) return null;
+    pc = byId.get(mentionSeg.href.slice(4)) ?? null;
+  } else {
+    // 外部リンク等が付いた1行目は名前だけの行として扱わない。
+    if (firstSegs.some((seg) => seg?.href)) return null;
+    const candidates = byName.get(firstLine) ?? [];
+    if (candidates.length !== 1) return null;
+    pc = candidates[0];
+  }
+  if (!pc) return null;
+  const d = pc.display ?? {};
+  const name = latexPlainText(pc.title ?? d.title ?? firstLine).trim() || firstLine;
+  const color = pcColor(pc);
+  const plateColor = color || "#737373";
+  const plateText = latexContrast("#222222", plateColor) >= latexContrast("#ffffff", plateColor)
+    ? "#222222" : "#ffffff";
+  const state = opts.speechState ?? (opts.speechState = { n: 0 });
+  const tilt = [-2.5, 2.5, -2, 2][state.n++ % 4];
+  const href = `#pc/${pc.id}`;
+  let iconHtml;
+  const setEmoji = item.icon && item.icon !== "💡" ? item.icon : "";
+  if (item.iconSrc) {
+    const contain = /callout-icons\/(custom|builtin)-/.test(String(item.iconSrc));
+    iconHtml = `<img class="speech-icon-img${contain ? " speech-icon-img--contain" : ""}" src="${esc(item.iconSrc)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;
+  } else if (setEmoji) {
+    iconHtml = `<span class="speech-icon-emoji" aria-hidden="true">${esc(setEmoji)}</span>`;
+  } else if (asString(d.iconImage)) {
+    iconHtml = `<img class="speech-icon-img" src="${esc(asString(d.iconImage))}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`;
+  } else {
+    iconHtml = `<span class="speech-icon-initial" aria-hidden="true">${esc([...name][0] ?? "?")}</span>`;
+  }
+  const restRich = split?.rest?.length ? split.rest : null;
+  const body = `${restText.trim() ? `<p class="talk-text">${flowRichHtml(restRich, restText)}</p>` : ""}${talkFlowHtml(inner, opts)}`;
+  return `<div class="speech-row" style="--speech-c:${esc(plateColor)};--speech-ct:${plateText};--speech-tilt:${tilt}deg"><a class="speech-icon" href="${esc(href)}" data-initial="${esc([...name][0] ?? "?")}" aria-label="${esc(name)}の詳細">${iconHtml}</a><div class="speech-bubble"><div class="speech-body">${body}</div></div><a class="speech-plate" href="${esc(href)}">${esc(name)}</a></div>`;
+}
+
 function talkFlowHtml(items, opts = {}) {
   let numbered = 0;
   if (opts.rel) {
@@ -1916,6 +2014,8 @@ function talkFlowHtml(items, opts = {}) {
           && /関係|PL[：:]/.test(inner[1].text ?? "")) {
           return relEntryHtml(inner[0], inner[1].text, inner[2].text, { quoteRich: inner[1].rich, color: inner[1].color, descRich: inner[2].rich });
         }
+        const speech = speechBubbleHtml(item, opts);
+        if (speech) return speech;
         return `<div class="talk-callout${notionBlockColorClass(item.color)}">${item.iconSrc ? `<img class="talk-callout-icon-img" src="${esc(item.iconSrc)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${flowRichHtml(item.rich, item.text)}</p>` : ""}${talkFlowHtml(item.items, opts)}</div></div>`;
       }
       case "toggle": {
@@ -4309,11 +4409,12 @@ function sessionTabContentItems(tab) {
 }
 
 function sessionDetailBodyHtml(flow, sessionId = "") {
+  const flowOpts = { notionImages: true, speechBubble: true, speechState: { n: 0 } };
   const list = Array.isArray(flow) ? flow : [];
   const linkedGrid = sessionLinkedMemoGridHtml(sessionId);
   const hasTabs = list.some((it) => it?.type === "tabs" && (it.tabs ?? []).length);
   if (!hasTabs) {
-    const body = list.length ? talkFlowHtml(list, { notionImages: true }) : "";
+    const body = list.length ? talkFlowHtml(list, flowOpts) : "";
     if (!body && !linkedGrid) return "";
     if (!linkedGrid) return `<div class="session-body-card">${body}</div>`;
     const dot = `<span class="session-timeline-dot session-timeline-dot--2" aria-hidden="true"></span>`;
@@ -4333,7 +4434,7 @@ function sessionDetailBodyHtml(flow, sessionId = "") {
     if (!sessionFlowMeaningful(items)) return;
     entries.push(`<section class="session-timeline-entry session-timeline-entry--plain">
       <span class="session-timeline-dot session-timeline-dot--plain" aria-hidden="true"></span>
-      <div class="session-timeline-content">${talkFlowHtml(items, { notionImages: true })}</div>
+      <div class="session-timeline-content">${talkFlowHtml(items, flowOpts)}</div>
     </section>`);
   };
   let linkedGridUsed = false;
@@ -4353,7 +4454,7 @@ function sessionDetailBodyHtml(flow, sessionId = "") {
       // 記録・感想等のセクションは基本折りたたみ（見出しを押すと開く）。
       // ネタバレ等の伏せタブも同じdetailsで、開くまで中身は出ない。
       const spoiler = isSpoilerTabLabel(tab);
-      const content = `${sessionFlowMeaningful(items) ? talkFlowHtml(items, { notionImages: true }) : ""}${grid}`;
+      const content = `${sessionFlowMeaningful(items) ? talkFlowHtml(items, flowOpts) : ""}${grid}`;
       // ドットはsummaryの中に入れる（外だと折りたたみ時にブラウザが隠してしまう）。
       entries.push(`<details class="session-timeline-entry${spoiler ? " session-timeline-entry--spoiler" : ""}">
           <summary class="session-timeline-head">${dot}${heading}</summary>
@@ -4821,7 +4922,7 @@ async function openPersonListPopup(db, id, trigger) {
     const flow = Array.isArray(detail?.flow) ? detail.flow : [];
     if (!backdrop.isConnected) return;
     flowBox.innerHTML = flow.length
-      ? (db === "records" ? sessionDetailBodyHtml(flow, id) : talkFlowHtml(flow, { notionImages: db === "memos" }))
+      ? (db === "records" ? sessionDetailBodyHtml(flow, id) : talkFlowHtml(flow, { notionImages: db === "memos", speechBubble: db === "memos" }))
       : `<p class="hint">本文がありません。</p>`;
   } catch { /* 本文未取得なら見出しだけ */ }
 }
@@ -5101,14 +5202,14 @@ async function showDetail(data, db, id) {
           const flowForBody = cover && !coverInBody
             ? [{ type: "image", src: cover }, ...(flowArg ?? [])]
             : (flowArg ?? []);
-          const bodyHtml = flowForBody.length ? talkFlowHtml(flowForBody, { notionImages: true }) : "";
+          const bodyHtml = flowForBody.length ? talkFlowHtml(flowForBody, { notionImages: true, speechBubble: true }) : "";
           return {
             hero: "",
             main: `${externalLinkHtml(item)}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}`,
           };
         }
         const bodyFlow = memoBodyFlow(flowArg);
-        const bodyHtml = bodyFlow.length ? talkFlowHtml(bodyFlow, { notionImages: true }) : "";
+        const bodyHtml = bodyFlow.length ? talkFlowHtml(bodyFlow, { notionImages: true, speechBubble: true }) : "";
         return {
           hero: memoHeroHtml(memoCoverHero(d, cover, flowArg)),
           main: `${externalLinkHtml(item)}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}`,
