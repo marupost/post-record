@@ -2647,9 +2647,10 @@ function updateEntries(data) {
         date, time: updateEntryTime(raw, date),
         thumb: item.locked ? "" : (asString(d.coverLocal) || asString(d.iconImage) || asString(d.heroImage)),
         cushion: false,
+        // UPDATEカードのタグは区分だけ（PC / MEMO・ILLUST・MOVIE / TAG）。
+        // システム名・ジャンル・大分類/小分類などのバッジは出さない
+        // （2026-12-22 まる指定）。
         chips: `<span class="memo-label memo-label--pc">PC</span>`,
-        // PCカードは「PC」種別とシステム名だけ（一言紹介・属性タグは出さない。まる指定）。
-        badges: `${colorBadges(d.system, d.systemColors)}`,
         sub: "",
         color: pcColor(item),
       });
@@ -2669,7 +2670,6 @@ function updateEntries(data) {
         thumb: memoThumbSrc(item).src,
         cushion: memoThumbSrc(item).blur,
         chips: memoTypeLabels(item),
-        badges: `${colorBadges(d.genre, d.genreColors)}${colorBadges(d.type, d.typeColors)}`,
         sub: "",
         color: "",
       });
@@ -2696,7 +2696,6 @@ function updateEntries(data) {
           || asString(Array.isArray(d.subColor) ? d.subColor[0] : d.subColor),
         tagSubColor: asString(Array.isArray(d.subColor) ? d.subColor[0] : d.subColor),
         chips: `<span class="memo-label memo-label--tag">TAG</span>`,
-        badges: `${colorBadges(d.group, d.groupColor)}${colorBadges(d.sub, d.subColor)}`,
         sub: "",
         color: "",
       });
@@ -2728,7 +2727,7 @@ function updateCardHtml(e) {
         ${thumbInner}
       </div>
       <div class="update-tl-main">
-        <div class="badge-row update-tl-chips">${e.chips}${e.badges}</div>
+        <div class="badge-row update-tl-chips">${e.chips}</div>
         <h3 class="update-tl-title">${lockedTitleHtml(e.title, e.locked)}</h3>
         ${e.sub ? `<p class="update-tl-sub">${richTextHtml(e.sub)}</p>` : ""}
       </div>
