@@ -3496,7 +3496,10 @@ function parsePcQuote(text) {
     // 普通書き（数式ブロックに装飾なしで「…」）でも、装飾形式と
     // 同じく台詞と台詞の間に \\ を2回（\\　\\ 等）入れると
     // Voice を分けられる（まる希望 2026-12-22）。\\ 1回は同じ
-    // 台詞の改行、空行だけでは分かれない。
+    // 台詞の改行、空行だけでは分かれない。「」の中の改行（Enter）や
+    // \\ 1回も同じ台詞の改行として行に分ける（2026-12-22 まる報告:
+    // 普通書きの改行が効いていなかった）。「」の中で \\ を2回
+    // 入れた場合も Voice を分ける。
     const bubbles = [];
     let cur = [];
     let prevEnd = null;
@@ -3510,13 +3513,29 @@ function parsePcQuote(text) {
       prevEnd = re.lastIndex;
       const body = m[1].trim();
       if (!body) continue;
-      if (pendingBreak && cur.length) {
-        bubbles.push(cur);
-        cur = [];
-      }
-      pendingBreak = false;
       const tail = String(m[2] ?? "").replace(/[　\s]+$/u, "").trim();
-      cur.push(`「${body}」${tail}`);
+      // 「」の中身を、\\ 2回で Voice ごとに、改行／\\ 1回で
+      // 行ごとに分ける。鍵括弧は最初の行の頭と最後の行の尻にだけ
+      // 残し、台詞全体は割らない。
+      const chunks = body
+        .split(/(?:[\s　]*\\\\[\s　]*){2,}/)
+        .map((chunk) => chunk.split(/(?:\\\\|[\r\n])+/)
+          .map((part) => part.trim()).filter(Boolean))
+        .filter((parts) => parts.length);
+      if (!chunks.length) continue;
+      chunks.forEach((parts, ci) => {
+        if ((pendingBreak || ci > 0) && cur.length) {
+          bubbles.push(cur);
+          cur = [];
+        }
+        pendingBreak = false;
+        parts.forEach((part, pi) => {
+          const head = ci === 0 && pi === 0 ? "「" : "";
+          const foot = ci === chunks.length - 1 && pi === parts.length - 1
+            ? `」${tail}` : "";
+          cur.push(`${head}${part}${foot}`);
+        });
+      });
     }
     if (cur.length) bubbles.push(cur);
     return bubbles;

@@ -4043,6 +4043,9 @@ body.lightbox-open { overflow: hidden; }
   text-orientation: mixed;
   max-height: 100%;
   text-align: center;
+  /* 行の中に残った改行も列の切れ目として効かせる
+     （普通書き台詞の改行、2026-12-22）。 */
+  white-space: pre-line;
 }
 /* 入れ替えの控えめなドット（回数表示は出さない）。
  * ステージ左下（カードの下に隠れない位置）に置く。 */
