@@ -3066,6 +3066,33 @@ a.memo-linked-pc:hover, a.memo-linked-pc:focus-visible {
 }
 .memo-body-card .talk-tabs { margin-bottom: 12px; }
 .memo-body-card .talk-tab-btn { font-size: 13px; padding: 5px 14px; }
+/* NotionタブA案（まる選択 2026-12-23）: MEMO/ILLUST/MOVIE/TALK/ADVENTAR
+ * 本文中のタブブロックだけ（.notion-tabs-a は描画側で対象範囲にだけ付く。
+ * SESSIONタイムライン・PC詳細・サイト側UIタブには付かない）。
+ * 平行四辺形タブ＋選択中ベタ塗り＋硬影、下に太い境界線。 */
+.notion-tabs-a { --notion-tab-edge: #b7d94a; --notion-tab-shadow: #000000; }
+:root[data-theme="light"] .notion-tabs-a { --notion-tab-edge: #262626; --notion-tab-shadow: #262626; }
+.memo-body-card .talk-tabs-wrap.notion-tabs-a {
+  border: none; border-radius: 0; background: transparent; padding: 0;
+}
+.notion-tabs-a > .talk-tabs {
+  gap: 8px; margin: 10px 0 12px; padding: 0 4px 10px 6px;
+  border-bottom: 3px solid var(--notion-tab-edge);
+}
+.notion-tabs-a .talk-tab-btn {
+  transform: skewX(-12deg);
+  border: 2px solid var(--notion-tab-edge); border-radius: 0;
+  background: var(--card); color: var(--ink);
+  font-family: var(--display); font-size: 13px; font-weight: 700;
+  padding: 5px 16px;
+}
+.notion-tabs-a .notion-tab-label { display: inline-block; transform: skewX(12deg); }
+.notion-tabs-a .talk-tab-btn:hover { border-color: var(--notion-tab-edge); background: var(--accent-soft); color: var(--ink); }
+.notion-tabs-a .talk-tab-btn.active {
+  border-color: var(--notion-tab-edge);
+  background: var(--accent); color: var(--on-accent);
+  box-shadow: 3px 3px 0 var(--notion-tab-shadow);
+}
 .memo-body-card .talk-sec > :first-child { margin-top: 0; }
 .memo-body-card .talk-sec > :last-child { margin-bottom: 0; }
 .memo-body-card > :first-child { margin-top: 0; }

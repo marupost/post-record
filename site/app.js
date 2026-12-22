@@ -2070,9 +2070,9 @@ function talkFlowHtml(items, opts = {}) {
         // 左タブの中身だけが最初に見え、本文はタブを押すまで隠れる。
         const activeIdx = 0;
         const gid = ++flowTabSeq;
-        return `<div class="talk-tabs-wrap">
+        return `<div class="talk-tabs-wrap${opts.notionTabA ? " notion-tabs-a" : ""}">
       <div class="talk-tabs" role="tablist" aria-label="内容の切り替え">
-        ${tabs.map((t, i) => `<button type="button" class="talk-tab-btn${i === activeIdx ? " active" : ""}${isSpoilerTabLabel(t) ? " talk-tab-btn--spoiler" : ""}" id="flow-tab-${gid}-${i}" data-sec="${i}" role="tab" aria-selected="${i === activeIdx}" aria-controls="flow-panel-${gid}-${i}" tabindex="${i === activeIdx ? 0 : -1}">${esc(t.icon ? `${t.icon} ` : "")}${t.labelRich ? flowRichHtml(t.labelRich, t.label, { noLink: true }) : richTextHtml(t.label || `その${i + 1}`)}</button>`).join("")}
+        ${tabs.map((t, i) => `<button type="button" class="talk-tab-btn${i === activeIdx ? " active" : ""}${isSpoilerTabLabel(t) ? " talk-tab-btn--spoiler" : ""}" id="flow-tab-${gid}-${i}" data-sec="${i}" role="tab" aria-selected="${i === activeIdx}" aria-controls="flow-panel-${gid}-${i}" tabindex="${i === activeIdx ? 0 : -1}">${opts.notionTabA ? `<span class="notion-tab-label">${esc(t.icon ? `${t.icon} ` : "")}${t.labelRich ? flowRichHtml(t.labelRich, t.label, { noLink: true }) : richTextHtml(t.label || `その${i + 1}`)}</span>` : `${esc(t.icon ? `${t.icon} ` : "")}${t.labelRich ? flowRichHtml(t.labelRich, t.label, { noLink: true }) : richTextHtml(t.label || `その${i + 1}`)}`}</button>`).join("")}
       </div>
       ${tabs.map((t, i) => `
       <div class="talk-sec${i === activeIdx ? " active" : ""}" id="flow-panel-${gid}-${i}" data-sec="${i}" role="tabpanel" aria-labelledby="flow-tab-${gid}-${i}"${i === activeIdx ? "" : " hidden"}>
@@ -2270,10 +2270,10 @@ function talkItemHtml(t) {
     body = lockBoxHtml("talk", t.id, latexPlainText(t.title) || `${asString(d.genre)} ${asString(d.date)}`, d.hint, d.warningImage);
   } else if (Array.isArray(d.flow) && d.flow.length) {
     flow = d.flow;
-    body = talkFlowHtml(flow);
+    body = talkFlowHtml(flow, { notionTabA: true });
   } else if (Array.isArray(d.sections) && d.sections.length) {
     flow = talkLegacyFlow(d.sections);
-    body = talkFlowHtml(flow);
+    body = talkFlowHtml(flow, { notionTabA: true });
   } else {
     const text = asString(d.text);
     body = text ? `<p class="talk-text">${richTextHtml(text)}</p>` : "";
@@ -4911,7 +4911,7 @@ async function openPersonListPopup(db, id, trigger) {
     const d = item.display ?? {};
     const flow = Array.isArray(d.flow) ? d.flow
       : Array.isArray(d.sections) ? talkLegacyFlow(d.sections) : [];
-    flowBox.innerHTML = flow.length ? talkFlowHtml(flow)
+    flowBox.innerHTML = flow.length ? talkFlowHtml(flow, { notionTabA: true })
       : asString(d.text) ? `<p class="talk-text">${richTextHtml(asString(d.text))}</p>` : "";
     return;
   }
@@ -4922,7 +4922,7 @@ async function openPersonListPopup(db, id, trigger) {
     const flow = Array.isArray(detail?.flow) ? detail.flow : [];
     if (!backdrop.isConnected) return;
     flowBox.innerHTML = flow.length
-      ? (db === "records" ? sessionDetailBodyHtml(flow, id) : talkFlowHtml(flow, { notionImages: db === "memos", speechBubble: db === "memos" }))
+      ? (db === "records" ? sessionDetailBodyHtml(flow, id) : talkFlowHtml(flow, { notionImages: db === "memos", speechBubble: db === "memos", notionTabA: db === "memos" }))
       : `<p class="hint">本文がありません。</p>`;
   } catch { /* 本文未取得なら見出しだけ */ }
 }
@@ -5202,14 +5202,14 @@ async function showDetail(data, db, id) {
           const flowForBody = cover && !coverInBody
             ? [{ type: "image", src: cover }, ...(flowArg ?? [])]
             : (flowArg ?? []);
-          const bodyHtml = flowForBody.length ? talkFlowHtml(flowForBody, { notionImages: true, speechBubble: true }) : "";
+          const bodyHtml = flowForBody.length ? talkFlowHtml(flowForBody, { notionImages: true, speechBubble: true, notionTabA: true }) : "";
           return {
             hero: "",
             main: `${externalLinkHtml(item)}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}`,
           };
         }
         const bodyFlow = memoBodyFlow(flowArg);
-        const bodyHtml = bodyFlow.length ? talkFlowHtml(bodyFlow, { notionImages: true, speechBubble: true }) : "";
+        const bodyHtml = bodyFlow.length ? talkFlowHtml(bodyFlow, { notionImages: true, speechBubble: true, notionTabA: true }) : "";
         return {
           hero: memoHeroHtml(memoCoverHero(d, cover, flowArg)),
           main: `${externalLinkHtml(item)}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}`,
@@ -6568,7 +6568,7 @@ function bindLocks() {
     try {
       const payload = await decryptPayload(enc, input.value);
       errorEl.hidden = true;
-      const html = talkFlowHtml(payload.flow ?? []);
+      const html = talkFlowHtml(payload.flow ?? [], { notionTabA: true });
       if (dialog._lockTarget) {
         dialog._lockTarget.innerHTML = html;
         const lockBox = dialog._lockTarget.closest(".lock-box");
