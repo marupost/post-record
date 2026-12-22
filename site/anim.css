@@ -508,10 +508,16 @@ html[data-filter="underline"] .tag-sub-tabs .tag-sub-tab.active{
   font-size:12.5px;line-height:1.6;
   opacity:0;visibility:hidden;pointer-events:none;
   transform:translateY(4px);
+  /* 2026-12-23 まる報告: 浮き出しが下段カードに被ってクリックを
+     塞いだ。中身は作品リストとタグの文字だけでクリック要素が
+     無いので、表示中も pointer-events:none のまま下へ通す。
+     カーソルが浮き出し側へ移ると下のカードにホバーが移り、
+     元のカードのホバーが外れて浮き出しは消える（まる希望:
+     該当カードにオンマウスしている時だけ出す）。 */
   transition:opacity .16s ease,transform .16s ease,visibility .16s}
 #memo-list .memo-card:hover .memo-card-hover-detail,
 #memo-list .memo-card:focus-within .memo-card-hover-detail{
-  opacity:1;visibility:visible;pointer-events:auto;transform:none}
+  opacity:1;visibility:visible;pointer-events:none;transform:none}
 .memo-card-hover-head{
   display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
 #memo-list .memo-card-hover-detail .memo-card-works{

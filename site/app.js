@@ -6715,7 +6715,9 @@ function bindSiteTooltip() {
   };
   // 表形式のPC名（F案）はアイコン／+n のホバーと、行フォーカスで出す。
   // 行そのものはマウスホバーでは出さない（:focus 付きで拾う）。
-  const TOOLTIP_SELECTOR = ".talk-pc-link, .cal-entry, .session-card[data-detail-db='records'], .pc-icon, a[href^='#pc/'], [data-detail-db='pc']:not(.quote-card), .share-copy-btn[data-tooltip], .session-name-link[data-session-popup-kind='pc'], .you-card[data-tooltip], .session-table-pc-icon[data-tooltip], .session-table-pc-more[data-tooltip], .session-table-row[data-tooltip]:focus";
+  // 本文吹き出しのアイコン・名前プレートは対象外（2026-12-23 まる希望:
+  // 顔に被るホバー文字は無し。aria-label は読み上げ用に残す）。
+  const TOOLTIP_SELECTOR = ".talk-pc-link, .cal-entry, .session-card[data-detail-db='records'], .pc-icon, a[href^='#pc/']:not(.speech-icon):not(.speech-plate), [data-detail-db='pc']:not(.quote-card), .share-copy-btn[data-tooltip], .session-name-link[data-session-popup-kind='pc'], .you-card[data-tooltip], .session-table-pc-icon[data-tooltip], .session-table-pc-more[data-tooltip], .session-table-row[data-tooltip]:focus";
   const show = (el) => {
     if (!el || el === current) return false;
     const text = textFor(el);
