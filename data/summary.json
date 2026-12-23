@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T12:40:45.943Z",
+  "generatedAt": "2026-12-23T13:49:59.999Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -90,7 +90,7 @@
     },
     "talk": {
       "name": "壁打ち",
-      "count": 145,
+      "count": 147,
       "locked": 0,
       "cushion": 7,
       "hiddenWithoutPassword": 0,
@@ -144,7 +144,7 @@
   },
   "pcPanels": {
     "files": 343,
-    "rows": 3330,
+    "rows": 3331,
     "generatedFiles": 305,
     "generatedRows": 2601
   },
@@ -156,8 +156,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 7973,
-    "totalBytes": 292857684,
+    "scanned": 7976,
+    "totalBytes": 292868584,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
