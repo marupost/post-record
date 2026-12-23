@@ -1,4 +1,3 @@
-
 const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "games", "misc-quotes", "talk", "works"];
 
 const DISPLAY_FALLBACK = {
@@ -105,7 +104,7 @@ const TAB_KEYS = {
 };
 const DETAIL_KEYS = {
   pc: ["pc", "records"],
-  records: ["records", "pc", "people", "memos"], // memos は「伏せ / 絵」欄の関連卓グリッド用
+  records: ["records", "pc", "people", "memos", "others-children"], // memos は「伏せ / 絵」欄、others-children は左カードGUEST（よその子LIST）の名前解決用
   memos: ["memos", "pc", "records", "others-children", "people", "works"], // 紐づくPC・関連卓・関係よそPC・関係者・作品リストの名前解決用
   people: ["people", "others-children", "records", "memos", "pc", "games"],
   "others-children": ["others-children", "people", "records", "memos", "pc"],
@@ -4360,7 +4359,8 @@ function sessionLinkedNames(data, item) {
     pc = names.flatMap((name) => fromText("pc", name, pcByName));
   }
   if (!pc.length) pc = fromText("pc", d.pcText ?? props["PCテキスト用"], pcByName);
-  return { gm, pl, pc };
+  const guest = fromIds("other", d.otherIds ?? props["よその子LIST"], byId(data["others-children"] ?? []));
+  return { gm, pl, pc, guest };
 }
 
 function sessionNameListHtml(entries) {
@@ -4369,7 +4369,7 @@ function sessionNameListHtml(entries) {
     const color = e.kind === "pc" && e.item ? pcColor(e.item) : "";
     const style = color ? ` style="--pc-color:${esc(color)}"` : "";
     return `<button type="button" class="session-name-link"${style} data-session-popup-kind="${esc(e.kind)}" data-session-popup-id="${esc(e.id)}" data-tooltip="${esc(latexPlainText(e.title))}" title="${esc(latexPlainText(e.title))}">${richTextHtml(e.title)}</button>`;
-  }).join('<span class="session-name-sep">、</span>');
+  }).join('<span class="session-name-sep">・</span>');
 }
 
 function sessionDetailHeadHtml(data, item) {
@@ -4379,10 +4379,10 @@ function sessionDetailHeadHtml(data, item) {
     const coverDate = sessionCoverDate(d);
     const names = sessionLinkedNames(data, item);
     const rows = [
-      ["PC", names.pc.length ? sessionNameListHtml(names.pc) : ""],
-      ["期間", sessionPeriodLabel(d) ? esc(sessionPeriodLabel(d)) : ""],
-    ].filter(([, v]) => v).map(([label, v]) =>
-      `<div class="session-detail-row"><span class="session-detail-row-label">${esc(label)}</span><span class="session-detail-row-value">${v}</span></div>`).join("");
+      ["period", "期間", sessionPeriodLabel(d) ? esc(sessionPeriodLabel(d)) : ""],
+      ["pc", "PC", names.pc.length ? sessionNameListHtml(names.pc) : ""],
+    ].filter(([, , v]) => v).map(([key, label, v]) =>
+      `<div class="session-detail-row session-detail-row--${key}"><span class="session-detail-row-label">${esc(label)}</span><span class="session-detail-row-value">${v}</span></div>`).join("");
     return `
     <div class="session-detail-cover">
       <div class="session-cover--none"><span>🔒</span></div>
@@ -4396,12 +4396,13 @@ function sessionDetailHeadHtml(data, item) {
   const tags = sessionTagsHtml(d);
   const names = sessionLinkedNames(data, item);
   const rows = [
-    ["GM", names.gm.length ? sessionNameListHtml(names.gm) : ""],
-    ["PL", names.pl.length ? sessionNameListHtml(names.pl) : ""],
-    ["PC", names.pc.length ? sessionNameListHtml(names.pc) : ""],
-    ["期間", sessionPeriodLabel(d) ? esc(sessionPeriodLabel(d)) : ""],
-  ].filter(([, v]) => v).map(([label, v]) =>
-    `<div class="session-detail-row"><span class="session-detail-row-label">${esc(label)}</span><span class="session-detail-row-value">${v}</span></div>`).join("");
+    ["period", "期間", sessionPeriodLabel(d) ? esc(sessionPeriodLabel(d)) : ""],
+    ["gm", "GM", names.gm.length ? sessionNameListHtml(names.gm) : ""],
+    ["pl", "PL", names.pl.length ? sessionNameListHtml(names.pl) : ""],
+    ["pc", "PC", names.pc.length ? sessionNameListHtml(names.pc) : ""],
+    ["guest", "GUEST", names.guest.length ? sessionNameListHtml(names.guest) : ""],
+  ].filter(([, , v]) => v).map(([key, label, v]) =>
+    `<div class="session-detail-row session-detail-row--${key}"><span class="session-detail-row-label">${esc(label)}</span><span class="session-detail-row-value">${v}</span></div>`).join("");
   return `
     <div class="session-detail-cover">
       <div class="session-cover--none"><span>NO COVER</span></div>
@@ -4542,6 +4543,12 @@ function sessionPopupHtml(kind, item) {
       ${rows ? `<div class="detail-rows">${rows}</div>` : ""}
       ${item.locked ? "" : `<p class="tag-popup-foot"><a href="#pc/${esc(item.id)}" data-session-popup-close>詳細プロフィール →</a></p>`}`;
   }
+  if (kind === "other") {
+    return `
+    <h3 class="tag-preview-name">${richTextHtml(item.title)}</h3>
+    ${asString(d.note) ? `<p class="detail-sub">${richTextHtml(asString(d.note))}</p>` : ""}
+    <p class="tag-popup-foot"><a href="#others-children/${esc(item.id)}" data-session-popup-close>詳細を見る →</a></p>`;
+  }
   const chips = colorBadges(d.group, d.groupColors) + colorBadges(d.relation, d.relationColors);
   return `
     <h3 class="tag-preview-name">${richTextHtml(item.title)}</h3>
@@ -4563,9 +4570,9 @@ async function openSessionPopup(kind, id, trigger) {
   backdrop.addEventListener("click", (e) => {
     if (e.target === backdrop || e.target.closest?.(".tag-popup-close, [data-session-popup-close]")) closeSessionPopup();
   });
-  try { await ensureData(kind === "pc" ? ["pc"] : ["people"]); } catch { /* 下で未検出として出す */ }
+  try { await ensureData(kind === "pc" ? ["pc"] : kind === "other" ? ["others-children"] : ["people"]); } catch { /* 下で未検出として出す */ }
   if (!backdrop.isConnected) return;
-  const item = (kind === "pc" ? data.pc : data.people ?? []).find((x) => x.id === id);
+  const item = (kind === "pc" ? data.pc : kind === "other" ? data["others-children"] : data.people ?? []).find((x) => x.id === id);
   const body = backdrop.querySelector(".tag-popup-body");
   if (item) {
     backdrop.querySelector(".session-popup").setAttribute("aria-label", latexPlainText(item.title));
