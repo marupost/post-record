@@ -2633,7 +2633,8 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 .top-sticker[hidden] { display: none; }
 .top-sticker--hero {
   position: absolute;
-  right: 6px;
+  /* 右矢印（right:6px・幅40px）と重ならないよう、その左へ逃がす。 */
+  right: 56px;
   bottom: 0;
   z-index: 6;
   width: min(188px, 34vw);
@@ -2647,6 +2648,7 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   /* 白フチと影が切れないよう、透明な余白だけ確保する。 */
   padding: 10px;
   transform: rotate(2.5deg);
+  transition: transform .25s ease;
 }
 .top-sticker-frame img {
   display: block;
@@ -2686,13 +2688,21 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 }
 .top-sticker--1 .top-sticker-frame { transform: rotate(-3deg); }
 .top-sticker--1:hover .top-sticker-frame { transform: rotate(0deg) scale(1.02); }
+/* ヒーロー右下ステッカーも Pathfinder と同じく、ホバーで傾きが
+ * まっすぐになって少し大きくなる。クリック透過（pointer-events:
+ * none）は維持し、ホバー判定は app.js がマウス位置で行う。 */
+.top-sticker--hero.is-hover .top-sticker-frame { transform: rotate(0deg) scale(1.02); }
+@media (prefers-reduced-motion: reduce) {
+  .top-sticker-frame { transition: none; }
+}
 @media (max-width: 900px) {
   .top-sticker--1 { align-self: flex-start; margin-left: 6%; }
   .top-sticker--hero { width: min(148px, 36vw); }
   .top-sticker-frame img { max-height: 168px; }
 }
 @media (max-width: 640px) {
-  .top-sticker--hero { right: 0; width: min(118px, 34vw); }
+  /* スマホの右矢印（right:6px・幅32px）の左へ逃がす。 */
+  .top-sticker--hero { right: 46px; width: min(118px, 34vw); }
   .top-sticker-frame { padding: 8px; }
   .top-sticker-frame img { max-height: 136px; }
   .top-sticker figcaption { font-size: 11px; line-height: 1.5; }

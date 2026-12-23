@@ -3307,26 +3307,29 @@ function renderTopProfile() {
       if (stickerFig && stickerCandidates.length) {
         const img = stickerFig.querySelector("img");
         const cap = stickerFig.querySelector("figcaption");
-        // 目印「TOPステッカー」自体はキャプションに出さない。
-        // 目印以外の文があれば、プロフィール側と同じ整形で出す
-        // （\scriptsize\sf 等の LaTeX 接頭辞をそのまま出さない）。
-        const stripMarker = (text) => String(text ?? "")
-          .replaceAll("TOPステッカー", "")
-          .replace(/^[\s・、。:：|｜/／-]+/u, "")
-          .replace(/[\s・、。:：|｜/／-]+$/u, "")
-          .trim();
         const showSticker = (item) => {
-          if (cap) {
-            const rich = Array.isArray(item.captionRich)
-              ? item.captionRich
-                .map((seg) => ({ ...seg, t: stripMarker(seg?.t) }))
-                .filter((seg) => seg.t)
-              : null;
-            cap.innerHTML = flowRichHtml(rich, stripMarker(item.caption));
-          }
+          // どの候補が出てもキャプションは固定（まる指定）。
+          if (cap) cap.textContent = "こういう雑な絵、気に入りがち";
           img.src = item.src;
           stickerFig.hidden = false;
         };
+        // Pathfinder と同じホバーアニメーション（傾きがまっすぐに
+        // なって少し大きくなる）。クリック透過は維持するため、
+        // ホバー判定はヒーロー上のマウス位置で行う。
+        const heroEl = stickerFig.closest(".hero");
+        if (heroEl && !stickerFig.dataset.hoverBound) {
+          stickerFig.dataset.hoverBound = "1";
+          heroEl.addEventListener("mousemove", (e) => {
+            if (stickerFig.hidden) return;
+            const r = stickerFig.getBoundingClientRect();
+            stickerFig.classList.toggle("is-hover",
+              e.clientX >= r.left && e.clientX <= r.right
+              && e.clientY >= r.top && e.clientY <= r.bottom);
+          });
+          heroEl.addEventListener("mouseleave", () => {
+            stickerFig.classList.remove("is-hover");
+          });
+        }
         let pick = Math.floor(Math.random() * stickerCandidates.length);
         // 読み込みに失敗したら残りの候補を順に試し、全滅なら出さない。
         let tries = 0;
