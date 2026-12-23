@@ -3187,11 +3187,23 @@ async function applyStandingIllustrations(pcItems, candidates) {
     if (!urls.length) continue;
     const locals = [];
     for (const [i, url] of urls.entries()) {
+      // 差し替え時は同じファイル名を上書きするため、URL に取得元
+      // ハッシュを付けてブラウザ／CDN の古い画像キャッシュを避ける。
+      // （2026-12-23 チフモチ: 同期で新しい立ち絵に置き換わっても
+      // 同じ URL のため前までの画像が表示され続けた）
+      const version = imageSourceHash(url);
       try {
         const local = await downloadImageTo(url, PC_ILLUST_DIR, `${item.id}-${i + 1}`, "images/sessions/illustrations", { maxDim: 1400, quality: 85, keepAlpha: true, trackSource: true, verifyOnBootstrap: true });
-        if (local) locals.push(local);
+        if (local) locals.push(`${local}?v=${version}`);
       } catch (err) {
         console.warn(`  ⚠ 立ち絵用 画像取得に失敗しました: ${item.id} ${err.message}`);
+        // 取得に失敗しても、既存の立ち絵ファイルがあれば本文推測へ
+        // 落とさずそれを使う（次回同期で取り直す）。
+        try {
+          const existing = (await readdir(PC_ILLUST_DIR))
+            .find((f) => f.startsWith(`${item.id}-${i + 1}.`) && f !== SOURCE_MANIFEST);
+          if (existing) locals.push(`images/sessions/illustrations/${existing}?v=${version}`);
+        } catch { /* 既存が無ければ従来どおり本文推測 */ }
       }
     }
     if (locals.length) {
@@ -3297,7 +3309,7 @@ async function applyPcFaceIcons(pcItems, candidates) {
 async function dropPlaceholderHeroImages(pcItems) {
   const hashOf = async (rel) => {
     try {
-      const buf = await readFile(join(__dirname, "..", "site", rel));
+      const buf = await readFile(join(__dirname, "..", "site", String(rel).split("?")[0]));
       return createHash("sha256").update(buf).digest("hex");
     } catch { return ""; }
   };
@@ -3319,7 +3331,7 @@ async function dropPlaceholderHeroImages(pcItems) {
       if (d.iconImage && d.iconImage !== d.heroImage && (await hashOf(d.iconImage)) !== placeholderHash)
         fallback = d.iconImage;
       if (Array.isArray(d.standingImages))
-        d.standingImages = d.standingImages.filter((x) => x !== d.heroImage);
+        d.standingImages = d.standingImages.filter((x) => String(x).split("?")[0] !== d.heroImage);
       if (fallback) { d.heroImage = fallback; d.heroSource = "icon"; }
       else { delete d.heroImage; delete d.heroSource; }
       dropped += 1;
@@ -3335,7 +3347,7 @@ async function dropPlaceholderHeroImages(pcItems) {
 async function dropPlaceholderPcCovers(pcItems) {
   const hashOf = async (rel) => {
     try {
-      const buf = await readFile(join(__dirname, "..", "site", rel));
+      const buf = await readFile(join(__dirname, "..", "site", String(rel).split("?")[0]));
       return createHash("sha256").update(buf).digest("hex");
     } catch { return ""; }
   };
@@ -3356,7 +3368,7 @@ async function dropPlaceholderPcCovers(pcItems) {
       const candidates = [
         [d.iconImage, "icon"], [d.heroImage, "hero"],
         ...(d.standingImages ?? []).map((x) => [x, "standing"]),
-      ].filter(([x]) => x && x !== d.coverLocal);
+      ].filter(([x]) => x && String(x).split("?")[0] !== d.coverLocal);
       let fallback = null;
       for (const [src, source] of candidates) {
         if ((await hashOf(src)) !== placeholderHash) { fallback = [src, source]; break; }
