@@ -52,10 +52,10 @@
       d.dataLabel = "para-black";
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261223-notion-tab-a" />
+  <link rel="stylesheet" href="styles.css?v=20261223-top-sticker" />
   <link rel="stylesheet" href="anim.css?v=20261223-memohover" />
   <link rel="preload" href="panels.js?v=20261220-emoji-fallback" as="script" />
-  <link rel="preload" href="app.js?v=20261223-pc-zaidan" as="script" />
+  <link rel="preload" href="app.js?v=20261223-top-sticker" as="script" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=DotGothic16&family=Noto+Color+Emoji&family=Shippori+Mincho+B1:wght@800&family=WDXL+Lubrifont+JP+N:wght@400&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -124,6 +124,14 @@
           <p class="ja">直接的なネタバレは伏せるようにしてるけど、無いわけではないので各ページを開く際は<strong>自己責任</strong>で。</p>
         </div>
         <div id="top-hero-cards"></div>
+        <!-- TOPステッカー：プロフィールページ内の候補画像から
+             読み込みごとにランダムで1枚、ヒーロー右下に貼る。
+             画像とキャプションは app.js が top-profile.json の
+             flow から拾って入れる。操作は塞がない。 -->
+        <figure class="top-sticker top-sticker--hero" id="top-sticker" hidden>
+          <span class="top-sticker-frame"><img alt="" decoding="async"></span>
+          <figcaption></figcaption>
+        </figure>
       </section>
 
       <div class="top-row">
@@ -162,17 +170,13 @@
             <div class="this-year-chart" id="this-year-chart"></div>
           </section>
 
-          <!-- プロフィールの2枚をステッカー風に貼る（A案：右列の流れ）。
-               画像とキャプションは同期済み top-profile.json の flow から
-               app.js が拾って入れる。プロフィール側にも元のまま残す。 -->
+          <!-- Pathfinder ステッカーは右列に固定。画像とキャプションは
+               app.js が top-profile.json の flow から拾って入れる。 -->
           <figure class="top-sticker top-sticker--1" id="top-sticker-1" hidden>
             <span class="top-sticker-frame"><img alt="" loading="lazy" decoding="async"></span>
             <figcaption></figcaption>
           </figure>
-          <figure class="top-sticker top-sticker--2" id="top-sticker-2" hidden>
-            <span class="top-sticker-frame"><img alt="" loading="lazy" decoding="async"></span>
-            <figcaption></figcaption>
-          </figure>
+
         </div>
       </div>
 
@@ -351,7 +355,7 @@
           async src="//gc.zgo.at/count.js"></script>
   <script src="anim.js?v=20261222-body14"></script>
   <script src="panels.js?v=20261220-emoji-fallback"></script>
-  <script src="app.js?v=20261223-pc-zaidan"></script>
+  <script src="app.js?v=20261223-top-sticker"></script>
   <script src="reactions.js?v=20261220-reactions-gate"></script>
 </body>
 </html>

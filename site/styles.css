@@ -2623,27 +2623,39 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
 }
 @media (max-width: 900px) { .play-row { grid-template-columns: 1fr; gap: 8px; } }
 
-/* TOP右列：THIS YEAR グラフの下にプロフィールの2枚をステッカー風に
- * 貼る（A案：右列の流れ）。1枚目はグラフ下・中央、2枚目は列の下端
- * （フッター上）・右端。四角い台紙は置かず、画像の透過形に沿って
- * 白フチ（drop-shadow を8方向に重ねて輪郭を作る）＋影を付け、
- * 少し傾ける。キャプションは下に灰文字。 */
+/* TOPステッカー：プロフィールページ内の候補画像から読み込みごとに
+ * ランダムで1枚、ヒーロー（ランダム表示）の右下に貼る。四角い
+ * 台紙は置かず、画像の透過形に沿って白フチ（drop-shadow を8方向に
+ * 重ねて輪郭を作る）＋硬影を付け、少し傾ける。カルーセルの
+ * カード・矢印の操作を塞がないようクリックは透過する。 */
 .top-side { display: flex; flex-direction: column; min-width: 0; }
 .top-sticker { margin: 0; }
 .top-sticker[hidden] { display: none; }
+.top-sticker--hero {
+  position: absolute;
+  right: 6px;
+  bottom: 0;
+  z-index: 6;
+  width: min(188px, 34vw);
+  pointer-events: none;
+}
 .top-sticker-frame {
-  /* A案：影はぼかさず、テーマカラー（#b7d94a）ベタで右下へ6px
+  /* 影はぼかさず、テーマカラー（#b7d94a）ベタで右下へ6px
    * ずらした硬い影。ライト／ダークとも同じ色。 */
   --sticker-shadow: #b7d94a;
   display: block;
   /* 白フチと影が切れないよう、透明な余白だけ確保する。 */
   padding: 10px;
-  transition: transform .25s ease;
+  transform: rotate(2.5deg);
 }
 .top-sticker-frame img {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   height: auto;
+  max-height: 208px;
+  margin: 0 auto;
+  object-fit: contain;
   /* 透過部分には何も描かず、不透明な絵の輪郭にだけ白フチが付く。
    * 最後の drop-shadow が白フチ込みの形に硬い色影を落とす。 */
   filter:
@@ -2654,30 +2666,36 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
     drop-shadow(6px 6px 0 var(--sticker-shadow));
 }
 .top-sticker figcaption {
+  /* 傾けた画像枠（transform）の下に隠れないよう前面へ。 */
+  position: relative;
+  z-index: 1;
   margin-top: 2px;
   color: var(--muted);
   font-size: 12.5px;
   line-height: 1.6;
   text-align: center;
+  /* カルーセルのぼけたカードに重なっても読めるよう地色の影を置く。 */
+  text-shadow: 0 1px 3px var(--bg), 0 0 6px var(--bg), 0 0 10px var(--bg);
 }
+.top-sticker figcaption:empty { display: none; }
+/* Pathfinder は右列（THIS YEAR の下）に固定。少し左へ傾ける。 */
 .top-sticker--1 {
   align-self: center;
   width: min(224px, 86%);
   margin-top: 36px;
 }
 .top-sticker--1 .top-sticker-frame { transform: rotate(-3deg); }
-.top-sticker--2 {
-  align-self: flex-end;
-  width: min(196px, 78%);
-  margin-top: auto;
-  padding-top: 36px;
-}
-.top-sticker--2 .top-sticker-frame { transform: rotate(2.5deg); }
-.top-sticker:hover .top-sticker-frame { transform: rotate(0deg) scale(1.02); }
+.top-sticker--1:hover .top-sticker-frame { transform: rotate(0deg) scale(1.02); }
 @media (max-width: 900px) {
-  /* スマホ幅は縦積み。1枚目は左寄り、2枚目は右端に寄せて流れを作る。 */
   .top-sticker--1 { align-self: flex-start; margin-left: 6%; }
-  .top-sticker--2 { margin-top: 36px; padding-top: 0; }
+  .top-sticker--hero { width: min(148px, 36vw); }
+  .top-sticker-frame img { max-height: 168px; }
+}
+@media (max-width: 640px) {
+  .top-sticker--hero { right: 0; width: min(118px, 34vw); }
+  .top-sticker-frame { padding: 8px; }
+  .top-sticker-frame img { max-height: 136px; }
+  .top-sticker figcaption { font-size: 11px; line-height: 1.5; }
 }
 
 /* PLAY LOG：タイトルは枠付きボタン。押すと詳細ポップアップ。 */

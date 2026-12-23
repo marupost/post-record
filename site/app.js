@@ -3226,9 +3226,11 @@ function renderQuotes(data) {
 // ステッカーで重ねる。トグルはB案タブ式で、見出しを
 // 3列のタブにし、中身は下のパネルに1つだけ大きく出す
 // （初期表示は PROFILE）。補足所の SYSTEM-LIST / SNS LIST と LETTER も同期側で同じトグル形に足され、3列×3段の追加タブになる。
-// Pathfinder と「こういう雑な絵」
-// の2枚は TOP 右列ステッカーへ移したため、プロフィール側には
-// 出さない。それ以外のトグル以外の flow はタブの下に元の
+// Pathfinder ステッカーは TOP 右列に固定、「こういう雑な絵」の枠は
+// TOP ヒーロー右下へ移し、キャプションに「TOPステッカー」を含む
+// 画像と合わせてランダムで1枚だけ出す。どちらもプロフィール側には
+// 出さない。
+// それ以外のトグル以外の flow はタブの下に元の
 // 順序で出す。TOP下部の欄は入口に一本化して置かない。
 let topProfilePromise = null;
 function renderTopProfile() {
@@ -3246,10 +3248,30 @@ function renderTopProfile() {
       const value = await r.json();
       const flow = Array.isArray(value?.flow) ? value.flow : [];
       if (!flow.length) return;
-      // TOP右列のステッカー2枚（A案）。プロフィール flow の中から
-      // キャプションで該当画像を拾って貼る。この2枚は TOP だけに
-      // 置き、プロフィールポップアップ側からは外す（下の rest
-      // 整形で除去）。見つからなければ出さない。
+      // TOPステッカー：Pathfinder は右列に固定表示。「こういう雑な絵」
+      // の枠はヒーロー右下へ移し、キャプションに「TOPステッカー」を
+      // 含む画像＋既存の「こういう雑な絵」を候補プールにして、
+      // 読み込みごとにランダムで1枚だけ貼る。Pathfinder は候補に
+      // 入れない。どちらも TOP だけに置き、プロフィール
+      // ポップアップ側からは外す（下の stripTopStickers）。
+      // 候補が無ければヒーロー側は出さない。
+      const TOP_STICKER_MARKERS = ["TOPステッカー", "Pathfinder", "こういう雑な絵"];
+      const isTopStickerImage = (it) => it?.type === "image" && Boolean(it.src)
+        && TOP_STICKER_MARKERS.some((marker) =>
+          String(it.caption ?? "").normalize("NFKC").includes(marker));
+      const stripTopStickers = (items) => (items ?? [])
+        .filter((it) => !isTopStickerImage(it))
+        .map((it) => {
+          let out = it;
+          if (Array.isArray(it?.items)) out = { ...out, items: stripTopStickers(it.items) };
+          if (Array.isArray(it?.tabs)) {
+            out = { ...out, tabs: it.tabs.map((t) => ({ ...t, items: stripTopStickers(t.items) })) };
+          }
+          if (Array.isArray(it?.columns)) {
+            out = { ...out, columns: it.columns.map((c) => ({ ...c, items: stripTopStickers(c.items) })) };
+          }
+          return out;
+        });
       const profileImages = [];
       const collectImages = (items) => {
         for (const it of items ?? []) {
@@ -3260,27 +3282,66 @@ function renderTopProfile() {
         }
       };
       collectImages(flow);
-      const fillTopSticker = (id, captionIncludes) => {
-        const fig = document.getElementById(id);
-        if (!fig) return;
-        const item = profileImages.find((it) =>
-          String(it.caption ?? "").normalize("NFKC").includes(captionIncludes));
-        if (!item) return;
-        const img = fig.querySelector("img");
-        const cap = fig.querySelector("figcaption");
-        img.onerror = () => { fig.hidden = true; };
-        img.src = item.src;
-        // キャプションはプロフィール側と同じ整形で出す
+      const captionHas = (it, marker) =>
+        String(it.caption ?? "").normalize("NFKC").includes(marker);
+      // Pathfinder は右列に固定。見つからなければ出さない。
+      const pathfinderItem = profileImages.find((it) => captionHas(it, "Pathfinder"));
+      const pathfinderFig = document.getElementById("top-sticker-1");
+      if (pathfinderFig && pathfinderItem) {
+        const img = pathfinderFig.querySelector("img");
+        const cap = pathfinderFig.querySelector("figcaption");
+        img.onerror = () => { pathfinderFig.hidden = true; };
+        img.src = pathfinderItem.src;
+        if (cap) cap.innerHTML = flowRichHtml(pathfinderItem.captionRich, pathfinderItem.caption);
+        pathfinderFig.hidden = false;
+      }
+      // ランダム候補は目印付き＋「こういう雑な絵」。Pathfinder 本体は
+      // 除く。同じ画像が複数箇所にあっても候補は1件に数える。
+      const stickerCandidates = [...new Map(
+        profileImages
+          .filter((it) => it.src !== pathfinderItem?.src
+            && (captionHas(it, "TOPステッカー") || captionHas(it, "こういう雑な絵")))
+          .map((it) => [it.src, it]),
+      ).values()];
+      const stickerFig = document.getElementById("top-sticker");
+      if (stickerFig && stickerCandidates.length) {
+        const img = stickerFig.querySelector("img");
+        const cap = stickerFig.querySelector("figcaption");
+        // 目印「TOPステッカー」自体はキャプションに出さない。
+        // 目印以外の文があれば、プロフィール側と同じ整形で出す
         // （\scriptsize\sf 等の LaTeX 接頭辞をそのまま出さない）。
-        if (cap) cap.innerHTML = flowRichHtml(item.captionRich, item.caption);
-        fig.hidden = false;
-      };
-      fillTopSticker("top-sticker-1", "Pathfinder");
-      fillTopSticker("top-sticker-2", "こういう雑な絵");
+        const stripMarker = (text) => String(text ?? "")
+          .replaceAll("TOPステッカー", "")
+          .replace(/^[\s・、。:：|｜/／-]+/u, "")
+          .replace(/[\s・、。:：|｜/／-]+$/u, "")
+          .trim();
+        const showSticker = (item) => {
+          if (cap) {
+            const rich = Array.isArray(item.captionRich)
+              ? item.captionRich
+                .map((seg) => ({ ...seg, t: stripMarker(seg?.t) }))
+                .filter((seg) => seg.t)
+              : null;
+            cap.innerHTML = flowRichHtml(rich, stripMarker(item.caption));
+          }
+          img.src = item.src;
+          stickerFig.hidden = false;
+        };
+        let pick = Math.floor(Math.random() * stickerCandidates.length);
+        // 読み込みに失敗したら残りの候補を順に試し、全滅なら出さない。
+        let tries = 0;
+        img.onerror = () => {
+          tries += 1;
+          if (tries >= stickerCandidates.length) { stickerFig.hidden = true; return; }
+          pick = (pick + 1) % stickerCandidates.length;
+          showSticker(stickerCandidates[pick]);
+        };
+        showSticker(stickerCandidates[pick]);
+      }
       // トグルはコールアウトの箱から取り出してタブへ。
       // 色指定の無いトグル（PROFILE / TRPG）は箱の色を引き継ぐ。
       // トグル以外の項目は元の順序のままタブの下へ出す。
-      const toggles = [];
+      let toggles = [];
       const rest = [];
       for (const item of flow) {
         if (item?.type === "callout"
@@ -3298,25 +3359,10 @@ function renderTopProfile() {
           rest.push(item);
         }
       }
-      // TOP へ移した2枚（Pathfinder／こういう雑な絵）は
-      // プロフィール側に出さない。入れ子の中にあっても除去し、
-      // それ以外の項目は元の順序のまま残す。
-      const isTopStickerImage = (it) => it?.type === "image"
-        && ["Pathfinder", "こういう雑な絵"].some((s) =>
-          String(it.caption ?? "").normalize("NFKC").includes(s));
-      const stripTopStickers = (items) => (items ?? [])
-        .filter((it) => !isTopStickerImage(it))
-        .map((it) => {
-          let out = it;
-          if (Array.isArray(it?.items)) out = { ...out, items: stripTopStickers(it.items) };
-          if (Array.isArray(it?.tabs)) {
-            out = { ...out, tabs: it.tabs.map((t) => ({ ...t, items: stripTopStickers(t.items) })) };
-          }
-          if (Array.isArray(it?.columns)) {
-            out = { ...out, columns: it.columns.map((c) => ({ ...c, items: stripTopStickers(c.items) })) };
-          }
-          return out;
-        });
+      // TOPステッカー候補はプロフィール側に出さない。トグルの
+      // 中・入れ子の中にあっても除去し、それ以外の項目は元の
+      // 順序のまま残す。
+      toggles = stripTopStickers(toggles);
       const restShown = stripTopStickers(rest);
       // B案タブ式：見出しを3列×2段のタブにし、中身は下の
       // パネルに1つだけ大きく出す。初期表示は PROFILE
