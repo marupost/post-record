@@ -7300,13 +7300,12 @@ a.link-name:hover, a.link-name:focus-visible {
 
 /* TOP配置調整（2026-12-24、まるの配置エディタ変更リスト）:
  * ドラッグで決めた位置をそのまま再現するため、余白の累積ではなく
- * 要素ごとのずらし（transform）で置く。カルーセルは115%＋下24px、
- * 右下ステッカーは右44px・下96px（矢印の下へ逃がす）、上段+8px、
- * ON THIS DAY見出し・本文+20px、PLAY LOG一帯+28pxに対して
- * PLAY LOG欄と右列は-8px（正味+20px）。 */
+ * 要素ごとのずらし（transform）で置く。カルーセルは下24px（大きさは
+ * まるの希望で元の194pxに戻した）、右下ステッカーは右44px・下96px
+ * （矢印の下へ逃がす）、上段+8px、ON THIS DAY見出し・本文+20px、
+ * PLAY LOG一帯+28pxに対してPLAY LOG欄と右列は-8px（正味+20px）。 */
 .hero { z-index: 1; }
 .hero-carousel { transform: translateY(24px); }
-.hero-card { width: 247px; }
 .top-sticker--hero { right: 12px; bottom: -96px; }
 #tab-top > .top-row { transform: translateY(8px); }
 #anniversaries > h2,
@@ -7316,11 +7315,9 @@ a.link-name:hover, a.link-name:focus-visible {
 .top-side { transform: translateY(-8px); }
 @media (max-width: 900px) {
   .hero-carousel { transform: translateY(20px); }
-  .hero-card { width: 213px; }
   .top-sticker--hero { right: 12px; bottom: -80px; }
 }
 @media (max-width: 640px) {
   .hero-carousel { transform: translateY(16px); }
-  .hero-card { width: 172px; }
   .top-sticker--hero { right: 6px; bottom: -64px; }
 }
