@@ -1207,7 +1207,7 @@ html,body{overflow-x:clip}
 .quote-single{padding:2px 8px 4px 2px}
 .quote-card{
   position:relative;
-  margin:30px 8px 12px 16px;
+  margin:18px 8px 12px 16px;
   padding:36px 22px 18px 100px;
   min-height:88px;
   background:transparent;
@@ -1260,7 +1260,7 @@ html,body{overflow-x:clip}
   border:3px solid var(--bold-n4);
   box-shadow:4px 4px 0 var(--bold-n4);
   transform:skewX(-12deg);
-  color:var(--quote-pc-on,#2B2B2B);
+  color:var(--quote-pc-on,#000000);
   font-size:15px;font-weight:800;line-height:1.35;letter-spacing:.02em;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
@@ -1276,7 +1276,7 @@ html,body{overflow-x:clip}
   overflow-wrap:anywhere;
 }
 @media (max-width:640px){
-  .quote-card{margin:28px 6px 10px 12px;padding:34px 16px 16px 82px;min-height:80px}
+  .quote-card{margin:18px 6px 10px 12px;padding:34px 16px 16px 82px;min-height:80px}
   .quote-frame{left:-10px;width:72px;height:72px;border-width:5px}
   .quote-card .quote-pc{max-width:calc(100% - 86px);font-size:13.5px;padding:5px 14px}
   .quote-card .quote-text{font-size:14px}
@@ -1426,3 +1426,15 @@ html,body{overflow-x:clip}
   border-radius:0;padding:3px 10px;
   font-weight:700;text-align:center;white-space:nowrap;
 }
+
+/* ---- TOP雑一言カード位置上げ＋ステッカー干渉回避（2026-12-25 まる希望） ----
+ * 「カードがちょっと下の方に言ってるからもうちょっと見出しに
+ * 近付けて欲しいな。隣のバースデーカードと上の高さが揃うぐらい」
+ * 「ステッカーもちょっとだけ上にずらして」
+ * 名前プレートのはみ出し分を含めた上端がBIRTHDAYカード上端と
+ * 揃うよう上余白を30→18px（スマホ28→18px）。ヒーロー右下
+ * ステッカー（こういう雑な絵、気に入りがち）も同量上げて
+ * プレート・見出しと干渉しないようにする。 */
+.top-sticker--hero{bottom:-84px}
+@media (max-width:900px){.top-sticker--hero{bottom:-70px}}
+@media (max-width:640px){.top-sticker--hero{bottom:-54px}}

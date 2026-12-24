@@ -3178,11 +3178,13 @@ function restartQuoteTimer() {
 // 明るさから黒／白を自動判定し、暗いPCカラーでも読めるようにする。
 function quotePlateTextColor(hex) {
   const m = /^#([0-9a-fA-F]{6})$/.exec(hex ?? "");
-  if (!m) return "#2B2B2B";
+  if (!m) return "#000000";
   const rgb = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255)
     .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
-  return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? "#2B2B2B" : "#FFFFFF";
+  // 純黒/白で判定する（#2B2B2Bだと中間色でコントラスト比が
+  // 3.1程度まで落ちて名前が見づらかった。全142件で4.5以上になる）。
+  return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? "#000000" : "#FFFFFF";
 }
 
 function showQuote(idx) {
