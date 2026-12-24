@@ -156,12 +156,14 @@ body:has(#tab-detail.active .pc-hero) #bold-motifs{display:none!important}
 @media (max-width:639px){
   .pc-hero{padding-left:12px;padding-right:12px}
   .pc-quotes{left:-12px;right:-12px}
-  .pc-hero.bold-d1 .pc-quote{font-size:84px}
-  .pc-hero.bold-d1 .pc-quote:nth-child(2){font-size:59px}
-  .pc-hero.bold-d3 .pc-quote--slot{font-size:75px}
-  .pc-hero.bold-d3 .pc-quote--slot-1{font-size:59px}
-  .pc-hero.bold-d3 .pc-quote--slot-2{font-size:52px}
-  .bold-giant-name{font-size:95px}
+  /* スマホはカードが上に積まれて台詞が隠れるため、立ち絵の後ろに
+     でっかい文字が見える位置まで下げる（まる判断 2026-12-24） */
+  .pc-hero.bold-d1 .pc-quote{font-size:84px;top:46%}
+  .pc-hero.bold-d1 .pc-quote:nth-child(2){font-size:59px;bottom:8%}
+  .pc-hero.bold-d3 .pc-quote--slot{font-size:75px;top:40%}
+  .pc-hero.bold-d3 .pc-quote--slot-1{font-size:59px;top:58%}
+  .pc-hero.bold-d3 .pc-quote--slot-2{font-size:52px;top:76%}
+  .bold-giant-name{font-size:95px;top:46%}
 }
 @media (prefers-reduced-motion:reduce){
   .pc-quote{animation:none!important;transition:none!important}
