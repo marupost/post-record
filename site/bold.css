@@ -14,19 +14,19 @@
 body{
   background-color:var(--bold-b4);
   background-image:
-    linear-gradient(rgba(58,81,103,.10) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(58,81,103,.10) 1px,transparent 1px),
-    linear-gradient(rgba(58,81,103,.16) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(58,81,103,.16) 1px,transparent 1px);
+    linear-gradient(rgba(58,81,103,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(58,81,103,.045) 1px,transparent 1px),
+    linear-gradient(rgba(58,81,103,.075) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(58,81,103,.075) 1px,transparent 1px);
   background-size:28px 28px,28px 28px,140px 140px,140px 140px;
 }
 :root:not([data-theme="light"]) body{
   background-color:var(--bold-navy);
   background-image:
-    linear-gradient(rgba(250,250,248,.07) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(250,250,248,.07) 1px,transparent 1px),
-    linear-gradient(rgba(250,250,248,.11) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(250,250,248,.11) 1px,transparent 1px);
+    linear-gradient(rgba(250,250,248,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(250,250,248,.035) 1px,transparent 1px),
+    linear-gradient(rgba(250,250,248,.055) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(250,250,248,.055) 1px,transparent 1px);
   background-size:28px 28px,28px 28px,140px 140px,140px 140px;
 }
 /* ---- 端っこモチーフ（bold.js が注入、Lループ） ---- */
@@ -54,8 +54,8 @@ body:has(#tab-detail.active .pc-hero) #bold-motifs{display:none!important}
     linear-gradient(25deg,var(--bold-teal) 0 12%,transparent 12.2%),
     linear-gradient(335deg,var(--bold-mustard) 0 13%,transparent 13.2%),
     linear-gradient(160deg,transparent 62%,var(--pc-color,var(--bold-orange)) 62.2% 72%,transparent 72.2%),
-    linear-gradient(rgba(58,81,103,.14) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(58,81,103,.14) 1px,transparent 1px);
+    linear-gradient(rgba(58,81,103,.085) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(58,81,103,.085) 1px,transparent 1px);
   background-size:100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,56px 56px,56px 56px;
 }
 :root:not([data-theme="light"]) .pc-hero{
@@ -67,8 +67,8 @@ body:has(#tab-detail.active .pc-hero) #bold-motifs{display:none!important}
     linear-gradient(25deg,#007A94 0 12%,transparent 12.2%),
     linear-gradient(335deg,var(--bold-mustard) 0 13%,transparent 13.2%),
     linear-gradient(160deg,transparent 62%,var(--pc-color,var(--bold-orange)) 62.2% 72%,transparent 72.2%),
-    linear-gradient(rgba(250,250,248,.10) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(250,250,248,.10) 1px,transparent 1px);
+    linear-gradient(rgba(250,250,248,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(250,250,248,.06) 1px,transparent 1px);
   background-size:100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,56px 56px,56px 56px;
 }
 .pc-hero::before{display:none}
