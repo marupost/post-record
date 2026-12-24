@@ -204,8 +204,13 @@
   /* ---- 段階②: Voice吹き出しの形を台詞の長さで変える ---- */
   function voiceBubbleShape() {
     document.querySelectorAll(".anim-voice-line").forEach(function (el) {
-      var len = (el.textContent || "").trim().length;
-      var kind = len <= 14 ? "short" : len <= 42 ? "mid" : "long";
+      var t = el.querySelector(".anim-voice-text");
+      var tx = ((t ? t.textContent : el.textContent) || "").trim();
+      var len = tx.length;
+      var mx = Math.max.apply(null, tx.split("\n").map(function (l) {
+        return l.trim().length;
+      }));
+      var kind = (mx <= 14 && len <= 24) ? "short" : len <= 42 ? "mid" : "long";
       if (el.dataset.boldLen !== kind) el.dataset.boldLen = kind;
     });
   }

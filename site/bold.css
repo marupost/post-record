@@ -264,22 +264,70 @@ button.badge:hover,button.badge:focus-visible,
 .anim-voice-btn .anim-voice-svg-fill{fill:var(--voice-accent)}
 .anim-voice-btn .anim-voice-svg-dot{fill:var(--bold-b4)}
 .anim-voice-btn.is-active .anim-voice-svg-dot{fill:var(--bold-mustard)}
-html[data-voice-line="hover-bubble"] .anim-voice-line{
-  background:#fff;color:var(--bold-n4);
-  border:3px solid var(--bold-n4);border-radius:6px;
-  padding:16px 20px;box-shadow:5px 5px 0 var(--bold-n4);
+/* 見本 v21〜v24 の角ばったコミック風吹き出し:
+   N4地を clip-path の多角形で切り、内側5pxに白地の同じ多角形を重ねて
+   黒枠にする（丸みなし）。しっぽは多角形の一部。下表示時は上下反転して
+   しっぽの先が上を向く。形は台詞の長さで変える（bold.js data-bold-len）。 */
+html[data-voice-line="hover-bubble"] .anim-voice-line--floating{
+  --p:polygon(0 4%,40% 0,100% 2%,98% 80%,66% 84%,56% 100%,50% 85%,2% 86%);
+  background:var(--bold-n4);color:var(--bold-n4);
+  border:none;border-radius:0;box-shadow:none;
+  font-weight:800;line-height:1.8;
+  padding:36px 44px 42px;max-width:min(430px,calc(100vw - 24px));
+  filter:drop-shadow(7px 7px 0 var(--bold-teal));
+  clip-path:var(--p);z-index:200;
 }
-html[data-voice-line="hover-bubble"] .anim-voice-line::before{
-  background:#fff;border-right:3px solid var(--bold-n4);border-bottom:3px solid var(--bold-n4);
+html[data-voice-line="hover-bubble"] .anim-voice-line--floating::before{display:none}
+html[data-voice-line="hover-bubble"] .anim-voice-line--floating::after{
+  content:"";position:absolute;inset:5px;background:#FAFAF8;z-index:0;
+  clip-path:var(--p);
 }
-html[data-voice-line="hover-bubble"] .anim-voice-line.is-below::before{
-  border-right:none;border-bottom:none;
-  border-top:3px solid var(--bold-n4);border-left:3px solid var(--bold-n4);
+html[data-voice-line="hover-bubble"] .anim-voice-line--floating .anim-voice-text{
+  position:relative;z-index:1;
 }
-/* 吹き出しの形は台詞の長さで変える（bold.js が data-bold-len を付ける） */
-html[data-voice-line="hover-bubble"] .anim-voice-line[data-bold-len="short"]{border-radius:2px;transform:rotate(-1.2deg)}
-html[data-voice-line="hover-bubble"] .anim-voice-line[data-bold-len="mid"]{border-radius:16px 3px 16px 3px}
-html[data-voice-line="hover-bubble"] .anim-voice-line[data-bold-len="long"]{border-radius:3px 20px 3px 20px}
+html[data-voice-line="hover-bubble"] .anim-voice-line--floating[data-bold-len="short"]{
+  --p:polygon(2% 3%,97% 0,100% 78%,62% 84%,54% 100%,46% 85%,4% 88%,0 30%);
+}
+html[data-voice-line="hover-bubble"] .anim-voice-line--floating[data-bold-len="mid"]{
+  --p:polygon(0 4%,40% 0,100% 2%,98% 80%,66% 84%,56% 100%,50% 85%,2% 86%);
+}
+html[data-voice-line="hover-bubble"] .anim-voice-line--floating[data-bold-len="long"]{
+  --p:polygon(4% 0,96% 0,100% 10%,100% 72%,94% 82%,64% 84%,56% 100%,48% 85%,6% 86%,0 76%);
+}
+html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-below{
+  padding:42px 44px 36px;
+}
+html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-below[data-bold-len="short"]{
+  --p:polygon(2% 97%,97% 100%,100% 22%,62% 16%,54% 0,46% 15%,4% 12%,0 70%);
+}
+html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-below[data-bold-len="mid"]{
+  --p:polygon(0 96%,40% 100%,100% 98%,98% 20%,66% 16%,56% 0,50% 15%,2% 14%);
+}
+html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-below[data-bold-len="long"]{
+  --p:polygon(4% 100%,96% 100%,100% 90%,100% 28%,94% 18%,64% 16%,56% 0,48% 15%,6% 14%,0 24%);
+}
+html[data-voice-line="hover-bubble"]:not([data-theme="light"]) .anim-voice-line--floating{
+  filter:drop-shadow(7px 7px 0 var(--bold-coral));
+}
+@keyframes bold-bubble-in{from{opacity:.88;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bold-bubble-down{from{opacity:.88;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-pop{
+  animation:bold-bubble-in .3s cubic-bezier(.22,.8,.32,1) both;transform-origin:50% 100%;
+}
+html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-below.is-pop{
+  animation:bold-bubble-down .3s cubic-bezier(.22,.8,.32,1) both;transform-origin:50% 0;
+}
+@media (prefers-reduced-motion:reduce){
+  html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-pop{animation:none}
+}
+@media (max-width:640px){
+  html[data-voice-line="hover-bubble"] .anim-voice-line--floating{
+    padding:30px 34px 38px;max-width:min(330px,calc(100vw - 24px));
+  }
+  html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-below{
+    padding:38px 34px 30px;
+  }
+}
 /* ---- PC選択枠（bold.js が注入、枠がぬるっと移動） ---- */
 .pc-icon-scroll{padding-top:18px;padding-left:8px;padding-right:8px;position:relative}
 .pc-icon-grid{padding-top:6px}
