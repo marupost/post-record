@@ -1135,9 +1135,10 @@ button.memo-relation-chip:hover,button.memo-relation-chip:focus-visible{
 html,body{overflow-x:clip}
 
 /* ---- 鍵付き合言葉フォームの幅（2026-12-25 まる報告） ----
- * 入力欄・ヒントが max-width:360px で左寄りに短く折り返していた。
- * 警告画像と同じ中央に、読みやすい幅（最大560px）で置く。 */
-.lock-form{max-width:560px;margin:16px auto;text-align:left}
+ * 入力欄・ヒントが max-width:360px で短く折り返していたため
+ * 読みやすい幅（最大560px）に広げた。配置は今まで通り左寄せ
+ * （本文も左揃えなので統一感が出る、2026-12-25 まる希望）。 */
+.lock-form{max-width:560px;margin:16px 0;text-align:left}
 .lock-form label{max-width:none}
 .lock-form .lock-hint{max-width:none}
 .lock-dialog .lock-hint{max-width:none}
