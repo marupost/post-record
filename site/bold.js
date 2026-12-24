@@ -1,7 +1,9 @@
-/* POST LOG 大胆カラーリデザイン 段階①：背景（2026-12-24 まる許可）
- * 端っこモチーフ（文房具・道具・食べ物、Lループ）と、
- * PC詳細の巨大台詞の形決め（D1／D3／名前デカデカ）だけを行う。
- * 台詞本文・鍵付き判定には触れない（表示済みDOMの文字数だけ見る）。 */
+/* POST LOG 大胆カラーリデザイン 段階①背景＋段階②カード/タグ
+ * （2026-12-24 まる許可）
+ * 段階①: 端っこモチーフ（Lループ）とPC詳細の巨大台詞の形決め。
+ * 段階②: 色指定のないタグへのパレット色割り当て、PC選択枠の移動、
+ * Voice吹き出しの長さ別クラス。台詞本文・鍵付き判定には触れない
+ * （表示済みDOMの文字数だけ見る）。 */
 (function () {
   "use strict";
   var PERIOD = 980;
@@ -146,14 +148,94 @@
     var rect = hero.getBoundingClientRect();
     hero.style.marginLeft = (-rect.left / zoom) + "px";
   }
+
+  /* ---- 段階②: 色指定のないタグにパレット色を割り当てる ----
+   * Notion色クラスがあるものはCSS側のパレット置換に任せる。
+   * ないものは文字のハッシュで循環色（隣と同じ色は避ける）。 */
+  var TAG_CYCLE = [["#00A5C3","#FAFAF8"],["#8356C7","#FAFAF8"],["#FED435","#2B2B2B"],
+    ["#1E8A6E","#FAFAF8"],["#D65468","#FAFAF8"],["#7D8791","#FAFAF8"],
+    ["#FA973F","#2B2B2B"],["#D94F8A","#FAFAF8"],["#3A5167","#FAFAF8"],["#6B5A52","#FAFAF8"]];
+  function tagHash(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return h;}
+  function colourTags(){
+    var prev = "";
+    document.querySelectorAll(
+      ".pc-card-tags .badge,.session-tag,.memo-label--tag,.memo-card-hover-tags .badge," +
+      ".tag-card-hash,.badge-row .badge,.detail-tags .badge"
+    ).forEach(function (chip) {
+      if ((chip.className || "").indexOf("notion-color--") >= 0) { prev = ""; return; }
+      if (chip.dataset.boldTag) { prev = chip.dataset.boldTag; return; }
+      var idx = tagHash((chip.textContent || "").trim()) % TAG_CYCLE.length;
+      var pair = TAG_CYCLE[idx];
+      if (pair[0] === prev) pair = TAG_CYCLE[(idx + 3) % TAG_CYCLE.length];
+      prev = pair[0];
+      chip.dataset.boldTag = pair[0];
+      chip.style.background = pair[0];
+      chip.style.color = pair[1];
+    });
+  }
+  /* ---- 段階②: PC選択枠（PCカラー、なしは青。ぬるっと移動） ---- */
+  var selectFrame = null, framePlaced = false;
+  function moveSelectFrame(animate) {
+    var sel = document.querySelector(".pc-icon--selected");
+    if (!sel || !sel.offsetParent && getComputedStyle(sel).display === "none") {
+      if (selectFrame) selectFrame.style.opacity = "0";
+      framePlaced = false;
+      return;
+    }
+    if (!selectFrame) {
+      selectFrame = document.createElement("div");
+      selectFrame.className = "pc-select-frame";
+      selectFrame.setAttribute("aria-hidden", "true");
+      document.body.appendChild(selectFrame);
+    }
+    var zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    var r = sel.getBoundingClientRect();
+    if (!r.width) { selectFrame.style.opacity = "0"; framePlaced = false; return; }
+    var color = (sel.style.getPropertyValue("--pc-color") || "").trim() || "#00A5C3";
+    selectFrame.classList.toggle("no-anim", !(animate && framePlaced));
+    selectFrame.style.width = (r.width / zoom) + "px";
+    selectFrame.style.height = (r.height / zoom) + "px";
+    selectFrame.style.transform =
+      "translate(" + (r.left / zoom) + "px," + (r.top / zoom) + "px)";
+    selectFrame.style.borderColor = color;
+    selectFrame.style.opacity = "1";
+    framePlaced = true;
+  }
+  /* ---- 段階②: Voice吹き出しの形を台詞の長さで変える ---- */
+  function voiceBubbleShape() {
+    document.querySelectorAll(".anim-voice-line").forEach(function (el) {
+      var len = (el.textContent || "").trim().length;
+      var kind = len <= 14 ? "short" : len <= 42 ? "mid" : "long";
+      if (el.dataset.boldLen !== kind) el.dataset.boldLen = kind;
+    });
+  }
+  /* ---- 段階②: DATA / TAG カードに見出しチップを足す ----
+   * 本番DOMにはこの2枚だけ見出しが無い（見本では DATA / TAG チップ）。 */
+  function headingChips() {
+    document.querySelectorAll(".pc-card-personal,.pc-card-tags").forEach(function (card) {
+      if (card.querySelector(".pc-card-title")) return;
+      var t = document.createElement("h3");
+      t.className = "pc-card-title";
+      t.textContent = card.classList.contains("pc-card-tags") ? "TAG" : "DATA";
+      card.insertBefore(t, card.firstChild);
+    });
+  }
   function scan() {
     document.querySelectorAll(".pc-hero").forEach(function (h) { classifyHero(h); fitHero(h); fitQuotes(h); });
+    headingChips();
+    colourTags();
+    voiceBubbleShape();
+    moveSelectFrame(false);
   }
   function init() {
     initMotifs();
     scan();
     new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", scan);
+    window.addEventListener("scroll", function () { moveSelectFrame(false); }, { passive: true });
+    document.addEventListener("click", function () {
+      requestAnimationFrame(function () { moveSelectFrame(true); });
+    }, true);
     /* anim.js の台詞レイアウトが inline font-size を消すことがあるため、
        定期的に再計算して大きさを戻す（競合で上限サイズのままにしない）。 */
     setInterval(scan, 1200);

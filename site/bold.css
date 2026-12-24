@@ -159,3 +159,174 @@ body:has(#tab-detail.active .pc-hero) #bold-motifs{display:none!important}
 /* 既存のPCカラー台詞色より優先（段階①は黒ゴシック＋色影） */
 :root[data-theme="light"] .pc-hero.bold-d1 .pc-quote:first-child,
 :root[data-theme="light"] .pc-hero.bold-d3 .pc-quote--slot-0{color:var(--bold-n4)}
+
+/* ============================================================
+ * 段階②：カード／タグ（2026-12-24 まる許可）
+ * 見本v53＋振り返りまとめ（v38）＋直近決定に基づく。
+ * 見出しチップ・平行四辺形タグ・カード傾き・Voiceボタン/吹き出し、
+ * PC選択枠（bold.js）・検索/フィルター下線・タグ間隔 横8/縦10。
+ * 背景・格子・モチーフ・巨大台詞（段階①）は変更しない。
+ * 名前プレート（段階③）・全体見出し/カレンダー等（段階④）・
+ * ダークD1地（段階⑤）・細部（段階⑥）は入れない。
+ * ============================================================ */
+:root{
+  --bold-purple:#8356C7; --bold-grey:#7D8791; --bold-green:#1E8A6E;
+  --bold-pink:#D94F8A; --bold-brown:#6B5A52; --bold-teal-deep:#007A94;
+}
+/* ---- カード：B4地＋N4太枠＋硬いオフセット影＋交互の傾き ---- */
+:is(.card,.session-card,.memo-card,.tag-card,.you-card,.link-card,
+    .childdb-grid-card,.update-pc-card,.person-record-card,.hero-card,
+    .pc-float-card,.pc-preview){
+  background:var(--bold-b4);color:var(--bold-n4);
+  border:3px solid var(--bold-n4);border-radius:10px;
+  box-shadow:7px 7px 0 var(--bold-n4);
+}
+:root:not([data-theme="light"]) :is(.card,.session-card,.memo-card,.tag-card,
+    .you-card,.link-card,.childdb-grid-card,.update-pc-card,
+    .person-record-card,.hero-card,.pc-float-card,.pc-preview){
+  background:var(--bold-slate);color:#E6E7E6;
+  border-color:#E6E7E6;box-shadow:5px 5px 0 rgb(0 0 0 / .45);
+}
+/* 傾きは控えめに交互。ホバー/フォーカスでまっすぐに戻す */
+.pc-hero-col--left .pc-float-card:nth-child(odd),
+.pc-hero-col--right .pc-float-card:nth-child(even){transform:rotate(-.7deg)}
+.pc-hero-col--left .pc-float-card:nth-child(even),
+.pc-hero-col--right .pc-float-card:nth-child(odd){transform:rotate(.6deg)}
+:is(.session-card,.memo-card,.tag-card,.you-card,.link-card):nth-child(odd){transform:rotate(-.45deg)}
+:is(.session-card,.memo-card,.tag-card,.you-card,.link-card):nth-child(even){transform:rotate(.45deg)}
+:is(.session-card,.memo-card,.tag-card,.you-card,.link-card):hover,
+:is(.session-card,.memo-card,.tag-card,.you-card,.link-card):focus-visible,
+:is(.session-card,.memo-card,.tag-card,.you-card,.link-card):focus-within{transform:rotate(0deg)}
+@media (prefers-reduced-motion:reduce){
+  :is(.session-card,.memo-card,.tag-card,.you-card,.link-card,.pc-float-card){transform:none}
+}
+/* ---- 見出しチップ（PC詳細カード）：平行四辺形・左端先端を本文左端に ---- */
+.pc-float-card .pc-card-title{
+  display:inline-block;transform:skewX(-12deg);transform-origin:left center;
+  margin:-13px 0 10px -19px;padding:3px 18px;border-radius:0;
+  background:var(--bold-teal);color:var(--bold-b4);
+  font-weight:800;letter-spacing:.14em;
+  box-shadow:3px 3px 0 var(--bold-n4);
+}
+.pc-card-notes .pc-card-title{background:var(--bold-mustard);color:var(--bold-n4)}
+.pc-card-scenario .pc-card-title{background:var(--bold-orange);color:var(--bold-n4)}
+.pc-card-tags .pc-card-title{background:var(--bold-coral);color:var(--bold-b4)}
+.pc-card-history .pc-card-title{background:var(--bold-purple);color:var(--bold-b4)}
+.anim-voice .pc-card-title{background:var(--bold-slate);color:#fff}
+:root:not([data-theme="light"]) .pc-float-card .pc-card-title{box-shadow:3px 3px 0 rgb(0 0 0 / .5)}
+:root:not([data-theme="light"]) .pc-card-personal .pc-card-title{background:var(--bold-teal-deep)}
+/* ---- タグ・分類ラベル：全部平行四辺形、パレット色、間隔 横8/縦10 ---- */
+.badge-row,.session-tags,.you-relations,.memo-card-hover-tags,.pc-tags,
+.o1-badges,.tag-cloud,.tags-row,.detail-tags,.pc-attribute{
+  gap:10px 8px;
+}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl,.memo-count-badge){
+  border-radius:0;transform:skewX(-12deg);
+  border:2px solid var(--bold-n4);box-shadow:3px 3px 0 var(--bold-n4);
+  padding:4px 14px;margin:0;font-weight:800;
+  background:var(--bold-slate);color:var(--bold-b4);
+}
+:root:not([data-theme="light"]) :is(.badge,.memo-label,.session-tag,
+    .you-relation,.rel-pl,.memo-count-badge){
+  border-color:#E6E7E6;box-shadow:3px 3px 0 rgb(0 0 0 / .5);
+}
+/* Notion色 → パレット（茶はスレートブラウン） */
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--blue{background:var(--bold-teal);color:var(--bold-b4)}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--brown{background:var(--bold-brown);color:var(--bold-b4)}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--gray{background:var(--bold-grey);color:var(--bold-b4)}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--green{background:var(--bold-green);color:var(--bold-b4)}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--orange{background:var(--bold-orange);color:var(--bold-n4)}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--pink{background:var(--bold-pink);color:var(--bold-b4)}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--purple{background:var(--bold-purple);color:var(--bold-b4)}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--red{background:var(--bold-coral);color:var(--bold-b4)}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--yellow{background:var(--bold-mustard);color:var(--bold-n4)}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--default{background:var(--bold-slate);color:var(--bold-b4)}
+:root:not([data-theme="light"]) :is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--blue{background:var(--bold-teal-deep)}
+/* クリックできるタグのホバー（傾きは保つ） */
+button.badge:hover,button.badge:focus-visible,
+.pc-hero .pc-card-tags .badge.pc-tag-btn:hover{
+  transform:skewX(-12deg) translateY(-1px);
+  box-shadow:4px 4px 0 var(--bold-n4);
+}
+/* ---- Voice：白地・平行四辺形ボタン（アイコンだけ色付き）＋四角吹き出し ---- */
+.anim-voice-btn{
+  background:var(--bold-b4);color:var(--bold-n4);
+  border:2px solid var(--bold-n4);border-radius:0;
+  transform:skewX(-12deg);box-shadow:3px 3px 0 var(--bold-n4);
+  padding:5px 14px;
+}
+.anim-voice-btn:hover{transform:skewX(-12deg) translateY(-1px)}
+.anim-voice-btn.is-active{
+  background:var(--bold-mustard);color:var(--bold-n4);
+  transform:skewX(-12deg) translate(1px,1px);box-shadow:1px 1px 0 var(--bold-n4);
+}
+.anim-voice-btn .anim-voice-no{color:var(--bold-n4)}
+.anim-voice-btn .anim-voice-svg-fill{fill:var(--voice-accent)}
+.anim-voice-btn .anim-voice-svg-dot{fill:var(--bold-b4)}
+.anim-voice-btn.is-active .anim-voice-svg-dot{fill:var(--bold-mustard)}
+html[data-voice-line="hover-bubble"] .anim-voice-line{
+  background:#fff;color:var(--bold-n4);
+  border:3px solid var(--bold-n4);border-radius:6px;
+  padding:16px 20px;box-shadow:5px 5px 0 var(--bold-n4);
+}
+html[data-voice-line="hover-bubble"] .anim-voice-line::before{
+  background:#fff;border-right:3px solid var(--bold-n4);border-bottom:3px solid var(--bold-n4);
+}
+html[data-voice-line="hover-bubble"] .anim-voice-line.is-below::before{
+  border-right:none;border-bottom:none;
+  border-top:3px solid var(--bold-n4);border-left:3px solid var(--bold-n4);
+}
+/* 吹き出しの形は台詞の長さで変える（bold.js が data-bold-len を付ける） */
+html[data-voice-line="hover-bubble"] .anim-voice-line[data-bold-len="short"]{border-radius:2px;transform:rotate(-1.2deg)}
+html[data-voice-line="hover-bubble"] .anim-voice-line[data-bold-len="mid"]{border-radius:16px 3px 16px 3px}
+html[data-voice-line="hover-bubble"] .anim-voice-line[data-bold-len="long"]{border-radius:3px 20px 3px 20px}
+/* ---- PC選択枠（bold.js が注入、枠がぬるっと移動） ---- */
+.pc-icon-scroll{padding-top:18px;padding-left:8px;padding-right:8px;position:relative}
+.pc-icon-grid{padding-top:6px}
+.pc-icon--selected{border-color:transparent;box-shadow:none;outline:none}
+.pc-select-frame{
+  position:fixed;left:0;top:0;z-index:999;pointer-events:none;
+  border:3px solid var(--bold-teal);border-radius:14px;box-sizing:border-box;opacity:0;
+  transition:transform .48s cubic-bezier(.22,1,.36,1),width .48s cubic-bezier(.22,1,.36,1),
+    height .48s cubic-bezier(.22,1,.36,1),border-color .3s ease,opacity .2s ease;
+}
+.pc-select-frame.no-anim{transition:none}
+@media (prefers-reduced-motion:reduce){.pc-select-frame{transition:none}}
+/* ---- 検索・フィルターは下線だけ（小分類は現行維持） ---- */
+.list-controls .search input,.list-controls .pc-filter-reset,.list-controls .pc-filter-tab{
+  background:transparent!important;border:0!important;border-bottom:3px solid var(--bold-teal)!important;
+  border-radius:0!important;box-shadow:none!important;clip-path:none!important;color:var(--bold-n4);
+}
+.list-controls .pc-filter-reset{border-bottom-color:var(--bold-mustard)!important;color:var(--bold-brown);font-weight:700}
+.list-controls .pc-filter-tab:nth-child(1){border-bottom-color:var(--bold-coral)!important}
+.list-controls .pc-filter-tab:nth-child(2){border-bottom-color:var(--bold-orange)!important}
+.list-controls .pc-filter-tab:nth-child(3){border-bottom-color:var(--bold-mustard)!important}
+.list-controls .pc-filter-tab:nth-child(4){border-bottom-color:var(--bold-green)!important}
+.list-controls .pc-filter-tab:nth-child(5){border-bottom-color:var(--bold-purple)!important}
+.list-controls .pc-filter-tab:hover,.list-controls .pc-filter-tab:focus-visible,
+.list-controls .pc-filter-tab.active,.list-controls .pc-filter-tab[aria-expanded="true"],
+.list-controls .pc-filter-tab.has-selection{background:transparent!important;color:var(--bold-n4)}
+.list-controls .pc-filter-tab.active,.list-controls .pc-filter-tab[aria-expanded="true"]{
+  border-bottom-width:5px!important;font-weight:700;
+}
+.list-controls .search input::placeholder{color:var(--bold-brown);opacity:1}
+.list-controls .search input:focus,.list-controls .pc-filter-reset:focus-visible,
+.list-controls .pc-filter-tab:focus-visible{outline:2px solid var(--bold-mustard);outline-offset:2px}
+:root:not([data-theme="light"]) .list-controls .search input,
+:root:not([data-theme="light"]) .list-controls .pc-filter-tab,
+:root:not([data-theme="light"]) .list-controls .pc-filter-tab:hover,
+:root:not([data-theme="light"]) .list-controls .pc-filter-tab.active,
+:root:not([data-theme="light"]) .list-controls .pc-filter-tab[aria-expanded="true"],
+:root:not([data-theme="light"]) .list-controls .pc-filter-tab.has-selection{color:var(--bold-b4)}
+:root:not([data-theme="light"]) .list-controls .pc-filter-reset{color:var(--bold-mustard)}
+:root:not([data-theme="light"]) .list-controls .search input::placeholder{color:#C9D2D8}
+/* 選択したフィルター項目は背景色付き・文字は背景に合わせて可読に */
+.pc-chip{background:var(--bold-b4);color:var(--bold-n4)}
+:root:not([data-theme="light"]) .pc-chip{background:var(--bold-navy);color:var(--bold-b4)}
+.pc-chip.selected,.pc-chip[aria-pressed="true"]{background:var(--bold-teal-deep);color:#fff;font-weight:700}
+#pc-panel-system .pc-chip.selected,#pc-panel-system .pc-chip[aria-pressed="true"]{background:var(--bold-coral);color:#fff}
+#pc-panel-species .pc-chip.selected,#pc-panel-species .pc-chip[aria-pressed="true"]{background:var(--bold-orange);color:var(--bold-n4)}
+#pc-panel-gender .pc-chip.selected,#pc-panel-gender .pc-chip[aria-pressed="true"]{background:var(--bold-mustard);color:var(--bold-n4)}
+#pc-panel-status .pc-chip.selected,#pc-panel-status .pc-chip[aria-pressed="true"]{background:var(--bold-green);color:#fff}
+#pc-panel-tag .pc-chip.selected,#pc-panel-tag .pc-chip[aria-pressed="true"]{background:var(--bold-purple);color:#fff}
+#pc-panel-sort .pc-chip.selected,#pc-panel-sort .pc-chip[aria-pressed="true"]{background:var(--bold-teal-deep);color:#fff}
