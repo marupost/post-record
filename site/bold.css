@@ -1029,9 +1029,15 @@ button.memo-relation-chip:hover,button.memo-relation-chip:focus-visible{
 @media (max-width:900px){
   .site-header .nav a.active{padding-left:7px;padding-right:7px}
 }
+/* まるのPCは reduced-motion 設定でもタブの滑りを見せたい
+ * （anim.css 側で意図的に transition を残している）。ここで
+ * transition:none にするとアニメーションが消えるため、明示的に
+ * 滑りを維持する（2026-12-25 まる報告で修正）。 */
 @media (prefers-reduced-motion:reduce){
-  .site-header .nav .anim-nav-pill{transition:none!important}
-  .site-header .nav a{transition:none}
+  .site-header .nav .anim-nav-pill{
+    transition:transform .65s var(--anim-ease),width .65s var(--anim-ease),height .65s var(--anim-ease),opacity .3s!important;
+  }
+  .site-header .nav a{transition:color .35s ease}
 }
 /* 3. タイムライン: 縦線もドットと同じサイドカラーに */
 .session-timeline-entry:has(>.session-timeline-dot--0)::before,
