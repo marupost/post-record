@@ -6637,13 +6637,13 @@ function bindLocks() {
 // ものは対象外（既存仕様を優先）。PLAY LOG等のツールチップだけの
 // 要素も同じ順番で色を持ち、枠とツールチップの色を揃える。
 const HOVER_COLORS = [
-  ["#f03228", "#ffffff"], // 赤
-  ["#ff8c00", "#161616"], // 橙（明るいので黒文字）
-  ["#ffd400", "#161616"], // 黄（明るいので黒文字）
-  ["#00a651", "#ffffff"], // 緑
-  ["#0066ff", "#ffffff"], // 青
-  ["#7c3aed", "#ffffff"], // 紫
-  ["#ec407a", "#ffffff"], // 桃
+  ["#D65468", "#ffffff"], // コーラル（段階④パレット置換、順番は従来通り）
+  ["#FA973F", "#2B2B2B"], // オレンジ（明るいので薄黒文字）
+  ["#FED435", "#2B2B2B"], // マスタード（明るいので薄黒文字）
+  ["#1E8A6E", "#ffffff"], // 深緑
+  ["#00A5C3", "#ffffff"], // ティール
+  ["#8356C7", "#ffffff"], // 紫
+  ["#D94F8A", "#ffffff"], // ピンク
 ];
 const HOVER_COLOR_SELECTOR = [
   ".card", // MEMOテキストカード等
@@ -6739,12 +6739,19 @@ function bindSiteTooltip() {
         tip.style.background = `rgb(${hoverRgb.join(" ")})`;
         tip.style.color = getComputedStyle(el).getPropertyValue("--hover-on").trim() || textOn(hoverRgb);
       } else {
-        tip.style.background = "#f03228";
+        tip.style.background = "#D65468";
         tip.style.color = "#fff";
       }
     } else {
-      tip.style.background = "#b7d94a";
-      tip.style.color = "#000";
+      // ダークでも循環色（段階④）。色が無い要素はマスタード＋薄黒。
+      const hoverRgb = parseColor(getComputedStyle(el).getPropertyValue("--hover-color"));
+      if (hoverRgb) {
+        tip.style.background = `rgb(${hoverRgb.join(" ")})`;
+        tip.style.color = getComputedStyle(el).getPropertyValue("--hover-on").trim() || textOn(hoverRgb);
+      } else {
+        tip.style.background = "#FED435";
+        tip.style.color = "#2B2B2B";
+      }
     }
   };
   const textFor = (el) => {

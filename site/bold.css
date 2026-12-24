@@ -541,3 +541,101 @@ html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-below.is-pop{
   }
   .pc-hero .pc-sticker{bottom:92px}
 }
+
+/* ---- 段階④：全体（TOP・各タブ見出し／カレンダー／YOU合計バー／
+ * ナビ・ヘッダー／ホバー循環色）2026-12-24 まる許可。
+ * 根拠: preview-o1-v38 summary §2 TOP・各タブ／ナビ・ヘッダー／ホバー色、
+ * 見本v53 TOP。見出し色面は不採用のため菱形＋太文字のまま読みやすく。
+ * ダーク地の大変更は段階⑤。ここではダークでも読めることだけ担保。 ---- */
+/* 見出し：文字影を外して太く大きく。菱形はパレット色を順に。 */
+.section h2:not(.detail-title){
+  font-size:24px;font-weight:900;letter-spacing:.06em;
+  color:var(--bold-n4);text-shadow:none;align-items:center;gap:14px;
+}
+.section h2:not(.detail-title)::before{
+  width:12px;height:12px;background:var(--bold-coral);
+  border:2px solid var(--bold-n4);box-shadow:none;
+  transform:rotate(45deg);margin-left:3px;
+}
+.section-ja{color:#3A5167;font-weight:700;font-size:13px}
+#quotes h2::before{background:var(--bold-teal)}
+#anniversaries h2::before{background:var(--bold-mustard)}
+#play-calendar h2::before{background:#1E8A6E}
+#this-year h2::before{background:var(--bold-orange)}
+#update h2::before{background:var(--bold-teal)}
+#session h2::before{background:var(--bold-coral)}
+#pc h2::before{background:var(--bold-mustard)}
+#tags h2::before{background:#D94F8A}
+#memo h2::before{background:#8356C7}
+#you h2::before{background:#1E8A6E}
+#link h2::before{background:var(--bold-orange)}
+:root:not([data-theme="light"]) .section h2:not(.detail-title){color:var(--bold-b4)}
+:root:not([data-theme="light"]) .section h2:not(.detail-title)::before{border-color:var(--bold-b4)}
+:root:not([data-theme="light"]) .section-ja{color:#C9D6E2}
+/* ヘッダー：「//」ライト深ティール／ダークマスタード、タイトルN4/B4 */
+.eyebrow{color:var(--bold-n4);text-shadow:none}
+.eyebrow::before{color:#007A94}
+.pc-note{color:#3A5167;font-weight:700}
+:root:not([data-theme="light"]) .eyebrow{color:var(--bold-b4)}
+:root:not([data-theme="light"]) .eyebrow::before{color:var(--bold-mustard)}
+:root:not([data-theme="light"]) .pc-note{color:#C9D6E2}
+.theme-toggle{background:var(--bold-mustard);color:var(--bold-n4);
+  border:2px solid var(--bold-n4);border-radius:8px;box-shadow:3px 3px 0 var(--bold-n4)}
+.theme-toggle:hover{background:var(--bold-mustard);border-color:var(--bold-n4);box-shadow:3px 3px 0 var(--bold-n4)}
+/* ナビ：選択中コーラル平行四辺形・白文字、枠取りなし */
+.nav a,.side-nav a{border-radius:0;color:var(--bold-n4)}
+.nav a:hover,.side-nav a:hover{border-color:transparent;background:rgba(0,165,195,.14);color:var(--bold-n4)}
+.nav a.active,.side-nav a.active{
+  background:var(--bold-coral);color:#fff;border-color:var(--bold-coral);
+  box-shadow:none;transform:skewX(-12deg);padding-left:16px;padding-right:16px;
+}
+:root:not([data-theme="light"]) .nav a,:root:not([data-theme="light"]) .side-nav a{color:var(--bold-b4)}
+:root:not([data-theme="light"]) .nav a:hover,:root:not([data-theme="light"]) .side-nav a:hover{background:rgba(254,212,53,.16);color:var(--bold-b4)}
+:root:not([data-theme="light"]) .nav a.active,:root:not([data-theme="light"]) .side-nav a.active{background:var(--bold-coral);color:#fff;border-color:var(--bold-coral)}
+/* カレンダー：旧色をパレットへ。ゲーム=マスタード／カメラ=ティール／映画=コーラル */
+.cal-day{background:var(--bold-b4);border:1.5px solid var(--bold-n4);border-radius:8px}
+.cal-day--empty{background:transparent;border-color:transparent}
+.cal-head{color:#3A5167}
+.cal-num{color:var(--bold-n4)}
+.cal-day--today{border:2px solid var(--bold-n4);background:var(--bold-b4);box-shadow:4px 4px 0 var(--bold-mustard)}
+.cal-day--today .cal-num{color:var(--bold-coral)}
+button.cal-entry{border:1.5px solid var(--bold-n4);border-radius:3px;font-weight:700}
+button.cal-entry--game{background:var(--bold-mustard);border-color:var(--bold-n4);color:var(--bold-n4)}
+button.cal-entry--camera{background:var(--bold-teal);border-color:var(--bold-n4);color:#fff}
+button.cal-entry--movie{background:var(--bold-coral);border-color:var(--bold-n4);color:#fff}
+.cal-nav-btn{background:var(--bold-b4);color:var(--bold-n4);border:2px solid var(--bold-n4);
+  border-radius:6px;box-shadow:3px 3px 0 var(--bold-n4)}
+.cal-nav-btn--today{background:var(--bold-mustard);border-color:var(--bold-n4);color:var(--bold-n4)}
+.cal-nav-btn--today:hover{background:var(--bold-mustard)}
+.cal-title{color:var(--bold-n4);font-weight:900}
+:root:not([data-theme="light"]) .cal-day{background:var(--bold-slate);border-color:rgba(250,250,248,.55)}
+:root:not([data-theme="light"]) .cal-day--empty{background:transparent;border-color:transparent}
+:root:not([data-theme="light"]) .cal-head{color:#C9D6E2}
+:root:not([data-theme="light"]) .cal-num{color:var(--bold-b4)}
+:root:not([data-theme="light"]) .cal-day--today{background:var(--bold-slate);border-color:var(--bold-b4)}
+:root:not([data-theme="light"]) .cal-day--today .cal-num{color:var(--bold-mustard)}
+:root:not([data-theme="light"]) .cal-title{color:var(--bold-b4)}
+/* THIS YEAR バーもパレットに */
+.this-year-fill{background:var(--bold-teal)}
+.this-year-count{color:#007A94}
+:root:not([data-theme="light"]) .this-year-count{color:var(--bold-mustard)}
+/* YOU合計バー：1行のまま、バーを少し小さくして左右余白、パレット色 */
+.you-count-row{gap:12px;padding:0 4px}
+.you-bar{height:7px;border-radius:4px;margin:0 2px;background:rgba(58,81,103,.18)}
+.you-bar-seg--together{background:var(--bold-coral)}
+.you-bar-seg--played{background:var(--bold-teal)}
+.you-total{color:#3A5167;font-weight:700}
+.you-total-num{color:var(--bold-n4)}
+:root:not([data-theme="light"]) .you-total{color:#C9D6E2}
+:root:not([data-theme="light"]) .you-total-num{color:var(--bold-b4)}
+:root:not([data-theme="light"]) .you-bar{background:rgba(250,250,248,.2)}
+/* ツールチップ：四角＋N4太枠＋硬影（色は循環パレット、app.js） */
+.site-tooltip{border:2px solid var(--bold-n4);border-radius:3px;box-shadow:4px 4px 0 var(--bold-n4)}
+@media (max-width:640px){
+  .section h2:not(.detail-title){font-size:20px;gap:11px}
+}
+/* 段階④補正: lock-btn の赤に負けない／ナビは形だけ平行四辺形で文字はまっすぐ */
+.nav a.active,.side-nav a.active{transform:none;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.cal-nav .cal-nav-btn{background:var(--bold-b4)!important;color:var(--bold-n4)!important;
+  border:2px solid var(--bold-n4)!important;border-radius:6px;box-shadow:3px 3px 0 var(--bold-n4)}
+.cal-nav .cal-nav-btn--today{background:var(--bold-mustard)!important;color:var(--bold-n4)!important}
