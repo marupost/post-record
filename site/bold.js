@@ -20,32 +20,42 @@
     var box = document.createElement("div");
     box.id = "bold-motifs";
     box.setAttribute("aria-hidden", "true");
-    motifs.forEach(function (m) {
-      [0, PERIOD].forEach(function (dy) {
-        var el = document.createElement("div");
-        el.className = "bold-motif";
-        el.style.left = m[1];
-        el.style.top = "calc(" + m[2] + " + " + dy + "px)";
-        el.style.transform = "rotate(" + m[3] + "deg)";
-        el.innerHTML = m[0];
-        box.appendChild(el);
-      });
-    });
     document.body.appendChild(box);
-    var ticking = false;
-    function apply() {
-      ticking = false;
-      var y = window.scrollY || 0;
-      box.style.transform = "translateY(" + (-(y % PERIOD)) + "px)";
+    /* スクロール連動transformは1フレーム遅れとzoom倍率差で
+       ぎこちなくなるため、ページ全高に980px周期で貼り付けて
+       ブラウザの自然なスクロールに任せる（Lループの見た目は同じ）。 */
+    var built = -1;
+    function build() {
+      var h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+      var periods = Math.ceil(h / PERIOD) + 1;
+      box.style.height = (periods * PERIOD) + "px";
+      if (periods === built) return;
+      built = periods;
+      box.textContent = "";
+      for (var k = 0; k < periods; k++) {
+        motifs.forEach(function (m) {
+          var el = document.createElement("div");
+          el.className = "bold-motif";
+          el.style.left = m[1];
+          el.style.top = (parseInt(m[2], 10) + k * PERIOD) + "px";
+          el.style.transform = "rotate(" + m[3] + "deg)";
+          el.innerHTML = m[0];
+          box.appendChild(el);
+        });
+      }
     }
-    window.addEventListener("scroll", function () {
-      if (!ticking) { ticking = true; requestAnimationFrame(apply); }
-    }, { passive: true });
-    window.addEventListener("resize", apply);
-    apply();
+    build();
+    var timer = 0;
+    function schedule() { clearTimeout(timer); timer = setTimeout(build, 250); }
+    window.addEventListener("resize", schedule);
+    if (window.ResizeObserver) new ResizeObserver(schedule).observe(document.body);
+    setInterval(build, 3000);
   }
   function classifyHero(hero) {
-    if (!hero || hero.dataset.boldStage1) return;
+    if (!hero) return;
+    var quotesBox = hero.querySelector(".pc-quotes");
+    if (quotesBox && quotesBox.parentNode !== hero) hero.insertBefore(quotesBox, hero.firstChild);
+    if (hero.dataset.boldStage1) return;
     hero.dataset.boldStage1 = "1";
     var quotes = hero.querySelectorAll(".pc-quote");
     if (!quotes.length) {
@@ -53,7 +63,7 @@
       var text = name ? name.textContent.trim() : "";
       /* 鍵付き等で名前が伏せられている場合は何も出さない */
       if (text && !/[＊*・]{3,}/.test(text)) {
-        var stage = hero.querySelector(".pc-stage") || hero;
+        var stage = hero;
         var giant = document.createElement("div");
         giant.className = "bold-giant-name";
         giant.setAttribute("aria-hidden", "true");
