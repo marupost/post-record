@@ -731,3 +731,31 @@ button.cal-entry--movie{background:var(--bold-coral);border-color:var(--bold-n4)
 :root:not([data-theme="light"]) .profile-dialog .profile-tab-panel{
   background:#2F465C;color:#E6E7E6;
 }
+
+/* ---- TAG小分類・カード「＃」の可読性（2026-12-24 まる指摘） ----
+ * カードの「＃」は背景色なしで、文字色をその小分類の色に合わせる
+ * （--label-fg は小分類色の読める明度版。黄など accent そのままだと
+ * 白地で溶けるため）。bold.js の循環色塗り対象からも外した。
+ * 小分類タブ選択中（ベタ塗り）は背景色ごとに黒／白文字を選ぶ。
+ * 旧指定はライト一律N4・ダーク一律B4で、紫地に黒文字（2.48）や
+ * 黄地に白文字（1.37）など読めない組み合わせがあった。
+ * ダーク未選択の色文字は白を混ぜて明度を上げる（色味は維持）。 */
+.tag-card-hash:not(.tag-card-hash--yougo){
+  background:transparent!important;
+  color:var(--label-fg,var(--label-accent,var(--accent-text)))!important;
+}
+:root:not([data-theme="light"]) .tag-card-hash:not(.tag-card-hash--yougo){
+  color:color-mix(in srgb,var(--label-fg,var(--label-accent,#e6e7e6)) 70%,#ffffff)!important;
+}
+/* 小分類タブ選択中：ライトは背景の明度で黒／白を使い分け */
+.tag-sub-tab[class*="notion-color--"].active{color:var(--bold-b4)!important}
+.tag-sub-tab:is(.notion-color--default,.notion-color--orange,
+  .notion-color--yellow,.notion-color--green).active{color:var(--bold-n4)!important}
+/* ダークの小分類色は淡色ベタ塗りなので全て黒文字 */
+:root:not([data-theme="light"]) .tag-sub-tab[class*="notion-color--"].active{
+  color:var(--bold-n4)!important;
+}
+/* ダーク未選択：色文字の明度を上げてネイビー地で読めるように */
+:root:not([data-theme="light"]) .tag-sub-tab[class*="notion-color--"]:not(.active){
+  color:color-mix(in srgb,var(--label-fg) 70%,#ffffff);
+}

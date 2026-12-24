@@ -160,7 +160,7 @@
     var prev = "";
     document.querySelectorAll(
       ".session-tag,.memo-label--tag,.memo-card-hover-tags .badge," +
-      ".tag-card-hash,.badge-row .badge,.detail-tags .badge,.bold-badges .badge"
+      ".badge-row .badge,.detail-tags .badge,.bold-badges .badge"
     ).forEach(function (chip) {
       if ((chip.className || "").indexOf("notion-color--") >= 0) { prev = ""; return; }
       if (chip.dataset.boldTag) { prev = chip.dataset.boldTag; return; }
