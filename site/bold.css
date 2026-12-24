@@ -852,3 +852,18 @@ html[data-size-scale] main.wrap,html[data-size-scale] .site-footer .wrap{
 }
 /* 詳細だけ共有ではプロフィール入口を出さない（従来はタブ列内だった） */
 html.detail-only .header-right .profile-trigger{display:none!important}
+
+/* ---- レイアウト中央戻し（2026-12-24 まる指摘） ----
+ * 右ナビ枠確保で左に寄っていた分を真ん中に戻す。
+ * 本文・フッターは左右余白を対称にし、コンテナ自体を中央配置。
+ * 詳細カラム・ポップアップ類も中央寄せを明示する。
+ * （実測: 1440/1280/1100/390px 全画面で中心一致を確認済み） */
+.wrap{margin-left:auto;margin-right:auto}
+main.wrap,.site-footer .wrap{padding-left:20px;padding-right:20px}
+html[data-size-scale] main.wrap,html[data-size-scale] .site-footer .wrap{
+  padding-left:20px!important;padding-right:20px!important;
+}
+.detail{margin-left:auto;margin-right:auto}
+.profile-dialog,.tag-popup,.other-detail-popup,.play-popup,.lock-dialog{
+  margin-left:auto;margin-right:auto;
+}
