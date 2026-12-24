@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T17:30:58.067Z",
+  "generatedAt": "2026-12-24T18:30:07.993Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -150,14 +150,14 @@
   },
   "topProfile": {
     "items": 14,
-    "images": 11,
+    "images": 10,
     "profileSupplements": 3,
     "trigger": true,
     "header": true
   },
   "imageMigration": {
-    "scanned": 8105,
-    "totalBytes": 293589990,
+    "scanned": 8108,
+    "totalBytes": 293614266,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
