@@ -759,3 +759,96 @@ button.cal-entry--movie{background:var(--bold-coral);border-color:var(--bold-n4)
 :root:not([data-theme="light"]) .tag-sub-tab[class*="notion-color--"]:not(.active){
   color:color-mix(in srgb,var(--label-fg) 70%,#ffffff);
 }
+
+/* ---- 1行固定ヘッダー C1（2026-12-24 まる承認） ----
+ * 左=POST LOGタイトル＋タブ、右=プロフィール入口＋ライト/ダーク切替。
+ * 右ナビゲーションリスト（side-nav/FAB/ボトムシート）は廃止し、
+ * 本文右余白の確保も外して横いっぱい使う。スマホはヘッダータブの
+ * 横スクロール＋右端フェードで代替する。
+ * ぽぴー吹き出しはVoiceと同じアメコミ風カクカク（白地・黒枠・硬影・
+ * 四角ベース多角形）で、入口の下に出てしっぽが上を向く。 */
+body{padding-top:50px}
+main.wrap,.site-footer .wrap{padding-right:20px}
+.side-nav,.side-nav-fab,.side-nav-backdrop{display:none!important}
+.site-header{
+  position:fixed;top:0;left:0;right:0;z-index:70;height:50px;
+  background:var(--bold-b4);border-bottom:3px solid var(--bold-n4);
+  overflow:visible;
+}
+:root:not([data-theme="light"]) .site-header{
+  background:#22384C;border-bottom-color:var(--bold-b4);
+}
+.site-header::before,.site-header::after{display:none}
+.header-bar{
+  display:flex;align-items:center;gap:18px;height:100%;
+  padding:0 20px;box-sizing:border-box;
+}
+.header-bar .eyebrow{font-size:22px;line-height:1;white-space:nowrap;flex:none}
+.header-bar .pc-note{margin:0;white-space:nowrap;flex:none}
+.site-header .nav{
+  display:flex;flex-wrap:nowrap;align-items:center;gap:6px;
+  padding:0;min-width:0;overflow-x:auto;scrollbar-width:none;
+}
+.site-header .nav::-webkit-scrollbar{display:none}
+.site-header .nav a{white-space:nowrap;flex:none}
+.header-right{
+  margin-left:auto;display:flex;align-items:center;gap:10px;flex:none;
+}
+.header-right .profile-trigger{margin:0;width:40px;height:38px}
+.header-right .profile-trigger img{width:36px;height:36px}
+.header-right .theme-toggle{
+  position:static;width:34px;height:34px;flex:none;
+}
+/* ぽぴー: 入口の下・右端を入口寄りに合わせて左へ広がる（切れない） */
+.header-right .profile-trigger-bubble{
+  width:150px;right:-6px;left:auto;top:calc(100% + 8px);bottom:auto;
+  transform:translateY(-6px) scale(.55) rotate(-3deg);
+  transform-origin:85% 0;
+  filter:drop-shadow(5px 5px 0 var(--bold-teal));
+}
+.header-right .profile-trigger-bubble polygon{
+  fill:#ffffff;stroke:var(--bold-n4);stroke-width:5;
+  stroke-linejoin:miter;shape-rendering:auto;
+}
+.header-right .profile-trigger-bubble text{
+  fill:var(--bold-n4);font-family:"Noto Sans JP",sans-serif;
+  font-size:30px;font-weight:900;
+}
+.header-right .profile-trigger:focus-visible .profile-trigger-bubble{
+  transform:translateY(0) scale(1) rotate(-3deg);
+}
+@media (hover:hover) and (pointer:fine){
+  .header-right .profile-trigger:hover .profile-trigger-bubble{
+    transform:translateY(0) scale(1) rotate(-3deg);
+  }
+}
+:root:not([data-theme="light"]) .header-right .profile-trigger-bubble{
+  filter:drop-shadow(5px 5px 0 var(--bold-coral));
+}
+/* アンカー先が固定ヘッダーに隠れないように */
+section[id],.tab-panel{scroll-margin-top:62px}
+@media (max-width:1200px){
+  .header-bar .pc-note{display:none}
+}
+@media (max-width:900px){
+  .header-bar{gap:8px;padding:0 10px}
+  .header-bar .eyebrow{font-size:16px}
+  .site-header .nav{
+    gap:2px;
+    /* 横スクロールに気づけるよう右端をフェードさせる */
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);
+    mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);
+  }
+  .site-header .nav a{padding:4px 7px;font-size:12px}
+  .header-right{gap:6px}
+  .header-right .profile-trigger{width:36px;height:36px}
+  .header-right .profile-trigger img{width:32px;height:32px}
+  .header-right .theme-toggle{width:30px;height:30px}
+  .header-right .profile-trigger-bubble{width:120px;right:-4px}
+}
+/* anim.css の右ナビ用右余白（html[data-size-scale] 指定）を打ち消す */
+html[data-size-scale] main.wrap,html[data-size-scale] .site-footer .wrap{
+  padding-right:20px!important;
+}
+/* 詳細だけ共有ではプロフィール入口を出さない（従来はタブ列内だった） */
+html.detail-only .header-right .profile-trigger{display:none!important}

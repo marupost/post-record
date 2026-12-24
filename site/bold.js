@@ -268,8 +268,21 @@
     voiceBubbleShape();
     moveSelectFrame(false);
   }
+  /* 1行固定ヘッダー C1: スマホでタブが横スクロールになるため、
+   * 選択中タブが見える位置までタブ列だけを寄せる（ページは動かさない）。 */
+  function scrollActiveTab() {
+    var nav = document.querySelector(".site-header .nav");
+    var a = nav && nav.querySelector("a.active");
+    if (!nav || !a || nav.scrollWidth <= nav.clientWidth) return;
+    var left = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
+    nav.scrollTo({ left: Math.max(0, left), behavior: "auto" });
+  }
   function init() {
     initMotifs();
+    scrollActiveTab();
+    window.addEventListener("hashchange", function () {
+      setTimeout(scrollActiveTab, 60);
+    });
     scan();
     new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", scan);
