@@ -1142,3 +1142,26 @@ html,body{overflow-x:clip}
 .lock-form label{max-width:none}
 .lock-form .lock-hint{max-width:none}
 .lock-dialog .lock-hint{max-width:none}
+
+/* ---- 詳細左カラム見出しは普通に文字だけ（2026-12-25 まる報告） ----
+ * MEMO/ILLUST等の左カラム見出し（作品リスト/関連卓/関係よそPC/関係者）
+ * の文字が見切れていた。見出し用フォントの太字表示をやめ、本文
+ * フォントの普通の文字で出す（色付き三角マーカーは従来どおり、
+ * 菱形/平行四辺形チップやクリップは付けない）。SESSION詳細・
+ * 人物/よその子詳細の同種見出しも揃える。 */
+.memo-relation-label,
+.session-detail-side .session-detail-row-label,
+.session-detail-row-label,
+.detail-row-label,
+.memo-linked-head{
+  font-family:var(--body)!important;
+  font-weight:700;
+  letter-spacing:0;
+  line-height:1.6;
+  clip-path:none;
+  transform:none;
+  overflow:visible;
+  background:none;
+  border:0;
+  box-shadow:none;
+}
