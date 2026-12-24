@@ -79,7 +79,13 @@ body:has(#tab-detail.active .pc-hero) #bold-motifs{display:none!important}
  * 前面（z-index:1）なので台詞が被らない。フォントは見本と同じ
  * カクカクの極太ゴシック（丸ゴシックZen Maruは使わない）。 */
 .pc-hero{position:relative;overflow:hidden}
-.pc-hero>*:not(.pc-quotes):not(.bold-giant-name){position:relative;z-index:1}
+/* 台詞は背景層、左右カード列は前面。以前は全子要素z-index:1で
+ * 左列より後に来るステージ（台詞入り）が左カードの上に乗っていた。 */
+.pc-hero>.pc-stage{position:relative;z-index:1}
+.pc-hero>.pc-hero-col{position:relative;z-index:6}
+.pc-hero>.pc-plate{z-index:9}
+.pc-hero .pc-float-card{position:relative;z-index:6;background:var(--bold-b4)}
+:root:not([data-theme="light"]) .pc-hero .pc-float-card{background:var(--bold-navy)}
 .pc-quotes{position:absolute;top:-42px;bottom:-14px;left:calc(-1 * max(16px,(100vw - 1044px)/2));right:calc(-1 * max(16px,(100vw - 1044px)/2));grid-column:1/-1;grid-row:1/-1;width:auto;height:auto;z-index:0;display:block;pointer-events:none;overflow:hidden}
 .pc-quote{
   animation:none!important;opacity:1!important;
@@ -104,10 +110,10 @@ body:has(#tab-detail.active .pc-hero) #bold-motifs{display:none!important}
   -webkit-text-stroke-color:rgba(250,250,248,.9)}
 /* D3：先頭3台詞を散らす（黒／輪郭／PC色） */
 .pc-hero.bold-d3 .pc-quote--slot{font-size:150px;left:1.5%;top:6%;transform:rotate(-3deg)}
-.pc-hero.bold-d3 .pc-quote--slot-1{font-size:118px;left:auto;right:1.5%;top:40%;text-align:right;
+.pc-hero.bold-d3 .pc-quote--slot-1{font-size:118px;left:auto;right:1.5%;top:44%;text-align:right;
   transform:rotate(2.5deg);color:transparent;text-shadow:none;
   -webkit-text-fill-color:transparent;-webkit-text-stroke:clamp(2px,.032em,5px) var(--bold-n4)}
-.pc-hero.bold-d3 .pc-quote--slot-2{font-size:104px;left:2%;top:70%;transform:rotate(-2deg);
+.pc-hero.bold-d3 .pc-quote--slot-2{font-size:104px;left:2%;top:72%;transform:rotate(-2deg);
   color:var(--pc-color,var(--bold-teal));text-shadow:.05em .05em 0 var(--bold-n4)}
 .pc-hero.bold-d3 .pc-quote--slot-3,.pc-hero.bold-d3 .pc-quote--slot-4,
 .pc-hero.bold-d3 .pc-quote--slot-5,.pc-hero.bold-d3 .pc-quote--slot-6,

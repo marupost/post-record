@@ -78,9 +78,10 @@
     hero.classList.add(d3 ? "bold-d3" : "bold-d1");
   }
 
-  /* 台詞がぶつ切りにならないよう、長さ・行数に合わせて縮める。
-     見本の固定サイズは上限として残し、ヒーロー幅・帯の高さに
-     全文が収まる大きさまで下げる（長い台詞ほど小さくなる）。 */
+  /* 台詞は見本らしく大きく。全文を無理に収めると小さくなりすぎる
+     ため、横はヒーロー幅の1.5倍（スマホ1.3倍）まで許して端や
+     カード・立ち絵の後ろで見切れる前提で大きさを決める。
+     見本の固定サイズが上限、長文でも下限までは保つ。 */
   function lineEm(line) {
     var em = 0;
     for (var ch of line) em += /[\x00-\xff\uFF61-\uFF9F]/.test(ch) ? 0.55 : 1;
@@ -112,15 +113,17 @@
       var base = d3 ? [150, 118, 104][i] || 104 : (i === 0 ? 168 : 118);
       if (W < 1000) base *= 0.72;
       if (W < 640) base *= 0.7;
-      var band = d3 ? [0.32, 0.28, 0.27][i] || 0.27 : (i === 0 ? 0.8 : 0.42);
+      var band = d3 ? [0.44, 0.4, 0.38][i] || 0.38 : (i === 0 ? 0.66 : 0.5);
       var maxEm = Math.max.apply(null, lines.map(lineEm));
-      var size = Math.min(base, (W * 0.96) / maxEm, (H * band) / (lines.length * 1.06));
-      q.style.fontSize = Math.max(28, Math.floor(size)) + "px";
+      var crop = W < 640 ? 1.3 : 1.5;
+      var size = Math.min(base, (W * crop) / maxEm, (H * band) / (lines.length * 1.06));
+      var floor = Math.min(base, W < 640 ? 38 : 56);
+      q.style.fontSize = Math.max(floor, Math.floor(size)) + "px";
     });
     var giant = hero.querySelector(".bold-giant-name");
     if (giant) {
       var base2 = W < 640 ? 95 : W < 1000 ? 137 : 190;
-      giant.style.fontSize = Math.max(36, Math.floor(Math.min(base2, (W * 0.96) / lineEm(giant.textContent)))) + "px";
+      giant.style.fontSize = Math.max(48, Math.floor(Math.min(base2, (W * 1.3) / lineEm(giant.textContent)))) + "px";
     }
   }
   function fitHero(hero) {
@@ -139,6 +142,9 @@
     scan();
     new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", scan);
+    /* anim.js の台詞レイアウトが inline font-size を消すことがあるため、
+       定期的に再計算して大きさを戻す（競合で上限サイズのままにしない）。 */
+    setInterval(scan, 1200);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
