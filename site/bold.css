@@ -1186,13 +1186,13 @@ html,body{overflow-x:clip}
   background:var(--bold-teal-deep)!important;color:var(--bold-b4)!important}
 
 /* ---- フィルター小分類は本文フォント（2026-12-25 まる報告） ----
- * 各フィルターの小分類チップ（ネタバレ/自PC語り等）とTAG小分類が
- * 装飾フォント（WDXL）で読みづらいため、本文と同じフォントに統一。
+ * 各フィルターの小分類チップ（ネタバレ/自PC語り等）が装飾フォント
+ * （WDXL）で読みづらいため、本文と同じフォントに統一。
  * 選択状態・色・形は現行維持。フィルターの大分類タブやサブタブ等の
- * 見出し系は対象外。 */
+ * 見出し系は対象外。TAG小分類（.tag-sub-tab）はフィルターではない
+ * ため元のフォントのまま（2026-12-25 まる訂正）。 */
 .pc-filter-bodies .pc-chip,
-.list-sort-host .pc-chip,
-.tag-sub-tab{
+.list-sort-host .pc-chip{
   font-family:var(--body)!important;
   letter-spacing:0;
 }
