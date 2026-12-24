@@ -1131,3 +1131,13 @@ button.memo-relation-chip:hover,button.memo-relation-chip:focus-visible{
     width:100%;
   }
 }
+
+/* ---- ページ横スクロール防止（2026-12-24 23:50公開確認で発覚） ----
+ * PC詳細ヒーローは全幅表示のため width:100vw。クラシック
+ * スクロールバー環境では100vwがスクロールバー幅を含み、
+ * ページが右へ約25px横スクロールできてしまう（巨大台詞自体は
+ * .pc-hero/.pc-quotes の overflow:hidden で切れており原因ではない）。
+ * overflow-x:clip はスクロールコンテナを作らないので sticky
+ * （PCプレビュー等）も壊さず、ページ自体の横スクロールだけ止める。
+ * 表・ヘッダータブ等の内側横スクロールは従来どおり。 */
+html,body{overflow-x:clip}
