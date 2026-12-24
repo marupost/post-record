@@ -1378,3 +1378,15 @@ html,body{overflow-x:clip}
 :root:not([data-theme="light"]) .talk-callout.talk-callout--frame.notion-block--purple{border-color:var(--nt-purple)}
 :root:not([data-theme="light"]) .talk-callout.talk-callout--frame.notion-block--pink{border-color:var(--nt-pink)}
 :root:not([data-theme="light"]) .talk-callout.talk-callout--frame.notion-block--red{border-color:var(--nt-red)}
+
+/* スクロールバー色統一（2026-12-25 まる希望「黄色が好きだから黄色がいいなぁ」）
+   ページ全体・パネル内・ポップアップ・タブ列等すべてマスタード黄色に統一。
+   太さ・形は現行維持、色のみ。ヘッダータブ列の非表示は既存指定が優先。 */
+:root{--scroll-thumb:#FED435;--scroll-thumb-hover:#F5B800;--scroll-track:transparent}
+:root:not([data-theme="light"]){--scroll-thumb:#FED435;--scroll-thumb-hover:#FFE066;--scroll-track:transparent}
+*{scrollbar-color:var(--scroll-thumb) var(--scroll-track)!important}
+*::-webkit-scrollbar-thumb{background:var(--scroll-thumb)!important;border-radius:999px}
+*::-webkit-scrollbar-thumb:hover{background:var(--scroll-thumb-hover)!important}
+*::-webkit-scrollbar-thumb:active{background:var(--scroll-thumb-hover)!important}
+*::-webkit-scrollbar-track{background:var(--scroll-track)!important}
+*::-webkit-scrollbar-corner{background:var(--scroll-track)}
