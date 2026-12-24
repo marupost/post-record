@@ -1281,3 +1281,15 @@ html,body{overflow-x:clip}
   .quote-card .quote-pc{max-width:calc(100% - 86px);font-size:13.5px;padding:5px 14px}
   .quote-card .quote-text{font-size:14px}
 }
+
+/* ---- 色付きコールアウト内のトグル見出し文字色（2026-12-25 まる報告） ----
+ * 灰色背景コールアウト（スレートべた塗り）の中で、トグル見出し
+ * （.talk-toggle > summary）だけ color:var(--ink) が勝って黒文字に
+ * なり、ライトで読めなかった（ダークは ink が白のため偶然読めた。
+ * 黄/橙コールアウトではダークで白文字が溶ける逆の問題もあった）。
+ * 本文と同じくコールアウトの文字色を継承させる。リスト・
+ * キャプション・引用も同じ理由で揃える。 */
+.talk-callout[class*="notion-block-bg--"] :is(.talk-text,.talk-heading,.talk-quote-text,.talk-toggle > summary,.talk-li,.talk-caption,.talk-quote),
+.talk-callout[class*="notion-block--"] :is(.talk-text,.talk-heading,.talk-quote-text,.talk-toggle > summary,.talk-li,.talk-caption,.talk-quote){
+  color:inherit!important;
+}
