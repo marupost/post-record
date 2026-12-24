@@ -1184,3 +1184,15 @@ html,body{overflow-x:clip}
 :is(.memo-label--tag){background:var(--bold-green)!important;color:var(--bold-b4)!important}
 :is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--blue{
   background:var(--bold-teal-deep)!important;color:var(--bold-b4)!important}
+
+/* ---- フィルター小分類は本文フォント（2026-12-25 まる報告） ----
+ * 各フィルターの小分類チップ（ネタバレ/自PC語り等）とTAG小分類が
+ * 装飾フォント（WDXL）で読みづらいため、本文と同じフォントに統一。
+ * 選択状態・色・形は現行維持。フィルターの大分類タブやサブタブ等の
+ * 見出し系は対象外。 */
+.pc-filter-bodies .pc-chip,
+.list-sort-host .pc-chip,
+.tag-sub-tab{
+  font-family:var(--body)!important;
+  letter-spacing:0;
+}
