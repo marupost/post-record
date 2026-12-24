@@ -1108,3 +1108,26 @@ button.memo-relation-chip:hover,button.memo-relation-chip:focus-visible{
   :is(.person-tab-grid,.detail-tabs) .talk-tab-btn{transition:none}
   :is(.person-tab-grid,.detail-tabs) .talk-tab-btn:hover{transform:skewX(-12deg)}
 }
+
+/* ---- 立ち絵を大きく（2026-12-24 まる報告） ----
+ * 原因: 中心カードの幅上限（単独520px／複数88%・500px／スマホ340px）で
+ * 横が止まり、箱が画像より縦長になって contain の上下に余白が出ていた
+ * （天才 1183×1400 は上下各約56px）。余白を削って登録された画像を
+ * そのまま大きく見せるため、中心カードをステージ幅いっぱいに広げる。
+ * 画像は contain のままなので切り抜きは起きず、左右カード列には
+ * 入らない（ステージ幅が上限）。横長（案D）と中間幅（901〜1150px、
+ * カード背面まで広げるB案）は従来どおり触らない。 */
+@media (min-width:1151px){
+  .pc-hero:not(.pc-hero--wide-illust) .pc-illust-stack .illust-card[data-offset="0"],
+  .pc-hero:not(.pc-hero--wide-illust) .pc-illust-stack--single .illust-card[data-offset="0"],
+  .pc-hero:not(.pc-hero--wide-illust) .pc-illust-stack .illust-card:not([data-offset="0"]){
+    width:100%;
+  }
+}
+@media (max-width:900px){
+  .pc-hero:not(.pc-hero--wide-illust) .pc-illust-stack .illust-card[data-offset="0"],
+  .pc-hero:not(.pc-hero--wide-illust) .pc-illust-stack--single .illust-card[data-offset="0"],
+  .pc-hero:not(.pc-hero--wide-illust) .pc-illust-stack .illust-card:not([data-offset="0"]){
+    width:100%;
+  }
+}
