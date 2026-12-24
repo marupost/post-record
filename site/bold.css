@@ -30,8 +30,11 @@ body{
   background-size:28px 28px,28px 28px,140px 140px,140px 140px;
 }
 /* ---- 端っこモチーフ（bold.js が注入、Lループ） ---- */
-body{position:relative}
-#bold-motifs{position:absolute;top:0;left:0;right:0;z-index:1;pointer-events:none;overflow:hidden}
+/* モチーフ層は画面固定＋クリップ。本文の高さに一切寄与させない
+ * （絶対配置でページ全高に貼ると、その高さ自体がscrollHeightを
+ * 伸ばし、フッターを貫通して無限にスクロールできてしまう）。 */
+#bold-motifs{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;contain:strict}
+#bold-motifs .bold-motif-track{position:absolute;top:0;left:0;right:0;will-change:transform}
 #bold-motifs .bold-motif{position:absolute;width:52px;height:52px;opacity:.92;
   filter:drop-shadow(3px 3px 0 rgba(43,43,43,.18))}
 #bold-motifs svg{width:100%;height:100%;display:block}

@@ -20,18 +20,22 @@
     var box = document.createElement("div");
     box.id = "bold-motifs";
     box.setAttribute("aria-hidden", "true");
+    var track = document.createElement("div");
+    track.className = "bold-motif-track";
+    box.appendChild(track);
     document.body.appendChild(box);
-    /* スクロール連動transformは1フレーム遅れとzoom倍率差で
-       ぎこちなくなるため、ページ全高に980px周期で貼り付けて
-       ブラウザの自然なスクロールに任せる（Lループの見た目は同じ）。 */
+    /* 画面固定＋overflow:hidden の箱の中で、980px周期の帯を
+       スクロール量ぶんだけずらしてループさせる。箱は本文の高さに
+       寄与しないので、フッターでスクロールが止まる。
+       zoom 90% 下では transform のpxも縮むため、ずらし量を
+       zoomで割って本文のスクロールと速度を合わせる。 */
     var built = -1;
     function build() {
-      var h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
-      var periods = Math.ceil(h / PERIOD) + 1;
-      box.style.height = (periods * PERIOD) + "px";
+      var zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+      var periods = Math.ceil(window.innerHeight / zoom / PERIOD) + 1;
       if (periods === built) return;
       built = periods;
-      box.textContent = "";
+      track.textContent = "";
       for (var k = 0; k < periods; k++) {
         motifs.forEach(function (m) {
           var el = document.createElement("div");
@@ -40,16 +44,24 @@
           el.style.top = (parseInt(m[2], 10) + k * PERIOD) + "px";
           el.style.transform = "rotate(" + m[3] + "deg)";
           el.innerHTML = m[0];
-          box.appendChild(el);
+          track.appendChild(el);
         });
       }
     }
+    var ticking = false;
+    function update() {
+      ticking = false;
+      var zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+      var off = (window.scrollY / zoom) % PERIOD;
+      track.style.transform = "translate3d(0," + (-off) + "px,0)";
+    }
+    function request() {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }
     build();
-    var timer = 0;
-    function schedule() { clearTimeout(timer); timer = setTimeout(build, 250); }
-    window.addEventListener("resize", schedule);
-    if (window.ResizeObserver) new ResizeObserver(schedule).observe(document.body);
-    setInterval(build, 3000);
+    update();
+    window.addEventListener("scroll", request, { passive: true });
+    window.addEventListener("resize", function () { build(); request(); });
   }
   function classifyHero(hero) {
     if (!hero) return;
