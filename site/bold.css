@@ -459,7 +459,7 @@ html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-below.is-pop{
 .pc-card-tags .pc-tags .badge:nth-child(5n+5){background:var(--bold-orange)!important;color:var(--bold-n4)!important}
 .pc-card-tags .pc-tags button.badge:hover,
 .pc-card-tags .pc-tags button.badge:focus-visible{
-  transform:skewX(-12deg) translateY(-1px);box-shadow:4px 4px 0 var(--bold-n4)!important;
+  transform:translateY(-1px);filter:drop-shadow(4px 4px 0 var(--bold-n4));
 }
 .pc-card-colors .pc-chip{
   clip-path:none!important;border:2px solid var(--bold-n4)!important;
@@ -650,3 +650,46 @@ button.cal-entry--movie{background:var(--bold-coral);border-color:var(--bold-n4)
 .cal-nav .cal-nav-btn{background:var(--bold-b4)!important;color:var(--bold-n4)!important;
   border:2px solid var(--bold-n4)!important;border-radius:6px;box-shadow:3px 3px 0 var(--bold-n4)}
 .cal-nav .cal-nav-btn--today{background:var(--bold-mustard)!important;color:var(--bold-n4)!important}
+/* ボタン見本合わせ（まる 2026-12-24 15:38）: 一覧へ/共有/詳細だけ/次の一言は
+ * スレート地・白文字・平行四辺形・硬影。カレンダー月ナビは白地/マスタード地の四角。 */
+.detail-back .lock-btn,.detail-back .share-copy-btn,#quote-next{
+  background:var(--bold-slate)!important;color:#fff!important;
+  border:2px solid var(--bold-n4)!important;border-radius:0!important;
+  clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);box-shadow:none!important;filter:drop-shadow(3px 3px 0 var(--bold-n4));
+  font-weight:800;
+}
+.detail-back .lock-btn{padding:8px 16px;min-height:37px}
+.detail-back .share-copy-btn{height:37px}
+.detail-back .share-copy-btn--only{padding:0 16px}
+#quote-next{padding:9px 18px}
+.detail-back .lock-btn:hover,.detail-back .share-copy-btn:hover,#quote-next:hover{
+  background:var(--bold-slate)!important;
+  transform:translateY(-1px);filter:drop-shadow(4px 4px 0 var(--bold-n4));
+}
+.detail-back .lock-btn:active,.detail-back .share-copy-btn:active,#quote-next:active{
+  transform:translate(1px,1px);filter:drop-shadow(1px 1px 0 var(--bold-n4));
+}
+.detail-back .share-copy-btn.is-copied{background:var(--bold-green,#1F8A5B)!important;color:#fff!important}
+.detail-back .lock-btn:focus-visible,.detail-back .share-copy-btn:focus-visible,#quote-next:focus-visible{
+  outline:3px solid var(--bold-teal);outline-offset:2px;
+}
+:root:not([data-theme="light"]) :is(.detail-back .lock-btn,.detail-back .share-copy-btn,#quote-next){
+  border-color:#E6E7E6!important;filter:drop-shadow(3px 3px 0 rgb(0 0 0 / .5));
+}
+.cal-nav .cal-nav-btn{
+  border:3px solid var(--bold-n4)!important;border-radius:3px!important;
+  box-shadow:4px 4px 0 var(--bold-n4)!important;font-weight:900;clip-path:none!important;
+}
+.cal-nav .cal-nav-btn:hover{transform:translateY(-1px);box-shadow:5px 5px 0 var(--bold-n4)!important}
+.cal-nav .cal-nav-btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--bold-n4)!important}
+:root:not([data-theme="light"]) .cal-nav .cal-nav-btn{
+  background:var(--bold-slate)!important;color:#fff!important;
+  border-color:#E6E7E6!important;box-shadow:4px 4px 0 rgb(0 0 0 / .5)!important;
+}
+:root:not([data-theme="light"]) .cal-nav .cal-nav-btn--today{
+  background:var(--bold-mustard)!important;color:var(--bold-n4)!important;
+}
+@media (max-width:640px){
+  .detail-back .share-copy-btn{height:42px}
+  .detail-back .lock-btn{min-height:42px}
+}
