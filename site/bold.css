@@ -379,3 +379,115 @@ html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-below.is-pop{
 #pc-panel-status .pc-chip.selected,#pc-panel-status .pc-chip[aria-pressed="true"]{background:var(--bold-green);color:#fff}
 #pc-panel-tag .pc-chip.selected,#pc-panel-tag .pc-chip[aria-pressed="true"]{background:var(--bold-purple);color:#fff}
 #pc-panel-sort .pc-chip.selected,#pc-panel-sort .pc-chip[aria-pressed="true"]{background:var(--bold-teal-deep);color:#fff}
+/* ---- タグ本体・DATAチップを見本に合わせる（2026-12-24 まる指摘） ----
+ * 原因: anim.css の data-tag="para-small" の clip-path が、段階②で付けた
+ * 黒枠・硬影を切り取っていた（DATAチップは下線だけに見えた）。
+ * 見出しラベル（.pc-card-title）は今のサイトのまま変更しない。 */
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl,.memo-count-badge){
+  clip-path:none;
+}
+/* PC詳細TAGカードのタグ本体: 見本どおり大きめ・太字・色は並び順の循環 */
+.pc-card-tags .pc-tags{gap:10px 8px}
+.pc-card-tags .pc-tags .badge{
+  font-size:13px;padding:5px 16px;line-height:1.5;font-weight:800;
+}
+.pc-card-tags .pc-tags .badge:nth-child(5n+1){background:var(--bold-teal);color:var(--bold-b4)}
+.pc-card-tags .pc-tags .badge:nth-child(5n+2){background:var(--bold-mustard);color:var(--bold-n4)}
+.pc-card-tags .pc-tags .badge:nth-child(5n+3){background:var(--bold-coral);color:var(--bold-b4)}
+.pc-card-tags .pc-tags .badge:nth-child(5n+4){background:var(--bold-slate);color:var(--bold-b4)}
+.pc-card-tags .pc-tags .badge:nth-child(5n+5){background:var(--bold-orange);color:var(--bold-n4)}
+.pc-card-tags .pc-tags button.badge:active{
+  transform:skewX(-12deg) translate(2px,2px);box-shadow:1px 1px 0 var(--bold-n4);
+}
+/* DATAカード（image/hair/eye等の色チップ＋苗/無等の属性バッジ）:
+ * 白地チップ＋黒太枠＋硬影。色見本の小四角はそのまま。 */
+.pc-card-colors .pc-chips,.pc-card-colors .pc-attribute{gap:10px 8px}
+.pc-card-colors .pc-chip{
+  clip-path:none;border:2px solid var(--bold-n4);border-radius:0;
+  box-shadow:3px 3px 0 var(--bold-n4);
+  background:var(--bold-b4);color:var(--bold-n4);
+  padding:5px 12px 5px 8px;font-size:13px;font-weight:700;line-height:1.5;
+}
+.pc-card-colors .pc-attribute .badge{
+  font-size:13px;padding:5px 16px;line-height:1.5;font-weight:800;
+}
+:root:not([data-theme="light"]) .pc-card-colors .pc-chip{
+  background:var(--bold-navy);color:var(--bold-b4);
+  border-color:#E6E7E6;box-shadow:3px 3px 0 rgb(0 0 0 / .5);
+}
+/* 旧CSS（anim.css の clip-path、styles.css のライト用ラベル色・影）より
+ * 強く当てる。ここが弱いと枠・影が切り取られ/色が戻ってしまう。 */
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl,.memo-count-badge){
+  clip-path:none!important;
+  border:2px solid var(--bold-n4)!important;
+  box-shadow:3px 3px 0 var(--bold-n4)!important;
+}
+:root:not([data-theme="light"]) :is(.badge,.memo-label,.session-tag,
+    .you-relation,.rel-pl,.memo-count-badge){
+  border-color:#E6E7E6!important;box-shadow:3px 3px 0 rgb(0 0 0 / .5)!important;
+}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--blue{background:var(--bold-teal)!important;color:var(--bold-b4)!important}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--brown{background:var(--bold-brown)!important;color:var(--bold-b4)!important}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--gray{background:var(--bold-grey)!important;color:var(--bold-b4)!important}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--green{background:var(--bold-green)!important;color:var(--bold-b4)!important}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--orange{background:var(--bold-orange)!important;color:var(--bold-n4)!important}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--pink{background:var(--bold-pink)!important;color:var(--bold-b4)!important}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--purple{background:var(--bold-purple)!important;color:var(--bold-b4)!important}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--red{background:var(--bold-coral)!important;color:var(--bold-b4)!important}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--yellow{background:var(--bold-mustard)!important;color:var(--bold-n4)!important}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--default{background:var(--bold-slate)!important;color:var(--bold-b4)!important}
+.pc-card-tags .pc-tags .badge{padding:5px 16px!important}
+.pc-card-tags .pc-tags .badge:nth-child(5n+1){background:var(--bold-teal)!important;color:var(--bold-b4)!important}
+.pc-card-tags .pc-tags .badge:nth-child(5n+2){background:var(--bold-mustard)!important;color:var(--bold-n4)!important}
+.pc-card-tags .pc-tags .badge:nth-child(5n+3){background:var(--bold-coral)!important;color:var(--bold-b4)!important}
+.pc-card-tags .pc-tags .badge:nth-child(5n+4){background:var(--bold-slate)!important;color:var(--bold-b4)!important}
+.pc-card-tags .pc-tags .badge:nth-child(5n+5){background:var(--bold-orange)!important;color:var(--bold-n4)!important}
+.pc-card-tags .pc-tags button.badge:hover,
+.pc-card-tags .pc-tags button.badge:focus-visible{
+  transform:skewX(-12deg) translateY(-1px);box-shadow:4px 4px 0 var(--bold-n4)!important;
+}
+.pc-card-colors .pc-chip{
+  clip-path:none!important;border:2px solid var(--bold-n4)!important;
+  box-shadow:3px 3px 0 var(--bold-n4)!important;
+  padding:5px 12px 5px 8px!important;
+}
+.pc-card-colors .pc-attribute .badge{padding:5px 16px!important}
+:root:not([data-theme="light"]) .pc-card-colors .pc-chip{
+  border-color:#E6E7E6!important;box-shadow:3px 3px 0 rgb(0 0 0 / .5)!important;
+}
+/* 検索・フィルター選択時文字の可読性（2026-12-24 まる指摘、見本v46）:
+ * 下線だけ＋選択項目は背景色付きの仕様は維持し、文字色だけ地に合わせる。
+ * 旧CSSのライト用「選択中は白文字」が下線表示（透明地）でも勝っていた。 */
+.list-controls .pc-filter-tab,
+.list-controls .pc-filter-tab:hover,
+.list-controls .pc-filter-tab:focus-visible,
+.list-controls .pc-filter-tab.active,
+.list-controls .pc-filter-tab[aria-expanded="true"],
+.list-controls .pc-filter-tab.has-selection{
+  background:transparent!important;color:var(--bold-n4)!important;
+}
+.list-controls .pc-filter-tab.active .pc-filter-tab-badge,
+.list-controls .pc-filter-tab .pc-filter-tab-badge{
+  background:var(--bold-coral)!important;color:var(--bold-b4)!important;
+}
+:is(.sub-tab,.tag-sub-tab,.you-group-tab,.session-view-btn).active{
+  color:var(--bold-n4)!important;
+}
+.pc-filter-bodies .pc-chip.selected,.list-sort-host .pc-chip.selected,
+.pc-chip-panels .pc-chip.selected{
+  background:var(--bold-teal-deep)!important;color:#fff!important;font-weight:700;
+}
+#pc-panel-system .pc-chip.selected{background:var(--bold-coral)!important;color:#fff!important}
+#pc-panel-species .pc-chip.selected{background:var(--bold-orange)!important;color:var(--bold-n4)!important}
+#pc-panel-gender .pc-chip.selected{background:var(--bold-mustard)!important;color:var(--bold-n4)!important}
+#pc-panel-status .pc-chip.selected{background:var(--bold-green)!important;color:#fff!important}
+#pc-panel-tag .pc-chip.selected{background:var(--bold-purple)!important;color:#fff!important}
+#pc-panel-sort .pc-chip.selected{background:var(--bold-teal-deep)!important;color:#fff!important}
+:root:not([data-theme="light"]) .list-controls .pc-filter-tab,
+:root:not([data-theme="light"]) .list-controls .pc-filter-tab:hover,
+:root:not([data-theme="light"]) .list-controls .pc-filter-tab.active,
+:root:not([data-theme="light"]) .list-controls .pc-filter-tab[aria-expanded="true"],
+:root:not([data-theme="light"]) .list-controls .pc-filter-tab.has-selection,
+:root:not([data-theme="light"]) :is(.sub-tab,.tag-sub-tab,.you-group-tab,.session-view-btn).active{
+  color:var(--bold-b4)!important;
+}

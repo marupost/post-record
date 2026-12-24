@@ -149,7 +149,7 @@
     hero.style.marginLeft = (-rect.left / zoom) + "px";
   }
 
-  /* ---- 段階②: 色指定のないタグにパレット色を割り当てる ----
+  /* ---- 段階②: 色指定のないタグにパレット色を割り当てる（PC詳細TAGカードは見本の並び順循環をCSSで） ----
    * Notion色クラスがあるものはCSS側のパレット置換に任せる。
    * ないものは文字のハッシュで循環色（隣と同じ色は避ける）。 */
   var TAG_CYCLE = [["#00A5C3","#FAFAF8"],["#8356C7","#FAFAF8"],["#FED435","#2B2B2B"],
@@ -159,7 +159,7 @@
   function colourTags(){
     var prev = "";
     document.querySelectorAll(
-      ".pc-card-tags .badge,.session-tag,.memo-label--tag,.memo-card-hover-tags .badge," +
+      ".session-tag,.memo-label--tag,.memo-card-hover-tags .badge," +
       ".tag-card-hash,.badge-row .badge,.detail-tags .badge"
     ).forEach(function (chip) {
       if ((chip.className || "").indexOf("notion-color--") >= 0) { prev = ""; return; }
