@@ -14,20 +14,20 @@
 body{
   background-color:var(--bold-b4);
   background-image:
-    linear-gradient(rgba(58,81,103,.045) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(58,81,103,.045) 1px,transparent 1px),
-    linear-gradient(rgba(58,81,103,.075) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(58,81,103,.075) 1px,transparent 1px);
-  background-size:28px 28px,28px 28px,140px 140px,140px 140px;
+    linear-gradient(rgba(58,81,103,.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(58,81,103,.022) 1px,transparent 1px),
+    linear-gradient(rgba(58,81,103,.036) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(58,81,103,.036) 1px,transparent 1px);
+  background-size:48px 48px,48px 48px,192px 192px,192px 192px;
 }
 :root:not([data-theme="light"]) body{
   background-color:var(--bold-navy);
   background-image:
-    linear-gradient(rgba(250,250,248,.035) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(250,250,248,.035) 1px,transparent 1px),
-    linear-gradient(rgba(250,250,248,.055) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(250,250,248,.055) 1px,transparent 1px);
-  background-size:28px 28px,28px 28px,140px 140px,140px 140px;
+    linear-gradient(rgba(250,250,248,.018) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(250,250,248,.018) 1px,transparent 1px),
+    linear-gradient(rgba(250,250,248,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(250,250,248,.03) 1px,transparent 1px);
+  background-size:48px 48px,48px 48px,192px 192px,192px 192px;
 }
 /* ---- 端っこモチーフ（bold.js が注入、Lループ） ---- */
 /* モチーフ層は画面固定＋クリップ。本文の高さに一切寄与させない
