@@ -4631,6 +4631,13 @@ function recordsForPerson(data, person) {
     relationIds(r, "gmIds", ["GMLIST"]).includes(person.id)
     || relationIds(r, "plIds", ["PLLIST"]).includes(person.id)));
 }
+// YOU詳細（人物／よその子）の「記録」タブに出す状態（2026-12-25 まる希望）。
+// 現行・休止・終幕・停止だけ表示し、予定未定・未設定などは出さない。
+// 合計バー等の件数（peopleCounts）は対象外で、表示の絞り込みのみ。
+const PERSON_RECORD_STATUSES = new Set(["現行", "休止", "終幕", "停止"]);
+function personVisibleRecords(records) {
+  return records.filter((r) => PERSON_RECORD_STATUSES.has(sessionStatusOf(r)));
+}
 function recordsForOther(data, other) {
   const byId = new Map();
   for (const r of itemsByIds(data.records, relationIds(other, "recordIds", ["通過済"]))) byId.set(r.id, r);
@@ -5007,7 +5014,7 @@ function personDetailHtml(data, person) {
       html: othersSorted.length
         ? `<div class="person-other-list">${othersSorted.map(({ o }) => otherRowHtml(data, o)).join("")}</div>`
         : `<p class="hint">よその子がいません。</p>` },
-    { label: "記録", html: recordGridHtml(records) },
+    { label: "記録", html: recordGridHtml(personVisibleRecords(records)) },
     { label: "関係PC",
       html: relatedPcs.length
         ? `<div class="person-related-pc-list">${relatedPcs.map((pc) => relatedPcRowHtml(pc, latestByPc.get(pc.id))).join("")}</div>`
@@ -5053,7 +5060,7 @@ function otherDetailHtml(data, other, opts = {}) {
     ["PL", pls.length
       ? pls.map((p) => `<a class="person-pl-link" href="#people/${esc(p.id)}">${richTextHtml(p.title)}</a>`).join('<span class="session-name-sep">、</span>')
       : ""],
-    ["記録", records.length ? `${records.length} 件` : ""],
+    ["記録", personVisibleRecords(records).length ? `${personVisibleRecords(records).length} 件` : ""],
   ].filter(([, v]) => v).map(([label, v]) =>
     `<div class="session-detail-row"><span class="session-detail-row-label">${esc(label)}</span><span class="session-detail-row-value">${v}</span></div>`).join("");
   // 関係PCの最近のシナリオ：この子との記録を優先し、無ければそのPCの最新記録。
@@ -5078,7 +5085,7 @@ function otherDetailHtml(data, other, opts = {}) {
       memoItems.map((m) => memoTextCardHtml(m, { popup: true, withMeta: true })), "メモがありません。")}
     <div class="detail-body-slot" id="${esc(bodySlotId)}"><p class="hint">本文を読み込んでいます…</p></div>`;
   const tabs = detailTabsHtml([
-    { label: "記録", html: recordGridHtml(records) },
+    { label: "記録", html: recordGridHtml(personVisibleRecords(records)) },
     { label: "絵", html: personGridHtml(
       illusts.map((m) => memoImageCardHtml(m, true, { popup: true })), "絵がありません。") },
     { label: "メモ", html: memoHtml },
