@@ -1255,8 +1255,11 @@
     if (!animate) pill.style.transition = "none";
     pill.style.width = (ar.width / scale) + "px";
     pill.style.height = (ar.height / scale) + "px";
+    // Header nav scrolls horizontally on phones: the pill lives in
+    // nav content coordinates, so add scrollLeft (already CSS px)
+    // or it lands left of the active tab by the scrolled amount.
     pill.style.transform =
-      `translate(${(ar.left - nr.left) / scale}px, ${(ar.top - nr.top) / scale}px)`;
+      `translate(${(ar.left - nr.left) / scale + nav.scrollLeft}px, ${(ar.top - nr.top) / scale}px)`;
     pill.style.left = "0"; pill.style.top = "0"; pill.style.opacity = "1";
     if (!animate) requestAnimationFrame(() => pill.style.transition = "");
   }

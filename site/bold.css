@@ -999,3 +999,62 @@ button.memo-relation-chip:hover,button.memo-relation-chip:focus-visible{
 @media (prefers-reduced-motion:reduce){
   .anim-label--open{animation:none!important;transition:none!important}
 }
+
+/* ---- スマホ4件修正（2026-12-24 まる実機報告） ---- */
+/* 1. 名前プレート: 縦積み幅では絶対配置をやめ、カード列の後に
+ *    通常フローで置く（TAGカードへの駄々被り防止）。 */
+@media (max-width:900px){
+  .pc-hero>.bold-nameplate{
+    position:relative;left:auto;bottom:auto;z-index:10;
+    grid-column:1/-1;justify-self:center;
+    transform:rotate(-2deg);
+    margin:8px auto 12px;max-width:92%;
+  }
+  .pc-hero .pc-sticker{bottom:150px}
+}
+/* 2. ヘッダータブ: 選択表示は anim.js のピル（滑る枠）だけにし、
+ *    リンク自体のベタ塗りと二重表示にしない。ピルはコーラル
+ *    平行四辺形、文字はピルの到着に合わせて白へ移る。 */
+.site-header .nav .anim-nav-pill{
+  background:var(--bold-coral)!important;border-radius:0!important;
+  clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);
+  z-index:0;pointer-events:none;
+}
+.site-header .nav a{position:relative;z-index:1;transition:color .35s ease}
+.site-header .nav a.active{
+  background:transparent!important;border-color:transparent!important;
+  clip-path:none;color:#fff!important;
+  padding-left:10px;padding-right:10px;
+}
+@media (max-width:900px){
+  .site-header .nav a.active{padding-left:7px;padding-right:7px}
+}
+@media (prefers-reduced-motion:reduce){
+  .site-header .nav .anim-nav-pill{transition:none!important}
+  .site-header .nav a{transition:none}
+}
+/* 3. タイムライン: 縦線もドットと同じサイドカラーに */
+.session-timeline-entry:has(>.session-timeline-dot--0)::before,
+.session-timeline-entry:has(>summary>.session-timeline-dot--0)::before{background:#f03228;width:3px}
+.session-timeline-entry:has(>.session-timeline-dot--1)::before,
+.session-timeline-entry:has(>summary>.session-timeline-dot--1)::before{background:#0066ff;width:3px}
+.session-timeline-entry:has(>.session-timeline-dot--2)::before,
+.session-timeline-entry:has(>summary>.session-timeline-dot--2)::before{background:#e6c200;width:3px}
+:root:not([data-theme="light"]) .session-timeline-entry:has(>.session-timeline-dot--0)::before,
+:root:not([data-theme="light"]) .session-timeline-entry:has(>summary>.session-timeline-dot--0)::before{background:#fa4e42}
+:root:not([data-theme="light"]) .session-timeline-entry:has(>.session-timeline-dot--1)::before,
+:root:not([data-theme="light"]) .session-timeline-entry:has(>summary>.session-timeline-dot--1)::before{background:#428cfa}
+:root:not([data-theme="light"]) .session-timeline-entry:has(>.session-timeline-dot--2)::before,
+:root:not([data-theme="light"]) .session-timeline-entry:has(>summary>.session-timeline-dot--2)::before{background:#fadb42}
+/* 4. コールアウトアイコン: 色面に溶けないよう白い円座を敷く */
+.talk-callout[class*="notion-block-bg--"] .talk-callout-icon-img,
+.talk-callout[class*="notion-block--"] .talk-callout-icon-img{
+  background:#fff;border-radius:50%;padding:3px;
+  box-sizing:content-box;
+}
+.talk-callout[class*="notion-block-bg--"] .talk-callout-icon,
+.talk-callout[class*="notion-block--"] .talk-callout-icon{
+  background:#fff;border-radius:50%;color:var(--nbc);
+  width:24px;height:24px;line-height:24px;text-align:center;
+  font-size:14px;margin-top:1px;
+}

@@ -285,6 +285,10 @@
     var nav = document.querySelector(".site-header .nav");
     var a = nav && nav.querySelector("a.active");
     if (!nav || !a || nav.scrollWidth <= nav.clientWidth) return;
+    // Already fully visible (the usual tap case): do not jump the
+    // tab row, or the sliding selection pill loses its motion.
+    if (a.offsetLeft >= nav.scrollLeft &&
+        a.offsetLeft + a.offsetWidth <= nav.scrollLeft + nav.clientWidth) return;
     var left = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
     nav.scrollTo({ left: Math.max(0, left), behavior: "auto" });
   }
