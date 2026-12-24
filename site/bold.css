@@ -1196,3 +1196,88 @@ html,body{overflow-x:clip}
   font-family:var(--body)!important;
   letter-spacing:0;
 }
+
+/* ---- TOP雑一言カード（2026-12-25 まる希望） ----
+ * まる提示スクショの感じ：白い平行四辺形バー＋黒枠＋黒下敷き影、
+ * 名前プレートは右上に重ね、左に傾いた四角の中にPCアイコン、
+ * 一言はバー内左寄せ。コーラル色の部分（名前プレート地・
+ * 左四角の枠）はPCカラー（--quote-pc-color、app.js が設定し、
+ * 未設定なら灰色 #8A8A8A）。プレート文字色は明るさで自動判定
+ * （--quote-pc-on）。クリック・60秒切替の挙動は従来どおり。 */
+.quote-single{padding:2px 8px 4px 2px}
+.quote-card{
+  position:relative;
+  margin:30px 8px 12px 16px;
+  padding:36px 22px 18px 100px;
+  min-height:88px;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  transition:transform .15s ease;
+}
+.quote-card::before{
+  content:"";position:absolute;inset:0;z-index:0;
+  background:var(--bold-b4);
+  border:3px solid var(--bold-n4);
+  transform:skewX(-7deg);
+  box-shadow:7px 7px 0 var(--bold-n4);
+}
+:root:not([data-theme="light"]) .quote-card::before{
+  background:var(--bold-navy);
+  border-color:var(--bold-b4);
+  box-shadow:7px 7px 0 #161616;
+}
+.quote-card[data-detail-id]:hover{
+  background:transparent;border-color:transparent;box-shadow:none;
+  transform:translateY(-2px);
+}
+.quote-card[data-detail-id]:focus-visible{
+  outline:3px solid var(--quote-pc-color,#8A8A8A);outline-offset:4px;
+}
+.quote-frame{
+  position:absolute;z-index:3;left:-14px;top:50%;
+  width:88px;height:88px;
+  transform:translateY(-56%) rotate(-4deg);
+  background:#FFFFFF;
+  border:6px solid var(--quote-pc-color,#8A8A8A);
+  box-shadow:4px 4px 0 var(--bold-n4);
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;padding:5px;
+}
+.quote-frame .quote-icon{
+  width:100%;height:100%;object-fit:cover;display:block;
+  border:2px solid var(--bold-n4);border-radius:0;outline:none;
+}
+.quote-frame-initial{
+  font-family:var(--body);font-size:34px;font-weight:700;color:#8A8A8A;
+}
+.quote-card .quote-pc{
+  position:absolute;z-index:4;top:-17px;right:8px;
+  max-width:calc(100% - 104px);
+  margin:0;padding:6px 18px;
+  background:var(--quote-pc-color,#8A8A8A);
+  border:3px solid var(--bold-n4);
+  box-shadow:4px 4px 0 var(--bold-n4);
+  transform:skewX(-12deg);
+  color:var(--quote-pc-on,#2B2B2B);
+  font-size:15px;font-weight:800;line-height:1.35;letter-spacing:.02em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+:root:not([data-theme="light"]) .quote-card .quote-pc{
+  border-color:var(--bold-b4);box-shadow:4px 4px 0 #161616;
+}
+.quote-pc-inner{display:block;transform:skewX(12deg);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quote-card .quote-pc :where(span){font-family:inherit!important;color:inherit}
+.quote-card .quote-text{
+  position:relative;z-index:2;margin:0;
+  font-size:15px;line-height:1.7;text-align:left;
+  overflow-wrap:anywhere;
+}
+@media (max-width:640px){
+  .quote-card{margin:28px 6px 10px 12px;padding:34px 16px 16px 82px;min-height:80px}
+  .quote-frame{left:-10px;width:72px;height:72px;border-width:5px}
+  .quote-card .quote-pc{max-width:calc(100% - 86px);font-size:13.5px;padding:5px 14px}
+  .quote-card .quote-text{font-size:14px}
+}

@@ -3155,6 +3155,17 @@ function restartQuoteTimer() {
   quoteState.timer = setInterval(nextQuote, 60000);
 }
 
+// 雑一言カードの名前プレート文字色：PCカラー（未設定は灰色）の
+// 明るさから黒／白を自動判定し、暗いPCカラーでも読めるようにする。
+function quotePlateTextColor(hex) {
+  const m = /^#([0-9a-fA-F]{6})$/.exec(hex ?? "");
+  if (!m) return "#2B2B2B";
+  const rgb = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? "#2B2B2B" : "#FFFFFF";
+}
+
 function showQuote(idx) {
   const box = document.getElementById("quote-single");
   if (!box) return;
@@ -3162,17 +3173,21 @@ function showQuote(idx) {
   if (!q) return;
   quoteState.idx = idx;
   const pcNamePlain = latexPlainText(q.pcName).trim();
-  const linkAttrs = q.pcId
+  // コーラル部分（名前プレート地・左四角の枠）はPCカラー、
+  // 未設定なら灰色（2026-12-25 まる希望）。
+  const quoteColor = q.pcColor || "#8A8A8A";
+  const styleAttr = ` style="--pc-color:${esc(quoteColor)};--quote-pc-color:${esc(quoteColor)};--quote-pc-on:${quotePlateTextColor(quoteColor)}"`;
+  const linkAttrs = (q.pcId
     ? ` tabindex="0" role="link" aria-label="${esc(pcNamePlain)}の詳細ページを開く"`
       + ` data-detail-db="pc" data-detail-id="${esc(q.pcId)}"`
-      + (q.pcColor ? ` style="--pc-color:${esc(q.pcColor)}"` : "")
-    : "";
+    : "") + styleAttr;
+  const initial = [...pcNamePlain.replace(/^[《「『\s]+/, "")][0] ?? "？";
   box.innerHTML = `
     <blockquote class="quote-card"${linkAttrs}>
-      <div class="quote-head">
-        ${q.icon ? `<img class="quote-icon" src="${esc(q.icon)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
-        <p class="quote-pc">${richTextHtml(q.pcName)}</p>
-      </div>
+      <span class="quote-frame" aria-hidden="true">${q.icon
+        ? `<img class="quote-icon" src="${esc(q.icon)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`
+        : `<span class="quote-frame-initial">${esc(initial)}</span>`}</span>
+      <p class="quote-pc"><span class="quote-pc-inner">${richTextHtml(q.pcName)}</span></p>
       <p class="quote-text">${richTextHtml(q.text)}</p>
     </blockquote>`;
 }
