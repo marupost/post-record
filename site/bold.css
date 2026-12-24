@@ -1412,3 +1412,17 @@ html,body{overflow-x:clip}
 :root[data-theme] .update-tl-group:nth-child(3n+1) .update-tl-dot{background:#D65468;box-shadow:0 0 0 4px var(--bg),0 0 8px rgb(214 84 104 / .35)}
 :root[data-theme] .update-tl-group:nth-child(3n+2) .update-tl-dot{background:#00A5C3;box-shadow:0 0 0 4px var(--bg),0 0 8px rgb(0 165 195 / .35)}
 :root[data-theme] .update-tl-group:nth-child(3n) .update-tl-dot{background:#FED435;box-shadow:0 0 0 4px var(--bg),0 0 0 5px #E0B800,0 0 8px rgb(254 212 53 / .55)}
+
+/* ---- PC詳細DATAチップ黒背景（2026-12-25 まる決定） ----
+ * 「本文内DATAと同じ黒背景に白文字でいい気がしてきた……！
+ *  可能な限りラベルの幅は合わせて欲しいな！」
+ * 対象はPC詳細DATA欄（.pc-card-personal）の年齢・性別等のラベルだけ。
+ * DATA見出しラベル（水色）は維持。ラベル幅は最長（ｱﾗｲﾒﾝﾄ）に
+ * 合わせて固定し、スマホでも値の場所を残す。 */
+.pc-card-personal .pc-personal-item dt{
+  flex:0 0 88px;box-sizing:border-box;min-width:88px;
+  background:var(--bold-n4)!important;color:#fff!important;
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+  border-radius:0;padding:3px 10px;
+  font-weight:700;text-align:center;white-space:nowrap;
+}
