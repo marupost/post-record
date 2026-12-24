@@ -1293,3 +1293,30 @@ html,body{overflow-x:clip}
 .talk-callout[class*="notion-block--"] :is(.talk-text,.talk-heading,.talk-quote-text,.talk-toggle > summary,.talk-li,.talk-caption,.talk-quote){
   color:inherit!important;
 }
+
+/* ---- 詳細左カラムの三角マーカー色をパレットに統一（2026-12-25 まる報告） ----
+ * SESSION詳細左カラム（期間/GM/PL/PC/GUEST）の三角とホバー色が
+ * 旧色（赤#f03228・青#0066ff・緑#00a651・紫#7c3aed・橙#e8590c）の
+ * ままだったため、MEMO/ILLUST詳細（bold.css既存）と同系統の
+ * パレット色に揃える。見出し文字は普通の文字表示のまま。
+ * タイムラインのドット/縦線も同じ画面で旧色だったため揃える
+ * （記録=コーラル／感想=ティール／伏せ・絵=マスタード）。 */
+:root[data-theme="light"] .session-detail-side .session-detail-row--period{--rel-color:#D65468;--rel-hover:#C24358}
+:root[data-theme="light"] .session-detail-side .session-detail-row--gm{--rel-color:#00A5C3;--rel-hover:#007A94}
+:root[data-theme="light"] .session-detail-side .session-detail-row--pl{--rel-color:#1E8A6E;--rel-hover:#177A5E}
+:root[data-theme="light"] .session-detail-side .session-detail-row--pc{--rel-color:#8356C7;--rel-hover:#8356C7}
+:root[data-theme="light"] .session-detail-side .session-detail-row--guest{--rel-color:#FA973F;--rel-hover:#E07E24}
+:root:not([data-theme="light"]) .session-detail-side .session-detail-row--period{--rel-color:#D65468;--rel-hover:#EE8FA0}
+:root:not([data-theme="light"]) .session-detail-side .session-detail-row--gm{--rel-color:#00A5C3;--rel-hover:#4FC3D9}
+:root:not([data-theme="light"]) .session-detail-side .session-detail-row--pl{--rel-color:#1E8A6E;--rel-hover:#3ECF9E}
+:root:not([data-theme="light"]) .session-detail-side .session-detail-row--pc{--rel-color:#8356C7;--rel-hover:#C4A8F5}
+:root:not([data-theme="light"]) .session-detail-side .session-detail-row--guest{--rel-color:#FA973F;--rel-hover:#FDBA74}
+.session-timeline-dot--0{background:#D65468!important}
+.session-timeline-dot--1{background:#00A5C3!important}
+.session-timeline-dot--2{background:#FED435!important}
+.session-timeline-entry:has(>.session-timeline-dot--0)::before,
+.session-timeline-entry:has(>summary>.session-timeline-dot--0)::before{background:#D65468!important}
+.session-timeline-entry:has(>.session-timeline-dot--1)::before,
+.session-timeline-entry:has(>summary>.session-timeline-dot--1)::before{background:#00A5C3!important}
+.session-timeline-entry:has(>.session-timeline-dot--2)::before,
+.session-timeline-entry:has(>summary>.session-timeline-dot--2)::before{background:#FED435!important}
