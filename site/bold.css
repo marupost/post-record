@@ -1165,3 +1165,22 @@ html,body{overflow-x:clip}
   border:0;
   box-shadow:none;
 }
+
+/* ---- メモ/イラスト分類タグの色調整（2026-12-25 まる報告） ----
+ * 区分ラベル（MEMO/ILLUST/MOVIE/PC/TAG）だけ旧色
+ * （MEMO #7c3aed・ILLUST #0066ff・PC #ffd400・MOVIE #737373・
+ * TAG #00a651、ダークは一律スレート）のままだったため、
+ * ジャンル/タイプのバッジと同じパレット色に揃える。
+ * ライト/ダークとも同じベタ塗り（他のバッジと同仕様）で、
+ * 明度・彩度を寄せ、赤の多用は避ける（NSFW等の赤は
+ * 既存のコーラルのまま）。青バッジは白文字が読めるよう
+ * ティール深めに統一（ダークは従来から同色）。
+ * ADVENTAR種別ラベルも同じ区分ラベル部品のため一緒に直る
+ * （ダークで全て緑に見えた件もこれで解消）。 */
+:is(.memo-label--memo){background:var(--bold-purple)!important;color:var(--bold-b4)!important}
+:is(.memo-label--illust){background:var(--bold-teal-deep)!important;color:var(--bold-b4)!important}
+:is(.memo-label--movie){background:var(--bold-slate)!important;color:var(--bold-b4)!important}
+:is(.memo-label--pc){background:var(--bold-mustard)!important;color:var(--bold-n4)!important}
+:is(.memo-label--tag){background:var(--bold-green)!important;color:var(--bold-b4)!important}
+:is(.badge,.memo-label,.session-tag,.you-relation,.rel-pl).notion-color--blue{
+  background:var(--bold-teal-deep)!important;color:var(--bold-b4)!important}
