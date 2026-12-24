@@ -77,6 +77,52 @@
     var d3 = quotes.length >= 3 || (quotes.length === 2 && total >= 60);
     hero.classList.add(d3 ? "bold-d3" : "bold-d1");
   }
+
+  /* 台詞がぶつ切りにならないよう、長さ・行数に合わせて縮める。
+     見本の固定サイズは上限として残し、ヒーロー幅・帯の高さに
+     全文が収まる大きさまで下げる（長い台詞ほど小さくなる）。 */
+  function lineEm(line) {
+    var em = 0;
+    for (var ch of line) em += /[\x00-\xff\uFF61-\uFF9F]/.test(ch) ? 0.55 : 1;
+    return Math.max(em, 1);
+  }
+  function fitQuotes(hero) {
+    var W = hero.offsetWidth, H = hero.offsetHeight;
+    if (!W || !H) return;
+    /* .pc-quotes は中央ステージの中にあるため、そのままだと
+       左端がずれて右が切れる。ヒーロー全面に広げ直す。 */
+    var box = hero.querySelector(".pc-quotes");
+    if (box && box.parentElement) {
+      var zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+      var hr = hero.getBoundingClientRect(), br = box.parentElement.getBoundingClientRect();
+      box.style.left = ((hr.left - br.left) / zoom) + "px";
+      box.style.top = ((hr.top - br.top) / zoom) + "px";
+      box.style.right = "auto"; box.style.bottom = "auto";
+      box.style.width = W + "px"; box.style.height = H + "px";
+    }
+    var d3 = hero.classList.contains("bold-d3");
+    hero.querySelectorAll(".pc-quote").forEach(function (q, i) {
+      if (q.hidden || getComputedStyle(q).display === "none") return;
+      var cols = q.querySelectorAll(".pc-quote-col");
+      var lines = cols.length
+        ? Array.from(cols).map(function (c) { return c.textContent; })
+        : q.textContent.split("\n");
+      lines = lines.filter(function (l) { return l.trim(); });
+      if (!lines.length) return;
+      var base = d3 ? [150, 118, 104][i] || 104 : (i === 0 ? 168 : 118);
+      if (W < 1000) base *= 0.72;
+      if (W < 640) base *= 0.7;
+      var band = d3 ? [0.32, 0.28, 0.27][i] || 0.27 : (i === 0 ? 0.8 : 0.42);
+      var maxEm = Math.max.apply(null, lines.map(lineEm));
+      var size = Math.min(base, (W * 0.96) / maxEm, (H * band) / (lines.length * 1.06));
+      q.style.fontSize = Math.max(28, Math.floor(size)) + "px";
+    });
+    var giant = hero.querySelector(".bold-giant-name");
+    if (giant) {
+      var base2 = W < 640 ? 95 : W < 1000 ? 137 : 190;
+      giant.style.fontSize = Math.max(36, Math.floor(Math.min(base2, (W * 0.96) / lineEm(giant.textContent)))) + "px";
+    }
+  }
   function fitHero(hero) {
     /* zoom 90% と右ナビ余白でずれる全幅を実測で合わせる */
     var zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
@@ -86,7 +132,7 @@
     hero.style.marginLeft = (-rect.left / zoom) + "px";
   }
   function scan() {
-    document.querySelectorAll(".pc-hero").forEach(function (h) { classifyHero(h); fitHero(h); });
+    document.querySelectorAll(".pc-hero").forEach(function (h) { classifyHero(h); fitHero(h); fitQuotes(h); });
   }
   function init() {
     initMotifs();
