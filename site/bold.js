@@ -8,13 +8,13 @@
   "use strict";
   var PERIOD = 980;
   var motifs = [
-    ['<svg viewBox="0 0 64 64"><path d="M40 6l14 14-26 26H14V32z" fill="#FED435" stroke="#2B2B2B" stroke-width="3" stroke-linejoin="round"/><path d="M40 6l6-2 14 14-6 6z" fill="#D94F8A" stroke="#2B2B2B" stroke-width="3" stroke-linejoin="round"/><path d="M14 32v14h14L14 32z" fill="#FAFAF8" stroke="#2B2B2B" stroke-width="3" stroke-linejoin="round"/><path d="M14 46l8-2-6 6z" fill="#2B2B2B"/><path d="M34 12l14 14M28 18l14 14" stroke="#FA973F" stroke-width="3"/></svg>', '16px', '96px', -8],
+    ['<svg viewBox="0 0 64 64"><path d="M40 6l14 14-26 26H14V32z" fill="#FED435" stroke="#2B2B2B" stroke-width="3" stroke-linejoin="round"/><path d="M40 6l6-2 14 14-6 6z" fill="#D94F8A" stroke="#2B2B2B" stroke-width="3" stroke-linejoin="round"/><path d="M14 32v14h14L14 32z" fill="#FAFAF8" stroke="#2B2B2B" stroke-width="3" stroke-linejoin="round"/><path d="M14 46l8-2-6 6z" fill="#2B2B2B"/><path d="M34 12l14 14M28 18l14 14" stroke="#FA973F" stroke-width="3"/></svg>', 'mirror:30', '96px', -8],
     ['<svg viewBox="0 0 64 64"><rect x="5" y="22" width="54" height="20" rx="3" fill="#00A5C3" stroke="#2B2B2B" stroke-width="3"/><path d="M13 22v10M21 22v7M29 22v10M37 22v7M45 22v10M53 22v7" stroke="#FAFAF8" stroke-width="3"/><circle cx="13" cy="37" r="2" fill="#FAFAF8"/><circle cx="29" cy="37" r="2" fill="#FAFAF8"/><circle cx="45" cy="37" r="2" fill="#FAFAF8"/></svg>', 'calc(100vw - 82px)', '150px', 10],
-    ['<svg viewBox="0 0 64 64"><path d="M32 7c3 0 5 2 7 5l14 28c2 4-1 9-6 9H17c-5 0-8-5-6-9L25 12c2-3 4-5 7-5z" fill="#FAFAF8" stroke="#2B2B2B" stroke-width="3" stroke-linejoin="round"/><rect x="23" y="34" width="18" height="15" rx="2" fill="#1E8A6E" stroke="#2B2B2B" stroke-width="3"/><circle cx="26" cy="24" r="1.8" fill="#7D8791"/><circle cx="38" cy="27" r="1.8" fill="#7D8791"/></svg>', '20px', '330px', 6],
+    ['<svg viewBox="0 0 64 64"><path d="M32 7c3 0 5 2 7 5l14 28c2 4-1 9-6 9H17c-5 0-8-5-6-9L25 12c2-3 4-5 7-5z" fill="#FAFAF8" stroke="#2B2B2B" stroke-width="3" stroke-linejoin="round"/><rect x="23" y="34" width="18" height="15" rx="2" fill="#1E8A6E" stroke="#2B2B2B" stroke-width="3"/><circle cx="26" cy="24" r="1.8" fill="#7D8791"/><circle cx="38" cy="27" r="1.8" fill="#7D8791"/></svg>', 'mirror:26', '330px', 6],
     ['<svg viewBox="0 0 64 64"><path d="M25 6c-3 4 3 6 0 10M38 6c-3 4 3 6 0 10" fill="none" stroke="#00A5C3" stroke-width="3" stroke-linecap="round"/><path d="M14 20h32v24c0 6-4 10-10 10H24c-6 0-10-4-10-10z" fill="#D65468" stroke="#2B2B2B" stroke-width="3" stroke-linejoin="round"/><path d="M46 26h4c6 0 9 4 9 9s-3 9-9 9h-4" fill="none" stroke="#2B2B2B" stroke-width="4"/><path d="M14 28h32" stroke="#FAFAF8" stroke-width="4"/></svg>', 'calc(100vw - 78px)', '380px', -6],
-    ['<svg viewBox="0 0 64 64"><g transform="translate(2 4) scale(.92)" fill="none" stroke-linecap="round"><path d="M22 42L39 25" stroke="#2B2B2B" stroke-width="17"/><path d="M55 8A14 14 0 1 0 57 27" stroke="#2B2B2B" stroke-width="15"/><circle cx="15" cy="49" r="7.5" stroke="#2B2B2B" stroke-width="11"/><path d="M22 42L39 25" stroke="#FA973F" stroke-width="12"/><path d="M55 8A14 14 0 1 0 57 27" stroke="#FA973F" stroke-width="10"/><circle cx="15" cy="49" r="7.5" stroke="#FA973F" stroke-width="7"/><circle cx="15" cy="49" r="3.6" fill="#FAFAF8" stroke="none"/></g></svg>', '18px', '560px', 12],
+    ['<svg viewBox="0 0 64 64"><g transform="translate(2 4) scale(.92)" fill="none" stroke-linecap="round"><path d="M22 42L39 25" stroke="#2B2B2B" stroke-width="17"/><path d="M55 8A14 14 0 1 0 57 27" stroke="#2B2B2B" stroke-width="15"/><circle cx="15" cy="49" r="7.5" stroke="#2B2B2B" stroke-width="11"/><path d="M22 42L39 25" stroke="#FA973F" stroke-width="12"/><path d="M55 8A14 14 0 1 0 57 27" stroke="#FA973F" stroke-width="10"/><circle cx="15" cy="49" r="7.5" stroke="#FA973F" stroke-width="7"/><circle cx="15" cy="49" r="3.6" fill="#FAFAF8" stroke="none"/></g></svg>', 'mirror:28', '560px', 12],
     ['<svg viewBox="0 0 64 64"><ellipse cx="32" cy="53" rx="24" ry="6" fill="#00A5C3" stroke="#2B2B2B" stroke-width="3"/><path d="M17 28h30l-4 20H21z" fill="#FED435" stroke="#2B2B2B" stroke-width="3" stroke-linejoin="round"/><path d="M17 28c5 5 10-3 15 2s10-3 15-2l-2-7H19z" fill="#6B5A52" stroke="#2B2B2B" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="14" r="6" fill="#D65468" stroke="#2B2B2B" stroke-width="3"/><path d="M32 9c2-4 6-5 9-4" fill="none" stroke="#1E8A6E" stroke-width="3" stroke-linecap="round"/></svg>', 'calc(100vw - 80px)', '620px', -10],
-    ['<svg viewBox="0 0 64 64"><path d="M44 14v30a13 13 0 0 1-26 0V16a9 9 0 0 1 18 0v26a5 5 0 0 1-10 0V20" fill="none" stroke="#8356C7" stroke-width="6" stroke-linecap="round"/></svg>', '24px', '790px', 14],
+    ['<svg viewBox="0 0 64 64"><path d="M44 14v30a13 13 0 0 1-26 0V16a9 9 0 0 1 18 0v26a5 5 0 0 1-10 0V20" fill="none" stroke="#8356C7" stroke-width="6" stroke-linecap="round"/></svg>', 'mirror:22', '790px', 14],
     ['<svg viewBox="0 0 64 64"><path d="M20 6v20c0 6 4 9 9 10v22a4 4 0 0 0 8 0V36c5-1 9-4 9-10V6" fill="none" stroke="#1E8A6E" stroke-width="5" stroke-linecap="round"/><path d="M29 6v18M38 6v18" stroke="#1E8A6E" stroke-width="5" stroke-linecap="round"/></svg>', 'calc(100vw - 74px)', '850px', 8]
   ];
   function initMotifs() {
@@ -31,18 +31,29 @@
        寄与しないので、フッターでスクロールが止まる。
        zoom 90% 下では transform のpxも縮むため、ずらし量を
        zoomで割って本文のスクロールと速度を合わせる。 */
-    var built = -1;
+    var built = "";
     function build() {
       var zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
       var periods = Math.ceil(window.innerHeight / zoom / PERIOD) + 1;
-      if (periods === built) return;
-      built = periods;
+      var key = periods + "x" + window.innerWidth;
+      if (key === built) return;
+      built = key;
+      /* 左モチーフは右モチーフの鏡像位置に置く。右は calc(100vw - Npx)
+         指定のため zoom 90% 下では実寸で右端から大きく内側に入る一方、
+         左の素のpx指定は端に寄って左右非対称になっていた。
+         右端からの実寸の空き gapR = W(1-zoom) + zoom*(gap+52-幅) を
+         左のCSS left（実寸はzoom倍）に換算する。 */
+      var motifW = window.matchMedia("(max-width:900px)").matches ? 36 : 52;
+      function mirrorLeft(gap) {
+        return (window.innerWidth * (1 - zoom) / zoom + gap + 52 - motifW) + "px";
+      }
       track.textContent = "";
       for (var k = 0; k < periods; k++) {
         motifs.forEach(function (m) {
           var el = document.createElement("div");
           el.className = "bold-motif";
-          el.style.left = m[1];
+          el.style.left = m[1].indexOf("mirror:") === 0
+            ? mirrorLeft(parseInt(m[1].slice(7), 10)) : m[1];
           el.style.top = (parseInt(m[2], 10) + k * PERIOD) + "px";
           el.style.transform = "rotate(" + m[3] + "deg)";
           el.innerHTML = m[0];
