@@ -3845,11 +3845,15 @@ body.lightbox-open { overflow: hidden; }
 }
 /* 右下の選択欄：カードに収めず、細めの横長長方形の画像を
  * そのまま置く（見出し・カード枠なし）。基本5行に収めるため
- * 5枚までは1列、6〜10枚は2列、11枚以上は3列（panels.js）。 */
+ * 5枚までは1列、6〜10枚は2列、11枚以上は3列（panels.js）。
+ * 番号は縦に1,2,3…と進む列優先（2026-12-24 まる依頼）。
+ * 行数は panels.js が --illust-select-rows で渡す。 */
 .pc-illust-select {
   position: relative; z-index: 6;
   display: grid; gap: 6px;
   grid-template-columns: repeat(var(--illust-select-cols, 1), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--illust-select-rows, 5), auto);
+  grid-auto-flow: column;
   min-width: 0;
 }
 .pc-illust-select--cols-1 { --illust-select-cols: 1; }
@@ -4473,6 +4477,9 @@ body.lightbox-open { overflow: hidden; }
   .pc-illust-select {
     grid-area: illusts;
     grid-template-columns: repeat(5, minmax(0, 1fr));
+    /* 狭い画面は横一列／5列折り返しのまま（列優先は広い画面だけ） */
+    grid-template-rows: none;
+    grid-auto-flow: row;
   }
   .pc-illust-select--cols-1 {
     grid-template-columns: repeat(auto-fit, minmax(0, 1fr));

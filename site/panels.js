@@ -272,14 +272,18 @@ function pcIllustStackHtml(srcs) {
 // 細めの横長長方形サムネイルをそのまま置く。
 // 基本5行に収めるため、5枚までは1列、6〜10枚は2列、
 // 11枚以上は3列にする。1枚だけの PC では出さない。
+// 番号は縦に1,2,3…と進む列優先配置（2026-12-24 まる依頼）。
+// 行数をCSS変数で渡し、styles.css の grid-auto-flow: column で
+// 左列を上から埋める（例: 6枚2列なら左1-3、右4-6）。
 function pcIllustSelectorHtml(srcs) {
   if (!srcs || srcs.length < 2) return "";
   const cols = srcs.length <= 5 ? 1 : srcs.length <= 10 ? 2 : 3;
+  const rows = Math.ceil(srcs.length / cols);
   const buttons = srcs.map((src, i) => `<button type="button" class="pc-illust-select-btn${i === 0 ? " is-active" : ""}" data-illust-index="${i}" aria-pressed="${i === 0 ? "true" : "false"}" aria-label="立ち絵 ${i + 1} を表示">
       <img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.pc-illust-select-btn')?.remove()">
       <span class="pc-illust-select-num" aria-hidden="true">${i + 1}</span>
     </button>`).join("");
-  return `<div class="pc-illust-select pc-illust-select--cols-${cols}" data-count="${srcs.length}" role="group" aria-label="立ち絵を選ぶ">${buttons}</div>`;
+  return `<div class="pc-illust-select pc-illust-select--cols-${cols}" style="--illust-select-rows:${rows}" data-count="${srcs.length}" role="group" aria-label="立ち絵を選ぶ">${buttons}</div>`;
 }
 function pcIllustSelectorSync(stack) {
   if (!stack?.classList?.contains("pc-illust-stack")) return;
