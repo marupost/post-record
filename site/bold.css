@@ -82,6 +82,7 @@ body:has(#tab-detail.active .pc-hero) #bold-motifs{display:none!important}
 .pc-hero>*:not(.pc-quotes):not(.bold-giant-name){position:relative;z-index:1}
 .pc-quotes{position:absolute;top:-42px;bottom:-14px;left:calc(-1 * max(16px,(100vw - 1044px)/2));right:calc(-1 * max(16px,(100vw - 1044px)/2));grid-column:1/-1;grid-row:1/-1;width:auto;height:auto;z-index:0;display:block;pointer-events:none;overflow:hidden}
 .pc-quote{
+  animation:none!important;opacity:1!important;
   position:absolute;display:block;width:max-content;max-width:none;height:auto;
   font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic","YuGothic",sans-serif;
   font-weight:900;color:var(--bold-n4);opacity:1;line-height:1.06;
@@ -95,6 +96,10 @@ body:has(#tab-detail.active .pc-hero) #bold-motifs{display:none!important}
 .pc-hero.bold-d1 .pc-quote:nth-child(2){font-size:118px;left:auto;right:1%;top:auto;bottom:12%;
   text-align:right;transform:rotate(2.5deg);color:transparent;text-shadow:none;
   -webkit-text-fill-color:transparent;-webkit-text-stroke:clamp(2px,.032em,5px) var(--bold-n4)}
+.pc-hero.bold-d1 .pc-quote-col:nth-child(2){color:transparent;text-shadow:none;
+  -webkit-text-fill-color:transparent;-webkit-text-stroke:clamp(2px,.032em,5px) var(--bold-n4)}
+:root:not([data-theme="light"]) .pc-hero.bold-d1 .pc-quote-col:nth-child(2){
+  -webkit-text-stroke-color:rgba(250,250,248,.9)}
 /* D3：先頭3台詞を散らす（黒／輪郭／PC色） */
 .pc-hero.bold-d3 .pc-quote--slot{font-size:150px;left:1%;top:8%;transform:rotate(-4deg)}
 .pc-hero.bold-d3 .pc-quote--slot-1{font-size:118px;left:auto;right:1%;top:48%;text-align:right;

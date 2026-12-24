@@ -53,8 +53,8 @@
   }
   function classifyHero(hero) {
     if (!hero) return;
-    var quotesBox = hero.querySelector(".pc-quotes");
-    if (quotesBox && quotesBox.parentNode !== hero) hero.insertBefore(quotesBox, hero.firstChild);
+    /* 台詞ボックスは移動しない（anim.jsがstageへ戻すため、
+       往復移動でフェードが再始動し台詞が透明になる）。 */
     if (hero.dataset.boldStage1) return;
     hero.dataset.boldStage1 = "1";
     var quotes = hero.querySelectorAll(".pc-quote");
