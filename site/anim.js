@@ -198,19 +198,36 @@
     if (force) host.querySelectorAll(":scope > .anim-frame, :scope > .anim-label")
       .forEach(el => el.remove());
     if (host.querySelector(":scope > .anim-frame")) return;
-    // 2026-12-22 04:46 まる: ワンクッション後の紫の線はずっと
-    // 残らないように。開封枠＋ラベルは描き終わったら少し置いて
-    // フェードアウトして消す。消えた後に MutationObserver が
-    // 再発火しないよう、開封済みの印を付けて一度だけにする。
+    // 2026-12-24 まる承認（大胆カラー段階⑥）: OPENラベルは
+    // PROFILEと同じくずっと残す。周りの枠線は出さず、左から
+    // スライドしてフェードイン（約0.98秒、PROFILEと同じ動き）。
+    // 鍵付き成功時も同じ経路で同じ表示になる。
     if (kind === "open") {
       if (host.dataset.animOpened) return;
       host.dataset.animOpened = "1";
+      const cs = getComputedStyle(host);
+      if (cs.position === "static") host.style.position = "relative";
+      const lab = document.createElement("span");
+      lab.className = "anim-label anim-label--open"; lab.textContent = label;
+      lab.setAttribute("aria-hidden", "true");
+      host.appendChild(lab);
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!reduce) {
+        const w = Math.max(host.clientWidth, 50);
+        const slide = Math.min(300, Math.max(120, w * .34));
+        lab.animate([
+          { opacity: 0, transform: `translate(${-slide}px, 6px)` },
+          { opacity: 1, transform: `translate(${-slide * .45}px, 0)`, offset: .38 },
+          { opacity: 1, transform: "translate(0, 0)" },
+        ], { duration: 980, delay: 60, easing: EASE, fill: "backwards" });
+      }
+      return;
     }
     const cs = getComputedStyle(host);
     if (cs.position === "static") host.style.position = "relative";
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "anim-frame"); svg.setAttribute("aria-hidden", "true");
-    const color = kind === "profile" ? "var(--anim-profile)" : "var(--anim-open)";
+    const color = "var(--anim-profile)";
     const w = Math.max(host.clientWidth, 50), h = Math.max(host.clientHeight, 50);
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
     svg.setAttribute("preserveAspectRatio", "none");
@@ -229,30 +246,11 @@
     lab.className = "anim-label anim-label--" + kind; lab.textContent = label;
     lab.setAttribute("aria-hidden", "true");
     host.appendChild(lab);
-    if (kind === "open") {
-      // 描画 (ms) → 少し保持 → 枠もラベルも消える。
-      const fadeAt = ms + 350, fadeMs = 550;
-      svg.animate([
-        { opacity: 1, offset: 0 },
-        { opacity: 1, offset: fadeAt / (fadeAt + fadeMs) },
-        { opacity: 0, offset: 1 }
-      ], { duration: fadeAt + fadeMs, easing: EASE, fill: "forwards" })
-        .finished.then(() => svg.remove()).catch(() => svg.remove());
-      lab.animate([
-        { opacity: 0, transform: "translateY(8px)", offset: 0 },
-        { opacity: 1, transform: "translateY(0)", offset: .22 },
-        { opacity: 1, transform: "translateY(0)",
-          offset: fadeAt / (fadeAt + fadeMs) },
-        { opacity: 0, transform: "translateY(-4px)", offset: 1 }
-      ], { duration: fadeAt + fadeMs, easing: EASE, fill: "forwards" })
-        .finished.then(() => lab.remove()).catch(() => lab.remove());
-    } else {
-      lab.animate([
-        { opacity: 0, transform: "translateY(8px)" },
-        { opacity: 1, transform: "translateY(0)", offset: .35 },
-        { opacity: 1, transform: "translateY(0)" }
-      ], { duration: ms, easing: EASE, fill: "forwards" });
-    }
+    lab.animate([
+      { opacity: 0, transform: "translateY(8px)" },
+      { opacity: 1, transform: "translateY(0)", offset: .35 },
+      { opacity: 1, transform: "translateY(0)" }
+    ], { duration: ms, easing: EASE, fill: "forwards" });
   }
 
 

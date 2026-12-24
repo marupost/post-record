@@ -867,3 +867,133 @@ html[data-size-scale] main.wrap,html[data-size-scale] .site-footer .wrap{
 .profile-dialog,.tag-popup,.other-detail-popup,.play-popup,.lock-dialog{
   margin-left:auto;margin-right:auto;
 }
+
+/* ---- 大胆カラー段階⑥細部（2026-12-24 まる承認） ----
+ * Notion黄文字案B／背景色ブロック使い分け（本文C・短いものA）／
+ * プロフィール色付き文字・紫見出し／SYSTEM LISTタブ／関連卓リンク／
+ * セッション日付白文字／OPENラベル常駐（動きはanim.js）。
+ * プロフィールタブ等のUI色は背景ブロック対象外。 */
+
+/* 1. Notion黄色文字 案B（案Aスレートブラウン不採用） */
+:root[data-theme="light"]{--nt-yellow:#97700F}
+:root:not([data-theme="light"]){--nt-yellow:#FED435}
+
+/* 2. 背景色ブロック: Notion色→パレット寄せ */
+.notion-block-bg--gray,.notion-bg--gray,.talk-callout.notion-block--gray{--nbc:#3A5167}
+.notion-block-bg--brown,.notion-bg--brown,.talk-callout.notion-block--brown{--nbc:#6B5A52}
+.notion-block-bg--orange,.notion-bg--orange,.talk-callout.notion-block--orange{--nbc:#FA973F}
+.notion-block-bg--yellow,.notion-bg--yellow,.talk-callout.notion-block--yellow{--nbc:#FED435}
+.notion-block-bg--green,.notion-bg--green,.talk-callout.notion-block--green{--nbc:#1E8A6E}
+.notion-block-bg--blue,.notion-bg--blue,.talk-callout.notion-block--blue{--nbc:#00A5C3}
+.notion-block-bg--purple,.notion-bg--purple,.talk-callout.notion-block--purple{--nbc:#8356C7}
+.notion-block-bg--pink,.notion-bg--pink,.talk-callout.notion-block--pink{--nbc:#D94F8A}
+.notion-block-bg--red,.notion-bg--red,.talk-callout.notion-block--red{--nbc:#D65468}
+/* C: 本文・長文ブロックは枠＋左バーだけ、塗りなし */
+[class*="notion-block-bg--"]:not(.talk-callout):not(.profile-tab-panel):not(.profile-tab-btn):not(.talk-tab-btn){
+  background:transparent!important;
+  border:2px solid var(--bold-n4);border-left:10px solid var(--nbc);
+  border-radius:4px;padding:10px 14px!important;color:inherit!important;
+  box-shadow:none;
+}
+:root:not([data-theme="light"]) [class*="notion-block-bg--"]:not(.talk-callout):not(.profile-tab-panel):not(.profile-tab-btn):not(.talk-tab-btn){
+  border-color:var(--bold-b4);border-left-color:var(--nbc);
+}
+[class*="notion-block-bg--"]:not(.talk-callout) strong{color:inherit!important}
+/* A: 短いコールアウトはパレット単色べた塗り
+ * （文字色指定コールアウトも従来通り面で見せるため同じ扱い） */
+.talk-callout[class*="notion-block-bg--"],
+.talk-callout[class*="notion-block--"]{
+  background:var(--nbc)!important;
+  border:2px solid var(--bold-n4);border-radius:4px;
+  box-shadow:4px 4px 0 var(--bold-n4);color:#fff;
+}
+.talk-callout:is(.notion-block-bg--yellow,.notion-block--yellow,
+  .notion-block-bg--orange,.notion-block--orange){color:var(--bold-n4)}
+:root:not([data-theme="light"]) .talk-callout[class*="notion-block-bg--"],
+:root:not([data-theme="light"]) .talk-callout[class*="notion-block--"]{
+  border-color:var(--bold-b4);box-shadow:4px 4px 0 #111;
+}
+.talk-callout[class*="notion-block-bg--"] :is(.talk-text,.talk-heading,.talk-quote-text),
+.talk-callout[class*="notion-block--"] :is(.talk-text,.talk-heading,.talk-quote-text){
+  color:inherit;
+}
+.talk-callout[class*="notion-block-bg--"] :is(strong,a),
+.talk-callout[class*="notion-block--"] :is(strong,a){color:inherit!important}
+/* A: 文中の背景ハイライトはパレット単色べた塗り */
+[class*="notion-bg--"]{
+  background:var(--nbc)!important;color:#fff;
+  padding:0 5px;border-radius:3px;
+}
+.notion-bg--yellow,.notion-bg--orange{color:var(--bold-n4)}
+[class*="notion-bg--"] :is(strong,a){color:inherit!important}
+
+/* 3. プロフィール: 色付き文字は元のNotion色、段落先頭の太字見出し
+ * だけ紫（Notion通り）。他色見出し・本文太字は元の色を継承する。 */
+.profile-dialog .profile-tab-panel strong{color:inherit!important}
+:root[data-theme="light"] .profile-dialog .profile-tab-panel
+  p:not([class*="notion-block--"]):not([class*="notion-block-bg--"])>strong:first-child{
+  color:#8356C7!important;
+}
+:root:not([data-theme="light"]) .profile-dialog .profile-tab-panel
+  p:not([class*="notion-block--"]):not([class*="notion-block-bg--"])>strong:first-child{
+  color:#C4A8F5!important;
+}
+
+/* 4. SYSTEM LISTのGM/PLタブ: TALKタブ風（平行四辺形＋太枠＋硬影） */
+.profile-dialog .profile-tab-panel .talk-tabs{gap:10px;flex-wrap:wrap;padding:2px 4px 4px}
+.profile-dialog .profile-tab-panel .talk-tabs .talk-tab-btn{
+  border-radius:0;transform:skewX(-12deg);
+  border:2px solid var(--bold-n4);box-shadow:3px 3px 0 var(--bold-n4);
+  padding:5px 16px;font-weight:700;
+  background:var(--bold-b4);color:var(--bold-n4);
+}
+.profile-dialog .profile-tab-panel .talk-tabs .talk-tab-btn:hover{
+  background:var(--bold-b4);color:var(--bold-n4);
+}
+:root[data-theme="light"] .profile-dialog .profile-tab-panel .talk-tabs .talk-tab-btn.active{
+  background:var(--bold-coral);color:var(--bold-b4);border-color:var(--bold-n4);
+}
+:root:not([data-theme="light"]) .profile-dialog .profile-tab-panel .talk-tabs .talk-tab-btn{
+  background:var(--bold-navy);color:var(--bold-b4);
+  border-color:var(--bold-b4);box-shadow:3px 3px 0 #111;
+}
+:root:not([data-theme="light"]) .profile-dialog .profile-tab-panel .talk-tabs .talk-tab-btn:hover{
+  background:var(--bold-navy);color:var(--bold-b4);
+}
+:root:not([data-theme="light"]) .profile-dialog .profile-tab-panel .talk-tabs .talk-tab-btn.active{
+  background:var(--bold-mustard);color:var(--bold-n4);border-color:var(--bold-n4);
+}
+
+/* 5. 関連卓リンク（作品リスト／関係よそPC／関係者も同様）:
+ * 背景・枠・影なし、文字色だけ。ホバーはパレット色。 */
+.memo-relation-chip{
+  background:none!important;border:0!important;box-shadow:none!important;
+  padding:0!important;border-radius:0!important;transform:none!important;
+}
+:root[data-theme="light"] .memo-relation-row--workIds{--rel-color:#00A5C3;--rel-hover:#007A94}
+:root[data-theme="light"] .memo-relation-row--recordIds{--rel-color:#D65468;--rel-hover:#C24358}
+:root[data-theme="light"] .memo-relation-row--otherIds{--rel-color:#8356C7;--rel-hover:#8356C7}
+:root[data-theme="light"] .memo-relation-row--peopleIds{--rel-color:#1E8A6E;--rel-hover:#177A5E}
+:root:not([data-theme="light"]) .memo-relation-row--workIds{--rel-color:#00A5C3;--rel-hover:#4FC3D9}
+:root:not([data-theme="light"]) .memo-relation-row--recordIds{--rel-color:#D65468;--rel-hover:#EE8FA0}
+:root:not([data-theme="light"]) .memo-relation-row--otherIds{--rel-color:#8356C7;--rel-hover:#C4A8F5}
+:root:not([data-theme="light"]) .memo-relation-row--peopleIds{--rel-color:#1E8A6E;--rel-hover:#3ECF9E}
+button.memo-relation-chip:hover,button.memo-relation-chip:focus-visible{
+  color:var(--rel-hover)!important;background:none!important;
+}
+
+/* 6. セッションカード日付: コーラルチップなし、カバー上の白文字＋影
+ * （現行もこの形。段階⑥で明示して固定する） */
+.session-cover-date{
+  background:none!important;border:0!important;box-shadow:none!important;
+  padding:0!important;color:#ffffff!important;
+  text-shadow:0 1px 4px rgb(0 0 0 / .85),0 0 10px rgb(0 0 0 / .55)!important;
+}
+
+/* 7. OPENラベル常駐: 周り枠線なし（枠はanim.js側で出さない）。
+ * 本文に被らないよう開封後は上にラベル分の余白を取る。 */
+.cushion-gate--open{margin-top:20px}
+.anim-label--open{top:-16px}
+@media (prefers-reduced-motion:reduce){
+  .anim-label--open{animation:none!important;transition:none!important}
+}
