@@ -1,0 +1,128 @@
+/* POST LOG 大胆カラーリデザイン 段階①：背景（2026-12-24 まる許可）
+ * 範囲は背景だけ。B4地＋薄格子＋端っこモチーフ（Lループ）、
+ * PC詳細ヒーローの色面＋巨大台詞、上下区切り線。
+ * カード／タグ／名前プレート／全体／ダークD1は後段で扱う。
+ * 色は参考パレット限定（PC色は色面1枚だけ例外）。 */
+:root{
+  --bold-slate:#3A5167; --bold-navy:#2F465C; --bold-teal:#00A5C3;
+  --bold-mustard:#FED435; --bold-coral:#D65468; --bold-orange:#FA973F;
+  --bold-b4:#FAFAF8; --bold-n4:#2B2B2B;
+}
+/* ---- 地：B4＋薄格子（ライト）／ネイビー寄り＋薄格子（ダーク） ---- */
+:root[data-theme="light"]{ --bg:var(--bold-b4); --bg-panel:var(--bold-b4); --card:var(--bold-b4); }
+body{
+  background-color:var(--bold-b4);
+  background-image:
+    linear-gradient(rgba(58,81,103,.10) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(58,81,103,.10) 1px,transparent 1px),
+    linear-gradient(rgba(58,81,103,.16) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(58,81,103,.16) 1px,transparent 1px);
+  background-size:28px 28px,28px 28px,140px 140px,140px 140px;
+}
+:root:not([data-theme="light"]) body{
+  background-color:var(--bold-navy);
+  background-image:
+    linear-gradient(rgba(250,250,248,.07) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(250,250,248,.07) 1px,transparent 1px),
+    linear-gradient(rgba(250,250,248,.11) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(250,250,248,.11) 1px,transparent 1px);
+  background-size:28px 28px,28px 28px,140px 140px,140px 140px;
+}
+/* ---- 端っこモチーフ（bold.js が注入、Lループ） ---- */
+#bold-motifs{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+#bold-motifs .bold-motif{position:absolute;width:52px;height:52px;opacity:.92;
+  filter:drop-shadow(3px 3px 0 rgba(43,43,43,.18))}
+#bold-motifs svg{width:100%;height:100%;display:block}
+body:has(#tab-detail.active .pc-hero) #bold-motifs{display:none!important}
+@media (max-width:900px){
+  #bold-motifs .bold-motif{width:36px;height:36px;opacity:.75}
+  #bold-motifs .bold-motif:nth-child(even){display:none}
+}
+/* 本文がモチーフの下に潜らないよう、内容側を前面に */
+.site-header,main,.site-footer{position:relative;z-index:2}
+/* ---- PC詳細ヒーロー：全幅背景＋色面＋格子＋上下区切り線 ---- */
+.pc-hero{
+  width:100vw;margin-left:calc(50% - 50vw);
+  padding-left:max(16px,calc((100vw - 1044px)/2));
+  padding-right:max(16px,calc((100vw - 1044px)/2));
+  border-top:5px solid #161616;border-bottom:5px solid #161616;
+  background-color:var(--bold-b4);
+  background-image:
+    linear-gradient(115deg,var(--bold-coral) 0 17%,transparent 17.2%),
+    linear-gradient(245deg,var(--bold-navy) 0 15%,transparent 15.2%),
+    linear-gradient(25deg,var(--bold-teal) 0 12%,transparent 12.2%),
+    linear-gradient(335deg,var(--bold-mustard) 0 13%,transparent 13.2%),
+    linear-gradient(160deg,transparent 62%,var(--pc-color,var(--bold-orange)) 62.2% 72%,transparent 72.2%),
+    linear-gradient(rgba(58,81,103,.14) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(58,81,103,.14) 1px,transparent 1px);
+  background-size:100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,56px 56px,56px 56px;
+}
+:root:not([data-theme="light"]) .pc-hero{
+  border-top-color:#f4f1e6;border-bottom-color:#f4f1e6;
+  background-color:#22384c;
+  background-image:
+    linear-gradient(115deg,var(--bold-coral) 0 17%,transparent 17.2%),
+    linear-gradient(245deg,var(--bold-slate) 0 15%,transparent 15.2%),
+    linear-gradient(25deg,#007A94 0 12%,transparent 12.2%),
+    linear-gradient(335deg,var(--bold-mustard) 0 13%,transparent 13.2%),
+    linear-gradient(160deg,transparent 62%,var(--pc-color,var(--bold-orange)) 62.2% 72%,transparent 72.2%),
+    linear-gradient(rgba(250,250,248,.10) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(250,250,248,.10) 1px,transparent 1px);
+  background-size:100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,56px 56px,56px 56px;
+}
+.pc-hero::before{display:none}
+/* ---- 巨大台詞（D1基本／D3コラージュ／名前デカデカ） ---- */
+.pc-stage{position:relative}
+.pc-quotes{position:absolute;inset:0;left:-62vw;right:-62vw;top:0;bottom:0;
+  z-index:0;display:block;pointer-events:none;overflow:hidden}
+.pc-quote{
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Zen Maru Gothic",sans-serif;
+  font-weight:900;color:var(--bold-n4);opacity:1;line-height:1.08;
+  letter-spacing:.01em;text-shadow:.045em .045em 0 var(--bold-teal);
+  white-space:pre-line;word-break:keep-all;
+}
+:root:not([data-theme="light"]) .pc-quote{color:var(--bold-b4);
+  text-shadow:.045em .045em 0 var(--bold-coral)}
+/* D1：1台詞（または短い2台詞）を大きく横書き、改行反映、一定サイズで見切れ */
+.pc-hero.bold-d1 .pc-quotes{display:grid;place-items:center;align-content:center;gap:.08em}
+.pc-hero.bold-d1 .pc-quote{position:static;display:block;width:auto;height:auto;text-align:center;
+  font-size:clamp(84px,13.5vw,196px);transform:rotate(-3deg)}
+.pc-hero.bold-d1 .pc-quote-col{display:block;writing-mode:horizontal-tb;
+  max-height:none;white-space:pre-line}
+.pc-hero.bold-d1 .pc-quote-col:nth-child(even){transform:rotate(2.5deg)}
+/* D3：先頭3台詞を散らす（先頭が一番強い） */
+.pc-hero.bold-d3 .pc-quote--slot{position:absolute;width:auto;height:auto;
+  writing-mode:horizontal-tb;opacity:1;transform:none;transition:none;
+  font-size:clamp(64px,9.5vw,148px)}
+.pc-hero.bold-d3 .pc-quote--slot-0{top:6%;left:16%;right:auto;max-width:76%;
+  transform:rotate(-4deg);text-shadow:.045em .045em 0 var(--bold-mustard)}
+.pc-hero.bold-d3 .pc-quote--slot-1{top:40%;left:24%;right:auto;max-width:70%;
+  transform:rotate(2.5deg);font-size:clamp(52px,7.5vw,116px);
+  text-shadow:.045em .045em 0 var(--bold-coral)}
+.pc-hero.bold-d3 .pc-quote--slot-2{bottom:5%;left:14%;right:auto;max-width:74%;
+  transform:rotate(-2deg);font-size:clamp(52px,7.5vw,116px)}
+.pc-hero.bold-d3 .pc-quote--slot-3,.pc-hero.bold-d3 .pc-quote--slot-4,
+.pc-hero.bold-d3 .pc-quote--slot-5,.pc-hero.bold-d3 .pc-quote--slot-6,
+.pc-hero.bold-d3 .pc-quote--slot-7{display:none}
+.pc-hero.bold-d3 .pc-quote-text{white-space:pre-line}
+/* 台詞なし：名前を横文字でデカデカ（bold.js が注入） */
+.bold-giant-name{position:absolute;inset:0;display:grid;place-items:center;
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;font-weight:900;
+  font-size:clamp(84px,14vw,210px);line-height:1;color:var(--bold-n4);
+  text-shadow:.045em .045em 0 var(--bold-mustard);transform:rotate(-3deg);
+  white-space:nowrap;pointer-events:none;z-index:0}
+:root:not([data-theme="light"]) .bold-giant-name{color:var(--bold-b4)}
+@media (max-width:900px){
+  .pc-hero{padding-left:12px;padding-right:12px}
+  .pc-hero.bold-d1 .pc-quote{font-size:clamp(64px,19vw,120px)}
+  .pc-hero.bold-d3 .pc-quote--slot{font-size:clamp(48px,15vw,96px)}
+  .pc-hero.bold-d3 .pc-quote--slot-1,.pc-hero.bold-d3 .pc-quote--slot-2{font-size:clamp(40px,12vw,80px)}
+  .bold-giant-name{font-size:clamp(64px,20vw,130px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .pc-quote{animation:none!important;transition:none!important}
+}
+
+/* 既存のPCカラー台詞色より優先（段階①は黒ゴシック＋色影） */
+:root[data-theme="light"] .pc-hero .pc-quote{color:var(--bold-n4)}
+:root:not([data-theme="light"]) .pc-hero .pc-quote{color:var(--bold-b4)}
