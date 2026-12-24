@@ -1058,3 +1058,53 @@ button.memo-relation-chip:hover,button.memo-relation-chip:focus-visible{
   width:24px;height:24px;line-height:24px;text-align:center;
   font-size:14px;margin-top:1px;
 }
+
+/* ---- YOU詳細タブのカラー更新漏れ（2026-12-24 まる報告） ----
+ * 人物詳細（よその子／記録／関係PC／伏せ／絵／遊び）と
+ * よその子詳細（記録／絵／メモ／関係PC）のタブだけ旧カラー
+ * （赤い角丸ピル＋白地角丸枠）のままだった。SYSTEM LISTの
+ * GM/PLタブと同じ形に揃える: 平行四辺形＋太枠＋硬影、
+ * 選択中ライト コーラル地白文字／ダーク マスタード地薄黒文字。
+ * 旧CSSの .detail-tabs .talk-tab-btn:nth-child(...).active
+ * （位置ごとの赤/青/黄）に勝つため !important で当てる。
+ * サブタブ・集合タブ・表示形式・小分類タブは下線／平行四辺形の
+ * 現行言語に更新済みのため触らない。用語ポップアップにタブは無い。 */
+.person-tab-grid{gap:10px;padding:2px 4px 6px}
+.detail-tabs-wrap .detail-tabs{gap:10px;padding:2px 4px 6px}
+:is(.person-tab-grid,.detail-tabs) .talk-tab-btn{
+  border-radius:0!important;transform:skewX(-12deg);
+  border:2px solid var(--bold-n4)!important;
+  box-shadow:3px 3px 0 var(--bold-n4)!important;
+  background:var(--bold-b4)!important;color:var(--bold-n4)!important;
+  font-weight:700;
+  transition:background .15s,color .15s,transform .15s,box-shadow .15s;
+}
+:is(.person-tab-grid,.detail-tabs) .talk-tab-btn:hover{
+  background:color-mix(in srgb,var(--bold-mustard) 38%,var(--bold-b4))!important;
+  color:var(--bold-n4)!important;
+  transform:skewX(-12deg) translate(-1px,-1px);
+  box-shadow:4px 4px 0 var(--bold-n4)!important;
+}
+:is(.person-tab-grid,.detail-tabs) .talk-tab-btn:focus-visible{
+  outline:2px solid var(--bold-mustard);outline-offset:3px;
+}
+:root[data-theme="light"] :is(.person-tab-grid,.detail-tabs) .talk-tab-btn.active{
+  background:var(--bold-coral)!important;color:var(--bold-b4)!important;
+  border-color:var(--bold-n4)!important;
+}
+:root:not([data-theme="light"]) :is(.person-tab-grid,.detail-tabs) .talk-tab-btn{
+  background:var(--bold-navy)!important;color:var(--bold-b4)!important;
+  border-color:var(--bold-b4)!important;box-shadow:3px 3px 0 #111!important;
+}
+:root:not([data-theme="light"]) :is(.person-tab-grid,.detail-tabs) .talk-tab-btn:hover{
+  background:var(--bold-slate)!important;color:var(--bold-b4)!important;
+  box-shadow:4px 4px 0 #111!important;
+}
+:root:not([data-theme="light"]) :is(.person-tab-grid,.detail-tabs) .talk-tab-btn.active{
+  background:var(--bold-mustard)!important;color:var(--bold-n4)!important;
+  border-color:var(--bold-n4)!important;
+}
+@media (prefers-reduced-motion:reduce){
+  :is(.person-tab-grid,.detail-tabs) .talk-tab-btn{transition:none}
+  :is(.person-tab-grid,.detail-tabs) .talk-tab-btn:hover{transform:skewX(-12deg)}
+}
