@@ -693,3 +693,41 @@ button.cal-entry--movie{background:var(--bold-coral);border-color:var(--bold-n4)
   .detail-back .share-copy-btn{height:42px}
   .detail-back .lock-btn{min-height:42px}
 }
+
+/* ---- 段階⑤：ダーク D1 ネイビー地（2026-12-24 まる許可） ----
+ * 見本 v53 D1 の変数をそのまま採用。地は一段暗いネイビー #22384C、
+ * カードはネイビー #2F465C（ホバー/浮きはスレート #3A5167）、
+ * 文字は B4 系、アクセントはマスタード。ライトは不変。
+ * 段階⑥（Notion黄文字・背景ブロック等）は含まない。 */
+:root:not([data-theme="light"]){
+  --ink:#FAFAF8; --ink-strong:#FAFAF8; --ink-soft:#E6E7E6;
+  --accent:#FED435; --accent-text:#FED435; --accent-dim:#FED435;
+  --accent-soft:rgb(254 212 53 / .14); --accent-glow:rgb(254 212 53 / .22);
+  --on-accent:#2B2B2B;
+  --grid-line:rgb(230 231 230 / .07); --hover-wash:rgb(230 231 230 / .07);
+  --bar-track:rgb(230 231 230 / .18);
+  --line:rgb(230 231 230 / .38); --line-strong:#E6E7E6;
+  --bg:#22384C; --bg-panel:#2F465C; --card:#2F465C; --card-hover:#3A5167;
+  --raised:#3A5167; --deep:#22384C; --callout:#2F465C;
+  --panel-92:rgb(47 70 92 / .94); --panel-wide:rgb(47 70 92 / .88);
+  --muted:#C9D2D9; --faint:#AFC0CC;
+  --nt-gray:#C9D2D9; --nt-brown:#E0B48F;
+}
+:root:not([data-theme="light"]) body{background-color:#22384C;color:var(--ink)}
+/* カードはネイビー地（段階②のスレート地から D1 へ） */
+:root:not([data-theme="light"]) :is(.card,.session-card,.memo-card,.tag-card,
+    .you-card,.link-card,.childdb-grid-card,.update-pc-card,
+    .person-record-card,.hero-card,.pc-float-card,.pc-preview){
+  background:#2F465C;color:#E6E7E6;
+}
+/* カレンダー：セルはカード色、今日はマスタード枠＋コーラル影 */
+:root:not([data-theme="light"]) .cal-day{background:#2F465C}
+:root:not([data-theme="light"]) .cal-day--today{
+  background:#2F465C;border-color:var(--bold-mustard);
+  box-shadow:4px 4px 0 var(--bold-coral);
+}
+:root:not([data-theme="light"]) .you-bar{background:#22384C}
+/* プロフィール内側パネルはネイビー地・淡い灰白文字 */
+:root:not([data-theme="light"]) .profile-dialog .profile-tab-panel{
+  background:#2F465C;color:#E6E7E6;
+}
