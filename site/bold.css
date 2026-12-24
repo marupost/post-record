@@ -249,12 +249,16 @@ button.badge:hover,button.badge:focus-visible,
   box-shadow:4px 4px 0 var(--bold-n4);
 }
 /* ---- Voice：白地・平行四辺形ボタン（アイコンだけ色付き）＋四角吹き出し ---- */
+/* ボタンは少し小さくして通常カード幅で3列に収める（まる 2026-12-24） */
+.anim-voice-icons{gap:6px}
 .anim-voice-btn{
   background:var(--bold-b4);color:var(--bold-n4);
   border:2px solid var(--bold-n4);border-radius:0;
   transform:skewX(-12deg);box-shadow:3px 3px 0 var(--bold-n4);
-  padding:5px 14px;
+  padding:4px 8px;gap:4px;min-width:0;height:38px;
 }
+.anim-voice-btn .anim-voice-svg{width:20px;height:20px}
+@media (max-width:600px){.anim-voice-btn{min-width:44px;height:44px}}
 .anim-voice-btn:hover{transform:skewX(-12deg) translateY(-1px)}
 .anim-voice-btn.is-active{
   background:var(--bold-b4);color:var(--bold-n4);
