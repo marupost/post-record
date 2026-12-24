@@ -165,9 +165,6 @@ body:has(#tab-detail.active .pc-hero) #bold-motifs{display:none!important}
   .pc-hero.bold-d3 .pc-quote--slot-2{font-size:52px;top:76%}
   .bold-giant-name{font-size:95px;top:46%}
 }
-@media (prefers-reduced-motion:reduce){
-  .pc-quote{animation:none!important;transition:none!important}
-}
 
 /* 既存のPCカラー台詞色より優先（段階①は黒ゴシック＋色影） */
 :root[data-theme="light"] .pc-hero.bold-d1 .pc-quote:first-child,
@@ -210,9 +207,6 @@ body:has(#tab-detail.active .pc-hero) #bold-motifs{display:none!important}
 :is(.session-card,.memo-card,.tag-card,.you-card,.link-card):hover,
 :is(.session-card,.memo-card,.tag-card,.you-card,.link-card):focus-visible,
 :is(.session-card,.memo-card,.tag-card,.you-card,.link-card):focus-within{transform:rotate(0deg)}
-@media (prefers-reduced-motion:reduce){
-  :is(.session-card,.memo-card,.tag-card,.you-card,.link-card,.pc-float-card){transform:none}
-}
 /* ---- 見出しチップ（PC詳細カード）：平行四辺形・左端先端を本文左端に ---- */
 .pc-float-card .pc-card-title{
   display:inline-block;transform:skewX(-12deg);transform-origin:left center;
@@ -335,9 +329,6 @@ html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-pop{
 html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-below.is-pop{
   animation:bold-bubble-down .3s cubic-bezier(.22,.8,.32,1) both;transform-origin:50% 0;
 }
-@media (prefers-reduced-motion:reduce){
-  html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-pop{animation:none}
-}
 @media (max-width:640px){
   html[data-voice-line="hover-bubble"] .anim-voice-line--floating{
     padding:30px 34px 38px;max-width:min(330px,calc(100vw - 24px));
@@ -357,7 +348,6 @@ html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-below.is-pop{
     height .48s cubic-bezier(.22,1,.36,1),border-color .3s ease,opacity .2s ease;
 }
 .pc-select-frame.no-anim{transition:none}
-@media (prefers-reduced-motion:reduce){.pc-select-frame{transition:none}}
 /* ---- 検索・フィルターは下線だけ（小分類は現行維持） ---- */
 .list-controls .search input,.list-controls .pc-filter-reset,.list-controls .pc-filter-tab{
   background:transparent!important;border:0!important;border-bottom:3px solid var(--bold-teal)!important;
@@ -996,9 +986,9 @@ button.memo-relation-chip:hover,button.memo-relation-chip:focus-visible{
  * 本文に被らないよう開封後は上にラベル分の余白を取る。 */
 .cushion-gate--open{margin-top:20px}
 .anim-label--open{top:-16px}
-@media (prefers-reduced-motion:reduce){
-  .anim-label--open{animation:none!important;transition:none!important}
-}
+/* reduced-motionでも、まるが選んだ動き・傾きは見せる（2026-12-25）。
+ * ここに transition/animation/transform:none を足すと、まるのPCで
+ * アニメーションが消える（ヘッダーピル・OPEN開封で実証）。 */
 
 /* ---- スマホ4件修正（2026-12-24 まる実機報告） ---- */
 /* 1. 名前プレート: 縦積み幅では絶対配置をやめ、カード列の後に
@@ -1110,10 +1100,6 @@ button.memo-relation-chip:hover,button.memo-relation-chip:focus-visible{
   background:var(--bold-mustard)!important;color:var(--bold-n4)!important;
   border-color:var(--bold-n4)!important;
 }
-@media (prefers-reduced-motion:reduce){
-  :is(.person-tab-grid,.detail-tabs) .talk-tab-btn{transition:none}
-  :is(.person-tab-grid,.detail-tabs) .talk-tab-btn:hover{transform:skewX(-12deg)}
-}
 
 /* ---- 立ち絵を大きく（2026-12-24 まる報告） ----
  * 原因: 中心カードの幅上限（単独520px／複数88%・500px／スマホ340px）で
@@ -1147,3 +1133,11 @@ button.memo-relation-chip:hover,button.memo-relation-chip:focus-visible{
  * （PCプレビュー等）も壊さず、ページ自体の横スクロールだけ止める。
  * 表・ヘッダータブ等の内側横スクロールは従来どおり。 */
 html,body{overflow-x:clip}
+
+/* ---- 鍵付き合言葉フォームの幅（2026-12-25 まる報告） ----
+ * 入力欄・ヒントが max-width:360px で左寄りに短く折り返していた。
+ * 警告画像と同じ中央に、読みやすい幅（最大560px）で置く。 */
+.lock-form{max-width:560px;margin:16px auto;text-align:left}
+.lock-form label{max-width:none}
+.lock-form .lock-hint{max-width:none}
+.lock-dialog .lock-hint{max-width:none}

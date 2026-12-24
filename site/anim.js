@@ -211,8 +211,11 @@
       lab.className = "anim-label anim-label--open"; lab.textContent = label;
       lab.setAttribute("aria-hidden", "true");
       host.appendChild(lab);
-      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (!reduce) {
+      // まるのPCは reduced-motion 設定でも、選んだ開封の動きは
+      // 見せる（2026-12-25 まる報告: 鍵付き成功時のOPEN
+      // アニメーションが無くなっていた）。PROFILEラベルと同じく
+      // reduced-motion でもスライドさせる。
+      {
         const w = Math.max(host.clientWidth, 50);
         const slide = Math.min(300, Math.max(120, w * .34));
         lab.animate([
