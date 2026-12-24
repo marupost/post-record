@@ -495,3 +495,49 @@ html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-below.is-pop{
 :root:not([data-theme="light"]) :is(.sub-tab,.tag-sub-tab,.you-group-tab,.session-view-btn).active{
   color:var(--bold-b4)!important;
 }
+/* ---- 段階③: 名前プレート（2026-12-24 まる許可） ----
+ * 見本v53: 名前カードをやめ、下中央にN4プレート（-2°傾き、
+ * PCカラーの硬い影、読みは小さいPCカラー文字、バッジは名前の下）。
+ * 左上のシステム/状態プレート（「その他」等）は削除。
+ * 元の名前カードは読み上げ用に視覚だけ隠す。 */
+.pc-hero>.pc-plate{display:none!important}
+.pc-hero .pc-card-name{
+  position:absolute!important;width:1px;height:1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;padding:0!important;
+  border:0!important;box-shadow:none!important;
+}
+.pc-hero>.bold-nameplate{
+  position:absolute;z-index:10;left:50%;bottom:34px;
+  transform:translateX(-50%) rotate(-2deg);
+  max-width:min(92%,720px);
+  background:var(--bold-n4);color:var(--bold-b4);
+  padding:10px 36px 12px;text-align:center;pointer-events:none;
+  font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+  font-size:32px;font-weight:900;letter-spacing:.08em;line-height:1.25;
+  overflow-wrap:anywhere;
+  box-shadow:8px 8px 0 var(--pc-color,var(--bold-mustard));
+}
+.bold-nameplate small{
+  display:block;font-size:11px;font-weight:700;letter-spacing:.4em;
+  color:var(--pc-color,var(--bold-mustard));margin-bottom:2px;
+}
+.bold-nameplate .bold-badges{
+  display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px;
+}
+.bold-nameplate .bold-badges .badge{
+  font-size:11px;padding:2px 10px;transform:skewX(-12deg);
+  border:1.5px solid var(--bold-n4);border-radius:0;font-weight:800;
+  letter-spacing:.02em;line-height:1.6;
+}
+:root:not([data-theme="light"]) .pc-hero>.bold-nameplate{
+  border:2px solid var(--bold-b4);
+}
+.pc-hero .pc-sticker{bottom:110px}
+.pc-hero .pc-illust-selector{position:relative;z-index:11}
+@media (max-width:640px){
+  .pc-hero>.bold-nameplate{
+    bottom:18px;font-size:20px;padding:7px 20px 9px;
+    box-shadow:5px 5px 0 var(--pc-color,var(--bold-mustard));
+  }
+  .pc-hero .pc-sticker{bottom:92px}
+}

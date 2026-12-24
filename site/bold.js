@@ -1,4 +1,4 @@
-/* POST LOG 大胆カラーリデザイン 段階①背景＋段階②カード/タグ
+/* POST LOG 大胆カラーリデザイン 段階①背景＋段階②カード/タグ＋段階③名前プレート
  * （2026-12-24 まる許可）
  * 段階①: 端っこモチーフ（Lループ）とPC詳細の巨大台詞の形決め。
  * 段階②: 色指定のないタグへのパレット色割り当て、PC選択枠の移動、
@@ -160,7 +160,7 @@
     var prev = "";
     document.querySelectorAll(
       ".session-tag,.memo-label--tag,.memo-card-hover-tags .badge," +
-      ".tag-card-hash,.badge-row .badge,.detail-tags .badge"
+      ".tag-card-hash,.badge-row .badge,.detail-tags .badge,.bold-badges .badge"
     ).forEach(function (chip) {
       if ((chip.className || "").indexOf("notion-color--") >= 0) { prev = ""; return; }
       if (chip.dataset.boldTag) { prev = chip.dataset.boldTag; return; }
@@ -225,8 +225,44 @@
       card.insertBefore(t, card.firstChild);
     });
   }
+  /* ---- 段階③: 名前プレート（下中央N4、バッジは名前の下） ----
+   * 表示済みDOM（名前・読み・バッジ）から作る。鍵付き等で名前が
+   * 伏せられている場合は作らない（元の名前カードも隠れたまま）。 */
+  function nameplate(hero) {
+    var nameEl = hero.querySelector(".pc-card-name .pc-name");
+    var name = nameEl ? nameEl.textContent.trim() : "";
+    var old = hero.querySelector(".bold-nameplate");
+    if (!name || /[\u{1F512}\uFF0A*\u30FB]{1}/u.test(name) && /[＊*・]{3,}|🔒/.test(name)) {
+      if (old) old.remove();
+      return;
+    }
+    var readingEl = hero.querySelector(".pc-card-name .pc-reading");
+    var reading = readingEl ? readingEl.textContent.trim() : "";
+    var badgeRow = hero.querySelector(".pc-card-name .badge-row");
+    var badges = badgeRow && badgeRow.textContent.trim() ? badgeRow.innerHTML : "";
+    var key = name + "\u0001" + reading + "\u0001" + (badgeRow ? badgeRow.textContent.trim() : "");
+    if (old && old.dataset.boldKey === key) return;
+    if (old) old.remove();
+    var plate = document.createElement("div");
+    plate.className = "bold-nameplate";
+    plate.setAttribute("aria-hidden", "true");
+    plate.dataset.boldKey = key;
+    if (reading) {
+      var small = document.createElement("small");
+      small.textContent = reading;
+      plate.appendChild(small);
+    }
+    plate.appendChild(document.createTextNode(name));
+    if (badges) {
+      var bc = document.createElement("div");
+      bc.className = "bold-badges";
+      bc.innerHTML = badges;
+      plate.appendChild(bc);
+    }
+    hero.appendChild(plate);
+  }
   function scan() {
-    document.querySelectorAll(".pc-hero").forEach(function (h) { classifyHero(h); fitHero(h); fitQuotes(h); });
+    document.querySelectorAll(".pc-hero").forEach(function (h) { classifyHero(h); fitHero(h); fitQuotes(h); nameplate(h); });
     headingChips();
     colourTags();
     voiceBubbleShape();
