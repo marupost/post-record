@@ -257,13 +257,14 @@ button.badge:hover,button.badge:focus-visible,
 }
 .anim-voice-btn:hover{transform:skewX(-12deg) translateY(-1px)}
 .anim-voice-btn.is-active{
-  background:var(--bold-mustard);color:var(--bold-n4);
+  background:var(--bold-b4);color:var(--bold-n4);
   transform:skewX(-12deg) translate(1px,1px);box-shadow:1px 1px 0 var(--bold-n4);
 }
-.anim-voice-btn .anim-voice-no{color:var(--bold-n4)}
+.anim-voice-btn:focus-visible{background:var(--bold-b4);outline:3px solid var(--voice-accent);outline-offset:2px}
+.anim-voice-btn .anim-voice-no,.anim-voice-btn.is-active .anim-voice-no{color:var(--bold-n4)}
 .anim-voice-btn .anim-voice-svg-fill{fill:var(--voice-accent)}
 .anim-voice-btn .anim-voice-svg-dot{fill:var(--bold-b4)}
-.anim-voice-btn.is-active .anim-voice-svg-dot{fill:var(--bold-mustard)}
+.anim-voice-btn.is-active .anim-voice-svg-dot{fill:var(--bold-b4)}
 /* 見本 v21〜v24 の角ばったコミック風吹き出し:
    N4地を clip-path の多角形で切り、内側5pxに白地の同じ多角形を重ねて
    黒枠にする（丸みなし）。しっぽは多角形の一部。下表示時は上下反転して
