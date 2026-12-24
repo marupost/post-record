@@ -1320,3 +1320,61 @@ html,body{overflow-x:clip}
 .session-timeline-entry:has(>summary>.session-timeline-dot--1)::before{background:#00A5C3!important}
 .session-timeline-entry:has(>.session-timeline-dot--2)::before,
 .session-timeline-entry:has(>summary>.session-timeline-dot--2)::before{background:#FED435!important}
+
+/* ---- コールアウト表示ルール（2026-12-25 まる承認） ----
+ * 背景色コールアウト: 1行・1段落=塗りつぶし（段階⑥のまま）、
+ * 改行あり or 2段落以上=左バー（--bar）。
+ * 背景色なし（文字色のみ・色なし）=枠線だけ（--frame）。
+ * 判定は app.js calloutDisplayClass。吹き出し化コールアウトは対象外。 */
+.talk-callout.talk-callout--bar{
+  background:transparent!important;
+  border:2px solid var(--bold-n4);border-left:10px solid var(--nbc);
+  border-radius:4px;box-shadow:none;color:inherit;
+}
+:root:not([data-theme="light"]) .talk-callout.talk-callout--bar{
+  border-color:var(--bold-b4);border-left-color:var(--nbc);
+}
+.talk-callout.talk-callout--bar :is(.talk-text,.talk-heading,.talk-quote-text,
+  .talk-toggle > summary,.talk-li,.talk-caption,.talk-quote){
+  color:inherit!important;
+}
+.talk-callout.talk-callout--bar :is(strong,a){color:inherit!important}
+.talk-callout.talk-callout--frame{
+  background:transparent!important;box-shadow:none;color:inherit;
+}
+/* 文字色のみのコールアウトは、その色の枠線だけ出す */
+.talk-callout.talk-callout--frame[class*="notion-block--"]{border:2px solid var(--nbc)}
+.talk-callout.talk-callout--frame.notion-block--gray{border-color:var(--nt-gray);color:var(--nt-gray)}
+.talk-callout.talk-callout--frame.notion-block--brown{border-color:var(--nt-brown);color:var(--nt-brown)}
+.talk-callout.talk-callout--frame.notion-block--orange{border-color:var(--nt-orange);color:var(--nt-orange)}
+.talk-callout.talk-callout--frame.notion-block--yellow{border-color:var(--nt-yellow);color:var(--nt-yellow)}
+.talk-callout.talk-callout--frame.notion-block--green{border-color:var(--nt-green);color:var(--nt-green)}
+.talk-callout.talk-callout--frame.notion-block--blue{border-color:var(--nt-blue);color:var(--nt-blue)}
+.talk-callout.talk-callout--frame.notion-block--purple{border-color:var(--nt-purple);color:var(--nt-purple)}
+.talk-callout.talk-callout--frame.notion-block--pink{border-color:var(--nt-pink);color:var(--nt-pink)}
+.talk-callout.talk-callout--frame.notion-block--red{border-color:var(--nt-red);color:var(--nt-red)}
+/* 枠線のみではアイコンの白円座は不要（色面に溶ける心配がない） */
+.talk-callout.talk-callout--frame[class] .talk-callout-icon-img,
+.talk-callout.talk-callout--bar[class] .talk-callout-icon-img{
+  background:transparent;padding:0;
+}
+.talk-callout.talk-callout--frame[class] .talk-callout-icon,
+.talk-callout.talk-callout--bar[class] .talk-callout-icon{
+  background:transparent;color:inherit;
+  width:auto;height:auto;line-height:1.6;
+}
+:root:not([data-theme="light"]) .talk-callout.talk-callout--bar,
+:root:not([data-theme="light"]) .talk-callout.talk-callout--frame{
+  box-shadow:none;
+}
+
+/* ダークの段階⑥枠色（B4）に勝って、文字色コールアウトの枠はその色に */
+:root:not([data-theme="light"]) .talk-callout.talk-callout--frame.notion-block--gray{border-color:var(--nt-gray)}
+:root:not([data-theme="light"]) .talk-callout.talk-callout--frame.notion-block--brown{border-color:var(--nt-brown)}
+:root:not([data-theme="light"]) .talk-callout.talk-callout--frame.notion-block--orange{border-color:var(--nt-orange)}
+:root:not([data-theme="light"]) .talk-callout.talk-callout--frame.notion-block--yellow{border-color:var(--nt-yellow)}
+:root:not([data-theme="light"]) .talk-callout.talk-callout--frame.notion-block--green{border-color:var(--nt-green)}
+:root:not([data-theme="light"]) .talk-callout.talk-callout--frame.notion-block--blue{border-color:var(--nt-blue)}
+:root:not([data-theme="light"]) .talk-callout.talk-callout--frame.notion-block--purple{border-color:var(--nt-purple)}
+:root:not([data-theme="light"]) .talk-callout.talk-callout--frame.notion-block--pink{border-color:var(--nt-pink)}
+:root:not([data-theme="light"]) .talk-callout.talk-callout--frame.notion-block--red{border-color:var(--nt-red)}

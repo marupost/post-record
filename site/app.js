@@ -296,6 +296,25 @@ function notionBlockColorClass(color) {
   }
   return "";
 }
+// コールアウト表示ルール（2026-12-25 まる承認）:
+// 背景色が設定されたコールアウトだけ、1行・1段落なら塗りつぶし、
+// 改行あり or 2段落以上なら左バー。背景色が無ければ枠線だけ。
+// 段落はコールアウト本文＋直下の文字ブロック（トグル見出し含む）
+// を数える。画像等の容器型は段落に数えない。
+function calloutDisplayClass(item) {
+  const raw = String(item?.color ?? "");
+  const isBg = raw.endsWith("_background")
+    && NOTION_COLOR_NAMES.has(raw.slice(0, -"_background".length));
+  if (!isBg) return " talk-callout--frame";
+  const own = String(item?.text ?? "");
+  const kids = (item?.items ?? []).filter((c) => c
+    && c.type !== "spacer" && c.type !== "divider");
+  const paras = (own.trim() ? 1 : 0)
+    + kids.filter((c) => String(c.text ?? "").trim()).length;
+  const newline = own.trim().includes("\n")
+    || kids.some((c) => String(c.text ?? "").trim().includes("\n"));
+  return paras >= 2 || newline ? " talk-callout--bar" : " talk-callout--fill";
+}
 // 色付き／リンク付きセグメント（item.rich 等）があればその形で、
 // 無ければ従来通り。リンクは同期側でサイト内ルート（#memos/… 等）か
 // 外部URLに変換済みだが、表示側でも許可形だけを通す。
@@ -2003,7 +2022,7 @@ function talkFlowHtml(items, opts = {}) {
         }
         const speech = speechBubbleHtml(item, opts);
         if (speech) return speech;
-        return `<div class="talk-callout${notionBlockColorClass(item.color)}">${item.iconSrc ? `<img class="talk-callout-icon-img" src="${esc(item.iconSrc)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${flowRichHtml(item.rich, item.text)}</p>` : ""}${talkFlowHtml(item.items, opts)}</div></div>`;
+        return `<div class="talk-callout${notionBlockColorClass(item.color)}${calloutDisplayClass(item)}">${item.iconSrc ? `<img class="talk-callout-icon-img" src="${esc(item.iconSrc)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${flowRichHtml(item.rich, item.text)}</p>` : ""}${talkFlowHtml(item.items, opts)}</div></div>`;
       }
       case "toggle": {
         // トグル見出し（heading_1〜4 + is_toggleable）は見出しの大きさで出す。
