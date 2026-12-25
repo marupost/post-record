@@ -1397,21 +1397,24 @@ html,body{overflow-x:clip}
  * ピンク#e91e63・濃赤#ad1457・橙#f57c00・水色#039be5・黒#333、
  * ダークはネオン系）のままだったため、色相を保ってパレット色に揃える。
  * ライト/ダーク共通（セッションタイムラインと同方式、ダークの発光は維持）。
- * UPDATEタイムラインの日付ドット（旧赤/青/黄循環）も同種のため揃える。 */
-:root[data-theme] .pc-uni-panel--data{--uni-color:#D65468}
-:root[data-theme] .pc-uni-panel--desc{--uni-color:#00A5C3}
-:root[data-theme] .pc-uni-panel--relation{--uni-color:#1E8A6E}
-:root[data-theme] .pc-uni-panel--bun{--uni-color:#8356C7}
-:root[data-theme] .pc-uni-panel--e{--uni-color:#D94F8A}
-:root[data-theme] .pc-uni-panel--memo{--uni-color:#3A5167}
-:root[data-theme] .pc-uni-panel--song{--uni-color:#FA973F}
-:root[data-theme] .pc-uni-panel--record{--uni-color:#007A94}
-:root[data-theme] .pc-uni-panel--video,:root[data-theme] .pc-uni-panel--parody{--uni-color:#2B2B2B}
+ * UPDATEタイムラインの日付ドット（旧赤/青/黄循環）も同種のため揃える。
+ * 注意: ダークはdata-theme属性自体を削除する仕様のため、
+ * :root[data-theme]だとダークで効かない（2026-12-25公開再確認で発見）。
+ * :root:rootで詳細度を保ちつつライト/ダーク両方に効かせる。 */
+:root:root .pc-uni-panel--data{--uni-color:#D65468}
+:root:root .pc-uni-panel--desc{--uni-color:#00A5C3}
+:root:root .pc-uni-panel--relation{--uni-color:#1E8A6E}
+:root:root .pc-uni-panel--bun{--uni-color:#8356C7}
+:root:root .pc-uni-panel--e{--uni-color:#D94F8A}
+:root:root .pc-uni-panel--memo{--uni-color:#3A5167}
+:root:root .pc-uni-panel--song{--uni-color:#FA973F}
+:root:root .pc-uni-panel--record{--uni-color:#007A94}
+:root:root .pc-uni-panel--video,:root:root .pc-uni-panel--parody{--uni-color:#2B2B2B}
 :root:not([data-theme="light"]) .pc-uni-panel--video,
 :root:not([data-theme="light"]) .pc-uni-panel--parody{--uni-color:#7D8791}
-:root[data-theme] .update-tl-group:nth-child(3n+1) .update-tl-dot{background:#D65468;box-shadow:0 0 0 4px var(--bg),0 0 8px rgb(214 84 104 / .35)}
-:root[data-theme] .update-tl-group:nth-child(3n+2) .update-tl-dot{background:#00A5C3;box-shadow:0 0 0 4px var(--bg),0 0 8px rgb(0 165 195 / .35)}
-:root[data-theme] .update-tl-group:nth-child(3n) .update-tl-dot{background:#FED435;box-shadow:0 0 0 4px var(--bg),0 0 0 5px #E0B800,0 0 8px rgb(254 212 53 / .55)}
+:root:root .update-tl-group:nth-child(3n+1) .update-tl-dot{background:#D65468;box-shadow:0 0 0 4px var(--bg),0 0 8px rgb(214 84 104 / .35)}
+:root:root .update-tl-group:nth-child(3n+2) .update-tl-dot{background:#00A5C3;box-shadow:0 0 0 4px var(--bg),0 0 8px rgb(0 165 195 / .35)}
+:root:root .update-tl-group:nth-child(3n) .update-tl-dot{background:#FED435;box-shadow:0 0 0 4px var(--bg),0 0 0 5px #E0B800,0 0 8px rgb(254 212 53 / .55)}
 
 /* ---- PC詳細DATAチップ黒背景（2026-12-25 まる決定） ----
  * 「本文内DATAと同じ黒背景に白文字でいい気がしてきた……！
