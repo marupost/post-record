@@ -1,7 +1,7 @@
 const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "games", "misc-quotes", "talk", "works"];
 
 const DISPLAY_FALLBACK = {
-  pc: { title: "キャラ名", reading: "名前", intro: "一言紹介", system: "システム", status: "状態", species: "種族", gender: "性別", lastPlayed: "直近稼働", sort: "整列", birthday: "誕生日", birthdayLabel: "誕生日表示用", birthdayFree: "誕生日自由記入枠", lastUpdated: "最終更新日時", age: "年齢", height: "身長", weight: "体重", hair: "髪色", eye: "瞳色", attribute: "属性", alignment: "ｱﾗｲﾒﾝﾄ", attributeTags: "属性タグ", representative: "代表シナリオ", face: "見目ある？" },
+  pc: { title: "キャラ名", reading: "名前", intro: "一言紹介", system: "システム", status: "状態", species: "種族", gender: "性別", lastPlayed: "直近稼働", sort: "整列", birthday: "誕生日", birthdayLabel: "誕生日表示用", birthdayFree: "誕生日自由記入枠", lastUpdated: "最終更新日時", updateContents: "更新内容", age: "年齢", height: "身長", weight: "体重", hair: "髪色", eye: "瞳色", attribute: "属性", alignment: "ｱﾗｲﾒﾝﾄ", attributeTags: "属性タグ", representative: "代表シナリオ", face: "見目ある？" },
   records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", propDate: "日付", role: "立場", format: "形式", sort: "並び変えるよ！", gm: "ɢᴍ", pl: "ᴘʟ", pcNames: "ᴘᴄ", pcText: "PCテキスト用", gmIds: "GMLIST", plIds: "PLLIST", pcIds: "自PCLIST", otherIds: "よその子LIST" },
   memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新", workIds: "作品リスト", otherIds: "関係よそPC", recordIds: "関連卓", peopleIds: "関係者" },
   works: { title: "名前", kind: "選択" },
@@ -2751,6 +2751,26 @@ function updateEntryTime(raw, date) {
   return Number.isNaN(d) ? 0 : d;
 }
 
+// UPDATEタブPCカードの「更新内容」チップ（2026-12-25 まる指定）。
+// Notionプロパティ「更新内容」（マルチセレクト）の項目ごとに
+// パレット色で色分けし、PCタグの横に並べる。空なら何も出さない。
+// 未知の項目はスレートで出す（選択肢が増えても消えないように）。
+const UPDATE_CONTENT_CHIP_CLASS = {
+  "レイアウト": "layout",
+  "PC情報": "info",
+  "立ち絵": "art",
+  "タグ": "tag",
+  "イメソン": "song",
+  "関係者": "rel",
+};
+function updateContentChips(values) {
+  return asArray(values)
+    .map((v) => String(v).trim())
+    .filter(Boolean)
+    .map((v) => `<span class="memo-label update-content-chip update-content-chip--${UPDATE_CONTENT_CHIP_CLASS[v] ?? "rel"}">${esc(v)}</span>`)
+    .join("");
+}
+
 function updateEntries(data) {
   const entries = [];
   if (!data.failed.has("pc")) {
@@ -2766,8 +2786,10 @@ function updateEntries(data) {
         cushion: false,
         // UPDATEカードのタグは区分だけ（PC / MEMO・ILLUST・MOVIE / TAG）。
         // システム名・ジャンル・大分類/小分類などのバッジは出さない
-        // （2026-12-22 まる指定）。
-        chips: `<span class="memo-label memo-label--pc">PC</span>`,
+        // （2026-12-22 まる指定）。PCだけは Notion プロパティ「更新内容」
+        // の色チップをPCタグの横に並べる（2026-12-25 まる指定。
+        // カードはチップ行＋名前の2行以内に収める）。
+        chips: `<span class="memo-label memo-label--pc">PC</span>${updateContentChips(d.updateContents)}`,
         sub: "",
         color: pcColor(item),
       });

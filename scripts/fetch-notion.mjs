@@ -3487,6 +3487,7 @@ const DISPLAY = {
     lastPlayed: "直近稼働",
     sort: "整列",
     lastUpdated: "最終更新日時",
+    updateContents: "更新内容", // UPDATEタブPCカードの更新内容チップ用（2026-12-25 まる指定）
     birthday: "誕生日",
     birthdayLabel: "誕生日表示用",
     birthdayFree: "誕生日自由記入枠",

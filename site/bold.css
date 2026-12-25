@@ -1458,3 +1458,27 @@ html,body{overflow-x:clip}
  * 漏れていた。クリップを外す。SESSION・人物・よその子詳細の
  * 左カラム値（.session-name-link 等）はクリップ対象外で無事。 */
 .memo-relation-chip{clip-path:none!important}
+
+/* ---- UPDATEタブPCカード「更新内容」チップ（2026-12-25 まる指定） ----
+ * 「2行以内に収めたいから、Aをベースに、PCタグの横に並べて欲しい」
+ * A案＝項目ごとに色分けチップ。PCタグの横に並べ、チップ行は
+ * 折り返さず1行に収める（カードはチップ行＋名前の2行以内）。
+ * 色は見本Aのパレット色（ライト/ダーク共通ベタ塗り）。 */
+.update-tl-chips:has(.update-content-chip){flex-wrap:nowrap;gap:2px}
+.update-tl-chips:has(.update-content-chip) .memo-label--pc{padding:1px 4px}
+.update-tl-chips .update-content-chip{
+  padding:1px 4px;font-size:9px;letter-spacing:0;white-space:nowrap;flex:none;
+}
+.update-content-chip--layout{background:var(--bold-teal)!important;color:var(--bold-b4)!important}
+.update-content-chip--info{background:var(--bold-purple)!important;color:var(--bold-b4)!important}
+.update-content-chip--art{background:var(--bold-coral)!important;color:var(--bold-b4)!important}
+.update-content-chip--tag{background:var(--bold-green)!important;color:var(--bold-b4)!important}
+.update-content-chip--song{background:var(--bold-orange)!important;color:var(--bold-n4)!important}
+.update-content-chip--rel{background:var(--bold-slate)!important;color:var(--bold-b4)!important}
+/* 項目が多い時は段階的に小さくして1行に収める（実データ最大4項目） */
+.update-tl-chips:has(.update-content-chip:nth-child(5)) .memo-label{
+  padding:1px 3px;font-size:8px;letter-spacing:0;
+}
+.update-tl-chips:has(.update-content-chip:nth-child(6)) .memo-label{
+  padding:0 2px;font-size:7px;border-width:1px;box-shadow:2px 2px 0 var(--bold-n4);
+}
