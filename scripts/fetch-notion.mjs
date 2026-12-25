@@ -65,6 +65,13 @@ const TYPE_PROP = "ᴛʏᴘᴇ";
 
 const PASSWORD_PROPS = ["PS", "パスワード"];
 const HINT_PROPS = ["PShint", "ヒント"];
+// ココフォリアログ閲覧（2026-12-26 まる決定）: 記録DB「シナリオログ」
+// （ファイル＆メディア）添付を「ログパスワード」で暗号化して詳細JSONへ。
+// パスワード未設定時はボタン自体を出さない（うっかり公開防止）。
+// 両プロパティとも公開JSONの properties へ絶対に出さない。
+const LOG_FILE_PROP = "シナリオログ";
+const LOG_PASSWORD_PROP = "ログパスワード";
+const SECRET_PROPS = [...PASSWORD_PROPS, ...HINT_PROPS, LOG_FILE_PROP, LOG_PASSWORD_PROP];
 // 露骨な絵をポイピク等の外部へ分けるためのURLプロパティ（感想・絵・動画）。
 // URLがあるページはカバー・本文画像を同期せず、PShintを外部パスワードの
 // ヒントとしてワンクッション後に表示する。
@@ -1503,7 +1510,7 @@ function linkRelationIcons(items, linkTargets, pageId = "") {
 // リンク先のOGメタデータ（og:title等）を取得して保持する。
 // 取得に失敗したら従来通り通常リンクに落とす。
 const linkPreviewCache = new Map();
-function decodeHtmlEntities(text) {
+function decodeLogHtmlEntities(text) {
   return String(text ?? "")
     .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
     .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
@@ -1519,15 +1526,15 @@ function parseLinkPreviewHtml(html, pageUrl) {
     const key = (tag.match(/\b(?:property|name)\s*=\s*["']([^"']+)["']/i)?.[1] ?? "").toLowerCase();
     const content = tag.match(/\bcontent\s*=\s*["']([^"']*)["']/i)?.[1]
       ?? tag.match(/\bcontent\s*=\s*([^\s>]+)/i)?.[1] ?? "";
-    if (key && content && !metas.has(key)) metas.set(key, decodeHtmlEntities(content).trim());
+    if (key && content && !metas.has(key)) metas.set(key, decodeLogHtmlEntities(content).trim());
   }
   const titleTag = head.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";
-  const clean = (v, max) => decodeHtmlEntities(String(v ?? "").replace(/<[^>]*>/g, " "))
+  const clean = (v, max) => decodeLogHtmlEntities(String(v ?? "").replace(/<[^>]*>/g, " "))
     .replace(/\s+/g, " ").trim().slice(0, max);
   const resolve = (v) => {
     if (!v) return "";
     try {
-      const u = new URL(decodeHtmlEntities(v), pageUrl);
+      const u = new URL(decodeLogHtmlEntities(v), pageUrl);
       return ["https:", "http:"].includes(u.protocol) ? u.href : "";
     } catch { return ""; }
   };
@@ -2856,6 +2863,46 @@ async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
     }
   }
 
+  // シナリオログ（合言葉制）: 本文の取得可否と独立に、詳細JSONへ
+  // 暗号文だけを載せる。ファイル差し替え（指紋）かページ編集
+  // （パスワード変更含む）で取り直し、それ以外は旧暗号文を残して
+  // 毎同期の無駄な差分を作らない。ログ削除・パスワード削除時は消す。
+  for (const c of visible) {
+    if (c.db !== "records") continue;
+    const path = join(DETAIL_DIR, c.db, `${c.id}.json`);
+    let detail = null;
+    try { detail = JSON.parse(await readFile(path, "utf-8")); } catch { /* 未取得 */ }
+    const entry = manifest.pages[c.id] ?? {};
+    if (!c.log) {
+      if (detail?.logEncrypted) {
+        delete detail.logEncrypted;
+        try { await writeFile(path, JSON.stringify(detail), "utf-8"); } catch { /* 次回再試行 */ }
+      }
+      if (entry.logHash || entry.logEdited) {
+        const { logHash, logEdited, ...rest } = entry;
+        manifest.pages[c.id] = rest;
+      }
+      continue;
+    }
+    const fp = logFingerprint(c.log);
+    if (detail?.logEncrypted && entry.logHash === fp && entry.logEdited === (c.lastEdited ?? null)) continue;
+    const logEncrypted = await fetchScenarioLogEncrypted(c.log);
+    if (!logEncrypted) continue; // 失敗時は旧暗号文を残す
+    detail = detail ?? { id: c.id, db: c.db, lastEdited: c.lastEdited ?? null,
+      fetchedAt: new Date().toISOString(), flowVersion: FLOW_VERSION, flow: [] };
+    detail.logEncrypted = logEncrypted;
+    try {
+      await writeFile(path, JSON.stringify(detail), "utf-8");
+      manifest.pages[c.id] = { ...entry, db: c.db,
+        lastEdited: entry.lastEdited ?? c.lastEdited ?? null,
+        fetchedAt: entry.fetchedAt ?? detail.fetchedAt,
+        flowVersion: entry.flowVersion ?? FLOW_VERSION,
+        images: entry.images ?? [], logHash: fp, logEdited: c.lastEdited ?? null };
+    } catch (err) {
+      console.warn(`  ⚠ シナリオログ暗号文の保存に失敗しました: ${c.id} ${err.message}`);
+    }
+  }
+
   let encryptedDone = 0;
   for (const c of encryptedCandidates) {
     try {
@@ -2867,8 +2914,10 @@ async function fetchPageBodies(candidates, fetchFlow = null, opts = {}) {
         try { cover = await downloadEncryptedImage(c.coverUrl); } catch { /* カバー無しで続行 */ }
       }
       // 合言葉付き記録は本来のdisplay（タイトル・GM/PL等）も暗号文へ。
+      const logEncrypted = c.log ? await fetchScenarioLogEncrypted(c.log) : null;
       const encrypted = await encryptPayload(c.password,
-        { flow, cover, ...(c.lockedDisplay ? { display: c.lockedDisplay } : {}) });
+        { flow, cover, ...(c.lockedDisplay ? { display: c.lockedDisplay } : {}),
+          ...(logEncrypted ? { logEncrypted } : {}) });
       await writeFile(join(DETAIL_DIR, c.db, `${c.id}.json`), JSON.stringify({
         id: c.id, db: c.db, lastEdited: c.lastEdited ?? null,
         fetchedAt: new Date().toISOString(), flowVersion: FLOW_VERSION, encrypted,
@@ -3811,6 +3860,112 @@ function getHint(properties) {
     if (typeof value === "string" && value.trim() !== "") return value;
   }
   return "";
+}
+
+function getLogPassword(properties) {
+  const value = plainText(properties?.[LOG_PASSWORD_PROP] ?? properties?.[`${LOG_PASSWORD_PROP} `]);
+  return typeof value === "string" && value.trim() !== "" ? value.normalize("NFC").trim() : null;
+}
+function logFileEntries(prop) {
+  const out = [];
+  for (const f of prop?.files ?? []) {
+    const url = f?.type === "file" ? f?.file?.url : f?.type === "external" ? f?.external?.url : null;
+    if (url) out.push({ name: String(f?.name ?? ""), url });
+  }
+  return out;
+}
+function parseCcfoliaJson(text) {
+  const data = JSON.parse(text);
+  const messages = Array.isArray(data?.messages) ? data.messages : null;
+  if (!messages) throw new Error("messages がありません");
+  return {
+    kind: "json",
+    messages: messages.map((m) => {
+      const roll = m?.extend?.roll;
+      return {
+        name: String(m?.name ?? ""), color: String(m?.color ?? ""),
+        text: decodeLogHtmlEntities(String(m?.text ?? "").replace(/<br\s*\/?>/gi, "\n")), type: String(m?.type ?? "text"),
+        channel: String(m?.channelName ?? "メイン"),
+        ...(m?.iconImage ? { icon: String(m.iconImage) } : {}),
+        ...(roll ? { roll: {
+          result: decodeLogHtmlEntities(String(roll.result ?? "").replace(/<br\s*\/?>/gi, "\n")), secret: Boolean(roll.secret),
+          success: Boolean(roll.success), failure: Boolean(roll.failure),
+          critical: Boolean(roll.critical), fumble: Boolean(roll.fumble),
+        } } : {}),
+      };
+    }),
+    rawIcons: (data?.images && typeof data.images === "object") ? data.images : {},
+  };
+}
+function parseCcfoliaHtml(text) {
+  const messages = [];
+  const re = /<p[^>]*style="color:([^;"]+);?"[^>]*>([\s\S]*?)<\/p>/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const spans = [...m[2].matchAll(/<span[^>]*>([\s\S]*?)<\/span>/g)].map((x) => x[1]);
+    if (spans.length < 3) continue;
+    const clean = (v) => decodeLogHtmlEntities(String(v).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")).trim();
+    const channel = clean(spans[0]).replace(/^\[|\]$/g, "").trim() || "メイン";
+    const name = clean(spans[1]);
+    const body = clean(spans.slice(2).join("")).replace(/^:\s*/, "");
+    const isDice = /＞\s*\d+\s*＞/.test(body) && /(成功|失敗|クリティカル|ファンブル)/.test(body);
+    messages.push({
+      name, color: m[1].trim(), text: body,
+      type: name === "system" ? "system" : "text", channel,
+      ...(isDice ? { roll: { result: body, secret: false,
+        success: /成功|クリティカル/.test(body), failure: /失敗|ファンブル/.test(body),
+        critical: /クリティカル/.test(body), fumble: /ファンブル/.test(body) } } : {}),
+    });
+  }
+  if (!messages.length) throw new Error("発言を読み取れませんでした");
+  return { kind: "html", messages, rawIcons: {} };
+}
+async function convertLogIcons(rawIcons) {
+  const icons = {};
+  for (const [hash, uri] of Object.entries(rawIcons ?? {})) {
+    const m = String(uri).match(/^data:(image\/[a-z+.-]+);base64,([\s\S]+)$/i);
+    if (!m) continue;
+    try {
+      const buf = Buffer.from(m[2], "base64");
+      const resized = await resizeImageBuffer(buf, 192, 85);
+      if (resized && resized.length < buf.length) {
+        icons[hash] = `data:image/webp;base64,${resized.toString("base64")}`;
+      } else if (buf.length <= 300000) {
+        icons[hash] = String(uri);
+      }
+    } catch { /* アイコン無しで続行（頭文字表示） */ }
+  }
+  return icons;
+}
+// JSON優先（アイコン・ダイス構造あり）、HTMLのみならP表示。
+// 取得・変換に失敗したら null（旧い暗号文があれば表示側で残す）。
+async function fetchScenarioLogEncrypted(log) {
+  if (!log?.files?.length || !log?.password) return null;
+  const sorted = [...log.files].sort((a, b) =>
+    (/\.json$/i.test(b.name) ? 1 : 0) - (/\.json$/i.test(a.name) ? 1 : 0));
+  for (const file of sorted) {
+    try {
+      const res = await fetch(file.url, { signal: AbortSignal.timeout(60000),
+        headers: { "User-Agent": "post-record-sync/1.0" } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (!buf.length || buf.length > 20 * 1024 * 1024) throw new Error("サイズ対象外");
+      const text = buf.toString("utf-8");
+      const parsed = /^\s*\{/.test(text) ? parseCcfoliaJson(text) : parseCcfoliaHtml(text);
+      const icons = await convertLogIcons(parsed.rawIcons);
+      return await encryptPayload(log.password,
+        { kind: parsed.kind, messages: parsed.messages, icons });
+    } catch (err) {
+      console.warn(`  ⚠ シナリオログの取得・変換に失敗しました: ${err.message}`);
+    }
+  }
+  return null;
+}
+function logFingerprint(log) {
+  if (!log?.files?.length) return "";
+  return createHash("sha256")
+    .update(log.files.map((f) => { try { const u = new URL(f.url); return u.origin + u.pathname; } catch { return f.name; } }).sort().join("\n"))
+    .digest("hex").slice(0, 16);
 }
 
 function getExternalUrl(properties) {
@@ -4764,6 +4919,7 @@ async function main() {
   const pcCoverCandidates = new Map();
   const pcIconInfo = new Map();
   const recordCoverCandidates = new Map();
+const recordLogCandidates = new Map();
   const memoCoverCandidates = new Map();
   const warningCandidates = new Map();
   const peopleCoverCandidates = new Map();
@@ -4816,6 +4972,12 @@ async function main() {
         }
         if (db.key === "records") {
           recordCoverCandidates.set(page.id, coverUrlOf(page));
+          const logFiles = logFileEntries(props[LOG_FILE_PROP] ?? props[`${LOG_FILE_PROP} `]);
+          const logPassword = getLogPassword(props);
+          // パスワード未設定時はボタン自体を出さない（A案）。
+          if (logFiles.length && logPassword) {
+            recordLogCandidates.set(page.id, { files: logFiles, password: logPassword });
+          }
         }
         if (db.key === "people") {
           peopleCoverCandidates.set(page.id, coverUrlOf(page));
@@ -4858,7 +5020,7 @@ async function main() {
           pagePasswords.set(page.id, password);
           const plainProps = Object.fromEntries(
             Object.entries(props)
-              .filter(([name]) => !PASSWORD_PROPS.includes(name) && !HINT_PROPS.includes(name))
+              .filter(([name]) => !SECRET_PROPS.includes(name.trim()))
               .map(([name, prop]) => [name, plainText(prop)]));
           const display = displayFields(db.key, plainProps);
           const hint = getHint(props);
@@ -4887,6 +5049,7 @@ async function main() {
             display.statusColors = optionColorNames(props["状態"]);
             display.roleColors = optionColorNames(props["立場"]);
             display.formatColors = optionColorNames(props["形式"]);
+            if (recordLogCandidates.has(page.id)) display.hasLog = 1;
             const publicDisplay = {
               date: display.date ?? "",
               endDate: display.endDate ?? "",
@@ -4950,6 +5113,7 @@ async function main() {
               }
             }
             if (db.key === "records") {
+              if (recordLogCandidates.has(page.id)) d.hasLog = 1;
               // システム／状態／立場／形式のラベル色は Notion の
               // 選択肢色をそのまま持ち回る（まる指定 2026-12-19）。
               d.systemColors = optionColorNames(props["システム"]);
@@ -4991,7 +5155,7 @@ async function main() {
           })(),
           properties: Object.fromEntries(
             Object.entries(props)
-              .filter(([name]) => !PASSWORD_PROPS.includes(name) && !HINT_PROPS.includes(name))
+              .filter(([name]) => !SECRET_PROPS.includes(name.trim()))
               .map(([name, prop]) => [name, plainText(prop)])
           ),
           body: null,
@@ -5012,7 +5176,8 @@ async function main() {
             ? (memoCoverCandidates.get(item.id) ?? null)
             : db.key === "records" && item.locked
               ? (recordCoverCandidates.get(item.id) ?? null) : null,
-          lockedDisplay: item.lockedDisplay ?? null });
+          lockedDisplay: item.lockedDisplay ?? null,
+          log: db.key === "records" ? (recordLogCandidates.get(item.id) ?? null) : null });
       }
     }
 
@@ -5217,7 +5382,7 @@ async function main() {
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadPeopleBanners, sanitizeLinkUrl, bannerFileUrl, bannerFileUrls, isMaruPostName, displayFields, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
+export { encryptPayload, parseCcfoliaJson, parseCcfoliaHtml, getLogPassword, logFileEntries, logFingerprint, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadPeopleBanners, sanitizeLinkUrl, bannerFileUrl, bannerFileUrls, isMaruPostName, displayFields, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

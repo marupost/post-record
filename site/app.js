@@ -779,6 +779,103 @@ async function decryptPayload(enc, password) {
   }
 }
 
+
+// ココフォリアログ閲覧（2026-12-26 まる決定）: JSON=Qアイコン固定列、
+// HTML=P左色帯＋名前常時、タブ切替＋ダイス強調＋秘匿タブ表示、50発言ずつ。
+// 暗号文は詳細JSON（鍵付きSESSIONではSESSION暗号文内）から受け取り、
+// 合言葉が合うまで平文は出さない。ボタン文字は「ログ閲覧」だけ＋鍵SVG。
+const sessionLogEncById = new Map();
+const sessionLogPayloadById = new Map();
+function logKeySvg() {
+  return `<svg class="log-key-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="14" r="4.5"/><path d="M11.2 10.8 20 2"/><path d="M16.5 5.5 20 9"/><path d="M13.8 8.2 16.6 11"/></svg>`;
+}
+function sessionLogButtonHtml(item) {
+  if (!item || item.locked || !item.display?.hasLog) return "";
+  return `<button type="button" class="session-log-btn" data-session-log="${esc(item.id)}">${logKeySvg()}ログ閲覧</button>`;
+}
+function replayColor(v) {
+  return /^#[0-9a-f]{6}$/i.test(String(v ?? "")) ? String(v) : "#888888";
+}
+function replayMessageHtml(m, payload) {
+  const name = String(m?.name ?? "").trim() || "KP";
+  const color = replayColor(m?.color);
+  const text = esc(String(m?.text ?? ""));
+  if (m?.type === "system") {
+    return `<div class="replay-system">${text}</div>`;
+  }
+  if (m?.roll) {
+    const cls = m.roll.critical || m.roll.success ? "is-success"
+      : m.roll.fumble || m.roll.failure ? "is-failure" : "";
+    const secret = m.roll.secret ? `<span class="replay-secret">秘匿</span>` : "";
+    return `<div class="replay-dice ${cls}"><span class="replay-dice-name" style="--replay-color:${esc(color)}">${esc(name)}</span>${secret}<span class="replay-dice-text">${text}${m.roll.result && m.roll.result !== m.text ? `\n${esc(m.roll.result)}` : ""}</span></div>`;
+  }
+  if (payload?.kind === "json") {
+    const icon = m?.icon ? payload.icons?.[m.icon] : "";
+    const iconHtml = icon
+      ? `<img class="replay-icon" src="${esc(icon)}" alt="" decoding="async">`
+      : `<span class="replay-icon replay-icon--initial" style="--replay-color:${esc(color)}">${esc(name.slice(0, 1))}</span>`;
+    return `<div class="replay-msg replay-msg--q">${iconHtml}<div class="replay-msg-main"><span class="replay-name" style="--replay-color:${esc(color)}">${esc(name)}</span><div class="replay-text">${text}</div></div></div>`;
+  }
+  return `<div class="replay-msg replay-msg--p" style="--replay-color:${esc(color)}"><span class="replay-name" style="--replay-color:${esc(color)}">${esc(name)}</span><div class="replay-text">${text}</div></div>`;
+}
+function renderSessionReplay(bodyBox, id, payload, restoreHtml) {
+  const messages = Array.isArray(payload?.messages) ? payload.messages : [];
+  const channels = [];
+  for (const m of messages) {
+    const ch = String(m?.channel ?? "メイン") || "メイン";
+    if (!channels.includes(ch)) channels.push(ch);
+  }
+  let active = channels.includes("メイン") ? "メイン" : (channels[0] ?? "");
+  let shownCount = 50;
+  const draw = () => {
+    const list = messages.filter((m) => (String(m?.channel ?? "メイン") || "メイン") === active);
+    const tabs = channels.map((ch) => {
+      const n = messages.filter((m) => (String(m?.channel ?? "メイン") || "メイン") === ch).length;
+      return `<button type="button" class="replay-tab${ch === active ? " is-active" : ""}" data-replay-tab="${esc(ch)}">${esc(ch)}<span class="replay-tab-count">${n}</span></button>`;
+    }).join("");
+    bodyBox.innerHTML = `<div class="session-body-card replay-card">
+      <div class="replay-head"><h3 class="replay-title">REPLAY</h3><span class="replay-total">全${messages.length}発言</span></div>
+      <div class="replay-tabs">${tabs}</div>
+      <div class="replay-list">${list.slice(0, shownCount).map((m) => replayMessageHtml(m, payload)).join("")}</div>
+      ${shownCount < list.length ? `<button type="button" class="lock-btn replay-more">もっと見る（${shownCount} / ${list.length}）</button>` : ""}
+    </div>`;
+    bodyBox.querySelectorAll("[data-replay-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => { active = btn.dataset.replayTab; shownCount = 50; draw(); });
+    });
+    bodyBox.querySelector(".replay-more")?.addEventListener("click", () => { shownCount += 50; draw(); });
+  };
+  draw();
+}
+function bindSessionLogButton(id, bodyBox, restoreHtml) {
+  const btn = document.querySelector(`[data-session-log="${CSS.escape(id)}"]`);
+  if (!btn || !bodyBox) return;
+  btn.addEventListener("click", () => {
+    const cached = sessionLogPayloadById.get(id);
+    if (cached) { renderSessionReplay(bodyBox, id, cached, restoreHtml); return; }
+    bodyBox.innerHTML = `<div class="session-body-card replay-card">
+      <h3 class="replay-title">ログ閲覧</h3>
+      <form class="lock-form" id="session-log-form">
+        <label>合言葉 <input type="text" class="lock-password-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="合言葉を入力" required></label>
+        <button type="submit" class="lock-btn">開く</button>
+        <p class="lock-error" hidden>違うよー！</p>
+      </form></div>`;
+    const form = bodyBox.querySelector("#session-log-form");
+    form?.querySelector("input")?.focus();
+    form?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = e.target.querySelector("input");
+      const err = e.target.querySelector(".lock-error");
+      const enc = sessionLogEncById.get(id);
+      if (!enc) { err.hidden = false; return; }
+      try {
+        const payload = await decryptPayload(enc, input.value);
+        sessionLogPayloadById.set(id, payload);
+        renderSessionReplay(bodyBox, id, payload, restoreHtml);
+      } catch { err.hidden = false; }
+    });
+  });
+}
+
 function loadErrorHtml() {
   return `<p class="hint">データを読み込めませんでした。時間をおいて再度お試しください。</p>`;
 }
@@ -4491,7 +4588,8 @@ function sessionDetailHeadHtml(data, item) {
     </div>
     <h2 class="detail-title session-detail-title">${lockedTitleHtml(item.title, item.locked)}</h2>
     ${tags ? `<div class="session-tags session-detail-tags">${tags}</div>` : ""}
-    ${rows ? `<div class="session-detail-rows">${rows}</div>` : ""}`;
+    ${rows ? `<div class="session-detail-rows">${rows}</div>` : ""}
+    ${sessionLogButtonHtml(item)}`;
 }
 
 function sessionFlowMeaningful(items) {
@@ -5385,8 +5483,11 @@ async function showDetail(data, db, id) {
       }
     } else if (db === "records") {
       const unlocked = unlockedRecords.get(id);
+      if (detail?.logEncrypted) sessionLogEncById.set(id, detail.logEncrypted);
+      if (unlocked?.logEncrypted) sessionLogEncById.set(id, unlocked.logEncrypted);
       if (unlocked && !item.locked) {
         bodyBox.innerHTML = sessionDetailBodyHtml(unlocked.flow ?? [], id);
+        bindSessionLogButton(id, bodyBox, bodyBox.innerHTML);
       } else if (detail?.encrypted) {
         bodyBox.innerHTML = `<form class="lock-form" id="session-lock-form">
           <label>合言葉 <input type="text" class="lock-password-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="合言葉を入力" required></label>
@@ -5402,16 +5503,19 @@ async function showDetail(data, db, id) {
             const payload = await decryptPayload(detail.encrypted, input.value);
             if (seq !== detailRequestSeq) return;
             applyUnlockedRecord(item, payload);
+            if (payload.logEncrypted) sessionLogEncById.set(id, payload.logEncrypted);
             document.title = `${latexPlainText(item.title)} — ${SITE_TITLE}`;
             const head = document.getElementById("session-head");
             if (head) head.innerHTML = sessionDetailHeadHtml(data, item);
             bodyBox.innerHTML = sessionDetailBodyHtml(payload.flow ?? [], id);
+            bindSessionLogButton(id, bodyBox, bodyBox.innerHTML);
           } catch { err.hidden = false; }
         });
       } else if (item.locked) {
         bodyBox.innerHTML = `<p class="hint">🔒 合言葉付きです。</p>`;
       } else {
         bodyBox.innerHTML = sessionDetailBodyHtml(flow, id);
+        bindSessionLogButton(id, bodyBox, bodyBox.innerHTML);
       }
     } else if (db === "people" || db === "others-children") {
       // 本文は人物の「概要」／よその子の「メモ」タブ内に入れる。
