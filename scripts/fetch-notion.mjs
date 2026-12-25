@@ -3951,6 +3951,15 @@ async function fetchScenarioLogEncrypted(log) {
       const buf = Buffer.from(await res.arrayBuffer());
       if (!buf.length || buf.length > 20 * 1024 * 1024) throw new Error("サイズ対象外");
       const text = buf.toString("utf-8");
+      // 軽量化・暗号化ツールで暗号化済みの添付は、再暗号化せずそのまま公開暗号文として扱う。
+      // 合言葉の取り違えに気づけるよう、Notionの「ログパスワード」で開けるかだけ確認し、
+      // 復号した平文は捨てる（公開データには暗号文しか出ない）。
+      const preEncrypted = parsePreEncryptedLog(text);
+      if (preEncrypted) {
+        await verifyEncryptedLog(log.password, preEncrypted);
+        const { postLogEncryptedLog, ...enc } = preEncrypted;
+        return enc;
+      }
       const parsed = /^\s*\{/.test(text) ? parseCcfoliaJson(text) : parseCcfoliaHtml(text);
       const icons = await convertLogIcons(parsed.rawIcons);
       return await encryptPayload(log.password,
@@ -3960,6 +3969,30 @@ async function fetchScenarioLogEncrypted(log) {
     }
   }
   return null;
+}
+// ツール出力の暗号化済みログ添付か判定する（形式が合わなければ null＝平文として処理）。
+function parsePreEncryptedLog(text) {
+  if (!/^\s*\{/.test(text)) return null;
+  let data;
+  try { data = JSON.parse(text); } catch { return null; }
+  if (data?.postLogEncryptedLog !== 1 || data?.v !== 1 || data?.kdf !== "PBKDF2-SHA256") return null;
+  if (!Number.isInteger(data.iterations) || data.iterations < 100000 || data.iterations > 2000000) return null;
+  for (const key of ["salt", "iv", "data"]) {
+    if (typeof data[key] !== "string" || !/^[A-Za-z0-9+/=]+$/.test(data[key])) return null;
+  }
+  return data;
+}
+// 暗号化済み添付がNotionの合言葉で開けるか確認するだけ（平文は返さず捨てる）。
+async function verifyEncryptedLog(password, enc) {
+  const subtle = crypto.subtle;
+  const baseKey = await subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  const key = await subtle.deriveKey(
+    { name: "PBKDF2", salt: Buffer.from(enc.salt, "base64"), iterations: enc.iterations, hash: "SHA-256" },
+    baseKey, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const plain = await subtle.decrypt(
+    { name: "AES-GCM", iv: Buffer.from(enc.iv, "base64") }, key, Buffer.from(enc.data, "base64"));
+  const payload = JSON.parse(new TextDecoder().decode(plain));
+  if (!Array.isArray(payload?.messages)) throw new Error("暗号化ログの中身が不正です");
 }
 function logFingerprint(log) {
   if (!log?.files?.length) return "";
@@ -5382,7 +5415,7 @@ const recordLogCandidates = new Map();
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, parseCcfoliaJson, parseCcfoliaHtml, getLogPassword, logFileEntries, logFingerprint, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadPeopleBanners, sanitizeLinkUrl, bannerFileUrl, bannerFileUrls, isMaruPostName, displayFields, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
+export { encryptPayload, parsePreEncryptedLog, verifyEncryptedLog, parseCcfoliaJson, parseCcfoliaHtml, getLogPassword, logFileEntries, logFingerprint, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadPeopleBanners, sanitizeLinkUrl, bannerFileUrl, bannerFileUrls, isMaruPostName, displayFields, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
