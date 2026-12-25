@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T17:28:41.853Z",
+  "generatedAt": "2026-12-25T18:32:09.658Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -76,7 +76,7 @@
     },
     "games": {
       "name": "ゲーム三昧",
-      "count": 865,
+      "count": 866,
       "locked": 0,
       "cushion": 0,
       "hiddenWithoutPassword": 0
@@ -98,18 +98,20 @@
     }
   },
   "bodies": {
-    "total": 4350,
-    "fetched": 0,
+    "total": 4351,
+    "fetched": 1,
     "refetched": 0,
     "kept": 4350,
     "pending": 0,
     "pendingByDb": {},
-    "fetchByDb": {},
+    "fetchByDb": {
+      "games": 1
+    },
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
     "encrypted": 17,
-    "stored": 4367
+    "stored": 4368
   },
   "coverBodyMatch": {
     "checked": 97,
@@ -156,8 +158,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8193,
-    "totalBytes": 293948145,
+    "scanned": 8196,
+    "totalBytes": 294034929,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
