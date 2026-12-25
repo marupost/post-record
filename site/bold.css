@@ -1473,3 +1473,24 @@ html,body{overflow-x:clip}
   border-color:var(--bold-n4)!important;
   padding:1px 5px;font-size:10px;letter-spacing:0;white-space:nowrap;flex:none;
 }
+
+/* LINK maru/postバナー3列（2026-12-26 まる希望）。
+ * 例外カードの登録バナーを3列グリッドで並べる。他のLINKカードは不変。
+ * スマホ幅では1列にして潰れないようにする。 */
+.link-own-banners{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:center;
+}
+.link-own-banners img{
+  width:100%;
+  max-width:none;
+  height:auto;
+}
+.link-own-banners .link-banner{min-width:0}
+@media (max-width:900px){
+  .link-own-banners{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .link-own-banners{grid-template-columns:minmax(0,1fr)}
+}
