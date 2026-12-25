@@ -1045,17 +1045,21 @@ button.memo-relation-chip:hover,button.memo-relation-chip:focus-visible{
 :root:not([data-theme="light"]) .session-timeline-entry:has(>summary>.session-timeline-dot--1)::before{background:#428cfa}
 :root:not([data-theme="light"]) .session-timeline-entry:has(>.session-timeline-dot--2)::before,
 :root:not([data-theme="light"]) .session-timeline-entry:has(>summary>.session-timeline-dot--2)::before{background:#fadb42}
-/* 4. コールアウトアイコン: 色面に溶けないよう白い円座を敷く */
-.talk-callout[class*="notion-block-bg--"] .talk-callout-icon-img,
-.talk-callout[class*="notion-block--"] .talk-callout-icon-img{
-  background:#fff;border-radius:50%;padding:3px;
-  box-sizing:content-box;
+/* 4. コールアウトアイコン: 白い円座は置かず、アイコン自体を文字色に
+ * 合わせる（2026-12-25 まる希望「丸い白背景を置くんじゃなくて、
+ * 文字色と同じようにアイコン自体の色を変える」）。
+ * 塗りつぶし時の内蔵アイコンは app.js がマスク化し currentColor で描く。
+ * 左バー・枠線のみでは Notion のアイコン色のまま。
+ * 絵文字・画像アイコンは色を変えられないため円座なしでそのまま。 */
+.talk-callout-icon-mask{
+  flex:none;width:22px;height:22px;margin-top:2px;
+  background:currentColor;
+  -webkit-mask:var(--ci) center/contain no-repeat;
+  mask:var(--ci) center/contain no-repeat;
 }
 .talk-callout[class*="notion-block-bg--"] .talk-callout-icon,
 .talk-callout[class*="notion-block--"] .talk-callout-icon{
-  background:#fff;border-radius:50%;color:var(--nbc);
-  width:24px;height:24px;line-height:24px;text-align:center;
-  font-size:14px;margin-top:1px;
+  color:inherit;
 }
 
 /* ---- YOU詳細タブのカラー更新漏れ（2026-12-24 まる報告） ----

@@ -2022,7 +2022,18 @@ function talkFlowHtml(items, opts = {}) {
         }
         const speech = speechBubbleHtml(item, opts);
         if (speech) return speech;
-        return `<div class="talk-callout${notionBlockColorClass(item.color)}${calloutDisplayClass(item)}">${item.iconSrc ? `<img class="talk-callout-icon-img" src="${esc(item.iconSrc)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : ""}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${flowRichHtml(item.rich, item.text)}</p>` : ""}${talkFlowHtml(item.items, opts)}</div></div>`;
+        // 塗りつぶし時だけ、Notion内蔵アイコン（単色グリフ）を
+        // マスク＋currentColorで文字色に上書きする（2026-12-25 まる希望）。
+        // 左バー・枠線のみ等、文字色が通常のままの時はNotionの
+        // アイコン色のまま。カスタム絵文字・画像は色を変えられない。
+        const displayClass = calloutDisplayClass(item);
+        const iconHtml = item.iconSrc
+          ? (displayClass.includes("--fill")
+            && /callout-icons\/builtin-/.test(String(item.iconSrc))
+            ? `<span class="talk-callout-icon-mask" style="--ci:url('${esc(item.iconSrc)}')" aria-hidden="true"></span>`
+            : `<img class="talk-callout-icon-img" src="${esc(item.iconSrc)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`)
+          : item.icon ? `<span class="talk-callout-icon">${esc(item.icon)}</span>` : "";
+        return `<div class="talk-callout${notionBlockColorClass(item.color)}${displayClass}">${iconHtml}<div class="talk-callout-body">${item.text ? `<p class="talk-text">${flowRichHtml(item.rich, item.text)}</p>` : ""}${talkFlowHtml(item.items, opts)}</div></div>`;
       }
       case "toggle": {
         // トグル見出し（heading_1〜4 + is_toggleable）は見出しの大きさで出す。
