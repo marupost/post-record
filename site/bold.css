@@ -509,10 +509,10 @@ html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-below.is-pop{
   clip-path:inset(50%);white-space:nowrap;padding:0!important;
   border:0!important;box-shadow:none!important;
 }
-.pc-hero>.bold-nameplate{
-  position:absolute;z-index:10;left:50%;bottom:34px;
+.pc-hero .bold-nameplate{
+  position:absolute;z-index:10;left:50%;bottom:20px;
   transform:translateX(-50%) rotate(-2deg);
-  max-width:min(92%,720px);
+  width:max-content;max-width:min(92vw,720px);
   background:var(--bold-n4);color:var(--bold-b4);
   padding:10px 36px 12px;text-align:center;pointer-events:none;
   font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
@@ -532,13 +532,13 @@ html[data-voice-line="hover-bubble"] .anim-voice-line--floating.is-below.is-pop{
   border:1.5px solid var(--bold-n4);border-radius:0;font-weight:800;
   letter-spacing:.02em;line-height:1.6;
 }
-:root:not([data-theme="light"]) .pc-hero>.bold-nameplate{
+:root:not([data-theme="light"]) .pc-hero .bold-nameplate{
   border:2px solid var(--bold-b4);
 }
 .pc-hero .pc-sticker{bottom:110px}
 .pc-hero .pc-illust-selector{position:relative;z-index:11}
 @media (max-width:640px){
-  .pc-hero>.bold-nameplate{
+  .pc-hero .bold-nameplate{
     bottom:18px;font-size:20px;padding:7px 20px 9px;
     box-shadow:5px 5px 0 var(--pc-color,var(--bold-mustard));
   }
@@ -991,15 +991,18 @@ button.memo-relation-chip:hover,button.memo-relation-chip:focus-visible{
  * アニメーションが消える（ヘッダーピル・OPEN開封で実証）。 */
 
 /* ---- スマホ4件修正（2026-12-24 まる実機報告） ---- */
-/* 1. 名前プレート: 縦積み幅では絶対配置をやめ、カード列の後に
- *    通常フローで置く（TAGカードへの駄々被り防止）。 */
+/* 1. 名前プレート: A案（2026-12-25 まる決定）立ち絵下端に
+ *    半分重ねて中央。プレートは立ち絵スタック内（bold.js）なので
+ *    bottom:0 が絵の下端。はみ出した半分が次のカードに被らない
+ *    ようステージ下に余白を取る。 */
 @media (max-width:900px){
-  .pc-hero>.bold-nameplate{
-    position:relative;left:auto;bottom:auto;z-index:10;
-    grid-column:1/-1;justify-self:center;
-    transform:rotate(-2deg);
-    margin:8px auto 12px;max-width:92%;
+  .pc-hero .bold-nameplate{
+    left:50%;bottom:0;z-index:10;
+    transform:translate(-50%,50%) rotate(-2deg);
+    margin:0;max-width:92vw;
   }
+  .pc-hero .pc-stage{margin-bottom:50px}
+  .pc-hero .pc-stage:has(.pc-stage-empty){min-height:320px}
   .pc-hero .pc-sticker{bottom:150px}
 }
 /* 2. ヘッダータブ: 選択表示は anim.js のピル（滑る枠）だけにし、

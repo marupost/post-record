@@ -270,7 +270,9 @@
       bc.innerHTML = badges;
       plate.appendChild(bc);
     }
-    hero.appendChild(plate);
+    /* プレートは立ち絵スタック内へ（スマホで絵の下端に重ねるため）。
+     * 立ち絵が無いPCはステージ直下に置く。 */
+    (hero.querySelector(".pc-illust-stack") || hero.querySelector(".pc-stage") || hero).appendChild(plate);
   }
   function scan() {
     document.querySelectorAll(".pc-hero").forEach(function (h) { classifyHero(h); fitHero(h); fitQuotes(h); nameplate(h); });
