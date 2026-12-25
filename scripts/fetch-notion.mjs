@@ -367,7 +367,10 @@ async function downloadPeopleBanners(items, candidates, opts = {}) {
   const dir = opts.dir ?? PEOPLE_BANNERS_DIR;
   const download = opts.download ?? ((url, id) =>
     downloadImageTo(url, dir, id, "images/sessions/people-banners",
-      { maxDim: 1000, quality: 90, keepAlpha: true }));
+      // trackSource が無いと既存ファイルを無条件再利用し、Notion 側で
+      // バナーを差し替えても古い画像が残り続ける（2026-12-26 まる報告）。
+      // verifyOnBootstrap で初回だけ現在登録と照合して取り直す。
+      { maxDim: 1000, quality: 90, keepAlpha: true, trackSource: true, verifyOnBootstrap: true }));
   await mkdir(dir, { recursive: true });
   let done = 0, none = 0, failed = 0;
   for (const item of items ?? []) {
@@ -382,7 +385,9 @@ async function downloadPeopleBanners(items, candidates, opts = {}) {
     for (const [index, url] of urls.entries()) {
       try {
         const local = await download(url, index === 0 ? item.id : `${item.id}-${index + 1}`);
-        if (local) { locals.push(local); done += 1; }
+        // 差し替え時は同じファイル名を上書きするため、立ち絵用と同様に
+        // URL へ取得元ハッシュを付けてブラウザ／CDN キャッシュを避ける。
+        if (local) { locals.push(`${local}?v=${imageSourceHash(url)}`); done += 1; }
         else failed += 1;
       } catch (err) {
         failed += 1;
