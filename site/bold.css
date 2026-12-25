@@ -1448,3 +1448,13 @@ html,body{overflow-x:clip}
 .top-sticker--hero{bottom:-84px}
 @media (max-width:900px){.top-sticker--hero{bottom:-70px}}
 @media (max-width:640px){.top-sticker--hero{bottom:-54px}}
+
+/* ---- 詳細左カード内リスト文字の見切れ修正（2026-12-25 まる報告） ----
+ * MEMO/ILLUST/MOVIE詳細左カードの作品リスト/関連卓/関係よそPC/
+ * 関係者の値（.memo-relation-chip）は背景・枠なしの素の文字表示
+ * なのに、anim.css の data-tag="para-small" の平行四辺形
+ * clip-path（左6px斜め切り）が残っており、padding:0 のため
+ * 先頭文字の左端が切れていた。見出し側は直っていたが値側が
+ * 漏れていた。クリップを外す。SESSION・人物・よその子詳細の
+ * 左カラム値（.session-name-link 等）はクリップ対象外で無事。 */
+.memo-relation-chip{clip-path:none!important}
