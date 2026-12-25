@@ -300,7 +300,17 @@ function notionBlockColorClass(color) {
 // 背景色が設定されたコールアウトだけ、1行・1段落なら塗りつぶし、
 // 改行あり or 2段落以上なら左バー。背景色が無ければ枠線だけ。
 // 段落はコールアウト本文＋直下の文字ブロック（トグル見出し含む）
-// を数える。画像等の容器型は段落に数えない。
+// を数える。画像も1行分として数え、画像があるコールアウトは
+// 画像のみでも画像＋文字でも左バーにする（2026-12-25 まる希望）。
+function calloutHasImage(item) {
+  if (!item || typeof item !== "object") return false;
+  if (item.type === "image" || item.type === "images") return true;
+  if (item.type === "relentry" && item.image) return true;
+  if ((item.items ?? []).some(calloutHasImage)) return true;
+  if ((item.columns ?? []).some((c) => (c?.items ?? []).some(calloutHasImage))) return true;
+  if ((item.tabs ?? []).some((t) => (t?.items ?? []).some(calloutHasImage))) return true;
+  return false;
+}
 function calloutDisplayClass(item) {
   const raw = String(item?.color ?? "");
   const isBg = raw.endsWith("_background")
@@ -313,7 +323,8 @@ function calloutDisplayClass(item) {
     + kids.filter((c) => String(c.text ?? "").trim()).length;
   const newline = own.trim().includes("\n")
     || kids.some((c) => String(c.text ?? "").trim().includes("\n"));
-  return paras >= 2 || newline ? " talk-callout--bar" : " talk-callout--fill";
+  const hasImage = kids.some(calloutHasImage);
+  return paras >= 2 || newline || hasImage ? " talk-callout--bar" : " talk-callout--fill";
 }
 // 色付き／リンク付きセグメント（item.rich 等）があればその形で、
 // 無ければ従来通り。リンクは同期側でサイト内ルート（#memos/… 等）か
