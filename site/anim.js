@@ -200,7 +200,8 @@
     if (host.querySelector(":scope > .anim-frame")) return;
     // 2026-12-24 まる承認（大胆カラー段階⑥）: OPENラベルは
     // PROFILEと同じくずっと残す。周りの枠線は出さず、左から
-    // スライドしてフェードイン（約0.98秒、PROFILEと同じ動き）。
+    // スライドしてフェードイン（約0.98秒）。上下移動は入れない
+    // （2026-12-25 まる報告: 上下にはねて見えたため）。
     // 鍵付き成功時も同じ経路で同じ表示になる。
     if (kind === "open") {
       if (host.dataset.animOpened) return;
@@ -219,7 +220,7 @@
         const w = Math.max(host.clientWidth, 50);
         const slide = Math.min(300, Math.max(120, w * .34));
         lab.animate([
-          { opacity: 0, transform: `translate(${-slide}px, 6px)` },
+          { opacity: 0, transform: `translate(${-slide}px, 0)` },
           { opacity: 1, transform: `translate(${-slide * .45}px, 0)`, offset: .38 },
           { opacity: 1, transform: "translate(0, 0)" },
         ], { duration: 980, delay: 60, easing: EASE, fill: "backwards" });
