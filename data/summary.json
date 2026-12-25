@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T22:45:33.272Z",
+  "generatedAt": "2026-12-25T23:26:08.208Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -90,7 +90,7 @@
     },
     "talk": {
       "name": "壁打ち",
-      "count": 150,
+      "count": 151,
       "locked": 0,
       "cushion": 7,
       "hiddenWithoutPassword": 0,
@@ -99,14 +99,12 @@
   },
   "bodies": {
     "total": 4351,
-    "fetched": 1,
+    "fetched": 0,
     "refetched": 0,
-    "kept": 4350,
+    "kept": 4351,
     "pending": 0,
     "pendingByDb": {},
-    "fetchByDb": {
-      "people": 1
-    },
+    "fetchByDb": {},
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
@@ -158,8 +156,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8218,
-    "totalBytes": 294101531,
+    "scanned": 8221,
+    "totalBytes": 294112431,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
