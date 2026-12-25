@@ -1494,3 +1494,15 @@ html,body{overflow-x:clip}
 @media (max-width:640px){
   .link-own-banners{grid-template-columns:minmax(0,1fr)}
 }
+
+/* ---- ワンクッション警告画像の中央寄せ（2026-12-26 まる希望） ----
+ * 「ワンクッションの画像なんだけど、左に寄ってるから、出来れば
+ * 画像は中央寄せにして欲しいな！」
+ * 警告画像は共通部品（.warning-image＝鍵付き・外部URL・ポップアップ・
+ * 表示するボタン併用クッション、.cushion-reveal-image＝画像クリックで
+ * 開くMEMO/ILLUST/外部URLクッション）なので、どちらも本文カラムの
+ * 中央に置く。「表示する」ボタン・合言葉フォームは従来通り左寄せ。 */
+.warning-image img{margin-inline:auto}
+.cushion-row .warning-image{align-self:stretch}
+.cushion-row .cushion-reveal-image{align-self:center;width:fit-content;max-width:100%}
+.cushion-reveal-image img{margin-inline:auto}
