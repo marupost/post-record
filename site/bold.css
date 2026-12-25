@@ -1506,3 +1506,16 @@ html,body{overflow-x:clip}
 .cushion-row .warning-image{align-self:stretch}
 .cushion-row .cushion-reveal-image{align-self:center;width:fit-content;max-width:100%}
 .cushion-reveal-image img{margin-inline:auto}
+
+/* ---- 詳細2カラム右カード上端揃え（2026-12-26 まる希望） ----
+ * 「右側カードの高さが左のカードにあってないのちょっと気になる
+ * から高さを合わせて欲しいな！」
+ * MEMO/ILLUST/MOVIE・SESSION詳細の右列は .detail-body の
+ * margin-top:18px（汎用詳細用）が後段で勝ち、左カードより
+ * 18px下から始まっていた。2カラム時だけ上余白を消して
+ * 左カードと上端を揃える。スマホ縦積みは従来の間隔を維持。
+ * 人物・よその子詳細の右列は上余白なしで元々揃っている。 */
+@media (min-width:861px){
+  .memo-detail-layout>.memo-detail-main.detail-body,
+  .session-detail-layout>.session-detail-main.detail-body{margin-top:0}
+}
