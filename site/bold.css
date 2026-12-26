@@ -1547,15 +1547,29 @@ html,body{overflow-x:clip}
 .replay-voice-1{font-size:14px}.replay-voice-2{font-size:16px}.replay-voice-3{font-size:18px}
 .replay-voice-4{font-size:21px;font-weight:700}.replay-voice-5{font-size:24px;font-weight:900}
 :root:not([data-theme="light"]) .replay-narration{background:rgba(244,241,232,.10)}
-.replay-dice{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;background:#2B2B2B;color:#fff;padding:12px 16px;box-shadow:5px 5px 0 #8A8A8A}
-.replay-dice.is-success{box-shadow:5px 5px 0 #1E8A6E}
-.replay-dice.is-failure{box-shadow:5px 5px 0 #D65468}
-.replay-dice-name{font-weight:900;color:#FED435}
-.replay-secret{border:1px solid #FED435;color:#FED435;padding:0 6px;font-size:11px}
+/* ダイスQ案（2026-12-27 まる決定）: 細い縦線＋2段小文字。
+   左バーは発言者名の色、結果の言葉だけ結果色。 */
+.replay-dice{border-left:3px solid var(--replay-color,#888);margin-left:14px;padding:2px 0 2px 14px;font-size:14px;line-height:1.65}
+.replay-dice-head{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.replay-dice-name{font-size:12px;font-weight:900;color:var(--replay-color,#888)}
+.replay-dice-skill{font-size:12px;opacity:.75}
+.replay-dice-text{white-space:pre-wrap;word-break:break-word}
+.replay-dice-result{font-weight:900}
+.replay-dice.is-success .replay-dice-result{color:#1F9D7A}
+.replay-dice.is-failure .replay-dice-result{color:#FF6B57}
+.replay-dice.is-critical .replay-dice-result{color:#D6A400}
+.replay-dice.is-fumble .replay-dice-result{color:#8356C7}
+.replay-dice.is-none .replay-dice-result{color:#8A8A8A}
+:root:not([data-theme="light"]) .replay-dice-name{color:color-mix(in srgb,var(--replay-color,#888) 45%,#fff)}
+:root:not([data-theme="light"]) .replay-dice.is-success .replay-dice-result{color:#3EC7A0}
+:root:not([data-theme="light"]) .replay-dice.is-failure .replay-dice-result{color:#FF8A78}
+:root:not([data-theme="light"]) .replay-dice.is-critical .replay-dice-result{color:#FED435}
+:root:not([data-theme="light"]) .replay-dice.is-fumble .replay-dice-result{color:#B28DE6}
+:root:not([data-theme="light"]) .replay-dice.is-none .replay-dice-result{color:#A0AAB4}
+.replay-secret{border:1px solid currentColor;padding:0 6px;font-size:11px;opacity:.8}
 .replay-channel-badge{display:inline-block;margin-left:8px;padding:1px 7px;border:2px solid #2B2B2B;font-size:10px;font-weight:900;line-height:1.5;vertical-align:2px;transform:skewX(-10deg)}
 .replay-system .replay-channel-badge{margin:0 8px 0 0;vertical-align:1px}
-.replay-dice .replay-channel-badge{margin-left:0;border-color:#fff}
-.replay-dice-text{white-space:pre-wrap;word-break:break-word}
+.replay-dice .replay-channel-badge{margin-left:0}
 .replay-more{margin-top:16px}
 :root:not([data-theme="light"]) .replay-tab{background:#2F465C;color:#F4F1E8;border-color:#F4F1E8}
 :root:not([data-theme="light"]) .replay-tab.is-active{background:#FED435;color:#2B2B2B}

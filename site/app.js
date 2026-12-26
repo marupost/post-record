@@ -781,7 +781,7 @@ async function decryptPayload(enc, password) {
 
 
 // ココフォリアログ閲覧（2026-12-26 まる決定）: JSON=Qアイコン固定列、
-// HTML=P左色帯＋名前常時、タブ切替＋ダイス強調＋秘匿タブ表示、50発言ずつ。
+// HTML=P左色帯＋名前常時、タブ切替＋ダイス控えめ表示（Q案）＋秘匿タブ表示、50発言ずつ。
 // A main統合（2026-12-26 09:27 JSTまる決定）: メインを開くと全タブを
 // 時系列（ログの並び順）で統合表示し、メイン以外にタブ名バッジを付ける
 // （秘匿タブは紫バッジ）。個別タブは絞り込み用に残す。
@@ -832,10 +832,23 @@ function replayMessageHtml(m, payload, badgeHtml = "") {
     return `<div class="replay-narration">${badgeHtml}${text}</div>`;
   }
   if (m?.roll) {
-    const cls = m.roll.critical || m.roll.success ? "is-success"
-      : m.roll.fumble || m.roll.failure ? "is-failure" : "";
+    // Q案（2026-12-27 まる決定）: 細い縦線＋2段小文字。左バーの色は
+    // ダイス結果ではなく発言者名の色に合わせ、結果の言葉だけ色分けする
+    // （成功=緑/失敗=コーラル/クリティカル=マスタード/ファンブル=紫/
+    // 成否なし=グレー）。
+    const cls = m.roll.critical ? "is-critical"
+      : m.roll.fumble ? "is-fumble"
+      : m.roll.success ? "is-success"
+      : m.roll.failure ? "is-failure" : "is-none";
     const secret = m.roll.secret ? `<span class="replay-secret">秘匿</span>` : "";
-    return `<div class="replay-dice ${cls}"><span class="replay-dice-name" style="--replay-color:${esc(color)}">${esc(name)}</span>${badgeHtml}${secret}<span class="replay-dice-text">${text}${m.roll.result && m.roll.result !== m.text ? `\n${esc(m.roll.result)}` : ""}</span></div>`;
+    const result = String(m.roll.result ?? "");
+    const hasResult = result && result !== String(m?.text ?? "");
+    const headText = hasResult ? text : "";
+    const formula = hasResult ? result : String(m?.text ?? "");
+    const formulaHtml = esc(formula).replace(
+      /(決定的成功|致命的失敗|クリティカル|ファンブル|スペシャル|成功|失敗)([!！]?)/g,
+      `<span class="replay-dice-result">$1$2</span>`);
+    return `<div class="replay-dice ${cls}" style="--replay-color:${esc(color)}"><div class="replay-dice-head"><span class="replay-dice-name">${esc(name)}</span>${badgeHtml}${secret}${headText ? `<span class="replay-dice-skill">${headText}</span>` : ""}</div><div class="replay-dice-text">${formulaHtml}</div></div>`;
   }
   if (payload?.kind === "json") {
     const icon = m?.icon ? payload.icons?.[m.icon] : "";
