@@ -3964,11 +3964,14 @@ function parseTablkHtml(text) {
     const nameM = art.match(/<span[^>]*class="[^"]*p-sp__name[^"]*"[^>]*>([\s\S]*?)<\/span>/);
     const name = nameM ? clean(nameM[1]) : "";
     const isNarration = art.includes("p-sp__narration");
+    const isSpoken = art.includes("p-sp__spoken-container");
     const bodyM = art.match(/<p[^>]*class="[^"]*p-sp--voice-lv-(\d)[^"]*"[^>]*>([\s\S]*?)<\/p>/)
       || art.match(/<p[^>]*class="[^"]*p-sp__body[^"]*"[^>]*>([\s\S]*?)<\/p>/);
     const voiceLv = bodyM && bodyM[2] !== undefined ? Number(bodyM[1]) : null;
-    const body = clean(bodyM ? (bodyM[2] ?? bodyM[1]) : "");
-    if (!body) continue;
+    const rawBody = clean(bodyM ? (bodyM[2] ?? bodyM[1]) : "");
+    if (!rawBody) continue;
+    // 吹き出し発言だけ「」で囲む（2026-12-26 まる決定）。既に「で始まる場合は二重にしない。
+    const body = isSpoken && !isNarration && !rawBody.startsWith("「") ? `「${rawBody}」` : rawBody;
     if (name && !colorByName.has(name)) {
       colorByName.set(name, TABLK_PALETTE[colorByName.size % TABLK_PALETTE.length]);
     }
