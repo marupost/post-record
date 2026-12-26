@@ -3969,17 +3969,37 @@ function parseTablkHtml(text) {
       || art.match(/<p[^>]*class="[^"]*p-sp__body[^"]*"[^>]*>([\s\S]*?)<\/p>/);
     const voiceLv = bodyM && bodyM[2] !== undefined ? Number(bodyM[1]) : null;
     const rawBody = clean(bodyM ? (bodyM[2] ?? bodyM[1]) : "");
-    if (!rawBody) continue;
+    // ダイス結果は本文<p>の外の別要素にある（2026-12-27 まる報告:
+    // 「目星 1 D 100 [10] = 10 ≦ 80 成功!」のダイス部分が消えていた）。
+    // 記事全体のテキストからダイス行を拾い、rollとして強調表示に回す。
+    const flat = clean(art.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
+    const diceRe = /\d+\s*[Dd]\s*\d+(?:\s*[+\-]\s*\d+)?(?:\s*(?:<=|>=|≦|≤|≧|≥|<|>)\s*\d+)?(?:\s*\[[^\]]*\]|\s+\d+)?\s*(?:=|＞|>)\s*\d+(?:\s*(?:<=|>=|≦|≤|≧|≥|<|>)\s*\d+)?(?:\s*＞\s*\d+)?(?:\s*＞)?(?:\s*(?:決定的成功|致命的失敗|クリティカル|ファンブル|スペシャル|成功|失敗))?[!！]?/;
+    const diceM = flat.match(diceRe);
+    const dice = diceM ? diceM[0].replace(/(\d)\s*[Dd]\s*(\d)/, "$1D$2").trim() : "";
+    if (!rawBody && !dice) continue;
+    // 本文にダイス行が含まれる場合は本文から除き、技能名等だけを残す。
+    let textBody = rawBody;
+    if (dice && rawBody) {
+      const flatBody = rawBody.replace(/\s+/g, " ");
+      if (diceRe.test(flatBody)) textBody = flatBody.replace(diceRe, "").trim() || dice;
+    }
+    if (!textBody) textBody = dice;
     // 吹き出し発言だけ「」で囲む（2026-12-26 まる決定）。既に「で始まる場合は二重にしない。
-    const body = isSpoken && !isNarration && !rawBody.startsWith("「") ? `「${rawBody}」` : rawBody;
+    // ダイス発言（技能名＋結果）は台詞ではないので囲まない。
+    const body = !dice && isSpoken && !isNarration && !textBody.startsWith("「") ? `「${textBody}」` : textBody;
     if (name && !colorByName.has(name)) {
       colorByName.set(name, TABLK_PALETTE[colorByName.size % TABLK_PALETTE.length]);
     }
     messages.push({
       name, color: name ? colorByName.get(name) : "#888888", text: body,
-      type: isNarration ? "narration" : name ? "text" : "system",
+      type: dice ? "text" : isNarration ? "narration" : name ? "text" : "system",
       channel: "メイン",
       ...(voiceLv >= 1 && voiceLv <= 5 ? { voiceLv } : {}),
+      ...(dice ? { roll: { result: dice, secret: false,
+        success: /決定的成功|クリティカル|スペシャル|成功/.test(dice) && !/致命的失敗/.test(dice),
+        failure: /致命的失敗|ファンブル|失敗/.test(dice),
+        critical: /決定的成功|クリティカル/.test(dice),
+        fumble: /致命的失敗|ファンブル/.test(dice) } } : {}),
     });
   }
   if (!messages.length) throw new Error("発言を読み取れませんでした");
