@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T21:23:35.043Z",
+  "generatedAt": "2026-12-26T22:23:29.159Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -83,7 +83,7 @@
     },
     "misc-quotes": {
       "name": "雑一言",
-      "count": 142,
+      "count": 144,
       "locked": 0,
       "cushion": 0,
       "hiddenWithoutPassword": 0
@@ -99,14 +99,12 @@
   },
   "bodies": {
     "total": 4352,
-    "fetched": 2,
+    "fetched": 0,
     "refetched": 0,
-    "kept": 4350,
+    "kept": 4352,
     "pending": 0,
     "pendingByDb": {},
-    "fetchByDb": {
-      "records": 2
-    },
+    "fetchByDb": {},
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
@@ -158,8 +156,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8302,
-    "totalBytes": 294533151,
+    "scanned": 8306,
+    "totalBytes": 294550767,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
@@ -170,12 +168,12 @@
   },
   "shareStubs": {
     "total": 3415,
-    "written": 6,
-    "unchanged": 3409,
+    "written": 0,
+    "unchanged": 3415,
     "pruned": 0,
-    "ogGenerated": 6,
-    "ogCached": 3409,
-    "ogBytes": 113203631,
+    "ogGenerated": 0,
+    "ogCached": 3415,
+    "ogBytes": 113227608,
     "ogFailed": 0
   }
 }
