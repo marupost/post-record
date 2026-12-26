@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T14:23:53.400Z",
+  "generatedAt": "2026-12-26T15:23:15.566Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -124,6 +124,10 @@
     "pcs": 33,
     "images": 44
   },
+  "bubbleFont": {
+    "chars": 215,
+    "bytes": 5832
+  },
   "pcIcons": {
     "done": 260,
     "none": 83
@@ -152,8 +156,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8275,
-    "totalBytes": 294395385,
+    "scanned": 8276,
+    "totalBytes": 294382607,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
