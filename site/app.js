@@ -4534,14 +4534,27 @@ function memoHeroHtml(src) {
 // 左はカバー・タイトル・タグ・GM/PL/PC/期間を固定表示し、右の本文は
 // Notion のタブブロックを区切りにしたタイムラインにする。タブブロックが
 // 無ければ本文をそのまま出す。ネタバレ等の伏せタブは押すまで開かない。
+// SESSION詳細「期間」は基本プロパティ「日付」（propDate）を表示する
+// （まる指定 2026-12-27）。「日付」は "2026/11/11 → 2026/12/09" の
+// ような範囲文字列のため、日付部分だけを拾ってドット形式にそろえ、
+// 同日は1回だけ、同年は終了の年を省く。「日付」が空／日付として
+// 読めない場合は従来の開始日→終了日へフォールバックし、その際も
+// スラッシュ形式とISO形式をそろえて同日重複を出さない。
 function sessionPeriodLabel(display) {
-  const start = String(display?.date || "").slice(0, 10);
-  const end = String(display?.endDate || "").slice(0, 10);
-  const dot = (s) => s.replaceAll("-", ".");
-  if (/^\d{4}-\d{2}-\d{2}$/.test(start) && /^\d{4}-\d{2}-\d{2}$/.test(end) && end !== start) {
-    return `${dot(start)} – ${end.slice(0, 4) === start.slice(0, 4) ? dot(end).slice(5) : dot(end)}`;
-  }
-  return formatSessionDate(display).replaceAll("/", ".").replace(" → ", " – ");
+  const datesOf = (raw) => [...String(raw || "").matchAll(/(\d{4})[-\/](\d{2})[-\/](\d{2})/g)]
+    .map((m) => `${m[1]}.${m[2]}.${m[3]}`);
+  const label = (dates) => {
+    const uniq = [...new Set(dates)];
+    if (!uniq.length) return "";
+    if (uniq.length === 1) return uniq[0];
+    const [start, end] = [uniq[0], uniq[uniq.length - 1]];
+    return `${start} – ${end.slice(0, 4) === start.slice(0, 4) ? end.slice(5) : end}`;
+  };
+  const fromProp = label(datesOf(display?.propDate));
+  if (fromProp) return fromProp;
+  const rawProp = String(display?.propDate || "").trim();
+  if (rawProp) return rawProp.replaceAll("/", ".").replace(" → ", " – ");
+  return label([...datesOf(display?.date), ...datesOf(display?.endDate)]);
 }
 
 // 左カラムの名前：紐づけ（リレーション ID、無ければ名前一致）が分かる
