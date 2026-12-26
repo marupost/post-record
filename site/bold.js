@@ -294,8 +294,35 @@
     var left = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
     nav.scrollTo({ left: Math.max(0, left), behavior: "auto" });
   }
+  /* トップに戻るボタン A 36px（2026-12-26 まる決定）。
+   * リアクションバーがある時はその真上、ない時は下端へずらす。
+   * バーの高さはパネル開閉で変わるため実測して --btt-bottom に入れる。 */
+  function initBackToTop() {
+    var btn = document.getElementById("back-to-top");
+    if (!btn) return;
+    function place() {
+      var dock = document.querySelector(".rx-dock");
+      var bottom = dock ? 14 + dock.offsetHeight + 8 : 14;
+      if (btn._bttBottom !== bottom) {
+        btn._bttBottom = bottom;
+        btn.style.setProperty("--btt-bottom", "calc(" + bottom + "px + env(safe-area-inset-bottom,0px))");
+      }
+    }
+    function toggle() {
+      btn.classList.toggle("is-visible", window.scrollY > 600);
+      place();
+    }
+    btn.addEventListener("click", function () {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    window.addEventListener("scroll", toggle, { passive: true });
+    window.addEventListener("resize", place);
+    new MutationObserver(place).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+    toggle();
+  }
   function init() {
     initMotifs();
+    initBackToTop();
     scrollActiveTab();
     window.addEventListener("hashchange", function () {
       setTimeout(scrollActiveTab, 60);

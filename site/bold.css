@@ -1558,3 +1558,31 @@ html,body{overflow-x:clip}
 :root:not([data-theme="light"]) .replay-system{color:#A8B4C0}
 :root:not([data-theme="light"]) .replay-name{color:color-mix(in srgb,var(--replay-color,#888) 45%,#fff)}
 @media (max-width:640px){.replay-msg--q{grid-template-columns:42px 1fr}.replay-icon{width:42px;height:42px}.replay-card{padding:14px}}
+
+/* ---- トップに戻るボタン A 36px（2026-12-26 まる決定） ----
+ * 「36がいいな！おまけ程度の機能だからね。リアクションbarが
+ * ない時は、下にずらして欲しいかも」
+ * 右下スタック。リアクションバーがある時はその真上、ない時は
+ * 下端（bottom:14px）へ。位置の実測は bold.js が --btt-bottom
+ * に入れる。600pxスクロールでぴょんと出現、トップ付近で消える。 */
+.back-to-top{
+  position:fixed;right:14px;bottom:var(--btt-bottom,calc(14px + env(safe-area-inset-bottom,0px)));
+  z-index:69;width:36px;height:36px;padding:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  border:2.5px solid #2B2B2B;background:#FED435;color:#2B2B2B;
+  font:inherit;font-weight:900;line-height:1;cursor:pointer;
+  box-shadow:3px 3px 0 #2B2B2B;transform:rotate(-3deg);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .25s ease,visibility .25s,bottom .25s ease,transform .18s ease;
+}
+.back-to-top .btt-arrow{font-size:15px;line-height:1}
+.back-to-top .btt-label{font-size:8px;letter-spacing:.08em;line-height:1.2}
+.back-to-top.is-visible{opacity:1;visibility:visible;pointer-events:auto;animation:btt-pop .38s ease-out}
+.back-to-top:hover{transform:rotate(0) translateY(-2px)}
+.back-to-top:focus-visible{outline:3px solid #00A5C3;outline-offset:3px}
+@keyframes btt-pop{
+  0%{transform:rotate(-8deg) translateY(10px) scale(.8)}
+  55%{transform:rotate(2deg) translateY(-4px) scale(1.06)}
+  100%{transform:rotate(-3deg) translateY(0) scale(1)}
+}
+body.tag-popup-open .back-to-top,body.lightbox-open .back-to-top{display:none}
