@@ -3945,7 +3945,45 @@ function parseDodontoHtml(text) {
   if (!messages.length) throw new Error("発言を読み取れませんでした");
   return { kind: "html", messages, rawIcons: {} };
 }
+// tablk backlog HTML（2026-12-26 まる決定P表示）: article.p-bl__session-post。
+// アイコンは外部URLで取り込めないためP（左色帯＋名前常時）。色はほぼ単色なので
+// 発言者ごとにパレット色を割り当て、voice-lvは文字サイズ用に保持する。
+// ナレーションは type:'narration'、名前なしはシステム扱い（A控えめ表示共通）。
+const TABLK_PALETTE = ["#D65468", "#00A5C3", "#1E8A6E", "#8356C7", "#FA973F", "#007A94", "#D94F8A", "#3A5167"];
+function parseTablkHtml(text) {
+  if (!text.includes("p-bl__session-post")) throw new Error("tablk形式ではありません");
+  const clean = (v) => decodeLogHtmlEntities(String(v)
+    .replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, ""))
+    .replace(/\n{3,}/g, "\n\n").trim();
+  const messages = [];
+  const colorByName = new Map();
+  const re = /<article[^>]*class="[^"]*p-bl__session-post[^"]*"[^>]*>([\s\S]*?)<\/article>/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const art = m[1];
+    const nameM = art.match(/<span[^>]*class="[^"]*p-sp__name[^"]*"[^>]*>([\s\S]*?)<\/span>/);
+    const name = nameM ? clean(nameM[1]) : "";
+    const isNarration = art.includes("p-sp__narration");
+    const bodyM = art.match(/<p[^>]*class="[^"]*p-sp--voice-lv-(\d)[^"]*"[^>]*>([\s\S]*?)<\/p>/)
+      || art.match(/<p[^>]*class="[^"]*p-sp__body[^"]*"[^>]*>([\s\S]*?)<\/p>/);
+    const voiceLv = bodyM && bodyM[2] !== undefined ? Number(bodyM[1]) : null;
+    const body = clean(bodyM ? (bodyM[2] ?? bodyM[1]) : "");
+    if (!body) continue;
+    if (name && !colorByName.has(name)) {
+      colorByName.set(name, TABLK_PALETTE[colorByName.size % TABLK_PALETTE.length]);
+    }
+    messages.push({
+      name, color: name ? colorByName.get(name) : "#888888", text: body,
+      type: isNarration ? "narration" : name ? "text" : "system",
+      channel: "メイン",
+      ...(voiceLv >= 1 && voiceLv <= 5 ? { voiceLv } : {}),
+    });
+  }
+  if (!messages.length) throw new Error("発言を読み取れませんでした");
+  return { kind: "html", messages, rawIcons: {} };
+}
 function parseHtmlLog(text) {
+  if (text.includes("p-bl__session-post")) return parseTablkHtml(text);
   try { return parseCcfoliaHtml(text); } catch { return parseDodontoHtml(text); }
 }
 async function convertLogIcons(rawIcons) {
@@ -5443,7 +5481,7 @@ const recordLogCandidates = new Map();
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, parsePreEncryptedLog, verifyEncryptedLog, parseCcfoliaJson, parseCcfoliaHtml, parseDodontoHtml, parseHtmlLog, getLogPassword, logFileEntries, logFingerprint, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadPeopleBanners, sanitizeLinkUrl, bannerFileUrl, bannerFileUrls, isMaruPostName, displayFields, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
+export { encryptPayload, parsePreEncryptedLog, verifyEncryptedLog, parseCcfoliaJson, parseCcfoliaHtml, parseDodontoHtml, parseTablkHtml, parseHtmlLog, getLogPassword, logFileEntries, logFingerprint, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadPeopleBanners, sanitizeLinkUrl, bannerFileUrl, bannerFileUrls, isMaruPostName, displayFields, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

@@ -828,6 +828,9 @@ function replayMessageHtml(m, payload, badgeHtml = "") {
   if (m?.type === "system") {
     return `<div class="replay-system">${badgeHtml}${text}</div>`;
   }
+  if (m?.type === "narration") {
+    return `<div class="replay-narration">${badgeHtml}${text}</div>`;
+  }
   if (m?.roll) {
     const cls = m.roll.critical || m.roll.success ? "is-success"
       : m.roll.fumble || m.roll.failure ? "is-failure" : "";
@@ -841,7 +844,8 @@ function replayMessageHtml(m, payload, badgeHtml = "") {
       : `<span class="replay-icon replay-icon--initial" style="--replay-color:${esc(color)}">${esc(name.slice(0, 1))}</span>`;
     return `<div class="replay-msg replay-msg--q">${iconHtml}<div class="replay-msg-main"><span class="replay-name" style="--replay-color:${esc(color)}">${esc(name)}</span>${badgeHtml}<div class="replay-text">${text}</div></div></div>`;
   }
-  return `<div class="replay-msg replay-msg--p" style="--replay-color:${esc(color)}"><span class="replay-name" style="--replay-color:${esc(color)}">${esc(name)}</span>${badgeHtml}<div class="replay-text">${text}</div></div>`;
+  const voiceCls = m?.voiceLv >= 1 && m?.voiceLv <= 5 ? ` replay-voice-${m.voiceLv}` : "";
+  return `<div class="replay-msg replay-msg--p" style="--replay-color:${esc(color)}"><span class="replay-name" style="--replay-color:${esc(color)}">${esc(name)}</span>${badgeHtml}<div class="replay-text${voiceCls}">${text}</div></div>`;
 }
 function renderSessionReplay(bodyBox, id, payload, restoreHtml) {
   const messages = Array.isArray(payload?.messages) ? payload.messages : [];
