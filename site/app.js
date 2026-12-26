@@ -782,6 +782,9 @@ async function decryptPayload(enc, password) {
 
 // ココフォリアログ閲覧（2026-12-26 まる決定）: JSON=Qアイコン固定列、
 // HTML=P左色帯＋名前常時、タブ切替＋ダイス強調＋秘匿タブ表示、50発言ずつ。
+// A main統合（2026-12-26 09:27 JSTまる決定）: メインを開くと全タブを
+// 時系列（ログの並び順）で統合表示し、メイン以外にタブ名バッジを付ける
+// （秘匿タブは紫バッジ）。個別タブは絞り込み用に残す。
 // 暗号文は詳細JSON（鍵付きSESSIONではSESSION暗号文内）から受け取り、
 // 合言葉が合うまで平文は出さない。ボタン文字は「ログ閲覧」だけ＋鍵SVG。
 const sessionLogEncById = new Map();
@@ -796,47 +799,69 @@ function sessionLogButtonHtml(item) {
 function replayColor(v) {
   return /^#[0-9a-f]{6}$/i.test(String(v ?? "")) ? String(v) : "#888888";
 }
-function replayMessageHtml(m, payload) {
+function replayChannelOf(m) {
+  return String(m?.channel ?? "メイン") || "メイン";
+}
+function replayMainChannel(channels) {
+  return channels.find((ch) => ch === "メイン" || ch.toLowerCase() === "main") ?? null;
+}
+const REPLAY_BADGE_PALETTE = ["#00A5C3", "#1E8A6E", "#FA973F", "#D94F8A", "#007A94", "#FED435"];
+function replayChannelBadgeHtml(channel, channels, mainChannel) {
+  if (!channel || channel === mainChannel) return "";
+  const isSecret = channel.includes("秘匿");
+  const others = channels.filter((ch) => ch !== mainChannel && !ch.includes("秘匿"));
+  const bg = isSecret ? "#8356C7"
+    : REPLAY_BADGE_PALETTE[Math.max(0, others.indexOf(channel)) % REPLAY_BADGE_PALETTE.length];
+  const fg = bg === "#FED435" || bg === "#FA973F" ? "#2B2B2B" : "#fff";
+  return `<span class="replay-channel-badge${isSecret ? " is-secret" : ""}" style="background:${bg};color:${fg}">${esc(channel)}</span>`;
+}
+function replayMessageHtml(m, payload, badgeHtml = "") {
   const name = String(m?.name ?? "").trim() || "KP";
   const color = replayColor(m?.color);
   const text = esc(String(m?.text ?? ""));
   if (m?.type === "system") {
-    return `<div class="replay-system">${text}</div>`;
+    return `<div class="replay-system">${badgeHtml}${text}</div>`;
   }
   if (m?.roll) {
     const cls = m.roll.critical || m.roll.success ? "is-success"
       : m.roll.fumble || m.roll.failure ? "is-failure" : "";
     const secret = m.roll.secret ? `<span class="replay-secret">秘匿</span>` : "";
-    return `<div class="replay-dice ${cls}"><span class="replay-dice-name" style="--replay-color:${esc(color)}">${esc(name)}</span>${secret}<span class="replay-dice-text">${text}${m.roll.result && m.roll.result !== m.text ? `\n${esc(m.roll.result)}` : ""}</span></div>`;
+    return `<div class="replay-dice ${cls}"><span class="replay-dice-name" style="--replay-color:${esc(color)}">${esc(name)}</span>${badgeHtml}${secret}<span class="replay-dice-text">${text}${m.roll.result && m.roll.result !== m.text ? `\n${esc(m.roll.result)}` : ""}</span></div>`;
   }
   if (payload?.kind === "json") {
     const icon = m?.icon ? payload.icons?.[m.icon] : "";
     const iconHtml = icon
       ? `<img class="replay-icon" src="${esc(icon)}" alt="" decoding="async">`
       : `<span class="replay-icon replay-icon--initial" style="--replay-color:${esc(color)}">${esc(name.slice(0, 1))}</span>`;
-    return `<div class="replay-msg replay-msg--q">${iconHtml}<div class="replay-msg-main"><span class="replay-name" style="--replay-color:${esc(color)}">${esc(name)}</span><div class="replay-text">${text}</div></div></div>`;
+    return `<div class="replay-msg replay-msg--q">${iconHtml}<div class="replay-msg-main"><span class="replay-name" style="--replay-color:${esc(color)}">${esc(name)}</span>${badgeHtml}<div class="replay-text">${text}</div></div></div>`;
   }
-  return `<div class="replay-msg replay-msg--p" style="--replay-color:${esc(color)}"><span class="replay-name" style="--replay-color:${esc(color)}">${esc(name)}</span><div class="replay-text">${text}</div></div>`;
+  return `<div class="replay-msg replay-msg--p" style="--replay-color:${esc(color)}"><span class="replay-name" style="--replay-color:${esc(color)}">${esc(name)}</span>${badgeHtml}<div class="replay-text">${text}</div></div>`;
 }
 function renderSessionReplay(bodyBox, id, payload, restoreHtml) {
   const messages = Array.isArray(payload?.messages) ? payload.messages : [];
   const channels = [];
   for (const m of messages) {
-    const ch = String(m?.channel ?? "メイン") || "メイン";
+    const ch = replayChannelOf(m);
     if (!channels.includes(ch)) channels.push(ch);
   }
-  let active = channels.includes("メイン") ? "メイン" : (channels[0] ?? "");
+  const mainChannel = replayMainChannel(channels);
+  let active = mainChannel ?? (channels[0] ?? "");
   let shownCount = 50;
   const draw = () => {
-    const list = messages.filter((m) => (String(m?.channel ?? "メイン") || "メイン") === active);
+    // A main統合: メイン選択時は全タブをログの並び順（時系列）で全部出す。
+    // 個別タブ選択時はそのタブだけに絞り込む（従来通り）。
+    const integrated = mainChannel !== null && active === mainChannel;
+    const list = integrated ? messages
+      : messages.filter((m) => replayChannelOf(m) === active);
     const tabs = channels.map((ch) => {
-      const n = messages.filter((m) => (String(m?.channel ?? "メイン") || "メイン") === ch).length;
+      const n = messages.filter((m) => replayChannelOf(m) === ch).length;
       return `<button type="button" class="replay-tab${ch === active ? " is-active" : ""}" data-replay-tab="${esc(ch)}">${esc(ch)}<span class="replay-tab-count">${n}</span></button>`;
     }).join("");
     bodyBox.innerHTML = `<div class="session-body-card replay-card">
       <div class="replay-head"><h3 class="replay-title">REPLAY</h3><span class="replay-total">全${messages.length}発言</span></div>
       <div class="replay-tabs">${tabs}</div>
-      <div class="replay-list">${list.slice(0, shownCount).map((m) => replayMessageHtml(m, payload)).join("")}</div>
+      <div class="replay-list">${list.slice(0, shownCount).map((m) => replayMessageHtml(m, payload,
+        integrated ? replayChannelBadgeHtml(replayChannelOf(m), channels, mainChannel) : "")).join("")}</div>
       ${shownCount < list.length ? `<button type="button" class="lock-btn replay-more">もっと見る（${shownCount} / ${list.length}）</button>` : ""}
     </div>`;
     bodyBox.querySelectorAll("[data-replay-tab]").forEach((btn) => {

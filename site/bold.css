@@ -1547,6 +1547,9 @@ html,body{overflow-x:clip}
 .replay-dice.is-failure{box-shadow:5px 5px 0 #D65468}
 .replay-dice-name{font-weight:900;color:#FED435}
 .replay-secret{border:1px solid #FED435;color:#FED435;padding:0 6px;font-size:11px}
+.replay-channel-badge{display:inline-block;margin-left:8px;padding:1px 7px;border:2px solid #2B2B2B;font-size:10px;font-weight:900;line-height:1.5;vertical-align:2px;transform:skewX(-10deg)}
+.replay-system .replay-channel-badge{margin:0 8px 0 0;vertical-align:1px}
+.replay-dice .replay-channel-badge{margin-left:0;border-color:#fff}
 .replay-dice-text{white-space:pre-wrap;word-break:break-word}
 .replay-more{margin-top:16px}
 :root:not([data-theme="light"]) .replay-tab{background:#2F465C;color:#F4F1E8;border-color:#F4F1E8}
