@@ -4631,6 +4631,38 @@ async function fetchTopProfile(linkTargets, supplementItems = []) {
       for (const c of it?.columns ?? []) await replaceImages(c.items);
     }
   };
+  // TOPステッカー候補はプロフィール欄（右カラム）の外に置かれても
+  // 拾う（まる指摘 2026-12-26。左カラムのカラム内に置いた3枚が
+  // 抽出対象外で候補に入らなかった）。キャプションに目印があれば
+  // ルートページ内の置き場所を問わず候補にし、表示側がランダムで
+  // 1枚出し、プロフィールポップアップ側からは除去する。
+  {
+    const present = new Set();
+    const collectSrcs = (list) => {
+      for (const it of list ?? []) {
+        if (it?.type === "image" && it.src) present.add(it.src);
+        collectSrcs(it?.items);
+        for (const t of it?.tabs ?? []) collectSrcs(t.items);
+        for (const c of it?.columns ?? []) collectSrcs(c.items);
+      }
+    };
+    collectSrcs(items);
+    const collectStickers = (list) => {
+      for (const it of list ?? []) {
+        if (it?.type === "image" && typeof it.src === "string"
+          && it.src.startsWith("pending-top-profile-")
+          && String(it.caption ?? "").normalize("NFKC").includes("TOPステッカー")
+          && !present.has(it.src)) {
+          present.add(it.src);
+          items.push({ type: "image", src: it.src, caption: it.caption ?? "" });
+        }
+        collectStickers(it?.items);
+        for (const t of it?.tabs ?? []) collectStickers(t.items);
+        for (const c of it?.columns ?? []) collectStickers(c.items);
+      }
+    };
+    collectStickers(flow);
+  }
   await replaceImages(items);
   // 入口画像とヘッダー画像はプロフィール欄（右カラム）の外にあるため
   // 抽出前の flow 全体から探す。見つからなければ入口は文字表示に寄せ、
