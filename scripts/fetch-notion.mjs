@@ -3920,6 +3920,34 @@ function parseCcfoliaHtml(text) {
   if (!messages.length) throw new Error("発言を読み取れませんでした");
   return { kind: "html", messages, rawIcons: {} };
 }
+// どどんとふHTML（2026-12-26 まる希望）: [タブ]<font color='#xxxxxx'><b>名前</b>：本文</font>
+// 出力はココフォリアHTMLと同じ形で、表示はP＋main統合A。システム発言（どどんとふ）は
+// type:'system' で、ココフォリアと共通のA控えめ表示（中央・小さい灰色文字）になる。
+function parseDodontoHtml(text) {
+  const messages = [];
+  const re = /\[([^\]]+)\]<font\s+color=['"]([^'"]+)['"]><b>([\s\S]*?)<\/b>：([\s\S]*?)<\/font>/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const clean = (v) => decodeLogHtmlEntities(String(v).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")).trim();
+    const channel = clean(m[1]) || "メイン";
+    const name = clean(m[3]);
+    const body = clean(m[4]);
+    if (!name && !body) continue;
+    const isDice = /(Insane\s*:|ダイス合計|ダイスをオープン)/.test(body);
+    messages.push({
+      name, color: m[2].trim(), text: body,
+      type: name === "どどんとふ" ? "system" : "text", channel,
+      ...(isDice ? { roll: { result: body, secret: name.includes("->"),
+        success: /成功|スペシャル/.test(body), failure: /失敗|ファンブル/.test(body),
+        critical: /クリティカル/.test(body), fumble: /ファンブル/.test(body) } } : {}),
+    });
+  }
+  if (!messages.length) throw new Error("発言を読み取れませんでした");
+  return { kind: "html", messages, rawIcons: {} };
+}
+function parseHtmlLog(text) {
+  try { return parseCcfoliaHtml(text); } catch { return parseDodontoHtml(text); }
+}
 async function convertLogIcons(rawIcons) {
   const icons = {};
   for (const [hash, uri] of Object.entries(rawIcons ?? {})) {
@@ -3960,7 +3988,7 @@ async function fetchScenarioLogEncrypted(log) {
         const { postLogEncryptedLog, ...enc } = preEncrypted;
         return enc;
       }
-      const parsed = /^\s*\{/.test(text) ? parseCcfoliaJson(text) : parseCcfoliaHtml(text);
+      const parsed = /^\s*\{/.test(text) ? parseCcfoliaJson(text) : parseHtmlLog(text);
       const icons = await convertLogIcons(parsed.rawIcons);
       return await encryptPayload(log.password,
         { kind: parsed.kind, messages: parsed.messages, icons });
@@ -5415,7 +5443,7 @@ const recordLogCandidates = new Map();
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, parsePreEncryptedLog, verifyEncryptedLog, parseCcfoliaJson, parseCcfoliaHtml, getLogPassword, logFileEntries, logFingerprint, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadPeopleBanners, sanitizeLinkUrl, bannerFileUrl, bannerFileUrls, isMaruPostName, displayFields, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
+export { encryptPayload, parsePreEncryptedLog, verifyEncryptedLog, parseCcfoliaJson, parseCcfoliaHtml, parseDodontoHtml, parseHtmlLog, getLogPassword, logFileEntries, logFingerprint, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadPeopleBanners, sanitizeLinkUrl, bannerFileUrl, bannerFileUrls, isMaruPostName, displayFields, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

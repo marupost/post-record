@@ -797,7 +797,13 @@ function sessionLogButtonHtml(item) {
   return `<button type="button" class="session-log-btn" data-session-log="${esc(item.id)}">${logKeySvg()}ログ閲覧</button>`;
 }
 function replayColor(v) {
-  return /^#[0-9a-f]{6}$/i.test(String(v ?? "")) ? String(v) : "#888888";
+  const c = /^#[0-9a-f]{6}$/i.test(String(v ?? "")) ? String(v) : "#888888";
+  // 黒はダークで見えないためスレートへ置換（どどんとふ等、2026-12-26 まる決定）
+  return c.toLowerCase() === "#000000" ? "#3A5167" : c;
+}
+function replayIsSecretChannel(channel) {
+  // 秘匿タブと、どどんとふのPC系タブ（PC4/まる 等）は紫バッジ
+  return channel.includes("秘匿") || /^PC\d+\//.test(channel);
 }
 function replayChannelOf(m) {
   return String(m?.channel ?? "メイン") || "メイン";
@@ -808,8 +814,8 @@ function replayMainChannel(channels) {
 const REPLAY_BADGE_PALETTE = ["#00A5C3", "#1E8A6E", "#FA973F", "#D94F8A", "#007A94", "#FED435"];
 function replayChannelBadgeHtml(channel, channels, mainChannel) {
   if (!channel || channel === mainChannel) return "";
-  const isSecret = channel.includes("秘匿");
-  const others = channels.filter((ch) => ch !== mainChannel && !ch.includes("秘匿"));
+  const isSecret = replayIsSecretChannel(channel);
+  const others = channels.filter((ch) => ch !== mainChannel && !replayIsSecretChannel(ch));
   const bg = isSecret ? "#8356C7"
     : REPLAY_BADGE_PALETTE[Math.max(0, others.indexOf(channel)) % REPLAY_BADGE_PALETTE.length];
   const fg = bg === "#FED435" || bg === "#FA973F" ? "#2B2B2B" : "#fff";
@@ -844,6 +850,19 @@ function renderSessionReplay(bodyBox, id, payload, restoreHtml) {
     const ch = replayChannelOf(m);
     if (!channels.includes(ch)) channels.push(ch);
   }
+  // タブ順: メイン→雑談→見学用→PC番号順→その他（出現順）
+  const channelRank = (ch) => {
+    if (ch === "メイン" || ch.toLowerCase() === "main") return [0, 0];
+    if (ch === "雑談") return [1, 0];
+    if (ch === "見学用") return [2, 0];
+    const pc = ch.match(/^PC(\d+)\//);
+    if (pc) return [3, Number(pc[1])];
+    return [4, channels.indexOf(ch)];
+  };
+  channels.sort((a, b) => {
+    const ra = channelRank(a), rb = channelRank(b);
+    return ra[0] - rb[0] || ra[1] - rb[1];
+  });
   const mainChannel = replayMainChannel(channels);
   let active = mainChannel ?? (channels[0] ?? "");
   let shownCount = 50;
