@@ -3494,27 +3494,17 @@ function nextQuote() {
 
 function renderQuotes(data) {
   const box = document.getElementById("quote-single");
-  const nextBtn = document.getElementById("quote-next");
   if (!box) return;
   if (data.failed.has("misc-quotes")) {
     box.innerHTML = `<p class="hint">雑一言を読み込めませんでした。</p>`;
-    if (nextBtn) nextBtn.hidden = true;
     return;
   }
   const items = quoteItems(data["misc-quotes"], data.pc);
   if (!items.length) {
     box.innerHTML = `<p class="hint">雑一言がありません。</p>`;
-    if (nextBtn) nextBtn.hidden = true;
     return;
   }
   quoteState.items = items;
-  if (nextBtn) {
-    nextBtn.hidden = false;
-    if (!nextBtn.dataset.bound) {
-      nextBtn.dataset.bound = "1";
-      nextBtn.addEventListener("click", nextQuote);
-    }
-  }
   if (!quoteState.visibilityBound) {
     quoteState.visibilityBound = true;
     document.addEventListener("visibilitychange", () => {
