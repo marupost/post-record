@@ -4507,10 +4507,16 @@ function extractTopProfileFlow(flow) {
 // 「なう ろーでぃんぐ…▼」の画像（ファイル名は
 // 「00金曜会アイコン.png」）で、キャプションを第一の目印にし
 // ファイル名でも拾えるようにする。ヘッダーはページ冒頭の
-// 左カラムにある「落書集04.png」（赤い子とグレーの子の絵、
-// キャプション無し）で、ファイル名を目印にする。
+// 左カラムにある汎用OGP画像で、ファイル名「汎用OGP」を第一の
+// 目印にし、旧「落書集04.png」も併記して両対応にする
+// （まるが2026-12-27に差し替えたため。旧名固定だと拾えず
+// ヘッダーが消え、旧OGPが残り続ける）。
 function findTopProfileImage(items, pending = [], { captionIncludes = "", nameIncludes = "" } = {}) {
+  // nameIncludes は文字列でも優先順の配列でもよい（先の候補を優先）。
+  const nameCandidates = (Array.isArray(nameIncludes) ? nameIncludes : [nameIncludes])
+    .filter(Boolean);
   let byName = null;
+  let byNameRank = Infinity;
   const walk = (list) => {
     for (const it of list ?? []) {
       if (it?.type === "image" && typeof it.src === "string"
@@ -4521,7 +4527,8 @@ function findTopProfileImage(items, pending = [], { captionIncludes = "", nameIn
         const url = pending[Number(it.src.slice("pending-top-profile-".length))];
         let name = "";
         try { name = decodeURIComponent(new URL(url).pathname); } catch { /* URLでなければ無視 */ }
-        if (!byName && nameIncludes && name.includes(nameIncludes)) byName = it;
+        const rank = nameCandidates.findIndex((n) => name.includes(n));
+        if (rank >= 0 && rank < byNameRank) { byName = it; byNameRank = rank; }
       }
       const found = walk(it?.items)
         ?? (it?.tabs ?? []).map((t) => walk(t.items)).find(Boolean)
@@ -4698,14 +4705,20 @@ async function fetchTopProfile(linkTargets, supplementItems = []) {
         "images/sessions/top-profile",
         { maxDim, quality: 85, keepAlpha: true, trackSource: true })
       : null;
-    return local ? { src: local, caption: item.caption ?? "" } : null;
+    // 同じファイル名のまま中身が差し替わるため、元ファイルの
+    // ハッシュを ?v= に付けてブラウザキャッシュに旧画像を
+    // 残さない（立ち絵用と同じ対策）。
+    return local
+      ? { src: `${local}?v=${imageSourceHash(url)}`, caption: item.caption ?? "" }
+      : null;
   };
   const trigger = await downloadProfileImage(
     findTopProfileImage(flow, pending,
       { captionIncludes: "なうろーでぃんぐ", nameIncludes: "金曜会アイコン" }),
     "profile-trigger", 256);
   const header = await downloadProfileImage(
-    findTopProfileImage(flow, pending, { nameIncludes: "落書集04" }),
+    findTopProfileImage(flow, pending,
+      { captionIncludes: "汎用OGP", nameIncludes: ["汎用OGP", "落書集04"] }),
     "profile-header", 1400);
   await writeFile(join(DATA_DIR, "top-profile.json"),
     JSON.stringify({ generatedAt: new Date().toISOString(), flow: items, trigger, header }), "utf-8");
@@ -4967,6 +4980,7 @@ async function generateShareStubs(itemsByDb, opts = {}) {
   let ogGenerated = 0, ogCached = 0, ogBytes = 0, ogFailed = 0;
   // まず全詳細の土台画像・タイトル・キャッシュ有無を集める。
   const jobs = [];
+  const ogBaseHashCache = new Map();
   for (const db of SHARE_DBS) {
     const items = itemsByDb?.[db] ?? [];
     const dir = join(shareDir, db);
@@ -4982,8 +4996,19 @@ async function generateShareStubs(itemsByDb, opts = {}) {
       if (title && baseRel) {
         let baseSize = 0;
         try { baseSize = (await stat(join(siteDir, baseRel))).size; } catch { /* 0 */ }
+        // 土台画像の中身もハッシュに入れる。汎用OGPのように同じ
+        // ファイル名・同じ容量で差し替わっても生成し直し、
+        // og-<hash>.jpg のURLが変わってSNSキャッシュも切れる。
+        if (!ogBaseHashCache.has(baseRel)) {
+          let contentHash = "";
+          try {
+            contentHash = createHash("sha256")
+              .update(await readFile(join(siteDir, baseRel))).digest("hex").slice(0, 16);
+          } catch { /* 読めなければ空 */ }
+          ogBaseHashCache.set(baseRel, contentHash);
+        }
         ogHash = createHash("sha256")
-          .update(`${OG_VERSION}\n${db}\n${title}\n${baseRel}\n${baseSize}`)
+          .update(`${OG_VERSION}\n${db}\n${title}\n${baseRel}\n${baseSize}\n${ogBaseHashCache.get(baseRel)}`)
           .digest("hex").slice(0, 16);
         ogName = `og-${ogHash}.jpg`;
       }
