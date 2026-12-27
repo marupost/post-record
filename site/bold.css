@@ -1627,14 +1627,16 @@ html.detail-only .header-right .talk-header-trigger{display:none!important}
 .talk-header-panel{
   /* 右下のトップボタン＋リアクションバーに重ならない高さ
    * （2026-12-27 まる希望）。 */
-  position:fixed;top:0;right:0;z-index:79;
+  /* ヘッダー（高さ50px）の下から表示し、幅は少し細め
+   * （2026-12-27 まる希望）。 */
+  position:fixed;top:50px;right:0;z-index:79;
   bottom:calc(118px + env(safe-area-inset-bottom,0px));
-  width:min(640px,94vw);overflow-y:auto;overscroll-behavior:contain;
+  width:min(520px,94vw);overflow-y:auto;overscroll-behavior:contain;
   background:var(--bold-b4,#F4F4F2);color:#2B2B2B;
   border-left:3px solid var(--bold-n4,#2B2B2B);
   border-bottom:3px solid var(--bold-n4,#2B2B2B);
   box-shadow:-6px 0 0 rgba(43,43,43,.18);
-  padding:16px 18px 40px;box-sizing:border-box;
+  padding:0 18px 40px;box-sizing:border-box;
   transform:translateX(105%);visibility:hidden;
   transition:transform .28s ease,visibility .28s;
 }
@@ -1643,9 +1645,13 @@ html.detail-only .header-right .talk-header-trigger{display:none!important}
 }
 .talk-header-panel.is-open{transform:translateX(0);visibility:visible}
 .talk-header-panel-head{
+  /* ×ボタンを上部に固定（2026-12-27 まる希望）。 */
+  position:sticky;top:0;z-index:2;
   display:flex;align-items:center;justify-content:space-between;
-  margin-bottom:14px;
+  margin-bottom:14px;padding:14px 0 10px;
+  background:var(--bold-b4,#F4F4F2);
 }
+:root:not([data-theme="light"]) .talk-header-panel-head{background:#22384C}
 .talk-header-panel-title{
   font-size:20px;font-weight:900;letter-spacing:.08em;
 }
@@ -1661,5 +1667,5 @@ html.detail-only .header-right .talk-header-trigger{display:none!important}
   .talk-header-trigger{width:36px;height:31px}
 }
 @media (max-width:640px){
-  .talk-header-panel{width:100vw;border-left:0;padding:14px 14px 32px}
+  .talk-header-panel{width:100vw;border-left:0;padding:0 14px 32px}
 }
