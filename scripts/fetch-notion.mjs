@@ -259,6 +259,18 @@ function jstTodayPartsSync(now = new Date()) {
   return { y: get("year"), m: get("month"), d: get("day") };
 }
 
+// 作成日時（UTC ISO）を JST の日付文字列にする（投稿日表示用）。
+function jstDateStringSync(iso) {
+  if (!iso) return "";
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return String(iso).slice(0, 10);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(t);
+  const get = (type) => parts.find((x) => x.type === type).value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
 function monthDaySync(dateStr) {
   if (!dateStr) return null;
   const m = String(dateStr).slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -3585,6 +3597,7 @@ const DISPLAY = {
     isVideo: "動画～？",
     isAdventar: "アドカレ？",
     date: "最終更新",
+    postedDate: "投稿日", // created_time 型。詳細左カラムに表示（2026-12-28 まる希望）
     updatedLabel: "最終更新表示",
     externalUrl: "外部URL",
     workIds: "作品リスト",
@@ -5212,6 +5225,7 @@ const recordLogCandidates = new Map();
             delete display.text;
           }
           if (db.key === "memos") {
+            display.postedDate = jstDateStringSync(props["投稿日"]?.created_time ?? display.postedDate);
             display.genreColors = optionColorNames(props["ɢᴇɴʀᴇ"]);
             display.typeColors = optionColorNames(props["ᴛʏᴘᴇ"]);
             // PC絞り込み用に紐づくPC名を埋め込む（IDは既に公開JSONにある）。
@@ -5279,6 +5293,7 @@ const recordLogCandidates = new Map();
               d.pcNames = pcIds.map((id) => pcById.get(id) ?? "");
             }
             if (db.key === "memos") {
+              d.postedDate = jstDateStringSync(props["投稿日"]?.created_time ?? d.postedDate);
               d.genreColors = optionColorNames(props["ɢᴇɴʀᴇ"]);
               d.typeColors = optionColorNames(props["ᴛʏᴘᴇ"]);
               const memoPcIds = Array.isArray(d.pcIds) ? d.pcIds : [];

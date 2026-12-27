@@ -3,7 +3,7 @@ const KEYS = ["pc", "records", "memos", "tags", "people", "others-children", "ga
 const DISPLAY_FALLBACK = {
   pc: { title: "キャラ名", reading: "名前", intro: "一言紹介", system: "システム", status: "状態", species: "種族", gender: "性別", lastPlayed: "直近稼働", sort: "整列", birthday: "誕生日", birthdayLabel: "誕生日表示用", birthdayFree: "誕生日自由記入枠", lastUpdated: "最終更新日時", updateContents: "更新内容", age: "年齢", height: "身長", weight: "体重", hair: "髪色", eye: "瞳色", attribute: "属性", alignment: "ｱﾗｲﾒﾝﾄ", attributeTags: "属性タグ", representative: "代表シナリオ", face: "見目ある？" },
   records: { title: "シナリオタイトル", system: "システム", status: "状態", date: "開始日", endDate: "終了日", propDate: "日付", role: "立場", format: "形式", sort: "並び変えるよ！", gm: "ɢᴍ", pl: "ᴘʟ", pcNames: "ᴘᴄ", pcText: "PCテキスト用", gmIds: "GMLIST", plIds: "PLLIST", pcIds: "自PCLIST", otherIds: "よその子LIST" },
-  memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新", workIds: "作品リスト", otherIds: "関係よそPC", recordIds: "関連卓", peopleIds: "関係者" },
+  memos: { title: "タイトル", genre: "ɢᴇɴʀᴇ", type: "ᴛʏᴘᴇ", spoiler: "ネタバレ有無", isImage: "絵～？", isVideo: "動画～？", date: "最終更新", postedDate: "投稿日", workIds: "作品リスト", otherIds: "関係よそPC", recordIds: "関連卓", peopleIds: "関係者" },
   works: { title: "名前", kind: "選択" },
   tags: { title: "名前", group: "大分類", sub: "小分類", overview: "概要", description: "説明", count: "PCリスト", updated: "更新日時" },
   people: { title: "名前", group: "集合", relation: "関係", count: "同卓回数", played: "遊んだ回数", linkUrl: "LINK", linkTitle: "リンクタイトル", linkDescription: "リンク説明" },
@@ -4509,6 +4509,10 @@ function memoDetailHeadHtml(data, item, heroSrc = "", opts = {}) {
   const d = item.display ?? {};
   const hero = opts.hideHero ? "" : (heroSrc || asString(d.coverLocal));
   const date = asString(d.updatedLabel) || asString(d.date) || jstDate(item.lastEdited);
+  // 投稿日（Notion「投稿日」=作成日時）。最終更新の左に表示（2026-12-28 まる希望）。
+  // 日付だけのメタ情報で、タイトル・最終更新と同じ公開範囲。
+  const postedRaw = asString(d.postedDate) || asString(item.properties?.["投稿日"]);
+  const posted = postedRaw ? postedRaw.slice(0, 10).replaceAll("-", "/") : "";
   const linked = memoLinkedPcs(data, item);
   const pcCards = linked.map((p) => {
     const pd = p.display ?? {};
@@ -4524,6 +4528,7 @@ function memoDetailHeadHtml(data, item, heroSrc = "", opts = {}) {
     <h2 class="detail-title memo-detail-title">${lockedTitleHtml(item.title, item.locked)}</h2>
     <div class="memo-detail-meta">
       <div class="badge-row">${memoTypeLabels(item)}${colorBadges(d.genre, d.genreColors)}${colorBadges(d.type, d.typeColors)}</div>
+      ${posted ? `<p class="memo-detail-date memo-detail-posted">投稿日：${esc(posted)}</p>` : ""}
       ${date ? `<p class="memo-detail-date">${esc(date)}</p>` : ""}
     </div>
     ${memoRelationsHtml(data, item)}
