@@ -7179,8 +7179,31 @@ function bindSiteTooltip() {
     tip.hidden = false;
     return true;
   };
+  // 全体90%はCSS zoom（anim.css）で掛かっている。clientXや
+  // getBoundingClientRectは画面上の実座標、fixed要素のleft/topと
+  // offsetWidthはzoom前のレイアウト座標なので、そのまま混ぜると
+  // 右へ行くほどラベルが左へずれ、左側ではカーソルに被る。
+  // 位置決めは実座標で行い、最後にzoomで割ってleft/topへ入れる。
+  const tipZoom = () => parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+  const placeTip = (x, y) => {
+    const zoom = tipZoom();
+    const w = tip.offsetWidth * zoom, h = tip.offsetHeight * zoom;
+    const maxX = Math.max(8, window.innerWidth - w - 8);
+    const maxY = Math.max(8, window.innerHeight - h - 8);
+    tip.style.left = `${Math.min(Math.max(8, x), maxX) / zoom}px`;
+    tip.style.top = `${Math.min(Math.max(8, y), maxY) / zoom}px`;
+  };
+  const placeTipAtCursor = (e) => {
+    const zoom = tipZoom();
+    const pad = 14;
+    const w = tip.offsetWidth * zoom, h = tip.offsetHeight * zoom;
+    let x = e.clientX + pad, y = e.clientY + pad;
+    if (x + w > window.innerWidth - 8) x = e.clientX - w - pad;
+    if (y + h > window.innerHeight - 8) y = e.clientY - h - pad;
+    placeTip(x, y);
+  };
   document.addEventListener("mouseover", (e) => {
-    show(e.target.closest?.(TOOLTIP_SELECTOR));
+    if (show(e.target.closest?.(TOOLTIP_SELECTOR))) placeTipAtCursor(e);
   });
   // キーボードフォーカスでも出す（YOUカードの内訳など）。
   // 位置は要素の上、収まらなければ下。左右は画面端8px以内に収める。
@@ -7188,24 +7211,16 @@ function bindSiteTooltip() {
     const el = e.target.closest?.(TOOLTIP_SELECTOR);
     if (!el || !show(el)) return;
     const r = el.getBoundingClientRect();
-    const w = tip.offsetWidth, h = tip.offsetHeight;
-    const x = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - w - 8));
+    const h = tip.offsetHeight * tipZoom();
     const y = r.top - h - 8 >= 8 ? r.top - h - 8 : r.bottom + 8;
-    tip.style.left = `${x}px`;
-    tip.style.top = `${Math.min(y, Math.max(8, window.innerHeight - h - 8))}px`;
+    placeTip(r.left, y);
   });
   document.addEventListener("focusout", (e) => {
     if (current && !current.contains(e.relatedTarget) && !current.matches(":hover")) hide();
   });
   document.addEventListener("mousemove", (e) => {
     if (tip.hidden) return;
-    const pad = 14;
-    const w = tip.offsetWidth, h = tip.offsetHeight;
-    let x = e.clientX + pad, y = e.clientY + pad;
-    if (x + w > window.innerWidth - 8) x = e.clientX - w - pad;
-    if (y + h > window.innerHeight - 8) y = e.clientY - h - pad;
-    tip.style.left = `${Math.max(8, x)}px`;
-    tip.style.top = `${Math.max(8, y)}px`;
+    placeTipAtCursor(e);
   });
   document.addEventListener("mouseout", (e) => {
     if (current && !current.contains(e.relatedTarget)
