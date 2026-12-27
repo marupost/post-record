@@ -2546,6 +2546,10 @@ function renderMemos(data) {
   const list = document.getElementById("memo-list");
   const count = document.getElementById("memo-count");
   bindCardTap(list);
+  // 「もっと見る」は list の外（親要素）に付くため、MEMO/ILLUST等から
+  // ボタンを使わないTALKへ切り替えると前のボタンが残ってしまう。
+  // 描画のたびに先に消し、必要な表示だけ moreButton で付け直す。
+  list.parentElement?.querySelector(".more-btn")?.remove();
   const memos = data.memos ?? [];
   const isIllust = (m) => memoIsImage(m);
   const isMovie = (m) => memoIsVideo(m);
