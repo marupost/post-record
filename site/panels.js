@@ -621,6 +621,10 @@ function pcUniRowParts(line) {
 // DATA パネル用：左の個人データと完全一致する行（コールアウトの
 // 見出し行など pcDedupeFlow が届かなかった分）と、値のない行を消す。
 // 値が次の行（箇条書き・引用など）に続く形は残す。
+// 新テンプレ移行後は情報／特有タブの空欄グループが丸ごと消え、
+// 区切り線と空白ブロックだけが連続して大きな空白になる（2026-12-28
+// まる報告）。DATA 内では区切り・空白の連続を1つに畳み、空になった
+// カラムも落とす（本文一般の空白保持には触らない）。
 function pcUniDataClean(items, rows) {
   const flat = [];
   for (const it of items ?? []) {
@@ -633,6 +637,19 @@ function pcUniDataClean(items, rows) {
       const kept = (it.rows ?? []).filter((row) => !Array.isArray(row) || row.length !== 2
         || String(row[1] ?? "").trim());
       if (kept.length) flat.push({ ...it, rows: kept });
+    } else if (it.type === "columns") {
+      const cols = (it.columns ?? [])
+        .map((c) => ({ ...c, items: pcUniDataClean(c.items, rows) }))
+        .filter((c) => pcUniMeaningful(c.items));
+      if (cols.length === 1) flat.push(...cols[0].items);
+      else if (cols.length) flat.push({ ...it, columns: cols });
+    } else if (it.type === "tabs") {
+      const tabs = (it.tabs ?? [])
+        .map((t) => ({ ...t, items: pcUniDataClean(t.items, rows) }))
+        .filter((t) => pcUniMeaningful(t.items));
+      if (tabs.length) flat.push({ ...it, tabs });
+    } else if ((it.type === "callout" || it.type === "toggle") && (it.items ?? []).length) {
+      flat.push({ ...it, items: pcUniDataClean(it.items, rows) });
     } else flat.push(it);
   }
   const isRowLine = (it) => it?.type === "text" && pcUniRowParts(String(it.text ?? ""));
@@ -651,7 +668,20 @@ function pcUniDataClean(items, rows) {
     }
     out.push(it);
   });
-  return pcUniClean(out);
+  // 空欄・重複行を消した跡の区切り線／空白の連続は1つに畳む。
+  // 区切り線を含む連続は区切り線1本、空白だけの連続は空白1つ。
+  const collapsed = [];
+  for (const it of out) {
+    const last = collapsed[collapsed.length - 1];
+    if ((it.type === "divider" || it.type === "spacer")
+      && (last?.type === "divider" || last?.type === "spacer")) {
+      if (it.type === "divider" && last.type === "spacer")
+        collapsed[collapsed.length - 1] = it;
+      continue;
+    }
+    collapsed.push(it);
+  }
+  return pcUniClean(collapsed);
 }
 // 旧テンプレのコールアウト DATA 箱か（項目チップ行を含む）。
 function pcUniIsDataCallout(it) {
