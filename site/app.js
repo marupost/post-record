@@ -2475,77 +2475,10 @@ function talkItemHtml(t) {
     </article>`;
 }
 
-// ---- TALK Gサイドビュー（2026-12-27 まる決定）----
-// 左に時系列一覧を全部並べ、クリックで右から本文パネルを開く。
-// ネタバレ・NSFW（ワンクッション）・鍵付きは一覧にプレビューを出さず、
-// 開いた先で従来通り開封する。
-function talkPreviewText(t) {
-  if (t.locked || t.cushion) return "";
-  const d = t.display ?? {};
-  const fromFlow = (items) => {
-    for (const it of items ?? []) {
-      if (it.type === "text" && asString(it.text).trim()) return asString(it.text).trim();
-      if (it.type === "toggle" || it.type === "quote") {
-        const inner = fromFlow(it.items);
-        if (inner) return inner;
-      }
-      // タブ内はクッションの可能性があるためプレビューに使わない
-    }
-    return "";
-  };
-  return fromFlow(d.flow) || asString(d.text).trim()
-    || (d.sections ?? []).map((x) => asString(x.text).trim()).find(Boolean) || "";
-}
-
-function talkRowHtml(t) {
-  const d = t.display ?? {};
-  const head = talkHeadHtml({
-    genre: asString(d.genre), genreColor: d.genreColor, date: asString(d.date || ""),
-    pcNames: d.pcNames, pcIds: d.pc, pcIcons: d.pcIcons, pcColors: d.pcColors, memory: d.memory,
-    locked: t.locked,
-  });
-  const preview = talkPreviewText(t);
-  return `
-    <article class="talk-row" tabindex="0" role="button" data-talk-id="${esc(t.id)}" aria-label="TALKを開く">
-      ${head}
-      ${preview ? `<p class="talk-row-preview">${esc(preview)}</p>` : ""}
-      <span class="talk-row-chevron" aria-hidden="true">›</span>
-    </article>`;
-}
-
-let talkSideviewEl = null;
-function closeTalkSideview() {
-  if (!talkSideviewEl) return;
-  talkSideviewEl.classList.remove("is-open");
-  document.body.classList.remove("talk-sideview-open");
-}
-function openTalkSideview(t) {
-  if (!talkSideviewEl) {
-    talkSideviewEl = document.createElement("aside");
-    talkSideviewEl.className = "talk-sideview";
-    talkSideviewEl.setAttribute("aria-label", "TALK本文");
-    document.body.appendChild(talkSideviewEl);
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeTalkSideview();
-    });
-  }
-  talkSideviewEl.innerHTML = `
-    <button type="button" class="talk-sideview-close" aria-label="閉じる">×</button>
-    <div class="talk-sideview-body">${talkItemHtml(t)}</div>`;
-  talkSideviewEl.querySelector(".talk-sideview-close")
-    .addEventListener("click", closeTalkSideview);
-  // 開いた直後にアニメーションさせるため次フレームでクラス付与
-  requestAnimationFrame(() => {
-    talkSideviewEl.classList.add("is-open");
-    document.body.classList.add("talk-sideview-open");
-    talkSideviewEl.scrollTop = 0;
-  });
-}
-
 // ---- TALKヘッダー入口（2026-12-27 まる決定 B1・尻尾右中央）----
 // ヘッダーのプロフィールアイコン横の吹き出しを押すと、右側に
-// TALK時系列一覧パネルを開く。行を押すと既存のGサイドビューで
-// 本文を開く（ネタバレ・NSFW・鍵付きは一覧プレビューなしのまま）。
+// TALKパネルを開く。本文は今まで通り全文表示（右ポップアップなし。
+// 2026-12-27 まる希望）。ワンクッション・鍵付きは従来通り開封する。
 let talkHeaderPanelEl = null;
 function closeTalkHeaderPanel() {
   if (!talkHeaderPanelEl) return;
@@ -2569,34 +2502,19 @@ function renderTalkHeaderPanel() {
   const items = [...data.talk].sort((a, b) =>
     String(b.display?.date || "").localeCompare(String(a.display?.date || "")) ||
     String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")));
+  if (data.summary?.databases?.talk?.shared === false) {
+    body.innerHTML = `<p class="hint">壁打ち（TALK）はまだ Notion から読み込めていません。Notion で壁打ちデータベースを ••• →「接続を追加」→ post-record-sync と共有してから、同期を実行すると表示されます。</p>`;
+    return;
+  }
   body.innerHTML = items.length
-    ? `<div class="talk-header-panel-list">${items.map(talkRowHtml).join("")}</div>`
+    ? `<div class="talk-header-panel-list">${items.map(talkItemHtml).join("")}</div>`
     : `<p>壁打ちはまだありません。</p>`;
-  const byId = new Map(items.map((t) => [String(t.id), t]));
-  const openRow = (row) => {
-    const t = byId.get(row.dataset.talkId);
-    if (!t) return;
-    body.querySelectorAll(".talk-row.is-selected")
-      .forEach((el) => el.classList.remove("is-selected"));
-    row.classList.add("is-selected");
-    openTalkSideview(t);
-  };
-  body.onclick = (e) => {
-    if (e.target.closest("a")) return;
-    const row = e.target.closest(".talk-row");
-    if (row) openRow(row);
-  };
-  body.onkeydown = (e) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    const row = e.target.closest(".talk-row");
-    if (row) { e.preventDefault(); openRow(row); }
-  };
 }
 function openTalkHeaderPanel() {
   if (!talkHeaderPanelEl) {
     talkHeaderPanelEl = document.createElement("aside");
     talkHeaderPanelEl.className = "talk-header-panel";
-    talkHeaderPanelEl.setAttribute("aria-label", "TALK一覧");
+    talkHeaderPanelEl.setAttribute("aria-label", "TALK");
     talkHeaderPanelEl.innerHTML = `
       <div class="talk-header-panel-head">
         <span class="talk-header-panel-title">TALK</span>
@@ -2608,8 +2526,6 @@ function openTalkHeaderPanel() {
       .addEventListener("click", closeTalkHeaderPanel);
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
-      // 本文パネルが開いている時はそちらを先に閉じる（既存のEsc処理）。
-      if (document.body.classList.contains("talk-sideview-open")) return;
       closeTalkHeaderPanel();
     });
   }
@@ -2648,7 +2564,7 @@ function renderMemos(data) {
   const count = document.getElementById("memo-count");
   bindCardTap(list);
   // 「もっと見る」は list の外（親要素）に付くため、MEMO/ILLUST等から
-  // ボタンを使わないTALKへ切り替えると前のボタンが残ってしまう。
+  // ボタンを使わない表示へ切り替えると前のボタンが残ってしまう。
   // 描画のたびに先に消し、必要な表示だけ moreButton で付け直す。
   list.parentElement?.querySelector(".more-btn")?.remove();
   const memos = data.memos ?? [];
@@ -2657,45 +2573,7 @@ function renderMemos(data) {
   const isAdventar = (m) => memoIsAdventar(m);
 
   const controls = document.getElementById("memo-controls");
-  if (controls) controls.hidden = memoSubTab === "talk";
-
-  if (memoSubTab === "talk") {
-    list.className = "talk-list";
-    if (count) count.textContent = "";
-    if (data.failed.has("talk")) {
-      list.innerHTML = loadErrorHtml();
-      return;
-    }
-    if (data.summary?.databases?.talk?.shared === false) {
-      list.innerHTML = `<p class="hint">壁打ち（TALK）はまだ Notion から読み込めていません。Notion で壁打ちデータベースを ••• →「接続を追加」→ post-record-sync と共有してから、同期を実行すると表示されます。</p>`;
-      return;
-    }
-    const items = [...(data.talk ?? [])].sort((a, b) =>
-      String(b.display?.date || "").localeCompare(String(a.display?.date || "")) ||
-      String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")));
-    if (count) count.textContent = `${items.length} 件`;
-    // Gサイドビュー: 全部の投稿を時系列のまま一覧に並べ、クリックで右パネルに本文。
-    list.innerHTML = items.map(talkRowHtml).join("") || `<p>壁打ちはまだありません。</p>`;
-    const byId = new Map(items.map((t) => [String(t.id), t]));
-    const openRow = (row) => {
-      const t = byId.get(row.dataset.talkId);
-      if (!t) return;
-      list.querySelectorAll(".talk-row.is-selected").forEach((el) => el.classList.remove("is-selected"));
-      row.classList.add("is-selected");
-      openTalkSideview(t);
-    };
-    list.onclick = (e) => {
-      if (e.target.closest("a")) return; // PCアイコン等のリンクは従来通り
-      const row = e.target.closest(".talk-row");
-      if (row) openRow(row);
-    };
-    list.onkeydown = (e) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      const row = e.target.closest(".talk-row");
-      if (row) { e.preventDefault(); openRow(row); }
-    };
-    return;
-  }
+  if (controls) controls.hidden = false;
 
   if (memoSubTab === "illust" || memoSubTab === "movie" || memoSubTab === "adventar") {
     list.className = "update-pc-grid";
@@ -3940,7 +3818,7 @@ function trackPageView(path, dedupeKey = path) {
 
 function trackTab(tab) {
   if (tab === "memo") {
-    const sub = ["memo", "talk", "illust", "movie", "adventar"].includes(memoSubTab) ? memoSubTab : "memo";
+    const sub = ["memo", "illust", "movie", "adventar"].includes(memoSubTab) ? memoSubTab : "memo";
     trackPageView(`/memo/${sub}`);
   } else {
     trackPageView(`/${tab}`);
@@ -7356,7 +7234,6 @@ function main() {
       memoSubTab = btn.dataset.memoTab || "memo";
       trackTab("memo");
       document.querySelectorAll(".sub-tab[data-memo-tab]").forEach((b) => b.classList.toggle("active", b === btn));
-      shown.talk = 30;
       shown.memo = 60;
       if (renderedTabs.has("memo")) renderMemos(data);
     });
