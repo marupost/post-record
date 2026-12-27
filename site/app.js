@@ -2458,10 +2458,10 @@ function talkItemHtml(t) {
     body = lockBoxHtml("talk", t.id, latexPlainText(t.title) || `${asString(d.genre)} ${asString(d.date)}`, d.hint, d.warningImage);
   } else if (Array.isArray(d.flow) && d.flow.length) {
     flow = d.flow;
-    body = talkFlowHtml(flow, { notionTabA: true });
+    body = talkFlowHtml(flow, { notionImages: true, notionTabA: true });
   } else if (Array.isArray(d.sections) && d.sections.length) {
     flow = talkLegacyFlow(d.sections);
-    body = talkFlowHtml(flow, { notionTabA: true });
+    body = talkFlowHtml(flow, { notionImages: true, notionTabA: true });
   } else {
     const text = asString(d.text);
     body = text ? `<p class="talk-text">${richTextHtml(text)}</p>` : "";
@@ -5283,7 +5283,7 @@ async function openPersonListPopup(db, id, trigger) {
     const d = item.display ?? {};
     const flow = Array.isArray(d.flow) ? d.flow
       : Array.isArray(d.sections) ? talkLegacyFlow(d.sections) : [];
-    flowBox.innerHTML = flow.length ? talkFlowHtml(flow, { notionTabA: true })
+    flowBox.innerHTML = flow.length ? talkFlowHtml(flow, { notionImages: true, notionTabA: true })
       : asString(d.text) ? `<p class="talk-text">${richTextHtml(asString(d.text))}</p>` : "";
     return;
   }
@@ -6946,7 +6946,7 @@ function bindLocks() {
     try {
       const payload = await decryptPayload(enc, input.value);
       errorEl.hidden = true;
-      const html = talkFlowHtml(payload.flow ?? [], { notionTabA: true });
+      const html = talkFlowHtml(payload.flow ?? [], { notionImages: true, notionTabA: true });
       if (dialog._lockTarget) {
         dialog._lockTarget.innerHTML = html;
         const lockBox = dialog._lockTarget.closest(".lock-box");
