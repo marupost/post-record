@@ -202,6 +202,28 @@
     var zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
     var r = sel.getBoundingClientRect();
     if (!r.width) { selectFrame.style.opacity = "0"; framePlaced = false; return; }
+    /* 枠は fixed 配置のため、一覧の内側スクロールで選択アイコンが
+       切り取られても枠だけ外に浮いて残る。一覧の表示範囲で枠も
+       同じだけ切り取り、範囲外なら隠す。 */
+    var scroller = sel.closest(".pc-icon-scroll");
+    if (scroller) {
+      var sr = scroller.getBoundingClientRect();
+      if (r.bottom <= sr.top || r.top >= sr.bottom ||
+          r.right <= sr.left || r.left >= sr.right) {
+        selectFrame.style.opacity = "0";
+        framePlaced = false;
+        return;
+      }
+      var clipTop = Math.max(0, (sr.top - r.top) / zoom);
+      var clipRight = Math.max(0, (r.right - sr.right) / zoom);
+      var clipBottom = Math.max(0, (r.bottom - sr.bottom) / zoom);
+      var clipLeft = Math.max(0, (sr.left - r.left) / zoom);
+      selectFrame.style.clipPath = (clipTop || clipRight || clipBottom || clipLeft)
+        ? "inset(" + clipTop + "px " + clipRight + "px " + clipBottom + "px " + clipLeft + "px)"
+        : "";
+    } else {
+      selectFrame.style.clipPath = "";
+    }
     var color = (sel.style.getPropertyValue("--pc-color") || "").trim() || "#00A5C3";
     selectFrame.classList.toggle("no-anim", !(animate && framePlaced));
     selectFrame.style.width = (r.width / zoom) + "px";
@@ -330,7 +352,8 @@
     scan();
     new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", scan);
-    window.addEventListener("scroll", function () { moveSelectFrame(false); }, { passive: true });
+    /* 内側一覧のスクロールは bubble しないため capture で拾う。 */
+    window.addEventListener("scroll", function () { moveSelectFrame(false); }, { passive: true, capture: true });
     document.addEventListener("click", function () {
       requestAnimationFrame(function () { moveSelectFrame(true); });
     }, true);
