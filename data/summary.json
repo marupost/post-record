@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T16:26:03.198Z",
+  "generatedAt": "2026-12-27T17:22:44.009Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -99,12 +99,14 @@
   },
   "bodies": {
     "total": 4353,
-    "fetched": 0,
+    "fetched": 87,
     "refetched": 0,
-    "kept": 4353,
+    "kept": 4266,
     "pending": 0,
     "pendingByDb": {},
-    "fetchByDb": {},
+    "fetchByDb": {
+      "pc": 87
+    },
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
@@ -124,6 +126,10 @@
     "pcs": 33,
     "images": 44
   },
+  "bubbleFont": {
+    "chars": 215,
+    "bytes": 5832
+  },
   "pcIcons": {
     "done": 260,
     "none": 83
@@ -142,7 +148,7 @@
     "files": 343,
     "rows": 3332,
     "generatedFiles": 305,
-    "generatedRows": 2601
+    "generatedRows": 2600
   },
   "topProfile": {
     "items": 17,
@@ -152,8 +158,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8383,
-    "totalBytes": 294873411,
+    "scanned": 8387,
+    "totalBytes": 294870335,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
