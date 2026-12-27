@@ -1669,3 +1669,32 @@ html.detail-only .header-right .talk-header-trigger{display:none!important}
 @media (max-width:640px){
   .talk-header-panel{width:100vw;border-left:0;padding:0 14px 32px}
 }
+
+/* ---- PC詳細カラーコードE案（2026-12-28 まる決定） ----
+ * 黒平行四辺形ラベル（image/hair/eye）＋四角い色を先に並べてから
+ * カラーコード、色名も併記。色ボックスは背景と近い色のときだけ枠
+ * （ライト=黒枠／ダーク=白枠、判定は app.js pcSwatchEdgeClass）。
+ * ダークは data-theme 属性自体が無い仕様のため :not([data-theme="light"])。
+ * 狭い画面ではコード側だけが折り返し、四角の並びは崩さない。 */
+.pc-card-colors .pc-color-rows{display:grid;gap:8px}
+.pc-card-colors .pc-color-row{
+  display:grid;grid-template-columns:80px auto 1fr;
+  align-items:center;column-gap:10px;row-gap:4px;
+}
+.pc-card-colors .pc-color-label{
+  box-sizing:border-box;padding:3px 10px;text-align:center;white-space:nowrap;
+  background:var(--bold-n4);color:#fff;font-weight:700;font-size:13px;line-height:1.5;
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+}
+.pc-card-colors .pc-color-swatches{display:inline-flex;gap:4px}
+.pc-card-colors .pc-color-swatch{width:18px;height:18px;flex:none;box-sizing:border-box}
+.pc-card-colors .pc-color-swatch.pc-swatch--edge-light{border:2px solid var(--bold-n4)}
+:root:not([data-theme="light"]) .pc-card-colors .pc-color-swatch.pc-swatch--edge-light{border:none}
+:root:not([data-theme="light"]) .pc-card-colors .pc-color-swatch.pc-swatch--edge-dark{border:2px solid #fff}
+.pc-card-colors .pc-color-texts{
+  display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;
+  font-size:13px;line-height:1.5;color:var(--bold-n4);min-width:0;
+}
+:root:not([data-theme="light"]) .pc-card-colors .pc-color-texts{color:var(--bold-b4)}
+.pc-card-colors .pc-color-code{font-family:var(--mono);font-weight:700;white-space:nowrap}
+.pc-card-colors .pc-color-name{font-weight:700;overflow-wrap:anywhere}

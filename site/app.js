@@ -4313,21 +4313,74 @@ function pcPersonalRows(item) {
   ].filter(([, v]) => v);
 }
 
+// PC詳細カラーコードE案（2026-12-28 まる決定）: 黒平行四辺形ラベル
+// （image/hair/eye）＋四角い色を先に並べてからカラーコード、色名も併記。
+// 入力は Notion「髪色」「瞳色」テキストに「紫 #3B2A4A #8E6CC8」の形
+// （#なし・「、」区切り・#RGB も拾う）。コード未入力の子は色名だけ、
+// 空欄は行ごと非表示。image は現行 Color の単色を同じ形で出す。
+function pcColorCodesParse(values) {
+  const text = asArray(values).map((v) => String(v ?? "")).join(" ");
+  const codes = [];
+  const rest = text.replace(/[#＃]?([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})(?![0-9A-Fa-f])/g,
+    (m, hex, offset, whole) => {
+      // #なしは単独トークンのときだけ拾う（英単語の一部を誤認しない）
+      if (!/[#＃]/.test(m)) {
+        const before = whole[offset - 1] ?? " ";
+        if (/[0-9A-Za-z]/.test(before)) return m;
+      }
+      const h = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
+      codes.push(`#${h.toUpperCase()}`);
+      return " ";
+    });
+  const name = rest.replace(/[、,・/／|｜:：;；()（）[\]「」\s]+/g, " ").trim();
+  return { codes, name };
+}
+
+// 色ボックスは背景と近い色のときだけ枠を付ける（まる指定 2026-12-28）。
+// カード地はライト #FAFAF8 / ダーク #2F465C。テーマごとに判定し、
+// ライトでは黒枠・ダークでは白枠を CSS 側で当てる。
+function pcSwatchEdgeClass(code) {
+  const lum = (hex) => {
+    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  };
+  const ratio = (a, b) => {
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const cls = [];
+  if (ratio(code, "#FAFAF8") < 1.35) cls.push("pc-swatch--edge-light");
+  if (ratio(code, "#2F465C") < 1.35) cls.push("pc-swatch--edge-dark");
+  return cls.join(" ");
+}
+
+function pcColorRowHtml(label, codes, name) {
+  if (!codes.length && !name) return "";
+  const swatches = codes.length
+    ? `<span class="pc-color-swatches">${codes.map((c) =>
+      `<i class="pc-color-swatch ${pcSwatchEdgeClass(c)}" style="background:${esc(c)}"></i>`).join("")}</span>`
+    : "";
+  const texts = [
+    name ? `<span class="pc-color-name">${richTextHtml(name)}</span>` : "",
+    ...codes.map((c) => `<span class="pc-color-code">${esc(c)}</span>`),
+  ].filter(Boolean).join("");
+  return `<div class="pc-color-row"><span class="pc-color-label">${esc(label)}</span>${swatches}<span class="pc-color-texts">${texts}</span></div>`;
+}
+
 function pcColorChipsHtml(item) {
-  const chips = [];
+  const rows = [];
   const color = pcColor(item);
   if (color) {
-    chips.push(`<span class="pc-chip"><i class="pc-chip-swatch" style="background:${esc(color)}"></i>image ${esc(color)}</span>`);
+    const parsed = pcColorCodesParse(color);
+    rows.push(pcColorRowHtml("image", parsed.codes.length ? parsed.codes : [color], ""));
   }
-  const add = (label, values, colors) => {
-    asArray(values).forEach((v, i) => {
-      const cls = notionColorClass(Array.isArray(colors) ? colors[i] : null);
-      chips.push(`<span class="pc-chip ${cls}"><i class="pc-chip-swatch"></i>${esc(label)} ${richTextHtml(v)}</span>`);
-    });
-  };
-  add("hair", pcField(item, "hair", "髪色"), item.display?.hairColors);
-  add("eye", pcField(item, "eye", "瞳色"), item.display?.eyeColors);
-  return chips.length ? `<div class="pc-chips">${chips.join("")}</div>` : "";
+  const hair = pcColorCodesParse(pcField(item, "hair", "髪色"));
+  rows.push(pcColorRowHtml("hair", hair.codes, hair.name));
+  const eye = pcColorCodesParse(pcField(item, "eye", "瞳色"));
+  rows.push(pcColorRowHtml("eye", eye.codes, eye.name));
+  const html = rows.filter(Boolean).join("");
+  return html ? `<div class="pc-color-rows">${html}</div>` : "";
 }
 
 function pcScenarioHistory(records, pcId) {
