@@ -1698,3 +1698,14 @@ html.detail-only .header-right .talk-header-trigger{display:none!important}
 :root:not([data-theme="light"]) .pc-card-colors .pc-color-texts{color:var(--bold-b4)}
 .pc-card-colors .pc-color-code{font-family:var(--mono);font-weight:700;white-space:nowrap}
 .pc-card-colors .pc-color-name{font-weight:700;overflow-wrap:anywhere}
+/* G案（2026-12-28 まる決定）: 2色以上はブロック横並び＋下にコード1行。
+ * ブロックは見本どおり少し大きく（34x24）、コードは読点区切りで
+ * コード単位に折り返す。色名はブロック横に残す。 */
+.pc-card-colors .pc-color-row--multi{grid-template-columns:80px 1fr;align-items:start}
+.pc-card-colors .pc-color-multi{display:grid;gap:5px;min-width:0;padding-top:1px}
+.pc-card-colors .pc-color-multi-top{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.pc-card-colors .pc-color-row--multi .pc-color-swatches{gap:6px;flex-wrap:wrap}
+.pc-card-colors .pc-color-row--multi .pc-color-swatch{width:34px;height:24px}
+.pc-card-colors .pc-color-codeline{display:block;font-size:12.5px;line-height:1.55}
+.pc-card-colors .pc-color-code-unit{white-space:nowrap}
+

@@ -4313,8 +4313,9 @@ function pcPersonalRows(item) {
   ].filter(([, v]) => v);
 }
 
-// PC詳細カラーコードE案（2026-12-28 まる決定）: 黒平行四辺形ラベル
-// （image/hair/eye）＋四角い色を先に並べてからカラーコード、色名も併記。
+// PC詳細カラーコードE案→複数色はG案（2026-12-28 まる決定）: 黒平行四辺形
+// ラベル（image/hair/eye）＋四角い色を先に並べてからカラーコード、色名も併記。
+// 2色以上はブロック横並び＋下にコード読点区切り1行（pcColorRowHtml）。
 // 入力は Notion「髪色」「瞳色」テキストに「紫 #3B2A4A #8E6CC8」の形
 // （#なし・「、」区切り・#RGB も拾う）。コード未入力の子は色名だけ、
 // 空欄は行ごと非表示。image は現行 Color の単色を同じ形で出す。
@@ -4361,8 +4362,19 @@ function pcColorRowHtml(label, codes, name) {
     ? `<span class="pc-color-swatches">${codes.map((c) =>
       `<i class="pc-color-swatch ${pcSwatchEdgeClass(c)}" style="background:${esc(c)}"></i>`).join("")}</span>`
     : "";
+  const nameHtml = name ? `<span class="pc-color-name">${richTextHtml(name)}</span>` : "";
+  // G案（2026-12-28 まる決定）: 2色以上は色ブロックを横に並べ、
+  // その下にコードを読点区切りで1行に並べる（コード単位で折り返し）。
+  // 色名がある場合はブロックの横に残し、既存の色名併記を壊さない。
+  if (codes.length >= 2) {
+    const codeLine = codes.map((c, i) =>
+      `<span class="pc-color-code-unit"><span class="pc-color-code">${esc(c)}</span>${i < codes.length - 1 ? "、" : ""}</span>`).join("");
+    return `<div class="pc-color-row pc-color-row--multi"><span class="pc-color-label">${esc(label)}</span>`
+      + `<span class="pc-color-multi"><span class="pc-color-multi-top">${swatches}${nameHtml}</span>`
+      + `<span class="pc-color-texts pc-color-codeline">${codeLine}</span></span></div>`;
+  }
   const texts = [
-    name ? `<span class="pc-color-name">${richTextHtml(name)}</span>` : "",
+    nameHtml,
     ...codes.map((c) => `<span class="pc-color-code">${esc(c)}</span>`),
   ].filter(Boolean).join("");
   return `<div class="pc-color-row"><span class="pc-color-label">${esc(label)}</span>${swatches}<span class="pc-color-texts">${texts}</span></div>`;
