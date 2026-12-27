@@ -1605,14 +1605,3 @@ html,body{overflow-x:clip}
   100%{transform:rotate(-3deg) translateY(0) scale(1)}
 }
 body.tag-popup-open .back-to-top,body.lightbox-open .back-to-top{display:none}
-
-/* ---- MEMO・ILLUSTカードのPCアイコン（2026-12-27 まる希望） ----
- * ワンクッション・鍵付きでも他のカード同様にPCアイコンを出す。
- * 画像カードはカバー左上に常時表示（種別ラベルがある時はその下）。 */
-.memo-cover-pc-icons{position:absolute;top:8px;left:8px;z-index:3;display:block;max-width:calc(100% - 56px)}
-.memo-cover-pc-icons--below-label{top:38px}
-.memo-cover-pc-icons .memo-card-pc-icons{margin-top:0;gap:4px}
-.memo-cover-pc-icons .memo-card-pc-icon{width:26px;height:26px;border:2px solid #2B2B2B;background:#fff;box-shadow:2px 2px 0 rgb(43 43 43 / .55)}
-.memo-cover-pc-icons .memo-card-pc-more{width:26px;height:26px;border:2px solid #2B2B2B;background:#fff;color:#2B2B2B;box-shadow:2px 2px 0 rgb(43 43 43 / .55)}
-:root:not([data-theme="light"]) .memo-cover-pc-icons .memo-card-pc-icon{border-color:#F4F1E8}
-:root:not([data-theme="light"]) .memo-cover-pc-icons .memo-card-pc-more{border-color:#F4F1E8;background:#22384C;color:#F4F1E8}
