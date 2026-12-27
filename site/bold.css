@@ -1629,16 +1629,20 @@ body.tag-popup-open .back-to-top,body.lightbox-open .back-to-top{display:none}
   font-size:22px;font-weight:900;line-height:1;opacity:.6;
 }
 .talk-sideview{
-  position:fixed;top:0;right:0;bottom:0;z-index:80;
+  /* 右下のトップボタン＋リアクションバーに重ならない高さ
+   * （2026-12-27 まる希望）。下端は右下スタックの上まで。 */
+  position:fixed;top:0;right:0;z-index:80;
+  bottom:calc(118px + env(safe-area-inset-bottom,0px));
   width:min(640px,94vw);overflow-y:auto;overscroll-behavior:contain;
   background:#fff;color:#2B2B2B;
   border-left:3px solid var(--bold-n4,#2B2B2B);
+  border-bottom:3px solid var(--bold-n4,#2B2B2B);
   box-shadow:-6px 0 0 rgba(43,43,43,.18);
   padding:52px 22px 40px;
   transform:translateX(105%);visibility:hidden;
   transition:transform .28s ease,visibility .28s;
 }
-:root:not([data-theme="light"]) .talk-sideview{background:#22384C;color:#F4F4F2;border-left-color:#F4F4F2}
+:root:not([data-theme="light"]) .talk-sideview{background:#22384C;color:#F4F4F2;border-left-color:#F4F4F2;border-bottom-color:#F4F4F2}
 .talk-sideview.is-open{transform:translateX(0);visibility:visible}
 .talk-sideview-close{
   position:absolute;top:10px;right:12px;width:36px;height:36px;
@@ -1647,7 +1651,6 @@ body.tag-popup-open .back-to-top,body.lightbox-open .back-to-top{display:none}
   box-shadow:3px 3px 0 rgba(43,43,43,.55);
 }
 .talk-sideview-body .talk-item{border:0;box-shadow:none;background:transparent;padding:0}
-body.talk-sideview-open .back-to-top{display:none}
 @media (max-width:640px){
   .talk-sideview{width:100vw;border-left:0;padding:52px 16px 32px}
   .talk-row{padding:10px 32px 10px 12px}
@@ -1672,17 +1675,21 @@ body.talk-sideview-open .back-to-top{display:none}
 .talk-header-trigger:focus-visible{outline:3px solid #00A5C3;outline-offset:2px}
 html.detail-only .header-right .talk-header-trigger{display:none!important}
 .talk-header-panel{
-  position:fixed;top:0;right:0;bottom:0;z-index:79;
+  /* 右下のトップボタン＋リアクションバーに重ならない高さ
+   * （2026-12-27 まる希望）。 */
+  position:fixed;top:0;right:0;z-index:79;
+  bottom:calc(118px + env(safe-area-inset-bottom,0px));
   width:min(520px,94vw);overflow-y:auto;overscroll-behavior:contain;
   background:var(--bold-b4,#F4F4F2);color:#2B2B2B;
   border-left:3px solid var(--bold-n4,#2B2B2B);
+  border-bottom:3px solid var(--bold-n4,#2B2B2B);
   box-shadow:-6px 0 0 rgba(43,43,43,.18);
   padding:16px 18px 40px;box-sizing:border-box;
   transform:translateX(105%);visibility:hidden;
   transition:transform .28s ease,visibility .28s;
 }
 :root:not([data-theme="light"]) .talk-header-panel{
-  background:#22384C;color:#F4F4F2;border-left-color:#F4F4F2;
+  background:#22384C;color:#F4F4F2;border-left-color:#F4F4F2;border-bottom-color:#F4F4F2;
 }
 .talk-header-panel.is-open{transform:translateX(0);visibility:visible}
 .talk-header-panel-head{
@@ -1694,7 +1701,6 @@ html.detail-only .header-right .talk-header-trigger{display:none!important}
 }
 .talk-header-panel-close{position:static;flex:none}
 .talk-header-panel-list{display:grid;gap:12px}
-body.talk-header-panel-open .back-to-top{display:none}
 @media (max-width:900px){
   .talk-header-trigger{width:36px;height:31px}
 }
