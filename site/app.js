@@ -2475,6 +2475,73 @@ function talkItemHtml(t) {
     </article>`;
 }
 
+// ---- TALK Gサイドビュー（2026-12-27 まる決定）----
+// 左に時系列一覧を全部並べ、クリックで右から本文パネルを開く。
+// ネタバレ・NSFW（ワンクッション）・鍵付きは一覧にプレビューを出さず、
+// 開いた先で従来通り開封する。
+function talkPreviewText(t) {
+  if (t.locked || t.cushion) return "";
+  const d = t.display ?? {};
+  const fromFlow = (items) => {
+    for (const it of items ?? []) {
+      if (it.type === "text" && asString(it.text).trim()) return asString(it.text).trim();
+      if (it.type === "toggle" || it.type === "quote") {
+        const inner = fromFlow(it.items);
+        if (inner) return inner;
+      }
+      // タブ内はクッションの可能性があるためプレビューに使わない
+    }
+    return "";
+  };
+  return fromFlow(d.flow) || asString(d.text).trim()
+    || (d.sections ?? []).map((x) => asString(x.text).trim()).find(Boolean) || "";
+}
+
+function talkRowHtml(t) {
+  const d = t.display ?? {};
+  const head = talkHeadHtml({
+    genre: asString(d.genre), genreColor: d.genreColor, date: asString(d.date || ""),
+    pcNames: d.pcNames, pcIds: d.pc, pcIcons: d.pcIcons, pcColors: d.pcColors, memory: d.memory,
+    locked: t.locked,
+  });
+  const preview = talkPreviewText(t);
+  return `
+    <article class="talk-row" tabindex="0" role="button" data-talk-id="${esc(t.id)}" aria-label="TALKを開く">
+      ${head}
+      ${preview ? `<p class="talk-row-preview">${esc(preview)}</p>` : ""}
+      <span class="talk-row-chevron" aria-hidden="true">›</span>
+    </article>`;
+}
+
+let talkSideviewEl = null;
+function closeTalkSideview() {
+  if (!talkSideviewEl) return;
+  talkSideviewEl.classList.remove("is-open");
+  document.body.classList.remove("talk-sideview-open");
+}
+function openTalkSideview(t) {
+  if (!talkSideviewEl) {
+    talkSideviewEl = document.createElement("aside");
+    talkSideviewEl.className = "talk-sideview";
+    talkSideviewEl.setAttribute("aria-label", "TALK本文");
+    document.body.appendChild(talkSideviewEl);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeTalkSideview();
+    });
+  }
+  talkSideviewEl.innerHTML = `
+    <button type="button" class="talk-sideview-close" aria-label="閉じる">×</button>
+    <div class="talk-sideview-body">${talkItemHtml(t)}</div>`;
+  talkSideviewEl.querySelector(".talk-sideview-close")
+    .addEventListener("click", closeTalkSideview);
+  // 開いた直後にアニメーションさせるため次フレームでクラス付与
+  requestAnimationFrame(() => {
+    talkSideviewEl.classList.add("is-open");
+    document.body.classList.add("talk-sideview-open");
+    talkSideviewEl.scrollTop = 0;
+  });
+}
+
 function renderMemos(data) {
   const list = document.getElementById("memo-list");
   const count = document.getElementById("memo-count");
@@ -2502,9 +2569,26 @@ function renderMemos(data) {
       String(b.display?.date || "").localeCompare(String(a.display?.date || "")) ||
       String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")));
     if (count) count.textContent = `${items.length} 件`;
-    const visible = items.slice(0, shown.talk);
-    list.innerHTML = visible.map(talkItemHtml).join("") || `<p>壁打ちはまだありません。</p>`;
-    moreButton(list, visible.length, items.length, () => { shown.talk += 30; renderMemos(data); });
+    // Gサイドビュー: 全部の投稿を時系列のまま一覧に並べ、クリックで右パネルに本文。
+    list.innerHTML = items.map(talkRowHtml).join("") || `<p>壁打ちはまだありません。</p>`;
+    const byId = new Map(items.map((t) => [String(t.id), t]));
+    const openRow = (row) => {
+      const t = byId.get(row.dataset.talkId);
+      if (!t) return;
+      list.querySelectorAll(".talk-row.is-selected").forEach((el) => el.classList.remove("is-selected"));
+      row.classList.add("is-selected");
+      openTalkSideview(t);
+    };
+    list.onclick = (e) => {
+      if (e.target.closest("a")) return; // PCアイコン等のリンクは従来通り
+      const row = e.target.closest(".talk-row");
+      if (row) openRow(row);
+    };
+    list.onkeydown = (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const row = e.target.closest(".talk-row");
+      if (row) { e.preventDefault(); openRow(row); }
+    };
     return;
   }
 
