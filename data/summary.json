@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T01:46:42.171Z",
+  "generatedAt": "2026-12-27T02:38:02.012Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -156,8 +156,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8320,
-    "totalBytes": 294658515,
+    "scanned": 8323,
+    "totalBytes": 294669415,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
@@ -168,12 +168,12 @@
   },
   "shareStubs": {
     "total": 3415,
-    "written": 3415,
-    "unchanged": 0,
+    "written": 0,
+    "unchanged": 3415,
     "pruned": 0,
-    "ogGenerated": 3415,
-    "ogCached": 0,
-    "ogBytes": 115266125,
+    "ogGenerated": 0,
+    "ogCached": 3415,
+    "ogBytes": 125575358,
     "ogFailed": 0
   }
 }
