@@ -2495,7 +2495,9 @@ function renderTalkHeaderPanel() {
     body.innerHTML = loadErrorHtml();
     return;
   }
-  if (!Array.isArray(data.talk)) {
+  // data.talk の初期値は [] なので、配列かどうかでは未読込を判定できない。
+  // 読み込み完了は loadedKeys で見る（TOPから直接開くと空になる不具合の修正）。
+  if (!loadedKeys.has("talk")) {
     body.innerHTML = `<p class="hint">読み込み中…</p>`;
     return;
   }
@@ -2538,11 +2540,10 @@ function openTalkHeaderPanel() {
     talkHeaderPanelEl.scrollTop = 0;
   });
   // TALKデータがまだなら読み込んでから一覧を描き直す。
-  if (!Array.isArray(data.talk) && !data.failed.has("talk")) {
+  // data.talk の初期値は [] のため、未読込判定は loadedKeys で行う。
+  if (!loadedKeys.has("talk")) {
     ensureData(["talk"]).then(() => {
-      if (talkHeaderPanelEl.classList.contains("is-open")) {
-        renderTalkHeaderPanel();
-      }
+      renderTalkHeaderPanel();
     });
   }
 }
