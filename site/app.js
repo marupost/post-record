@@ -1763,12 +1763,13 @@ function memoIsAdventar(m) {
 // MEMOカード用：作品リストの名前と関係PCアイコン。
 // 同期側で埋め込んだ workNames / pcIcons を優先し、無ければ
 // 読み込み済みデータから解決する（未解決のIDは出さない）。
-function memoCardMetaParts(m) {
-  if (m.locked) return { worksHtml: "", iconsHtml: "" };
+function memoCardMetaParts(m, opts = {}) {
   const d = m.display ?? {};
   const uuidLike = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  let workNames = asArray(d.workNames).map((v) => asString(v).trim()).filter(Boolean);
-  if (!workNames.length) {
+  // 鍵付きでもPCアイコンだけは他のカード同様に出す（2026-12-27 まる希望）。
+  // 作品リストは従来通り出さない（アイコン以外の漏れを増やさない）。
+  let workNames = m.locked ? [] : asArray(d.workNames).map((v) => asString(v).trim()).filter(Boolean);
+  if (!m.locked && !workNames.length) {
     const byId = new Map((data.works ?? []).map((x) => [x.id, x.title]));
     workNames = relationIds(m, "workIds", ["作品リスト"])
       .map((v) => byId.get(v) ?? (uuidLike.test(v) ? "" : v)).filter(Boolean);
@@ -1791,7 +1792,7 @@ function memoCardMetaParts(m) {
   // 該当PCが多いとカードが縦に長くなるので、アイコンは10人まで。
   // それ以上は +N にまとめ、マウスオーバー／フォーカスで全員分の
   // アイコンと名前を確認できるようにする（2026-12-19 まる指定）。
-  const ICON_LIMIT = 10;
+  const ICON_LIMIT = opts.iconLimit ?? 10;
   const shownIcons = icons.slice(0, ICON_LIMIT);
   const restCount = icons.length - shownIcons.length;
   const allNames = icons.map(({ name }) => latexPlainText(name)).filter(Boolean).join("、");
@@ -1933,12 +1934,17 @@ function memoImageCardHtml(m, showCount = false, opts = {}) {
   const genres = asArray(d.genre);
   const types = asArray(d.type);
   const imageCount = Number(d.imageCount) || 0;
+  // ILLUST / MOVIE / ADVENTAR の画像カードにも関係PCアイコンを出す。
+  // ワンクッション・鍵付きでも同様（2026-12-27 まる希望）。
+  const pcIconsHtml = memoCardMetaParts(m, { iconLimit: 6 }).iconsHtml;
+  const hasKindLabel = Boolean(opts.kindLabel || !(memoIsImage(m) || memoIsVideo(m)));
   return `
     <article class="update-pc-card${m.cushion && !m.locked ? " cushion-card" : ""}" tabindex="0" ${opts.popup ? `data-person-popup-db="memos" data-person-popup-id="${esc(m.id)}"` : `data-detail-db="memos" data-detail-id="${esc(m.id)}"`}>
       <div class="update-pc-cover">
         <div class="update-pc-cover--none"><span>NO COVER</span></div>
         ${cover ? `<img class="update-pc-cover-img${thumb.blur ? " cushion-img" : ""}" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
-        ${opts.kindLabel || !(memoIsImage(m) || memoIsVideo(m)) ? `<span class="memo-cover-label">${memoTypeLabels(m)}</span>` : ""}
+        ${hasKindLabel ? `<span class="memo-cover-label">${memoTypeLabels(m)}</span>` : ""}
+        ${pcIconsHtml ? `<span class="memo-cover-pc-icons${hasKindLabel ? " memo-cover-pc-icons--below-label" : ""}">${pcIconsHtml}</span>` : ""}
         ${showCount && !m.locked && imageCount > 1 ? `<span class="memo-count-badge">#${imageCount}</span>` : ""}
         <span class="update-pc-name">${lockedTitleHtml(m.title, m.locked)}</span>
         <div class="update-pc-hover">

@@ -3,8 +3,9 @@
 // 「ページ × 絵文字」の数だけで、タイトル等の情報は送らない。
 // ハッシュと #detail の変化を見て付ける。本文取得中は app.js が
 // #detail に付ける印（data-detail-pending）の間、付けない。
-// 鍵付き（パスワードフォーム表示中）／ワンクッション未開封の間は
-// 取得も表示もしない。窓口が止まっていてもページ表示は邪魔しない。
+// 鍵付き（パスワードフォーム表示中）／ワンクッション未開封でも
+// 開封前から表示する（2026-12-27 まる希望。リアクション自体は
+// 隠すものではないため）。窓口が止まっていてもページ表示は邪魔しない。
 (() => {
   const API = "https://post-log-reactions.gaogao8974.workers.dev/reactions";
   const DETAIL_DBS = new Set(["pc", "records", "memos", "people", "others-children"]);
@@ -49,14 +50,6 @@
     return `${m[1]}/${id}`;
   }
 
-  // 鍵・ワンクッションが閉じている間は付けない。
-  function gated(box) {
-    // MEMO・SESSIONどちらの合言葉フォームでも、開く前は付けない。
-    if (box.querySelector("#memo-lock-form, #session-lock-form, .lock-form")) return true;
-    const gate = box.querySelector(".cushion-gate:not(.cushion-gate--open)");
-    if (gate && gate.querySelector(".cushion-body[hidden]")) return true;
-    return false;
-  }
 
   function sorted() {
     return [...counts].sort((a, b) => b.count - a.count);
@@ -268,22 +261,18 @@
       return;
     }
     if (key === currentKey) {
-      if (gated(box)) { unmount(); return; }
       // 本文の差し替えで下部表示が消えていたら付け直す。
       if (bottom && !bottom.isConnected) box.append(bottom);
       return;
     }
     if (box.dataset.detailPending) {
-      // 本文取得前は鍵・クッション判定が未確定。骨組みだけ見て
-      // 取得を始めない（確定したら MutationObserver で拾う）。
+      // 本文取得前は詳細の確定待ち。骨組みだけ見て取得を始めない
+      // （確定したら MutationObserver で拾う）。
       if (currentKey) unmount();
       return;
     }
-    if (gated(box)) {
-      if (currentKey) unmount();
-      return; // 開いたら MutationObserver で拾う
-    }
-    // 表示できない詳細（鍵付き等）には付けない。
+    // 表示できない詳細（存在しないページ等）には付けない。
+    // 鍵付き・ワンクッション未開封でも付ける（2026-12-27 まる希望）。
     if (box.querySelector(".hint") && !box.querySelector(".detail-body, #pc-head, .memo-detail-layout, .session-detail-layout, .person-detail-main, .other-detail")) return;
     unmount();
     mount(key, box);

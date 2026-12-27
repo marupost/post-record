@@ -5488,15 +5488,20 @@ const recordLogCandidates = new Map();
     if (itemsByDb.memos) {
       // MEMOカード用：作品リストの名前と関係PCアイコンを埋め込む
       // （一覧表示で works / pc 全体を読み込まなくて済むように）。
-      // パスワード付きは公開JSONへ名前・アイコンを足さない。
+      // パスワード付きもPCアイコンだけは他のカード同様に出す
+      // （2026-12-27 まる希望）。作品リスト名は足さない。
+      // pcIds / pcNames / タイトルは既に公開JSONにある範囲で、
+      // アイコン画像自体もPC側で公開済みのものだけを使う。
       const pcDisp = new Map(itemsByDb.pc.map((i) => [i.id, i.display ?? {}]));
       const workById = new Map((itemsByDb.works ?? []).map((i) => [i.id, i.display?.title ?? ""]));
       for (const item of itemsByDb.memos) {
-        if (item.locked || !item.display) continue;
-        const workIds = Array.isArray(item.display.workIds) ? item.display.workIds : [];
-        const workNames = workIds.map((id) => workById.get(id) ?? "").filter(Boolean);
-        if (workNames.length) item.display.workNames = workNames;
-        else delete item.display.workNames;
+        if (!item.display) continue;
+        if (!item.locked) {
+          const workIds = Array.isArray(item.display.workIds) ? item.display.workIds : [];
+          const workNames = workIds.map((id) => workById.get(id) ?? "").filter(Boolean);
+          if (workNames.length) item.display.workNames = workNames;
+          else delete item.display.workNames;
+        }
         const pcIds = Array.isArray(item.display.pcIds) ? item.display.pcIds : [];
         if (pcIds.length) {
           item.display.pcIcons = pcIds.map((id) => {
