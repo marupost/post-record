@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T21:29:19.910Z",
+  "generatedAt": "2026-12-27T22:25:17.798Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -90,7 +90,7 @@
     },
     "talk": {
       "name": "壁打ち",
-      "count": 153,
+      "count": 154,
       "locked": 0,
       "cushion": 7,
       "hiddenWithoutPassword": 0,
@@ -99,13 +99,14 @@
   },
   "bodies": {
     "total": 4355,
-    "fetched": 49,
+    "fetched": 77,
     "refetched": 0,
-    "kept": 4306,
+    "kept": 4278,
     "pending": 0,
     "pendingByDb": {},
     "fetchByDb": {
-      "pc": 49
+      "pc": 76,
+      "records": 1
     },
     "refetchPending": 0,
     "failed": 0,
@@ -146,9 +147,9 @@
   },
   "pcPanels": {
     "files": 345,
-    "rows": 3332,
-    "generatedFiles": 106,
-    "generatedRows": 874
+    "rows": 3333,
+    "generatedFiles": 67,
+    "generatedRows": 602
   },
   "topProfile": {
     "items": 17,
@@ -158,8 +159,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8611,
-    "totalBytes": 296429511,
+    "scanned": 8653,
+    "totalBytes": 296717817,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
@@ -170,12 +171,12 @@
   },
   "shareStubs": {
     "total": 3417,
-    "written": 0,
-    "unchanged": 3417,
+    "written": 1,
+    "unchanged": 3416,
     "pruned": 0,
-    "ogGenerated": 0,
-    "ogCached": 3417,
-    "ogBytes": 125611130,
+    "ogGenerated": 1,
+    "ogCached": 3416,
+    "ogBytes": 125611233,
     "ogFailed": 0
   }
 }
