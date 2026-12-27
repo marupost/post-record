@@ -1608,7 +1608,9 @@ body.tag-popup-open .back-to-top,body.lightbox-open .back-to-top{display:none}
 
 /* ---- TALKヘッダー入口 B1・尻尾右中央（2026-12-27 まる決定）----
  * プロフィールアイコン横の白四角＋黒枠吹き出し。尻尾は右中央で
- * アイコンを指す。押すと右側にTALK全文パネル（スマホは全幅）。 */
+ * アイコンを指す。押すと吹き出しの真下にTALK全文パネルが
+ * ドロップダウン式に降りてくる（2026-12-28 まる決定A案。
+ * スマホは左右10px空けてほぼ全幅）。 */
 .talk-header-trigger{
   flex:none;width:40px;height:34px;padding:0;margin:0;
   background:none;border:0;cursor:pointer;line-height:0;
@@ -1627,23 +1629,29 @@ html.detail-only .header-right .talk-header-trigger{display:none!important}
 .talk-header-panel{
   /* 右下のトップボタン＋リアクションバーに重ならない高さ
    * （2026-12-27 まる希望）。 */
-  /* ヘッダー（高さ50px）の下から表示し、幅は少し細め
-   * （2026-12-27 まる希望）。 */
-  position:fixed;top:50px;right:0;z-index:79;
+  /* ヘッダー（高さ50px）の真下、吹き出し寄りの右側から
+   * ドロップダウン表示し、本文の左側は見えたままにする。 */
+  position:fixed;top:58px;right:14px;z-index:79;
   bottom:calc(118px + env(safe-area-inset-bottom,0px));
-  width:min(520px,94vw);overflow-y:auto;overscroll-behavior:contain;
+  width:min(520px,calc(100vw - 28px));overflow-y:auto;overscroll-behavior:contain;
   background:var(--bold-b4,#F4F4F2);color:#2B2B2B;
-  border-left:3px solid var(--bold-n4,#2B2B2B);
-  border-bottom:3px solid var(--bold-n4,#2B2B2B);
-  box-shadow:-6px 0 0 rgba(43,43,43,.18);
+  border:3px solid var(--bold-n4,#2B2B2B);
+  box-shadow:5px 5px 0 rgba(43,43,43,.85);
   padding:0 18px 40px;box-sizing:border-box;
-  transform:translateX(105%);visibility:hidden;
-  transition:transform .28s ease,visibility .28s;
+  opacity:0;transform:translateY(-18px);visibility:hidden;
+  transition:transform .28s ease,opacity .22s ease,visibility .28s;
 }
 :root:not([data-theme="light"]) .talk-header-panel{
-  background:#22384C;color:#F4F4F2;border-left-color:#F4F4F2;border-bottom-color:#F4F4F2;
+  background:#22384C;color:#F4F4F2;border-color:#F4F4F2;
 }
-.talk-header-panel.is-open{transform:translateX(0);visibility:visible}
+.talk-header-panel.is-open{opacity:1;transform:translateY(0);visibility:visible}
+/* 意図した開閉アニメーションは reduced-motion 環境でも見えるように
+ * 明示的に維持する（blanket transition:none は使わない）。 */
+@media (prefers-reduced-motion:reduce){
+  .talk-header-panel{
+    transition:transform .28s ease,opacity .22s ease,visibility .28s!important;
+  }
+}
 .talk-header-panel-head{
   /* ×ボタンを上部に固定（2026-12-27 まる希望）。 */
   position:sticky;top:0;z-index:2;
@@ -1667,7 +1675,7 @@ html.detail-only .header-right .talk-header-trigger{display:none!important}
   .talk-header-trigger{width:36px;height:31px}
 }
 @media (max-width:640px){
-  .talk-header-panel{width:100vw;border-left:0;padding:0 14px 32px}
+  .talk-header-panel{left:10px;right:10px;width:auto;padding:0 14px 32px}
 }
 
 /* ---- PC詳細カラーコードE案（2026-12-28 まる決定） ----
