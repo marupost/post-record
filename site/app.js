@@ -2542,6 +2542,107 @@ function openTalkSideview(t) {
   });
 }
 
+// ---- TALKヘッダー入口（2026-12-27 まる決定 B1・尻尾右中央）----
+// ヘッダーのプロフィールアイコン横の吹き出しを押すと、右側に
+// TALK時系列一覧パネルを開く。行を押すと既存のGサイドビューで
+// 本文を開く（ネタバレ・NSFW・鍵付きは一覧プレビューなしのまま）。
+let talkHeaderPanelEl = null;
+function closeTalkHeaderPanel() {
+  if (!talkHeaderPanelEl) return;
+  talkHeaderPanelEl.classList.remove("is-open");
+  document.body.classList.remove("talk-header-panel-open");
+  document.getElementById("talk-header-trigger")
+    ?.setAttribute("aria-expanded", "false");
+}
+function renderTalkHeaderPanel() {
+  if (!talkHeaderPanelEl) return;
+  const body = talkHeaderPanelEl.querySelector(".talk-header-panel-body");
+  if (!body) return;
+  if (data.failed.has("talk")) {
+    body.innerHTML = loadErrorHtml();
+    return;
+  }
+  if (!Array.isArray(data.talk)) {
+    body.innerHTML = `<p class="hint">読み込み中…</p>`;
+    return;
+  }
+  const items = [...data.talk].sort((a, b) =>
+    String(b.display?.date || "").localeCompare(String(a.display?.date || "")) ||
+    String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")));
+  body.innerHTML = items.length
+    ? `<div class="talk-header-panel-list">${items.map(talkRowHtml).join("")}</div>`
+    : `<p>壁打ちはまだありません。</p>`;
+  const byId = new Map(items.map((t) => [String(t.id), t]));
+  const openRow = (row) => {
+    const t = byId.get(row.dataset.talkId);
+    if (!t) return;
+    body.querySelectorAll(".talk-row.is-selected")
+      .forEach((el) => el.classList.remove("is-selected"));
+    row.classList.add("is-selected");
+    openTalkSideview(t);
+  };
+  body.onclick = (e) => {
+    if (e.target.closest("a")) return;
+    const row = e.target.closest(".talk-row");
+    if (row) openRow(row);
+  };
+  body.onkeydown = (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const row = e.target.closest(".talk-row");
+    if (row) { e.preventDefault(); openRow(row); }
+  };
+}
+function openTalkHeaderPanel() {
+  if (!talkHeaderPanelEl) {
+    talkHeaderPanelEl = document.createElement("aside");
+    talkHeaderPanelEl.className = "talk-header-panel";
+    talkHeaderPanelEl.setAttribute("aria-label", "TALK一覧");
+    talkHeaderPanelEl.innerHTML = `
+      <div class="talk-header-panel-head">
+        <span class="talk-header-panel-title">TALK</span>
+        <button type="button" class="talk-sideview-close talk-header-panel-close" aria-label="閉じる">×</button>
+      </div>
+      <div class="talk-header-panel-body"></div>`;
+    document.body.appendChild(talkHeaderPanelEl);
+    talkHeaderPanelEl.querySelector(".talk-header-panel-close")
+      .addEventListener("click", closeTalkHeaderPanel);
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      // 本文パネルが開いている時はそちらを先に閉じる（既存のEsc処理）。
+      if (document.body.classList.contains("talk-sideview-open")) return;
+      closeTalkHeaderPanel();
+    });
+  }
+  renderTalkHeaderPanel();
+  requestAnimationFrame(() => {
+    talkHeaderPanelEl.classList.add("is-open");
+    document.body.classList.add("talk-header-panel-open");
+    document.getElementById("talk-header-trigger")
+      ?.setAttribute("aria-expanded", "true");
+    talkHeaderPanelEl.scrollTop = 0;
+  });
+  // TALKデータがまだなら読み込んでから一覧を描き直す。
+  if (!Array.isArray(data.talk) && !data.failed.has("talk")) {
+    ensureData(["talk"]).then(() => {
+      if (talkHeaderPanelEl.classList.contains("is-open")) {
+        renderTalkHeaderPanel();
+      }
+    });
+  }
+}
+function bindTalkHeaderTrigger() {
+  const btn = document.getElementById("talk-header-trigger");
+  if (!btn || btn.dataset.bound) return;
+  btn.dataset.bound = "1";
+  btn.addEventListener("click", () => {
+    if (talkHeaderPanelEl?.classList.contains("is-open")) {
+      closeTalkHeaderPanel();
+    } else {
+      openTalkHeaderPanel();
+    }
+  });
+}
+
 function renderMemos(data) {
   const list = document.getElementById("memo-list");
   const count = document.getElementById("memo-count");
@@ -7200,6 +7301,7 @@ function bindThemeToggle() {
 
 function main() {
   bindThemeToggle();
+  bindTalkHeaderTrigger();
   onKeyLoaded = (key) => {
     if (key === "pc" || key === "tags") buildPcFilterOptions();
     if (key === "memos" || key === "pc") buildMemoFilterOptions();
