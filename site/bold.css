@@ -1733,12 +1733,15 @@ html.detail-only .header-right .talk-header-trigger{display:none!important}
  * で降りてくる。黄色いPROFILEラベル＋黄枠の描画アニメーション
  * （anim.js profileOpen）はそのまま維持する。 */
 html[data-profile-style][data-profile-height] #profile-dialog.profile-dialog[open]{
-  position:fixed;top:58px;right:14px;left:auto;
-  bottom:calc(118px + env(safe-area-inset-bottom,0px));
+  position:fixed;top:58px;right:14px;left:auto;bottom:auto;
   margin:0;z-index:79;
   width:min(520px,calc(100vw - 28px));max-width:calc(100vw - 28px);
-  height:auto;max-height:none;
-  padding:16px 18px 20px;box-sizing:border-box;
+  /* 下余白詰め（2026-12-28 まる希望）: bottom固定で画面下まで
+   * 伸ばさず内容の高さに合わせ、長いタブだけ上限内でスクロール。
+   * 上限は右下トップボタン/リアクションバーと重ならない高さ。 */
+  height:auto;overflow:auto;
+  max-height:calc(100dvh - 58px - 118px - env(safe-area-inset-bottom,0px));
+  padding:16px 18px 16px;box-sizing:border-box;
   background:var(--bold-b4,#F4F4F2);color:#2B2B2B;
   border:3px solid var(--bold-n4,#2B2B2B);border-radius:0;
   clip-path:none;filter:none;
