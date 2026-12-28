@@ -260,22 +260,15 @@
 
   function profileOpen(host, force = false) {
     if (!host || !host.open) return;
-    if (settings.profileStyle === "current") {
-      borderDraw(host, "PROFILE", "profile", 1250, force);
-      return;
-    }
     if (!settings.profile) return;
-    if (force) host.querySelectorAll(":scope > .anim-frame, :scope > .anim-label")
-      .forEach(el => el.remove());
-    if (host.querySelector(":scope > .anim-frame")) return;
+    // 黄色いPROFILEラベル＋黄枠の描画アニメーションは廃止
+    // （2026-12-29 まる希望「黄色いアニメーションなくてもいいかも」）。
+    // TALKと同じドロップダウンの降りてくる動きだけ残す。
+    // ラベル/枠が無いので、再発火防止は dataset フラグで行う。
+    if (force) delete host.dataset.profileOpened;
+    if (host.dataset.profileOpened) return;
+    host.dataset.profileOpened = "1";
     buildProfileHead();
-    // Video timing: panel + backdrop fade in with a tiny rise, the
-    // PROFILE label slides right along the top edge, a yellow frame
-    // draws clockwise around the chamfered panel, holds, then fades
-    // away leaving only the label.
-    // TALKと同じドロップダウン式に、入口下へ降りてくる動き
-    // （2026-12-28 まる希望）。黄色いPROFILEラベルと黄枠の
-    // 描画アニメーションは下のまま維持する。
     host.animate([
       { opacity: 0, transform: "translateY(-18px)" },
       { opacity: 1, transform: "translateY(0)" },
@@ -286,39 +279,6 @@
       { opacity: 0, transform: "translateY(10px)" },
       { opacity: 1, transform: "translateY(0)" },
     ], { duration: 520, delay: 90 + i * 90, easing: EASE, fill: "backwards" }));
-    const w = Math.max(host.clientWidth, 50), h = Math.max(host.clientHeight, 50);
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("class", "anim-frame anim-frame--profile-video");
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-    svg.setAttribute("preserveAspectRatio", "none");
-    const c = 26, i2 = 10;
-    svg.innerHTML = `<polygon points="${i2},${i2} ${w-c},${i2} ${w-i2},${c} ${w-i2},${h-c} ${w-c},${h-i2} ${i2},${h-i2}"/>`;
-    host.appendChild(svg);
-    const poly = svg.querySelector("polygon");
-    requestAnimationFrame(() => {
-      try {
-        const len = poly.getTotalLength();
-        poly.style.strokeDasharray = len;
-        poly.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }],
-          { duration: 950, delay: 140, easing: EASE, fill: "backwards" });
-      } catch (e) { /* geometry unsupported: label still shows */ }
-    });
-    svg.animate([
-      { opacity: 0 }, { opacity: 1, offset: .16 },
-      { opacity: 1, offset: .78 }, { opacity: 0 },
-    ], { duration: 1750, easing: EASE, fill: "forwards" })
-      .finished.then(() => svg.remove()).catch(() => svg.remove());
-    const lab = document.createElement("span");
-    lab.className = "anim-label anim-label--profile";
-    lab.textContent = "PROFILE"; lab.setAttribute("aria-hidden", "true");
-    host.appendChild(lab);
-    const slide = Math.min(300, Math.max(120, w * .34));
-    lab.animate([
-      { opacity: 0, transform: `translate(${-slide}px, 6px)` },
-      { opacity: 1, transform: `translate(${-slide * .45}px, 0)`, offset: .38 },
-      { opacity: 1, transform: "translate(0, 0)" },
-    ], { duration: 980, delay: 60, easing: EASE, fill: "backwards" });
   }
 
   let lastHeadingKey = "";
@@ -1355,7 +1315,9 @@
     const m = rawName.match(/[（(]([^）)]+)[）)]/);
     const name = m ? m[1].replace("/", " / ") : rawName;
     if (nameEl.textContent !== name) nameEl.textContent = name;
-    const desc = (lines[1] || "").split("。")[0] + ((lines[1] || "").includes("。") ? "。" : "");
+    // 名前下は固定で「Profile」（2026-12-29 まる希望。見出しラベル化で
+    // lines[1] が見出し文字になり変だったため、本文から拾わない）。
+    const desc = "Profile";
     if (descEl.textContent !== desc) descEl.textContent = desc;
   }
 
@@ -1459,10 +1421,9 @@
       });
       buildProfileHead();
       const dlg = document.getElementById("profile-dialog");
-      if (dlg && dlg.open && !dlg.querySelector(":scope > .anim-frame, :scope > .anim-label"))
+      if (dlg && dlg.open && !dlg.dataset.profileOpened)
         profileOpen(dlg);
-      if (dlg && !dlg.open) dlg.querySelectorAll(":scope > .anim-frame, :scope > .anim-label")
-        .forEach(el => el.remove());
+      if (dlg && !dlg.open) delete dlg.dataset.profileOpened;
     }).observe(document.body, { childList: true, subtree: true, attributes: true,
       attributeFilter: ["open", "hidden"] });
   });

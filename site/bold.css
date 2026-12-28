@@ -1928,3 +1928,14 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
   .profile-dialog .profile-heading-label-text{padding:2px 10px 2px 12px}
   .profile-dialog .profile-heading-toggle-body{padding:8px 2px 2px 8px}
 }
+
+/* プロフィール上部（2026-12-29 まる希望）: 黄色アニメーション廃止に伴い、
+ * ×の左が空白になるためアイコン・名前を×の行まで上げる。
+ * ×行は36px＋下余白8px=44px分を負マージンで詰め、名前が×に
+ * 被らないよう右に48px空ける。 */
+#profile-dialog .anim-profile-head{
+  margin-top:-44px;margin-bottom:16px;padding-right:48px;
+}
+@media (max-width:640px){
+  #profile-dialog .anim-profile-head{margin-bottom:12px;padding-right:46px}
+}
