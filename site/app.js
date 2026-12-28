@@ -3698,13 +3698,61 @@ function renderTopProfile() {
       };
       const profileTabColor = (t) =>
         PROFILE_TAB_COLORS[String(t.text ?? "").normalize("NFKC").trim().toUpperCase()] ?? t.color;
+
+      // I案（2026-12-29 まる決定）: 見出しラベル＋トグル、初期全部閉じ。
+      // 区切り線で分かれた各セクションの先頭テキストが「太字見出し\n本文」
+      // 形なら、見出しをタブ色ラベル（summary）にし本文を閉じた
+      // details に入れる。原文はそのまま（見出し・本文とも改変なし）。
+      // その形でないセクション（SYSTEM LISTのタブ、LETTER埋め込み、
+      // SNS LISTのコールアウト等）は従来表示のまま。
+      const profilePanelBodyHtml = (t) => {
+        const items = t.items ?? [];
+        const sections = [[]];
+        for (const it of items) {
+          if (it?.type === "divider") sections.push([]);
+          else sections[sections.length - 1].push(it);
+        }
+        const splitHeading = (it) => {
+          if (it?.type !== "text" || (it.style && it.style !== "paragraph")) return null;
+          const rich = Array.isArray(it.rich) ? it.rich : null;
+          const first = rich?.[0];
+          if (!first || !String(first.a ?? "").includes("b")) return null;
+          const nl = String(first.t ?? "").indexOf("\n");
+          let headRich, bodyRich;
+          if (nl >= 0) {
+            headRich = [{ ...first, t: first.t.slice(0, nl) }];
+            const restFirst = first.t.slice(nl + 1);
+            bodyRich = [...(restFirst ? [{ ...first, a: String(first.a).replace("b", ""), t: restFirst }] : []), ...rich.slice(1)];
+          } else if (rich.length > 1 && String(rich[1].t ?? "").startsWith("\n")) {
+            headRich = [first];
+            const restFirst = rich[1].t.slice(1);
+            bodyRich = [...(restFirst ? [{ ...rich[1], t: restFirst }] : []), ...rich.slice(2)];
+          } else return null;
+          const headText = headRich.map((x) => x.t).join("").trim();
+          if (!headText) return null;
+          return { headRich, headText, bodyRich };
+        };
+        let toggled = 0;
+        const html = sections.map((sec) => {
+          if (!sec.length) return "";
+          const sp = splitHeading(sec[0]);
+          if (!sp) return talkFlowHtml(sec);
+          toggled += 1;
+          const bodyItems = [
+            ...(sp.bodyRich.length ? [{ type: "text", style: "paragraph", text: sp.bodyRich.map((x) => x.t).join(""), rich: sp.bodyRich }] : []),
+            ...sec.slice(1),
+          ];
+          return `<details class="profile-heading-toggle"><summary class="profile-heading-label"><span class="profile-heading-label-text">${flowRichHtml(sp.headRich, sp.headText, { noLink: true })}</span><span class="profile-heading-toggle-mark" aria-hidden="true"></span></summary><div class="profile-heading-toggle-body">${talkFlowHtml(bodyItems)}</div></details>`;
+        }).join("");
+        return toggled ? html : talkFlowHtml(items, { snsLinks: String(t.text ?? "").normalize("NFKC").trim().toUpperCase() === "SNS LIST" });
+      };
       const profileTabsHtml = toggles.length ? `<div class="talk-tabs-wrap profile-tabs-wrap">
         <div class="talk-tabs profile-tabs" role="tablist" aria-label="プロフィールの切り替え">
           ${toggles.map((t, i) => `<button type="button" class="talk-tab-btn profile-tab-btn${notionBlockColorClass(profileTabColor(t))}${i === profileTabIdx ? " active" : ""}" id="profile-tab-${i}" data-sec="${i}" role="tab" aria-selected="${i === profileTabIdx}" aria-controls="profile-panel-${i}" tabindex="${i === profileTabIdx ? 0 : -1}">${esc(t.text || `その${i + 1}`)}</button>`).join("")}
         </div>
         ${toggles.map((t, i) => `<section class="talk-sec profile-tab-panel${notionBlockColorClass(profileTabColor(t))}${i === profileTabIdx ? " active" : ""}" id="profile-panel-${i}" data-sec="${i}" role="tabpanel" aria-labelledby="profile-tab-${i}"${i === profileTabIdx ? "" : " hidden"}>
           <h3 class="profile-tab-panel-title">${t.rich ? flowRichHtml(t.rich, t.text, { noLink: true }) : esc(t.text || `その${i + 1}`)}</h3>
-          <div class="profile-tab-panel-body">${talkFlowHtml(t.items, { snsLinks: String(t.text ?? "").normalize("NFKC").trim().toUpperCase() === "SNS LIST" })}</div>
+          <div class="profile-tab-panel-body">${profilePanelBodyHtml(t)}</div>
         </section>`).join("")}
       </div>` : "";
       box.innerHTML = toggles.length
