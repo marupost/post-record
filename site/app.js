@@ -2343,7 +2343,10 @@ function talkFlowHtml(items, opts = {}) {
         const src = String(item.src ?? "");
         if (!/^https:\/\/[a-z0-9-]+\.notion\.site\/ebd\/[0-9a-f]{32}$/.test(src)) return "";
         const href = String(item.href ?? "");
-        return `<div class="flow-notion-embed"><iframe src="${esc(src)}" title="${esc(item.text || "embed")}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>${/^https:\/\//.test(href) ? `<p class="flow-notion-embed-fallback"><a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(item.text || href)}を別タブで開く</a></p>` : ""}</div>`;
+        // Notion埋め込みは重く、スマホSafariではタブを開いた瞬間に
+        // ページごと落ちる（2026-12-28まる報告）。srcは最初付けず、
+        // タブが開かれた時にPC幅だけ読み込む。スマホは別タブリンクで開く。
+        return `<div class="flow-notion-embed"><iframe data-src="${esc(src)}" title="${esc(item.text || "embed")}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>${/^https:\/\//.test(href) ? `<p class="flow-notion-embed-fallback"><a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(item.text || href)}を別タブで開く</a></p>` : ""}</div>`;
       }
       case "bookmark": {
         // Notionのブックマーク／リンクプレビュー。タイトル・説明・
@@ -6076,6 +6079,15 @@ function bindTalkTabs(el) {
       const on = sec.dataset.sec === idx;
       sec.classList.toggle("active", on);
       sec.hidden = !on;
+      // Notion埋め込み（LETTER等）は開いているタブ・PC幅の時だけ
+      // 読み込み、離れたら外してメモリを返す。スマホは読み込まない。
+      sec.querySelectorAll(".flow-notion-embed iframe[data-src]").forEach((f) => {
+        if (on && window.matchMedia("(min-width: 641px)").matches) {
+          if (!f.getAttribute("src")) f.setAttribute("src", f.dataset.src);
+        } else if (f.getAttribute("src")) {
+          f.removeAttribute("src");
+        }
+      });
     });
     if (focus) btn.focus();
   };

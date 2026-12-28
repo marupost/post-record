@@ -2354,7 +2354,15 @@ html::-webkit-scrollbar-corner, .pc-icon-scroll::-webkit-scrollbar-corner,
   font-weight: 700;
 }
 @media (max-width: 640px) {
-  .flow-notion-embed iframe { height: min(72dvh, 620px); min-height: 440px; }
+  /* スマホではNotion埋め込みを読み込まず（ページ落ち防止）、
+   * 別タブで開くリンクだけを大きく出す。 */
+  .flow-notion-embed iframe { display: none; }
+  .flow-notion-embed-fallback { text-align: left; }
+  .flow-notion-embed-fallback a {
+    display: block; padding: 14px 16px; text-align: center;
+    border: 2px solid var(--line-strong); border-radius: 12px;
+    background: #ffffff; font-size: 15px;
+  }
 }
 /* SNS LISTのURL直置きリンク（A案ベタ塗りボタン、まる選択
  * 2026-12-19）。橙→紫→青→緑→桃→赤の順に循環し、ライト／
