@@ -273,10 +273,13 @@
     // PROFILE label slides right along the top edge, a yellow frame
     // draws clockwise around the chamfered panel, holds, then fades
     // away leaving only the label.
+    // TALKと同じドロップダウン式に、入口下へ降りてくる動き
+    // （2026-12-28 まる希望）。黄色いPROFILEラベルと黄枠の
+    // 描画アニメーションは下のまま維持する。
     host.animate([
-      { opacity: 0, transform: "translateY(12px) scale(.985)" },
-      { opacity: 1, transform: "translateY(0) scale(1)" },
-    ], { duration: 560, easing: EASE, fill: "backwards" });
+      { opacity: 0, transform: "translateY(-18px)" },
+      { opacity: 1, transform: "translateY(0)" },
+    ], { duration: 280, easing: EASE, fill: "backwards" });
     const parts = host.querySelectorAll(
       ".anim-profile-head, .profile-tabs, .profile-tab-panel");
     parts.forEach((el, i) => el.animate([

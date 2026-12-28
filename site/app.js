@@ -2531,6 +2531,7 @@ function openTalkHeaderPanel() {
       closeTalkHeaderPanel();
     });
   }
+  document.getElementById("profile-dialog")?.close();
   renderTalkHeaderPanel();
   requestAnimationFrame(() => {
     talkHeaderPanelEl.classList.add("is-open");
@@ -3725,18 +3726,35 @@ function renderTopProfile() {
       triggerBtn.hidden = false;
       if (!triggerBtn.dataset.bound) {
         triggerBtn.dataset.bound = "1";
+        // TALKと同じドロップダウン式（2026-12-28 まる希望）:
+        // モーダルではなく入口下のパネルとして開閉をトグルする。
+        // 黄色いPROFILEラベルアニメーション（anim.js）はそのまま。
+        const setExpanded = () =>
+          triggerBtn.setAttribute("aria-expanded", dialog.open ? "true" : "false");
         triggerBtn.addEventListener("click", () => {
-          if (!dialog.open) dialog.showModal();
+          if (dialog.open) {
+            dialog.close();
+          } else {
+            closeTalkHeaderPanel();
+            dialog.show();
+          }
+          setExpanded();
         });
         document.getElementById("profile-dialog-close")
-          ?.addEventListener("click", () => dialog.close());
-        // 背景（ダイアログ外側）クリックで閉じる。
-        dialog.addEventListener("click", (e) => {
-          if (e.target !== dialog) return;
-          const rect = dialog.getBoundingClientRect();
-          if (e.clientX < rect.left || e.clientX > rect.right
-            || e.clientY < rect.top || e.clientY > rect.bottom) dialog.close();
+          ?.addEventListener("click", () => { dialog.close(); setExpanded(); });
+        // パネル外クリック・Escで閉じる（TALKパネルと同じ）。
+        document.addEventListener("click", (e) => {
+          if (!dialog.open) return;
+          if (dialog.contains(e.target) || triggerBtn.contains(e.target)) return;
+          dialog.close();
+          setExpanded();
         });
+        document.addEventListener("keydown", (e) => {
+          if (e.key !== "Escape" || !dialog.open) return;
+          dialog.close();
+          setExpanded();
+        });
+        dialog.addEventListener("close", setExpanded);
       }
     } catch { /* 無ければ入口を出さない */ }
   })();
