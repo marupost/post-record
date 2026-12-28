@@ -2002,7 +2002,12 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
 .illust-bubble-title{font-size:15px;font-weight:900;line-height:1.35}
 .illust-bubble-meta{font-size:11px;color:#777;font-weight:700;margin:3px 0 7px}
 .illust-bubble-count{color:#B77900}
-.illust-bubble-tags{margin-top:6px}
+/* タグの硬影（3px）と平行四辺形の傾き分が隣のタグに隠れて
+ * 「切れて」見えないよう、吹き出し内だけ間隔を広げ、右・下にも
+ * 影の逃げ場を確保する（まる 2026-12-29 指摘） */
+.illust-bubble .illust-bubble-tags{
+  margin-top:6px;gap:15px 13px;padding:3px 7px 6px 5px;
+}
 :root:not([data-theme="light"]) .illust-tile{
   border-color:#101820;box-shadow:3px 3px 0 rgba(0,0,0,.55);
 }
