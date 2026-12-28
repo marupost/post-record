@@ -1712,11 +1712,14 @@ html.detail-only .header-right .talk-header-trigger{display:none!important}
 /* G案（2026-12-28 まる決定）: 2色以上はブロック横並び＋下にコード1行。
  * ブロックは単色と同じ18x18に統一（まる決定 2026-12-28）、コードは読点区切りで
  * コード単位に折り返す。色名はブロック横に残す。 */
-.pc-card-colors .pc-color-row--multi{grid-template-columns:80px 1fr;align-items:start}
+.pc-card-colors .pc-color-row--multi{grid-template-columns:80px 1fr;align-items:start;column-gap:8px}
 .pc-card-colors .pc-color-multi{display:grid;gap:5px;min-width:0;padding-top:1px}
 .pc-card-colors .pc-color-multi-top{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 .pc-card-colors .pc-color-row--multi .pc-color-swatches{gap:4px;flex-wrap:wrap}
-.pc-card-colors .pc-color-codeline{display:block;font-size:12.5px;line-height:1.55}
+/* 3色分のコード（#XXXXXX×3＋読点）が1行に収まる大きさにする
+ * （2026-12-28 監査: 路奉 百十七 eye3色が2行に折り返した）。
+ * 4色以上は従来どおりコード単位で折り返す。 */
+.pc-card-colors .pc-color-codeline{display:block;font-size:11.5px;line-height:1.55;letter-spacing:-.03em}
 .pc-card-colors .pc-color-code-unit{white-space:nowrap}
 
 
@@ -1836,12 +1839,21 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
 .profile-dialog .profile-tabs .profile-tab-btn.notion-block--orange.active{
   color:var(--bold-n4);
 }
+/* ダーク未選択は色の混ぜ率を上げ、文字もタブ色の明るい版にして
+ * 紫・赤・オレンジ・青・緑の色味が見えるようにする
+ * （2026-12-28 監査: 22%＋白文字では一様な灰青に見えた）。 */
+:root:not([data-theme="light"]) .profile-dialog .profile-tab-btn.notion-block--purple{--profile-heading:#C4A8F5}
+:root:not([data-theme="light"]) .profile-dialog .profile-tab-btn.notion-block--red{--profile-heading:#EE8FA0}
+:root:not([data-theme="light"]) .profile-dialog .profile-tab-btn.notion-block--orange{--profile-heading:#FFA04D}
+:root:not([data-theme="light"]) .profile-dialog .profile-tab-btn.notion-block--blue{--profile-heading:#4FC3D9}
+:root:not([data-theme="light"]) .profile-dialog .profile-tab-btn.notion-block--green{--profile-heading:#3ECF9E}
 :root:not([data-theme="light"]) .profile-dialog .profile-tabs .profile-tab-btn{
-  background:color-mix(in srgb,var(--profile-color) 22%,#22384C);
-  color:#F4F4F2;
+  background:color-mix(in srgb,var(--profile-color) 42%,#16283A);
+  color:var(--profile-heading,#F4F4F2);
+  border-color:color-mix(in srgb,var(--profile-color) 65%,transparent);
 }
 :root:not([data-theme="light"]) .profile-dialog .profile-tabs .profile-tab-btn:hover{
-  background:color-mix(in srgb,var(--profile-color) 36%,#22384C);
+  background:color-mix(in srgb,var(--profile-color) 58%,#16283A);
   color:#FFFFFF;
 }
 :root:not([data-theme="light"]) .profile-dialog .profile-tabs .profile-tab-btn.active{
@@ -1850,4 +1862,15 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
 }
 :root:not([data-theme="light"]) .profile-dialog .profile-tabs .profile-tab-btn.notion-block--orange.active{
   color:var(--bold-n4);
+}
+
+/* 関係欄の「よそ／うち／同卓者」見出しを内スクロール中も上に残す
+ * （2026-12-28 監査: 螳螂坂 生で見出しがスクロール外に出て、
+ * 両列とも説明文から直接始まって見えた。HTMLには見出しがある）。
+ * 他PCでも同じく常に見える形に揃える。 */
+.pc-uni-panel--relation .pc-split-panel > .pc-split-title{
+  position:sticky;top:0;z-index:2;
+  background:var(--bg);
+  padding-top:4px;padding-bottom:4px;
+  margin-bottom:6px;
 }
