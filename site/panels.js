@@ -706,6 +706,47 @@ function pcUniBarLabel(it) {
   return m ? m[1] : "";
 }
 
+// DATA単独表示（3カラム）用：ラベル行＋その値（箇条書き等）を
+// 1グループにまとめ、列の途中でグループが切れないようにする
+// （2026-12-28 まる希望「列の一番上はラベルになるように」）。
+// 多カラムの break-inside:avoid は直下の子にしか効かないため、
+// 行ごとに分かれたままでは「好き」ラベルだけ左列末尾に残り、
+// 箇条書きが次列の頭から始まることがあった。長すぎるグループは
+// 列に収まらないので分割を許し、ラベルだけが列末尾に残らない
+// よう CSS 側で break-after:avoid を付ける。
+function pcUniDataGroupHtml(items) {
+  const isLabel = (it) => {
+    if (it?.type !== "text") return false;
+    if (/^heading_[1-4]$/.test(it.style ?? "")) return true;
+    if ((it.style ?? "paragraph") !== "paragraph") return false;
+    return Boolean(pcUniRowParts(String(it.text ?? "").split("\n")[0]));
+  };
+  const groups = [];
+  let cur = null;
+  const push = () => { if (cur?.length) groups.push(cur); cur = null; };
+  for (const it of items ?? []) {
+    if (!it) continue;
+    if (it.type === "divider") { push(); continue; }
+    if (isLabel(it) || ["columns", "tabs", "callout", "toggle", "table", "childdb"].includes(it.type)) {
+      push();
+      cur = [it];
+      continue;
+    }
+    if (!cur) cur = [];
+    cur.push(it);
+  }
+  push();
+  const estLines = (group) => group.reduce((n, it) => {
+    const text = String(it?.text ?? "");
+    return n + Math.max(1, Math.ceil(text.length / 20))
+      + (it?.items?.length ?? 0);
+  }, 0);
+  return groups
+    .filter((g) => pcUniMeaningful(g))
+    .map((g) => `<div class="pc-uni-data-group${estLines(g) > 16 ? " pc-uni-data-group--long" : ""}">${talkFlowHtml(g, { pcSplit: true })}</div>`)
+    .join("");
+}
+
 // childRows は同期が詳細 JSON に残した「本文に欄が無い欄」の
 // DB 紐づけ行（段階1：文・絵・動画、段階2：曲・記録・同卓者・パロ。
 // まる承認 2026-12-15）。
@@ -875,6 +916,7 @@ function pcUnifiedBodyHtml(rest, item, childRows) {
     const label = opts.label ?? sec.label;
     const bodyCls = `pc-uni-body${opts.solo ? " pc-uni-body--solo" : ""}`;
     const body = (key === "parody" ? parodyFlowHtml(sec.items) : null)
+      ?? (key === "data" && opts.solo ? pcUniDataGroupHtml(sec.items) : null)
       ?? talkFlowHtml(sec.items, { pcSplit: true, rel: key === "relation" });
     return `<details class="pc-uni-panel pc-uni-panel--${key}" open>
       <summary class="pc-uni-title">${richTextHtml(label)}</summary>

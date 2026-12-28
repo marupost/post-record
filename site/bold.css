@@ -1716,3 +1716,10 @@ html.detail-only .header-right .talk-header-trigger{display:none!important}
 .pc-card-colors .pc-color-codeline{display:block;font-size:12.5px;line-height:1.55}
 .pc-card-colors .pc-color-code-unit{white-space:nowrap}
 
+
+/* DATA単独3カラム：ラベル＋値グループを列内で切らない
+ * （2026-12-28 まる希望。グループ化は panels.js pcUniDataGroupHtml） */
+.pc-uni-panel--data .pc-uni-body--solo .pc-uni-data-group{break-inside:avoid;margin:0 0 8px}
+.pc-uni-panel--data .pc-uni-body--solo .pc-uni-data-group:last-child{margin-bottom:0}
+.pc-uni-panel--data .pc-uni-body--solo .pc-uni-data-group--long{break-inside:auto}
+.pc-uni-panel--data .pc-uni-body--solo .pc-uni-data-group > .talk-text:first-child{break-after:avoid}
