@@ -1874,40 +1874,51 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
   margin-bottom:6px;
 }
 
-/* ---- プロフィール見出し I案: ラベル＋トグル（2026-12-29 まる決定）----
- * 見出しをタブ色の平行四辺形ベタ塗りラベルにし、右端に＋/−。
- * 初期は全部閉じ（app.js profilePanelBodyHtml が details を
- * open なしで出す）。色はパネルの --profile-color（タブ色）。
+/* ---- プロフィール見出し I案: ラベル＋トグル（2026-12-29 まる決定、
+ * 同日見本合わせ修正）----
+ * 見本I: 文字幅だけの小さいタブ色平行四辺形ラベル＋細い線＋
+ * 右端にタブ色の＋/−。全幅バーにしない。初期は全部閉じ
+ * （app.js profilePanelBodyHtml が details を open なしで出す）。
  * オレンジだけ黒文字（タブ選択中と同じ扱い）。 */
-.profile-dialog .profile-heading-toggle{margin:0 0 8px}
+.profile-dialog .profile-heading-toggle{margin:0 0 10px}
 .profile-dialog .profile-heading-label{
   display:flex;align-items:center;gap:10px;
   list-style:none;cursor:pointer;user-select:none;
-  transform:skewX(-12deg);
-  background:var(--profile-color,#8356C7);color:#FFFFFF;
-  border:2px solid var(--bold-n4);box-shadow:3px 3px 0 var(--bold-n4);
-  padding:5px 14px 5px 18px;font-weight:700;line-height:1.45;
+  padding:2px 0;font-weight:700;line-height:1.45;
+}
+.profile-dialog .profile-heading-label::after{
+  content:"";order:2;flex:1;min-width:12px;
+  border-top:1px solid #D9D9D9;
 }
 .profile-dialog .profile-heading-label::-webkit-details-marker{display:none}
-.profile-dialog .profile-tab-panel.notion-block--orange .profile-heading-label{color:var(--bold-n4)}
-.profile-dialog .profile-heading-label-text{transform:skewX(12deg);flex:1;min-width:0}
+.profile-dialog .profile-heading-label-text{
+  order:1;flex:none;max-width:calc(100% - 44px);
+  transform:skewX(-12deg);
+  background:var(--profile-color,#8356C7);color:#FFFFFF;
+  padding:2px 12px 2px 14px;font-size:.86em;
+}
+.profile-dialog .profile-tab-panel.notion-block--orange .profile-heading-label-text{color:var(--bold-n4)}
+.profile-dialog .profile-heading-label-text > *{
+  display:inline-block;transform:skewX(12deg);
+}
 .profile-dialog .profile-heading-label-text strong{color:inherit!important}
 .profile-dialog .profile-heading-toggle-mark{
-  transform:skewX(12deg);flex:none;font-weight:900;font-size:1.05em;line-height:1;
+  order:3;flex:none;font-weight:900;font-size:1.05em;line-height:1;
+  color:var(--profile-heading,var(--profile-color,#8356C7));
 }
 .profile-dialog .profile-heading-toggle-mark::before{content:"＋"}
 .profile-dialog .profile-heading-toggle[open] .profile-heading-toggle-mark::before{content:"−"}
-.profile-dialog .profile-heading-label:hover{filter:brightness(1.07)}
+.profile-dialog .profile-heading-label:hover .profile-heading-label-text{filter:brightness(1.07)}
 .profile-dialog .profile-heading-label:focus-visible{
   outline:3px solid var(--bold-mustard,#FED435);outline-offset:2px;
 }
-.profile-dialog .profile-heading-toggle-body{padding:10px 6px 4px 14px}
+.profile-dialog .profile-heading-toggle-body{padding:8px 6px 4px 14px}
 .profile-dialog .profile-heading-toggle-body > :first-child{margin-top:0}
 .profile-dialog .profile-heading-toggle-body > :last-child{margin-bottom:0}
-:root:not([data-theme="light"]) .profile-dialog .profile-heading-label{
-  border-color:var(--bold-b4);box-shadow:3px 3px 0 #111;
+:root:not([data-theme="light"]) .profile-dialog .profile-heading-label::after{
+  border-top-color:#4A5A6A;
 }
 @media (max-width:560px){
-  .profile-dialog .profile-heading-label{padding:5px 10px 5px 14px}
+  .profile-dialog .profile-heading-label-text{padding:2px 10px 2px 12px}
   .profile-dialog .profile-heading-toggle-body{padding:8px 2px 2px 8px}
 }
