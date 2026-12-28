@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T10:43:54.093Z",
+  "generatedAt": "2026-12-28T10:54:22.729Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -83,7 +83,7 @@
     },
     "misc-quotes": {
       "name": "雑一言",
-      "count": 144,
+      "count": 146,
       "locked": 0,
       "cushion": 0,
       "hiddenWithoutPassword": 0
@@ -99,14 +99,12 @@
   },
   "bodies": {
     "total": 4355,
-    "fetched": 1,
+    "fetched": 0,
     "refetched": 0,
-    "kept": 4354,
+    "kept": 4355,
     "pending": 0,
     "pendingByDb": {},
-    "fetchByDb": {
-      "memos": 1
-    },
+    "fetchByDb": {},
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
@@ -158,8 +156,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8754,
-    "totalBytes": 297520255,
+    "scanned": 8758,
+    "totalBytes": 297535481,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
