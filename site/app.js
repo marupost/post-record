@@ -5547,6 +5547,9 @@ async function openPersonListPopup(db, id, trigger) {
 }
 function personDetailHtml(data, person) {
   const d = person.display ?? {};
+  // メンツユさんだけゲーミングカラーA案（2026-12-29 まる選択）。
+  // 名前一致でなくページIDで判定し、他人のページへ広げない。
+  const gaming = person.id === "18197533-5d7b-80fd-8928-ee23ce4ac330";
   const others = othersForPerson(data, person);
   const records = recordsForPerson(data, person);
   const relatedPcs = relatedPcsForPerson(data, person, others, records);
@@ -5599,7 +5602,7 @@ function personDetailHtml(data, person) {
     `<button type="button" class="talk-tab-btn${i === 0 ? " active" : ""}" data-sec="${i}" role="tab" aria-selected="${i === 0 ? "true" : "false"}" tabindex="${i === 0 ? 0 : -1}">${esc(t.label)}</button>`).join("");
   const secs = tabs.map((t, i) =>
     `<section class="talk-sec person-detail-sec${i === 0 ? " active" : ""}" data-sec="${i}" role="tabpanel"${i === 0 ? "" : " hidden"}>${t.html}</section>`).join("");
-  return `<div class="person-detail-layout talk-tabs-wrap person-tabs-wrap">
+  return `<div class="person-detail-layout talk-tabs-wrap person-tabs-wrap${gaming ? " person-detail-layout--gaming" : ""}">
     <aside class="person-detail-side detail-tabs person-tabs">
       <div class="person-detail-head">
         ${personIconHtml(person)}

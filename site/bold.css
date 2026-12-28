@@ -2017,3 +2017,70 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
   }
   .illust-bubble{width:200px}
 }
+
+/* YOU「メンツユ」だけゲーミングカラーA案（2026-12-29 まる選択）
+ * 地は今のまま、左カードの枠・名前・合計バー・行の左帯だけ虹。
+ * 虹はゆっくり流れる（reduced-motion環境でも見える既存方針）。
+ * 対象判定はapp.js側でページID固定。他人のページには付かない。 */
+.person-detail-layout--gaming{
+  --gaming-rainbow:linear-gradient(90deg,#FF004C,#FF8A00,#FFEE00,#00E676,#00B0FF,#7C4DFF,#FF00E5,#FF004C);
+}
+@keyframes you-gaming-rainbow{
+  from{background-position:0% 0}
+  to{background-position:200% 0}
+}
+.person-detail-layout--gaming .person-detail-side{
+  border:4px solid transparent;
+  background:
+    linear-gradient(var(--card),var(--card)) padding-box,
+    var(--gaming-rainbow) border-box;
+  background-size:auto,200% 100%;
+  animation:you-gaming-rainbow 6s linear infinite;
+  box-shadow:7px 7px 0 rgb(43 43 43 / .85);
+}
+:root:not([data-theme="light"]) .person-detail-layout--gaming .person-detail-side{
+  box-shadow:7px 7px 0 rgb(0 0 0 / .55);
+}
+.person-detail-layout--gaming .person-detail-title,
+.person-detail-layout--gaming .person-detail-title *{
+  background-image:var(--gaming-rainbow);
+  background-size:200% 100%;
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  -webkit-text-fill-color:transparent;
+  animation:you-gaming-rainbow 6s linear infinite;
+}
+.person-detail-layout--gaming .person-detail-icon{
+  filter:drop-shadow(2px 2px 0 #00E5FF) drop-shadow(-2px -2px 0 #FF00E5);
+}
+.person-detail-layout--gaming .you-bar{
+  height:11px;border:2px solid var(--bold-n4,#2B2B2B);
+}
+.person-detail-layout--gaming .you-bar-seg{
+  background-image:var(--gaming-rainbow);
+  background-size:200% 100%;
+  animation:you-gaming-rainbow 6s linear infinite;
+}
+.person-detail-layout--gaming .you-bar-seg--played{
+  background-image:linear-gradient(90deg,#00B0FF,#7C4DFF,#FF00E5,#FF004C,#FF8A00,#FFEE00,#00E676,#00B0FF);
+}
+/* 行の左帯は虹の順に色を回す */
+.person-detail-layout--gaming :is(.person-other-row,.person-record-card,.person-line-row,.person-related-pc-row){
+  box-shadow:inset 6px 0 0 #FF004C;
+}
+.person-detail-layout--gaming :is(.person-other-list,.person-record-grid,.person-line-list,.person-related-pc-list) > :nth-child(6n+2){
+  box-shadow:inset 6px 0 0 #FF8A00;
+}
+.person-detail-layout--gaming :is(.person-other-list,.person-record-grid,.person-line-list,.person-related-pc-list) > :nth-child(6n+3){
+  box-shadow:inset 6px 0 0 #E6C200;
+}
+.person-detail-layout--gaming :is(.person-other-list,.person-record-grid,.person-line-list,.person-related-pc-list) > :nth-child(6n+4){
+  box-shadow:inset 6px 0 0 #00C853;
+}
+.person-detail-layout--gaming :is(.person-other-list,.person-record-grid,.person-line-list,.person-related-pc-list) > :nth-child(6n+5){
+  box-shadow:inset 6px 0 0 #00B0FF;
+}
+.person-detail-layout--gaming :is(.person-other-list,.person-record-grid,.person-line-list,.person-related-pc-list) > :nth-child(6n){
+  box-shadow:inset 6px 0 0 #FF00E5;
+}
