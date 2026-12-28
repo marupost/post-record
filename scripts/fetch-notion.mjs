@@ -335,7 +335,7 @@ async function downloadPeopleIcons(items, candidates, opts = {}) {
     downloadImageTo(url, dir, id, "images/sessions/people-icons",
       { maxDim: 256, quality: 85, keepAlpha: true }));
   await mkdir(dir, { recursive: true });
-  let done = 0, emoji = 0, builtin = 0, none = 0, failed = 0;
+  let done = 0, emoji = 0, builtin = 0, none = 0, failed = 0, defaultBuiltin = 0;
   const builtinCache = new Map();
   for (const item of items ?? []) {
     item.display = item.display ?? {};
@@ -347,13 +347,19 @@ async function downloadPeopleIcons(items, candidates, opts = {}) {
     if (!icon) { none += 1; continue; }
     if (icon.emoji) { item.display.pageIconEmoji = icon.emoji; emoji += 1; continue; }
     if (icon.name) {
-      // Notion内蔵アイコンも頭文字でなく実アイコンを出す（2026-12-29
-      // まる希望）。TAGと同じく名前＋色ごとに1ファイルだけ取得して共有。
-      // 取得に失敗したら名前・色だけ残し、表示側で頭文字に落とす。
+      // Notion内蔵アイコンは個別設定されたものだけ実アイコンを出す
+      // （2026-12-29 まる希望）。193件共通の既定アイコン
+      // （user-circle-filled / lightgray）は今まで通り頭文字表示にするため、
+      // 名前・色だけ残して画像化しない。その他はTAGと同じく名前＋色ごとに
+      // 1ファイルだけ取得して共有し、失敗時は表示側で頭文字に落とす。
       const bi = notionBuiltinIcon(icon);
       if (!bi) { none += 1; continue; }
       item.display.pageIconName = bi.name;
       item.display.pageIconColor = bi.labelColor;
+      if (bi.name === "user-circle-filled" && bi.color === "lightgray") {
+        defaultBuiltin += 1;
+        continue;
+      }
       const key = `${bi.name}_${bi.color}`;
       if (!builtinCache.has(key)) {
         try {
@@ -379,8 +385,8 @@ async function downloadPeopleIcons(items, candidates, opts = {}) {
       }
     }
   }
-  console.log(`  → 人物ページアイコン：画像 ${done} 件、絵文字 ${emoji} 件、内蔵 ${builtin} 件、無し ${none} 件、失敗 ${failed} 件`);
-  return { done, emoji, builtin, none, failed };
+  console.log(`  → 人物ページアイコン：画像 ${done} 件、絵文字 ${emoji} 件、内蔵 ${builtin} 件、既定 ${defaultBuiltin} 件、無し ${none} 件、失敗 ${failed} 件`);
+  return { done, emoji, builtin, defaultBuiltin, none, failed };
 }
 
 // LINKタブで maru/post（まる本人）だけ例外表示にするための判定
