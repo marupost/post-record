@@ -1776,6 +1776,16 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-tab-panel
   flex:1 1 auto;min-height:0;overflow-y:auto;
   margin-bottom:0;padding-bottom:12px;
 }
+/* 下の66px帯をなくす（2026-12-28 まる決定「帯もなくして、下余白なしにして」）:
+ * ダイアログ自体を縦flexにし、見出し・ヒーローは固定、本文（スクロール領域）を
+ * 下端まで伸ばして区切り線入りの余り帯を残さない。 */
+html[data-profile-style][data-profile-height] #profile-dialog.profile-dialog[open]{
+  display:flex;flex-direction:column;
+}
+html[data-profile-style][data-profile-height] #profile-dialog .profile-dialog-head,
+html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
+  flex:0 0 auto;
+}
 
 
 /* ---- プロフィールタブ色（2026-12-28 まる指定）----
