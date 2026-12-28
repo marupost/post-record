@@ -1901,7 +1901,13 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
 .profile-dialog .profile-heading-label-text > *{
   display:inline-block;transform:skewX(12deg);
 }
-.profile-dialog .profile-heading-label-text strong{color:inherit!important}
+/* 見本Iは色面に白文字。Notion色付きセグメント（span）の色指定が
+ * ラベル内にも効いて赤地に赤文字等になるため、全子要素を白に固定。
+ * オレンジだけタブ選択中と同じ黒文字。 */
+.profile-dialog .profile-heading-label-text,
+.profile-dialog .profile-heading-label-text *{color:#FFFFFF!important}
+.profile-dialog .profile-tab-panel.notion-block--orange .profile-heading-label-text,
+.profile-dialog .profile-tab-panel.notion-block--orange .profile-heading-label-text *{color:var(--bold-n4)!important}
 .profile-dialog .profile-heading-toggle-mark{
   order:3;flex:none;font-weight:900;font-size:1.05em;line-height:1;
   color:var(--profile-heading,var(--profile-color,#8356C7));
