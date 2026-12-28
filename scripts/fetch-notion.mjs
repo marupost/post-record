@@ -3817,7 +3817,11 @@ function sortItems(dbKey, items) {
     games: (a, b) => String(b.display?.date || "").localeCompare(String(a.display?.date || "")),
     supplements: (a, b) => String(a.display?.title || "").localeCompare(String(b.display?.title || ""), "ja"),
     "misc-quotes": (a, b) => (Number(a.display?.sort) || 0) - (Number(b.display?.sort) || 0),
-    talk: (a, b) => String(b.display?.date || "").localeCompare(String(a.display?.date || "")) || String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")),
+    // TALK同日はNotionの並び（作成日時順）に合わせる。最終更新順だと
+    // 後から編集した古い投稿が上に来てNotionと逆になる（2026-12-28 まる報告）。
+    talk: (a, b) => String(b.display?.date || "").localeCompare(String(a.display?.date || ""))
+      || String(b.created || "").localeCompare(String(a.created || ""))
+      || String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")),
   }[dbKey];
   if (by) items.sort(by);
   return items;
@@ -5264,6 +5268,7 @@ const recordLogCandidates = new Map();
           return {
             id: page.id, locked: true, cushion: spoiler, warning, externalUrl,
             passwordSource: "notion", lastEdited: page.last_edited_time,
+            ...(db.key === "talk" ? { created: page.created_time } : {}),
             title, display, properties: plainProps,
           };
         }
@@ -5275,6 +5280,7 @@ const recordLogCandidates = new Map();
           warning,
           externalUrl,
           lastEdited: page.last_edited_time,
+          ...(db.key === "talk" ? { created: page.created_time } : {}),
           display: (() => {
             const d = displayFields(db.key, Object.fromEntries(
               Object.entries(props).map(([name, prop]) => [name, plainText(prop)])

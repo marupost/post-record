@@ -2501,8 +2501,12 @@ function renderTalkHeaderPanel() {
     body.innerHTML = `<p class="hint">読み込み中…</p>`;
     return;
   }
+  // 同日はNotionの並び（作成日時順）。最終更新順だと後から編集した
+  // 古い投稿が上に来てNotionと逆になる（2026-12-28 まる報告）。
+  // created未収録の旧データでは最終更新へフォールバックする。
   const items = [...data.talk].sort((a, b) =>
     String(b.display?.date || "").localeCompare(String(a.display?.date || "")) ||
+    String(b.created || "").localeCompare(String(a.created || "")) ||
     String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")));
   if (data.summary?.databases?.talk?.shared === false) {
     body.innerHTML = `<p class="hint">壁打ち（TALK）はまだ Notion から読み込めていません。Notion で壁打ちデータベースを ••• →「接続を追加」→ post-record-sync と共有してから、同期を実行すると表示されます。</p>`;
