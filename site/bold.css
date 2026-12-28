@@ -1939,3 +1939,69 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
 @media (max-width:640px){
   #profile-dialog .anim-profile-head{margin-bottom:12px;padding-right:46px}
 }
+
+/* ILLUSTモザイクA案＋無限スクロール（2026-12-29 まる選択・希望）
+ * 6列に大小タイルを dense で詰め、絵は cover 見切れ・下バーなし。
+ * ホバー／フォーカス／スマホ1回タップで題名・タグの吹き出し。
+ * 警告・鍵付きは2×2固定で警告画像。 */
+.more-sentinel{height:1px}
+#memo-list.illust-mosaic{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+  grid-auto-rows:92px;grid-auto-flow:dense;gap:10px;margin-top:8px;
+}
+.illust-tile{
+  position:relative;cursor:pointer;outline:none;
+  border:3px solid var(--bold-n4,#2B2B2B);border-radius:12px;
+  background:#DDD;box-shadow:3px 3px 0 rgba(43,43,43,.8);
+}
+.illust-tile-cover{position:absolute;inset:0;border-radius:9px;overflow:hidden}
+.illust-tile-img{width:100%;height:100%;object-fit:cover;display:block}
+.illust-tile-cover:has(> img) > .update-pc-cover--none{display:none}
+.illust-tile .memo-count-badge{position:absolute;top:6px;right:6px;z-index:3}
+.illust-tile:hover,.illust-tile:focus-visible{z-index:6}
+.illust-tile:focus-visible{outline:3px solid var(--bold-mustard,#FED435);outline-offset:2px}
+.illust-bubble{
+  position:absolute;z-index:7;left:50%;bottom:calc(100% + 12px);
+  transform:translateX(-50%) translateY(4px);width:230px;max-width:78vw;
+  background:#fff;color:#2B2B2B;border:3px solid #2B2B2B;border-radius:14px;
+  box-shadow:5px 5px 0 rgba(43,43,43,.85);padding:10px 12px;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .15s,transform .15s,visibility .15s;
+}
+.illust-bubble::after{
+  content:"";position:absolute;left:50%;bottom:-13px;width:18px;height:18px;
+  background:#fff;border-right:3px solid #2B2B2B;border-bottom:3px solid #2B2B2B;
+  transform:translateX(-50%) rotate(45deg);
+}
+.illust-tile:hover .illust-bubble,.illust-tile:focus-visible .illust-bubble,
+.illust-tile.show-bubble .illust-bubble{
+  opacity:1;visibility:visible;transform:translateX(-50%) translateY(0);
+}
+.illust-tile.bubble-below .illust-bubble{bottom:auto;top:calc(100% + 12px)}
+.illust-tile.bubble-below .illust-bubble::after{
+  bottom:auto;top:-13px;border-right:none;border-bottom:none;
+  border-left:3px solid #2B2B2B;border-top:3px solid #2B2B2B;
+}
+.illust-tile.bubble-left .illust-bubble{left:0;transform:translateY(4px)}
+.illust-tile.bubble-left:hover .illust-bubble,
+.illust-tile.bubble-left:focus-visible .illust-bubble,
+.illust-tile.bubble-left.show-bubble .illust-bubble{transform:translateY(0)}
+.illust-tile.bubble-left .illust-bubble::after{left:32px}
+.illust-tile.bubble-right .illust-bubble{left:auto;right:0;transform:translateY(4px)}
+.illust-tile.bubble-right:hover .illust-bubble,
+.illust-tile.bubble-right:focus-visible .illust-bubble,
+.illust-tile.bubble-right.show-bubble .illust-bubble{transform:translateY(0)}
+.illust-tile.bubble-right .illust-bubble::after{left:auto;right:24px;transform:rotate(45deg)}
+.illust-bubble-title{font-size:15px;font-weight:900;line-height:1.35}
+.illust-bubble-meta{font-size:11px;color:#777;font-weight:700;margin:3px 0 7px}
+.illust-bubble-count{color:#B77900}
+.illust-bubble-tags{margin-top:6px}
+:root:not([data-theme="light"]) .illust-tile{
+  border-color:#101820;box-shadow:3px 3px 0 rgba(0,0,0,.55);
+}
+@media (max-width:760px){
+  #memo-list.illust-mosaic{
+    grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:86px;gap:8px;
+  }
+  .illust-bubble{width:200px}
+}

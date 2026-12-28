@@ -898,12 +898,24 @@ function renderSessionReplay(bodyBox, id, payload, restoreHtml) {
       <div class="replay-tabs">${tabs}</div>
       <div class="replay-list">${list.slice(0, shownCount).map((m) => replayMessageHtml(m, payload,
         integrated ? replayChannelBadgeHtml(replayChannelOf(m), channels, mainChannel) : "")).join("")}</div>
-      ${shownCount < list.length ? `<button type="button" class="lock-btn replay-more">もっと見る（${shownCount} / ${list.length}）</button>` : ""}
+      ${shownCount < list.length ? `<div class="more-sentinel replay-sentinel" aria-hidden="true"></div>` : ""}
     </div>`;
     bodyBox.querySelectorAll("[data-replay-tab]").forEach((btn) => {
       btn.addEventListener("click", () => { active = btn.dataset.replayTab; shownCount = 50; draw(); });
     });
-    bodyBox.querySelector(".replay-more")?.addEventListener("click", () => { shownCount += 50; draw(); });
+    const replaySentinel = bodyBox.querySelector(".replay-sentinel");
+    if (replaySentinel) {
+      if (!("IntersectionObserver" in window)) { shownCount += 50; draw(); }
+      else {
+        let fired = false;
+        const observer = new IntersectionObserver((entries) => {
+          if (fired || !entries.some((e) => e.isIntersecting)) return;
+          fired = true; observer.disconnect();
+          shownCount += 50; draw();
+        }, { rootMargin: "600px 0px" });
+        observer.observe(replaySentinel);
+      }
+    }
   };
   draw();
 }
@@ -941,16 +953,26 @@ function loadErrorHtml() {
   return `<p class="hint">データを読み込めませんでした。時間をおいて再度お試しください。</p>`;
 }
 
+// 無限スクロール（2026-12-29 まる希望）:「もっと見る」ボタンではなく、
+ // 一覧末尾の見えない目印が画面に近づいたら自動で次を読み込む。
 function moreButton(listEl, shown, total, onMore) {
-  const old = listEl.parentElement.querySelector(".more-btn");
-  if (old) old.remove();
+  listEl.parentElement?.querySelectorAll(".more-btn, .more-sentinel")
+    .forEach((el) => { el._moreObserver?.disconnect(); el.remove(); });
   if (shown >= total) return;
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "lock-btn more-btn";
-  btn.textContent = `もっと見る（残り ${total - shown} 件）`;
-  btn.addEventListener("click", onMore);
-  listEl.after(btn);
+  const sentinel = document.createElement("div");
+  sentinel.className = "more-sentinel";
+  sentinel.setAttribute("aria-hidden", "true");
+  listEl.after(sentinel);
+  if (!("IntersectionObserver" in window)) { onMore(); return; }
+  let fired = false;
+  const observer = new IntersectionObserver((entries) => {
+    if (fired || !entries.some((e) => e.isIntersecting)) return;
+    fired = true;
+    observer.disconnect();
+    onMore();
+  }, { rootMargin: "600px 0px" });
+  sentinel._moreObserver = observer;
+  observer.observe(sentinel);
 }
 
 const shown = { pc: 100, records: 30, others: 200, talk: 30, memo: 60, update: 60 };
@@ -1951,6 +1973,76 @@ function memoImageCardHtml(m, showCount = false, opts = {}) {
     </article>`;
 }
 
+
+// ILLUST一覧モザイクA案（2026-12-29 まる選択）: 6列に大小タイルを詰め、
+// 絵は cover で見切れ、下バーなし。ホバー／フォーカスで題名・日付・
+// #枚数・タグが吹き出しカードに出る。警告（ワンクッション）・鍵付きは
+// サイズ固定（2×2）で警告画像表示、吹き出しは他と同じく題名とタグ。
+const ILLUST_TILE_PATTERN = [[2,3],[2,2],[1,1],[1,1],[2,2],[1,2],[1,1],[2,1],
+  [1,1],[2,3],[1,1],[1,2],[2,2],[1,1],[1,1],[2,1]];
+function illustMosaicCardHtml(m, index) {
+  const d = m.display ?? {};
+  const thumb = memoThumbSrc(m);
+  const cover = thumb.src;
+  const date = asString(d.date) || jstDate(m.lastEdited);
+  const genres = asArray(d.genre);
+  const types = asArray(d.type);
+  const imageCount = Number(d.imageCount) || 0;
+  const fixed = Boolean(m.cushion || m.locked);
+  const [cs, rs] = fixed ? [2, 2]
+    : ILLUST_TILE_PATTERN[index % ILLUST_TILE_PATTERN.length];
+  return `
+    <article class="illust-tile${fixed ? " illust-tile--fixed" : ""}" tabindex="0"
+      style="grid-column:span ${cs};grid-row:span ${rs}"
+      data-detail-db="memos" data-detail-id="${esc(m.id)}"
+      aria-label="${esc(latexPlainText(m.title))}">
+      <div class="illust-tile-cover">
+        <div class="update-pc-cover--none"><span>NO COVER</span></div>
+        ${cover ? `<img class="illust-tile-img${thumb.blur ? " cushion-img" : ""}" src="${esc(cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
+        ${imageCount > 1 ? `<span class="memo-count-badge">#${imageCount}</span>` : ""}
+      </div>
+      <div class="illust-bubble" aria-hidden="true">
+        <div class="illust-bubble-title">${lockedTitleHtml(m.title, m.locked)}</div>
+        ${date || imageCount > 1 ? `<div class="illust-bubble-meta">${date ? esc(date.replaceAll("-", "/")) : ""}${imageCount > 1 ? ` <span class="illust-bubble-count">#${imageCount}枚</span>` : ""}</div>` : ""}
+        ${genres.length || types.length ? `<div class="badge-row illust-bubble-tags">${colorBadges(genres, d.genreColors)}${colorBadges(types, d.typeColors)}</div>` : ""}
+      </div>
+    </article>`;
+}
+function bindIllustBubble(list) {
+  if (!list || list.dataset.illustBubbleBound) return;
+  list.dataset.illustBubbleBound = "1";
+  const place = (tile) => {
+    const bubble = tile.querySelector(".illust-bubble");
+    if (!bubble) return;
+    const r = tile.getBoundingClientRect();
+    tile.classList.toggle("bubble-below", r.top < 190);
+    tile.classList.toggle("bubble-left", r.left + r.width / 2 < 150);
+    tile.classList.toggle("bubble-right",
+      r.left + r.width / 2 > window.innerWidth - 150);
+  };
+  list.addEventListener("mouseover", (e) => {
+    const tile = e.target.closest?.(".illust-tile");
+    if (tile) place(tile);
+  });
+  list.addEventListener("focusin", (e) => {
+    const tile = e.target.closest?.(".illust-tile");
+    if (tile) place(tile);
+  });
+  // スマホ（ホバー無し）は1回タップで吹き出し、もう1回で詳細。
+  list.addEventListener("click", (e) => {
+    const tile = e.target.closest?.(".illust-tile");
+    if (!tile || !window.matchMedia("(hover: none)").matches) return;
+    if (!tile.classList.contains("show-bubble")) {
+      e.preventDefault();
+      e.stopPropagation();
+      list.querySelectorAll(".illust-tile.show-bubble")
+        .forEach((t) => t.classList.remove("show-bubble"));
+      place(tile);
+      tile.classList.add("show-bubble");
+    }
+  }, true);
+}
+
 function youtubeEmbedUrl(url) {
   return typeof mediaEmbedUrl === "function" ? mediaEmbedUrl(url) : "";
 }
@@ -2575,7 +2667,7 @@ function renderMemos(data) {
   // 「もっと見る」は list の外（親要素）に付くため、MEMO/ILLUST等から
   // ボタンを使わない表示へ切り替えると前のボタンが残ってしまう。
   // 描画のたびに先に消し、必要な表示だけ moreButton で付け直す。
-  list.parentElement?.querySelector(".more-btn")?.remove();
+  list.parentElement?.querySelectorAll(".more-btn, .more-sentinel").forEach((el) => { el._moreObserver?.disconnect(); el.remove(); });
   const memos = data.memos ?? [];
   const isIllust = (m) => memoIsImage(m);
   const isMovie = (m) => memoIsVideo(m);
@@ -2585,7 +2677,8 @@ function renderMemos(data) {
   if (controls) controls.hidden = false;
 
   if (memoSubTab === "illust" || memoSubTab === "movie" || memoSubTab === "adventar") {
-    list.className = "update-pc-grid";
+    list.className = memoSubTab === "illust" ? "illust-mosaic" : "update-pc-grid";
+    if (memoSubTab === "illust") bindIllustBubble(list);
     if (data.failed.has("memos")) {
       if (count) count.textContent = "";
       list.innerHTML = loadErrorHtml();
@@ -2598,8 +2691,11 @@ function renderMemos(data) {
     const visible = items.slice(0, shown.memo);
     // ADVENTARは種別が混ざる横断タブなので、このタブの時だけ
     // 左上に ILLUST / MEMO / MOVIE の種別ラベルを出す（まる指定 2026-12-20）。
-    list.innerHTML = visible.map((m) => memoImageCardHtml(m, memoSubTab !== "movie",
-      { kindLabel: memoSubTab === "adventar" })).join("") || `<p>該当する投稿がありません。</p>`;
+    list.innerHTML = (memoSubTab === "illust"
+      ? visible.map((m, i) => illustMosaicCardHtml(m, i)).join("")
+      : visible.map((m) => memoImageCardHtml(m, memoSubTab !== "movie",
+        { kindLabel: memoSubTab === "adventar" })).join(""))
+      || `<p>該当する投稿がありません。</p>`;
     moreButton(list, visible.length, items.length, () => { shown.memo += 60; renderMemos(data); });
     return;
   }
@@ -2857,7 +2953,7 @@ function renderPeople(data) {
   });
   // 旧表示のよその子一覧が残っていたら消す。
   list.parentElement.querySelector(".others-wrap")?.remove();
-  list.parentElement.querySelector(".more-btn")?.remove();
+  list.parentElement.querySelectorAll(".more-btn, .more-sentinel").forEach((el) => { el._moreObserver?.disconnect(); el.remove(); });
 }
 
 // ---- LINKタブ：他の人の個人サイトへのリンク ----
