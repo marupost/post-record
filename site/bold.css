@@ -3,7 +3,6 @@
  * PC詳細ヒーローの色面＋巨大台詞、上下区切り線。
  * カード／タグ／名前プレート／全体／ダークD1は後段で扱う。
  * 色は参考パレット限定（PC色は色面1枚だけ例外）。 */
-@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&display=swap");
 :root{
   --bold-slate:#3A5167; --bold-navy:#2F465C; --bold-teal:#00A5C3;
   --bold-mustard:#FED435; --bold-coral:#D65468; --bold-orange:#FA973F;

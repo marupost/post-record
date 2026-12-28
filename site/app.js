@@ -93,7 +93,7 @@ function isHiddenSession(item) {
 }
 
 const TAB_KEYS = {
-  top: ["pc", "records", "games", "misc-quotes"],
+  top: ["pc", "games", "misc-quotes"], // records は top-records.json 軽量版（loadTopRecords）で賄う
   update: ["pc", "memos", "tags"], // tags は TAG の更新も混ぜるため
   session: ["records", "pc", "people"], // people は GM / PL の名前解決用
   pc: ["pc", "tags"], // tags はタグ絞り込みの小分類グループ用
@@ -3173,11 +3173,12 @@ function renderBirthdays(data, today = jstTodayParts()) {
 function renderAnniversaries(data, today = jstTodayParts()) {
   const grid = document.getElementById("anniversary-list");
   if (!grid) return;
-  if (data.failed.has("records")) {
+  const lite = topRecordsLiteFor(today);
+  if (!lite && data.failed.has("records")) {
     grid.innerHTML = `<p class="hint">データを読み込めませんでした。</p>`;
     return;
   }
-  const items = anniversaryItems(data.records, today);
+  const items = lite ? lite.anniversaries : anniversaryItems(data.records, today);
   grid.innerHTML = items.map((item) => {
     // ホバーはシステム名と立場タグだけ（まる指定 2026-12-16）。
     // 日付はカード右上のチップに既にあるので重ねない。
@@ -3280,11 +3281,12 @@ function thisYearSystemCounts(records, today = jstTodayParts()) {
 function renderThisYear(data, today = jstTodayParts()) {
   const el = document.getElementById("this-year-chart");
   if (!el) return;
-  if (data.failed.has("records")) {
+  const lite = topRecordsLiteFor(today);
+  if (!lite && data.failed.has("records")) {
     el.innerHTML = `<p class="hint">データを読み込めませんでした。</p>`;
     return;
   }
-  const rows = thisYearSystemCounts(data.records, today);
+  const rows = lite ? lite.thisYear : thisYearSystemCounts(data.records, today);
   if (!rows.length) {
     el.innerHTML = `<p class="hint">今年の記録はまだありません。</p>`;
     return;
@@ -6826,13 +6828,53 @@ function renderTopPart(part) {
   else if (part === "games") { renderGamesCalendar(data); bindCalendar(data); }
   else if (part === "quotes") renderQuotes(data);
 }
+// TOP の ON THIS DAY / THIS YEAR は同期時に事前計算した軽量版
+// data/top-records.json（今日＋明日 JST 分）だけを読む。records.json
+// 全件（1MB超）は TOP 初期表示では取得しない。軽量版が無い・対象日が
+// 今日でない・形式が不正な場合は従来通り records 全件へフォールバック
+// するので、生成側より先にこの app.js が出ても表示は壊れない。
+let topRecordsLite = null;
+let topRecordsLitePromise = null;
+function topRecordsLiteFor(today) {
+  if (!topRecordsLite) return null;
+  const key = `${today.y}-${String(today.m).padStart(2, "0")}-${String(today.d).padStart(2, "0")}`;
+  return topRecordsLite.dateKey === key ? topRecordsLite : null;
+}
+function loadTopRecords() {
+  if (topRecordsLitePromise) return topRecordsLitePromise;
+  topRecordsLitePromise = (async () => {
+    try {
+      const today = jstTodayParts();
+      const key = `${today.y}-${String(today.m).padStart(2, "0")}-${String(today.d).padStart(2, "0")}`;
+      const r = await fetch("data/top-records.json", { cache: "no-cache" });
+      if (!r.ok) throw new Error(`top-records: ${r.status}`);
+      const value = await r.json();
+      const day = value?.v === 1 ? value.days?.[key] : null;
+      const validAnniversary = (item) => item && typeof item === "object"
+        && typeof item.id === "string" && typeof item.title === "string"
+        && typeof item.date === "string";
+      const validThisYear = (row) => row && typeof row === "object"
+        && typeof row.system === "string" && typeof row.count === "number";
+      if (!day || !Array.isArray(day.anniversaries) || !Array.isArray(day.thisYear)
+        || !day.anniversaries.every(validAnniversary)
+        || !day.thisYear.every(validThisYear)) {
+        throw new Error("top-records: invalid");
+      }
+      topRecordsLite = { dateKey: key, anniversaries: day.anniversaries, thisYear: day.thisYear };
+    } catch {
+      // フォールバック：従来通り records 全件を取得して描く。
+      await ensureData(["records"]);
+    }
+  })();
+  return topRecordsLitePromise;
+}
 function requestTopRender() {
   if (renderedTabs.has("top")) return;
   if (pendingTabs.has("top")) return;
   pendingTabs.add("top");
   const jobs = [
     ensureData(["pc"]).then(() => renderTopPart("pc")),
-    ensureData(["records"]).then(() => renderTopPart("records")),
+    loadTopRecords().then(() => renderTopPart("records")),
     ensureData(["games"]).then(() => renderTopPart("games")),
     ensureData(["misc-quotes", "pc"]).then(() => renderTopPart("quotes")),
     renderTopProfile(),

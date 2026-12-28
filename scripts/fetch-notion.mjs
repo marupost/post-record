@@ -4212,6 +4212,76 @@ function isEmptyPropertyValue(v) {
   return v === "" || v === null || v === undefined || (Array.isArray(v) && v.length === 0);
 }
 
+// ---- TOP用 records 軽量版（data/top-records.json）----
+// TOP 初期表示で records.json 全件（1MB超）を読まないよう、ON THIS DAY
+// （n年前の今日）と THIS YEAR（今年のシステム別件数）だけを同期時に
+// 今日＋明日（JST）分事前計算する。判定・並びは site/app.js の
+// anniversaryItems / thisYearSystemCounts と同一ロジック。入力は
+// records.json へ書き出すのと同じ trim 済み配列なので、非表示状態の
+// 除外と鍵付き記録の公開範囲（日付＋PCのみ）が records.json と一致する。
+// 明日分まで持つのは、深夜0時を過ぎて次の同期が来るまでの間も
+// 「新しい今日」の表示が現行と一致するため。対象日を過ぎた場合は
+// 表示側が records 全件へフォールバックする。
+function topRecordAsString(v) {
+  if (Array.isArray(v)) return v.join(" ");
+  return v ?? "";
+}
+function topRecordAsArray(v) {
+  if (Array.isArray(v)) return v.filter((x) => x !== "" && x != null);
+  if (v === "" || v == null) return [];
+  return [v];
+}
+function buildTopRecordsDay(records, today) {
+  const anniversaries = (records ?? [])
+    .map((r) => {
+      if (r.locked) return null;
+      const d = r.display ?? {};
+      if (topRecordAsString(d.status) !== "終幕") return null;
+      const raw = topRecordAsString(d.endDate) || topRecordAsString(d.date);
+      const md = monthDaySync(raw);
+      if (!md || md.m !== today.m || md.d !== today.d) return null;
+      const yearsAgo = today.y - md.y;
+      if (yearsAgo < 1) return null;
+      return {
+        id: r.id,
+        title: topRecordAsString(d.title) || topRecordAsString(r.title) || "(無題)",
+        yearsAgo, date: String(raw).slice(0, 10), sort: topRecordAsString(d.sort),
+        firstImage: topRecordAsString(d.firstImageLocal),
+        system: topRecordAsString(d.system), status: topRecordAsString(d.status),
+        role: topRecordAsString(d.role), format: topRecordAsString(d.format),
+        systemColors: d.systemColors, roleColors: d.roleColors, formatColors: d.formatColors,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.yearsAgo - b.yearsAgo || String(b.date).localeCompare(String(a.date)) || String(b.sort).localeCompare(String(a.sort)));
+  const counts = new Map();
+  const todayStr = `${today.y}-${String(today.m).padStart(2, "0")}-${String(today.d).padStart(2, "0")}`;
+  for (const r of records ?? []) {
+    if (r.locked) continue;
+    const d = r.display ?? {};
+    const date = (topRecordAsString(d.endDate) || topRecordAsString(d.date)).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    if (Number(date.slice(0, 4)) !== today.y || date > todayStr) continue;
+    for (const system of topRecordAsArray(d.system).map(topRecordAsString).filter(Boolean)) {
+      counts.set(system, (counts.get(system) ?? 0) + 1);
+    }
+  }
+  const thisYear = [...counts.entries()]
+    .map(([system, count]) => ({ system, count }))
+    .sort((a, b) => b.count - a.count || a.system.localeCompare(b.system, "ja"));
+  return { anniversaries, thisYear };
+}
+function buildTopRecords(records, today = jstTodayPartsSync()) {
+  const days = {};
+  for (const offset of [0, 1]) {
+    const dt = new Date(Date.UTC(today.y, today.m - 1, today.d + offset));
+    const parts = { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1, d: dt.getUTCDate() };
+    const key = `${parts.y}-${String(parts.m).padStart(2, "0")}-${String(parts.d).padStart(2, "0")}`;
+    days[key] = buildTopRecordsDay(records, parts);
+  }
+  return { v: 1, days };
+}
+
 function trimItemForWrite(dbKey, item) {
   const out = { ...item };
   if (out.body === null || out.body === undefined) delete out.body;
@@ -5481,7 +5551,19 @@ const recordLogCandidates = new Map();
       console.log(`  → 最終更新が空欄のため伏せた ${hiddenNoLastUpdated} 件`);
     }
 
-    await writeFile(join(DATA_DIR, `${db.key}.json`), JSON.stringify(items.map((item) => trimItemForWrite(db.key, item))), "utf-8");
+    const trimmedItems = items.map((item) => trimItemForWrite(db.key, item));
+    await writeFile(join(DATA_DIR, `${db.key}.json`), JSON.stringify(trimmedItems), "utf-8");
+    if (db.key === "records") {
+      // TOP用軽量版。ワークフローの cp data/*.json で site/data/ へも
+      // 自動でコピーされる（sync.yml の編集は不要）。生成に失敗しても
+      // 表示側が records 全件へフォールバックするので同期は止めない。
+      try {
+        await writeFile(join(DATA_DIR, "top-records.json"),
+          JSON.stringify(buildTopRecords(trimmedItems)), "utf-8");
+      } catch (err) {
+        console.warn(`  ⚠ top-records.json の生成に失敗しました（TOPは全件取得にフォールバック）: ${err.message}`);
+      }
+    }
     summary.databases[db.key] = {
       name: db.name,
       count: items.length,
@@ -5587,7 +5669,7 @@ const recordLogCandidates = new Map();
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, parsePreEncryptedLog, verifyEncryptedLog, parseCcfoliaJson, parseCcfoliaHtml, parseDodontoHtml, parseTablkHtml, parseHtmlLog, getLogPassword, logFileEntries, logFingerprint, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadPeopleBanners, sanitizeLinkUrl, bannerFileUrl, bannerFileUrls, isMaruPostName, displayFields, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
+export { encryptPayload, parsePreEncryptedLog, verifyEncryptedLog, parseCcfoliaJson, parseCcfoliaHtml, parseDodontoHtml, parseTablkHtml, parseHtmlLog, getLogPassword, logFileEntries, logFingerprint, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, buildTopRecords, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadPeopleBanners, sanitizeLinkUrl, bannerFileUrl, bannerFileUrls, isMaruPostName, displayFields, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
