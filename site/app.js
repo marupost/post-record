@@ -3674,11 +3674,21 @@ function renderTopProfile() {
       // PROFILE / TRPG はコールアウトの箱の紫を引き継ぎ済み）。
       const profileTabIdx = Math.max(0, toggles.findIndex((t) =>
         String(t.text ?? "").normalize("NFKC").trim().toUpperCase() === "PROFILE"));
+      // タブ色はまる指定（2026-12-28）で固定する。Notion側の色が
+      // 変わっても、PROFILE・TRPG=紫 / LIKE=赤 / GOOD AT=オレンジ /
+      // DISLIKE=青 / NOT GOOD AT=緑。指定外（SYSTEM LIST等）は
+      // トグルのNotion色のまま。
+      const PROFILE_TAB_COLORS = {
+        "PROFILE": "purple", "TRPG": "purple", "LIKE": "red",
+        "GOOD AT": "orange", "DISLIKE": "blue", "NOT GOOD AT": "green",
+      };
+      const profileTabColor = (t) =>
+        PROFILE_TAB_COLORS[String(t.text ?? "").normalize("NFKC").trim().toUpperCase()] ?? t.color;
       const profileTabsHtml = toggles.length ? `<div class="talk-tabs-wrap profile-tabs-wrap">
         <div class="talk-tabs profile-tabs" role="tablist" aria-label="プロフィールの切り替え">
-          ${toggles.map((t, i) => `<button type="button" class="talk-tab-btn profile-tab-btn${notionBlockColorClass(t.color)}${i === profileTabIdx ? " active" : ""}" id="profile-tab-${i}" data-sec="${i}" role="tab" aria-selected="${i === profileTabIdx}" aria-controls="profile-panel-${i}" tabindex="${i === profileTabIdx ? 0 : -1}">${esc(t.text || `その${i + 1}`)}</button>`).join("")}
+          ${toggles.map((t, i) => `<button type="button" class="talk-tab-btn profile-tab-btn${notionBlockColorClass(profileTabColor(t))}${i === profileTabIdx ? " active" : ""}" id="profile-tab-${i}" data-sec="${i}" role="tab" aria-selected="${i === profileTabIdx}" aria-controls="profile-panel-${i}" tabindex="${i === profileTabIdx ? 0 : -1}">${esc(t.text || `その${i + 1}`)}</button>`).join("")}
         </div>
-        ${toggles.map((t, i) => `<section class="talk-sec profile-tab-panel${notionBlockColorClass(t.color)}${i === profileTabIdx ? " active" : ""}" id="profile-panel-${i}" data-sec="${i}" role="tabpanel" aria-labelledby="profile-tab-${i}"${i === profileTabIdx ? "" : " hidden"}>
+        ${toggles.map((t, i) => `<section class="talk-sec profile-tab-panel${notionBlockColorClass(profileTabColor(t))}${i === profileTabIdx ? " active" : ""}" id="profile-panel-${i}" data-sec="${i}" role="tabpanel" aria-labelledby="profile-tab-${i}"${i === profileTabIdx ? "" : " hidden"}>
           <h3 class="profile-tab-panel-title">${t.rich ? flowRichHtml(t.rich, t.text, { noLink: true }) : esc(t.text || `その${i + 1}`)}</h3>
           <div class="profile-tab-panel-body">${talkFlowHtml(t.items, { snsLinks: String(t.text ?? "").normalize("NFKC").trim().toUpperCase() === "SNS LIST" })}</div>
         </section>`).join("")}

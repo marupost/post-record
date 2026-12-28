@@ -919,16 +919,19 @@ html[data-size-scale] main.wrap,html[data-size-scale] .site-footer .wrap{
 .notion-bg--yellow,.notion-bg--orange{color:var(--bold-n4)}
 [class*="notion-bg--"] :is(strong,a){color:inherit!important}
 
-/* 3. プロフィール: 色付き文字は元のNotion色、段落先頭の太字見出し
- * だけ紫（Notion通り）。他色見出し・本文太字は元の色を継承する。 */
+/* 3. プロフィール: 色付き文字は元のNotion色。段落先頭の太字見出しは
+ * そのタブ（トグル）の色で出す（2026-12-28 まる指摘: GOOD ATの
+ * 見出しが紫固定になっていた。Notionではオレンジ）。色指定
+ * セグメント内の太字はその色を優先する（span内なので下の
+ * p>strong には当たらない）。 */
 .profile-dialog .profile-tab-panel strong{color:inherit!important}
 :root[data-theme="light"] .profile-dialog .profile-tab-panel
   p:not([class*="notion-block--"]):not([class*="notion-block-bg--"])>strong:first-child{
-  color:#8356C7!important;
+  color:var(--profile-heading,#8356C7)!important;
 }
 :root:not([data-theme="light"]) .profile-dialog .profile-tab-panel
   p:not([class*="notion-block--"]):not([class*="notion-block-bg--"])>strong:first-child{
-  color:#C4A8F5!important;
+  color:var(--profile-heading,#C4A8F5)!important;
 }
 
 /* 4. SYSTEM LISTのGM/PLタブ: TALKタブ風（平行四辺形＋太枠＋硬影） */
@@ -1757,4 +1760,69 @@ html[data-profile-style][data-profile-height]:not([data-theme="light"]) #profile
   html[data-profile-style][data-profile-height] #profile-dialog.profile-dialog[open]{
     left:10px;right:10px;width:auto;max-width:none;padding:14px 14px 18px;
   }
+}
+
+
+/* ---- プロフィールタブ色（2026-12-28 まる指定）----
+ * PROFILE・TRPG=紫 / LIKE=赤 / GOOD AT=オレンジ / DISLIKE=青 /
+ * NOT GOOD AT=緑。色クラスは app.js PROFILE_TAB_COLORS が付ける。
+ * 選択中はその色のベタ塗り（全部黄色にしない）、非選択は
+ * その色の薄い地＋色文字で、どれが何色か分かるようにする。
+ * パネル側の --profile-color / --profile-heading も同じ色に揃え、
+ * 見出し・本文太字見出しがタブ色と一致する。 */
+.profile-dialog .profile-tab-btn.notion-block--purple,
+.profile-dialog .profile-tab-panel.notion-block--purple{
+  --profile-color:#8356C7;--profile-heading:#6D28D9;
+}
+.profile-dialog .profile-tab-btn.notion-block--red,
+.profile-dialog .profile-tab-panel.notion-block--red{
+  --profile-color:#D65468;--profile-heading:#C24358;
+}
+.profile-dialog .profile-tab-btn.notion-block--orange,
+.profile-dialog .profile-tab-panel.notion-block--orange{
+  --profile-color:#FA973F;--profile-heading:#C25100;
+}
+.profile-dialog .profile-tab-btn.notion-block--blue,
+.profile-dialog .profile-tab-panel.notion-block--blue{
+  --profile-color:#00A5C3;--profile-heading:#007A94;
+}
+.profile-dialog .profile-tab-btn.notion-block--green,
+.profile-dialog .profile-tab-panel.notion-block--green{
+  --profile-color:#1E8A6E;--profile-heading:#0A7D3C;
+}
+:root:not([data-theme="light"]) .profile-dialog .profile-tab-panel.notion-block--purple{--profile-heading:#C4A8F5}
+:root:not([data-theme="light"]) .profile-dialog .profile-tab-panel.notion-block--red{--profile-heading:#EE8FA0}
+:root:not([data-theme="light"]) .profile-dialog .profile-tab-panel.notion-block--orange{--profile-heading:#FFA04D}
+:root:not([data-theme="light"]) .profile-dialog .profile-tab-panel.notion-block--blue{--profile-heading:#4FC3D9}
+:root:not([data-theme="light"]) .profile-dialog .profile-tab-panel.notion-block--green{--profile-heading:#3ECF9E}
+.profile-dialog .profile-tabs .profile-tab-btn{
+  background:color-mix(in srgb,var(--profile-color) 14%,var(--bold-b4));
+  color:var(--profile-heading,var(--bold-n4));
+  border-color:transparent;
+}
+.profile-dialog .profile-tabs .profile-tab-btn:hover{
+  background:color-mix(in srgb,var(--profile-color) 26%,var(--bold-b4));
+  color:var(--profile-heading,var(--bold-n4));
+}
+.profile-dialog .profile-tabs .profile-tab-btn.active{
+  background:var(--profile-color);
+  color:#FFFFFF;
+}
+.profile-dialog .profile-tabs .profile-tab-btn.notion-block--orange.active{
+  color:var(--bold-n4);
+}
+:root:not([data-theme="light"]) .profile-dialog .profile-tabs .profile-tab-btn{
+  background:color-mix(in srgb,var(--profile-color) 22%,#22384C);
+  color:#F4F4F2;
+}
+:root:not([data-theme="light"]) .profile-dialog .profile-tabs .profile-tab-btn:hover{
+  background:color-mix(in srgb,var(--profile-color) 36%,#22384C);
+  color:#FFFFFF;
+}
+:root:not([data-theme="light"]) .profile-dialog .profile-tabs .profile-tab-btn.active{
+  background:var(--profile-color);
+  color:#FFFFFF;
+}
+:root:not([data-theme="light"]) .profile-dialog .profile-tabs .profile-tab-btn.notion-block--orange.active{
+  color:var(--bold-n4);
 }
