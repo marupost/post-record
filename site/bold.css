@@ -1733,15 +1733,15 @@ html.detail-only .header-right .talk-header-trigger{display:none!important}
  * で降りてくる。黄色いPROFILEラベル＋黄枠の描画アニメーション
  * （anim.js profileOpen）はそのまま維持する。 */
 html[data-profile-style][data-profile-height] #profile-dialog.profile-dialog[open]{
-  position:fixed;top:58px;right:14px;left:auto;bottom:auto;
+  position:fixed;top:58px;right:14px;left:auto;
+  /* 高さはTALKと同じ（2026-12-28 まる訂正）: top58〜bottom118で固定し、
+   * 内容高さに合わせて短くしない。下の白い余白で文字が早く切れないよう、
+   * ダイアログ下paddingは0にして内側スクロール領域を下端まで使う。 */
+  bottom:calc(118px + env(safe-area-inset-bottom,0px));
   margin:0;z-index:79;
   width:min(520px,calc(100vw - 28px));max-width:calc(100vw - 28px);
-  /* 下余白詰め（2026-12-28 まる希望）: bottom固定で画面下まで
-   * 伸ばさず内容の高さに合わせ、長いタブだけ上限内でスクロール。
-   * 上限は右下トップボタン/リアクションバーと重ならない高さ。 */
-  height:auto;overflow:auto;
-  max-height:calc(100dvh - 58px - 118px - env(safe-area-inset-bottom,0px));
-  padding:16px 18px 16px;box-sizing:border-box;
+  height:auto;max-height:none;
+  padding:16px 18px 0;box-sizing:border-box;
   background:var(--bold-b4,#F4F4F2);color:#2B2B2B;
   border:3px solid var(--bold-n4,#2B2B2B);border-radius:0;
   clip-path:none;filter:none;
@@ -1761,8 +1761,20 @@ html[data-profile-style][data-profile-height]:not([data-theme="light"]) #profile
 }
 @media (max-width:640px){
   html[data-profile-style][data-profile-height] #profile-dialog.profile-dialog[open]{
-    left:10px;right:10px;width:auto;max-width:none;padding:14px 14px 18px;
+    left:10px;right:10px;width:auto;max-width:none;padding:14px 14px 0;
   }
+}
+/* 内側タブパネル（スクロール領域）をダイアログ下端まで伸ばし、
+ * 下に白い余白を残さない（TALKと同じ形、2026-12-28 まる訂正）。 */
+html[data-profile-style][data-profile-height] #profile-dialog .top-profile-body{
+  flex:1 1 auto;min-height:0;display:flex;flex-direction:column;
+}
+html[data-profile-style][data-profile-height] #profile-dialog .profile-tabs-wrap{
+  flex:1 1 auto;min-height:0;display:flex;flex-direction:column;
+}
+html[data-profile-style][data-profile-height] #profile-dialog .profile-tab-panel{
+  flex:1 1 auto;min-height:0;overflow-y:auto;
+  margin-bottom:0;padding-bottom:12px;
 }
 
 
