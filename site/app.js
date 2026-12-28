@@ -3671,7 +3671,12 @@ function renderTopProfile() {
       // 中・入れ子の中にあっても除去し、それ以外の項目は元の
       // 順序のまま残す。
       toggles = stripTopStickers(toggles);
-      const restShown = stripTopStickers(rest);
+      // タブ外に残るのが区切り線・空白だけなら出さない
+      // （2026-12-28 まる報告: パネル下に白い帯が残る原因だった。
+      //  TOPステッカー画像を除くと spacer+divider だけが残り、
+      //  profile-dialog-rest が下帯になっていた）。
+      const restShown = stripTopStickers(rest)
+        .filter((it) => it?.type !== "divider" && it?.type !== "spacer");
       // B案タブ式：見出しを3列×2段のタブにし、中身は下の
       // パネルに1つだけ大きく出す。初期表示は PROFILE
       // （無ければ先頭）。切り替えは既存の talk タブ仕組み
