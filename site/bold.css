@@ -1935,7 +1935,14 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
  * 被らないよう右に48px空ける。 */
 #profile-dialog .anim-profile-head{
   margin-top:-44px;margin-bottom:16px;padding-right:48px;
+  /* ×の行に重なる箱がクリックを奪わないよう素通しにする
+   * （2026-12-29 まる報告「×ボタン押しても反応しない」。
+   * padding-right は見た目の余白で、箱自体は×の上に被るため）。
+   * 中身はアイコン・名前だけで操作要素はない。 */
+  pointer-events:none;
 }
+/* ×は重なっても常に最前面で押せるようにする（保険）。 */
+#profile-dialog .profile-dialog-close{position:relative;z-index:2}
 @media (max-width:640px){
   #profile-dialog .anim-profile-head{margin-bottom:12px;padding-right:46px}
 }
