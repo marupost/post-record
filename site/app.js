@@ -344,19 +344,45 @@ function relIconPopupAttrs(href) {
 }
 function flowRichHtml(segments, fallbackText, options = {}) {
   if (!Array.isArray(segments) || !segments.length) return richTextHtml(fallbackText);
-  return segments.map((seg) => {
+  // 背景マーカーは、太字の有無等でセグメントが分かれていても
+  // 1つのマーカーとして描く（分かれたままだと角丸とpaddingで
+  // 境目に段差・重なりが出る。2026-12-30 SYSTEM LIST
+  // 「最推しシステム」まる指摘）。マーカー端の空白はマーカーの
+  // 外へ出して、空白だけの小さいマーカーが付かないようにする。
+  const pieces = [];
+  for (const seg of segments) {
     const cls = notionTextColorClass(seg?.c);
-    let html = richTextHtml(seg?.t ?? "");
-    // Notionの装飾（太字・斜体・下線・取消・コード）も引き継ぐ。
-    // プロフィールの色付き見出しは太字＋色のため、装飾を落とすと
-    // 色付き文字が反映されていないように見えていた。
-    const deco = String(seg?.a ?? "");
-    if (deco.includes("c")) html = `<code class="flow-inline-code">${html}</code>`;
-    if (deco.includes("s")) html = `<s>${html}</s>`;
-    if (deco.includes("u")) html = `<u>${html}</u>`;
-    if (deco.includes("i")) html = `<em>${html}</em>`;
-    if (deco.includes("b")) html = `<strong>${html}</strong>`;
     const href = options.noLink ? "" : flowSegmentHref(seg);
+    let text = String(seg?.t ?? "");
+    let lead = "";
+    let trail = "";
+    if (cls.startsWith("notion-bg--") && !href) {
+      const m = text.match(/^([\s　]*)([\s\S]*?)([\s　]*)$/);
+      if (m && m[2]) { lead = m[1]; text = m[2]; trail = m[3]; }
+      else if (m) { lead = text; text = ""; }
+    }
+    if (lead) pieces.push({ cls: "", href: "", html: richTextHtml(lead) });
+    if (text) {
+      let html = richTextHtml(text);
+      // Notionの装飾（太字・斜体・下線・取消・コード）も引き継ぐ。
+      // プロフィールの色付き見出しは太字＋色のため、装飾を落とすと
+      // 色付き文字が反映されていないように見えていた。
+      const deco = String(seg?.a ?? "");
+      if (deco.includes("c")) html = `<code class="flow-inline-code">${html}</code>`;
+      if (deco.includes("s")) html = `<s>${html}</s>`;
+      if (deco.includes("u")) html = `<u>${html}</u>`;
+      if (deco.includes("i")) html = `<em>${html}</em>`;
+      if (deco.includes("b")) html = `<strong>${html}</strong>`;
+      const last = pieces.at(-1);
+      if (!href && cls.startsWith("notion-bg--") && last && !last.href && last.cls === cls) {
+        last.html += html;
+      } else {
+        pieces.push({ cls, href, html });
+      }
+    }
+    if (trail) pieces.push({ cls: "", href: "", html: richTextHtml(trail) });
+  }
+  return pieces.map(({ cls, href, html }) => {
     if (href) {
       const external = !href.startsWith("#");
       return `<a class="flow-inline-link${cls ? ` ${cls}` : ""}" href="${esc(href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${html}</a>`;

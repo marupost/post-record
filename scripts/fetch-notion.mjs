@@ -4551,7 +4551,14 @@ function topProfileMeaningful(items) {
     if (!it || it.type === "divider" || it.type === "spacer") return false;
     if (it.type === "text")
       return Boolean(String(it.text ?? "").trim()) || topProfileMeaningful(it.items);
-    if (it.type === "callout" || it.type === "toggle")
+    // コールアウトは本文が text 直下に入る形がある（子ブロック無し）。
+    // text を見ないと、トグル内のコールアウトだけの項目が
+    // 「中身なし」と判定されて丸ごと落ちる（2026-12-30 SYSTEM LIST
+    // 「その他いっぱい」配下のトグル2件がサイトに出なかった）。
+    // トグルの見出し自体は中身に数えない（MENU等の空トグル除去を維持）。
+    if (it.type === "callout")
+      return Boolean(String(it.text ?? "").trim()) || topProfileMeaningful(it.items);
+    if (it.type === "toggle")
       return topProfileMeaningful(it.items);
     if (it.type === "tabs") return (it.tabs ?? []).some((t) => topProfileMeaningful(t.items));
     if (it.type === "columns") return (it.columns ?? []).some((c) => topProfileMeaningful(c.items));
@@ -4579,7 +4586,9 @@ function cleanTopProfileItems(items, opts = {}) {
       if (topProfileLabel(it.text) === "NOTTER") continue;
       const inner = cleanTopProfileItems(it.items);
       // 中身が無いトグル（MENU のボタンだけ等）と空のコールアウトは出さない。
-      if (!topProfileMeaningful(inner)) continue;
+      // 本文が text 直下のコールアウトは子が無くても残す。
+      if (!topProfileMeaningful(inner)
+        && !(it.type === "callout" && String(it.text ?? "").trim())) continue;
       out.push({ ...it, items: inner });
       continue;
     }

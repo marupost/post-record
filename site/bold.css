@@ -2106,3 +2106,14 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
   clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
   padding:.14em .72em;
 }
+
+/* ---- 背景マーカーを綺麗に（2026-12-30 まる希望） ----
+ * SYSTEM LIST「最推しシステム」のマーカーが段差・重なりで
+ * 気になるとの指摘。セグメント合体は app.js 側で行い、ここでは
+ * 折り返しても角丸・余白が各行に付く形にそろえる。 */
+[class*="notion-bg--"]{
+  padding:.08em .45em;
+  border-radius:4px;
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
+}
