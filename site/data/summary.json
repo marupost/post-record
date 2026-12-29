@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T20:40:33.846Z",
+  "generatedAt": "2026-12-29T21:14:21.257Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -39,7 +39,7 @@
     },
     "works": {
       "name": "遊んだもの一覧",
-      "count": 137,
+      "count": 138,
       "locked": 0,
       "cushion": 0,
       "hiddenWithoutPassword": 0
@@ -99,12 +99,14 @@
   },
   "bodies": {
     "total": 4415,
-    "fetched": 0,
+    "fetched": 1,
     "refetched": 0,
-    "kept": 4415,
+    "kept": 4414,
     "pending": 0,
     "pendingByDb": {},
-    "fetchByDb": {},
+    "fetchByDb": {
+      "memos": 1
+    },
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
@@ -160,8 +162,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8758,
-    "totalBytes": 297654539,
+    "scanned": 8761,
+    "totalBytes": 297665439,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
