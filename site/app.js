@@ -1787,7 +1787,12 @@ function memoIsAdventar(m) {
   return memoFlag(m?.display?.isAdventar ?? m?.properties?.["アドカレ？"]);
 }
 function memoIsNovel(m) {
-  return memoFlag(m?.display?.isNovel ?? m?.properties?.["小説？"] ?? m?.properties?.["小説"]);
+  if (memoFlag(m?.display?.isNovel ?? m?.properties?.["小説？"] ?? m?.properties?.["小説"])) return true;
+  // 「小説？」チェックが無くても TYPE に「SS」タグが付いていればSS扱い
+  // （まる希望 2026-12-29: SSタグ付きはMEMOに出さずSSタブだけに出す）。
+  const types = m?.display?.type ?? m?.properties?.["ᴛʏᴘᴇ"] ?? m?.properties?.["TYPE"];
+  const list = Array.isArray(types) ? types : [types];
+  return list.some((t) => String(t ?? "").trim().toUpperCase() === "SS");
 }
 // MEMOカード用：作品リストの名前と関係PCアイコン。
 // 同期側で埋め込んだ workNames / pcIcons を優先し、無ければ
