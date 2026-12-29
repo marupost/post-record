@@ -2131,15 +2131,16 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
 /* ---- MEMO/SS一覧 V案（2026-12-30 まる決定） ----
  * S案の色タブは主張が激しいとのことで、右辺の内側ストライプへ。
  * 張り出しゼロ、右端の内側にタグ色の帯だけ（15%淡く）。
- * 本文冒頭3行＋罫線、PCアイコン一行（溢れたら +n）、ホバーは
+ * 本文冒頭2行＋罫線（文字色は最終更新と同じ灰色 var(--muted)、
+ * 2026-12-30 まる希望で3行→2行）、PCアイコン一行（溢れたら +n）、ホバーは
  * カード全体で作品タイトル＋タグ。鍵付きは鍵画像、ワンクッション
  * は単色⚠️画像（鍵と同じスレート）を真ん中に表示し本文冒頭は
  * 出さない。 */
-#memo-list .memo-card{min-height:172px;padding-right:24px}
+#memo-list .memo-card{min-height:150px;padding-right:24px}
 #memo-list .memo-card-excerpt{
-  margin:2px 0 0;font-size:12.5px;line-height:22px;color:var(--ink-soft);
-  min-height:66px;
-  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
+  margin:2px 0 0;font-size:12.5px;line-height:22px;color:var(--muted);
+  min-height:44px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
   overflow:hidden;overflow-wrap:anywhere;
   background-image:repeating-linear-gradient(to bottom,
     transparent 0,transparent 21px,
