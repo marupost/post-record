@@ -3637,7 +3637,7 @@ const DISPLAY = {
     isImage: "絵～？",
     isVideo: "動画～？",
     isAdventar: "アドカレ？",
-    isNovel: "小説", // SSタブ用（2026-12-29 まる希望）
+    isNovel: "小説？", // SSタブ用（2026-12-29 まる希望、実プロパティ名は？付き）
     date: "最終更新",
     postedDate: "投稿日", // created_time 型。詳細左カラムに表示（2026-12-28 まる希望）
     updatedLabel: "最終更新表示",
