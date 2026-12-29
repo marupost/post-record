@@ -2135,7 +2135,6 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
  * カード全体で作品タイトル＋タグ。鍵付きは鍵画像、ワンクッション
  * は単色⚠️画像（鍵と同じスレート）を真ん中に表示し本文冒頭は
  * 出さない。 */
-#memo-list.cards{column-gap:38px;row-gap:18px}
 #memo-list .memo-card{min-height:172px;padding-right:24px}
 #memo-list .memo-card-excerpt{
   margin:2px 0 0;font-size:12.5px;line-height:22px;color:var(--ink-soft);
@@ -2171,7 +2170,4 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
 #memo-list .memo-index-tab.notion-color--red{--memo-tab-c:var(--bold-coral)}
 #memo-list .memo-index-tab.notion-color--yellow{--memo-tab-c:var(--bold-mustard)}
 #memo-list .memo-index-tab.notion-color--default{--memo-tab-c:var(--bold-slate)}
-@media (max-width:560px){
-  #memo-list.cards{column-gap:26px}
-}
 #memo-list .memo-card-hover-detail{z-index:20}

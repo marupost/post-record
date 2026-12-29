@@ -1995,7 +1995,7 @@ function memoTextCardHtml(m, opts = {}) {
       `<span class="memo-index-tab ${notionColorClass(c)}"></span>`).join("")}</span>` : "";
     const excerpt = asString(d.excerpt).trim();
     const lockSvg = `<svg class="memo-card-lock-img" viewBox="0 0 24 24" role="img" aria-label="パスワード付き"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9zm3 4a2 2 0 0 1 1 3.73V19a1 1 0 1 1-2 0v-1.27A2 2 0 0 1 12 14z"/></svg>`;
-    const warnSvg = `<svg class="memo-card-warn-img" viewBox="0 0 24 24" role="img" aria-label="ネタバレ注意"><path d="M12 2 1 21h22L12 2zm1 14h-2v2h2v-2zm0-7h-2v5h2V9z"/></svg>`;
+    const warnSvg = `<svg class="memo-card-warn-img" viewBox="0 0 24 24" role="img" aria-label="ネタバレ注意"><path fill-rule="evenodd" d="M12 2 1 21h22L12 2zm1.2 16.4h-2.4v-2.6h2.4v2.6zm0-4.2h-2.4V8.8h2.4v5.4z"/></svg>`;
     const bodyHtml = m.locked
       ? `<div class="memo-card-excerpt memo-card-excerpt--gate">${lockSvg}</div>`
       : m.cushion
