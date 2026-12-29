@@ -2735,6 +2735,43 @@ async function applyMemoCoverBodyMatch(items, opts = {}) {
   return { checked, matched, targets: targets.length };
 }
 
+// ---- MEMO/SS一覧の本文冒頭（excerpt） ----
+// 一覧カードに本文冒頭3行を出すため（2026-12-30 まる決定 S案）、
+// 詳細flowの冒頭テキストを display.excerpt へ入れる。鍵付き・
+// ワンクッション（ネタバレ／NSFW）は一覧に本文を出さないので
+// 生成しない（鍵／警告画像表示になる）。タブ・トグル・カラムの
+// 中（伏せタブ等）も拾わず、最上位の段落だけを対象にする。
+function memoExcerptFromFlow(flow, title = "") {
+  const parts = [];
+  for (const item of flow ?? []) {
+    if (!item || (item.type !== "text" && item.type !== "callout")) continue;
+    if (/^heading/.test(String(item.style ?? ""))) continue;
+    const text = String(item.text ?? "").replace(/\s+/g, " ").trim();
+    if (!text || text === String(title).trim()) continue;
+    parts.push(text);
+    if (parts.join(" ").length >= 160) break;
+  }
+  return parts.join(" ").slice(0, 160).trim();
+}
+async function applyMemoExcerpts(items, opts = {}) {
+  const detailDir = opts.detailDir ?? join(DETAIL_DIR, "memos");
+  let done = 0, targets = 0;
+  for (const item of items ?? []) {
+    const d = item.display ?? (item.display = {});
+    delete d.excerpt;
+    if (item.locked || item.cushion || d.isImage || d.isVideo) continue;
+    targets += 1;
+    let flow = null;
+    try {
+      flow = JSON.parse(await readFile(join(detailDir, `${item.id}.json`), "utf-8"))?.flow ?? null;
+    } catch { continue; } // 本文未取得。次回同期で入る。
+    const excerpt = memoExcerptFromFlow(flow, d.title);
+    if (excerpt) { d.excerpt = excerpt; done += 1; }
+  }
+  console.log(`  → MEMO/SS本文冒頭：${targets} 件中 ${done} 件`);
+  return { done, targets };
+}
+
 async function pruneDetailFiles(visibleIds, manifest) {
   let pruned = 0;
   for (const id of Object.keys(manifest.pages)) {
@@ -4348,6 +4385,8 @@ function trimItemForWrite(dbKey, item) {
     // アドカレ対象でない分はキーごと落とす（表示側は未定義＝対象外）。
     if (dbKey === "memos" && !display.isAdventar) delete display.isAdventar;
     if (dbKey === "memos" && !display.isNovel) delete display.isNovel;
+    // 本文冒頭は鍵付き・ワンクッション分を公開JSONに出さない。
+    if (dbKey === "memos" && (out.locked || out.cushion)) delete display.excerpt;
     // 合言葉付き記録（SESSION）は日付とPCだけ公開する。タイトル・
     // GM/PL・システム／立場／形式・状態・カバー等は暗号文側にだけ
     // 入れ、公開JSONには残さない（まる指定 2026-12-17）。
@@ -5644,6 +5683,7 @@ const recordLogCandidates = new Map();
   if (itemsByDb.memos) {
     // 本文が揃った後でカバーと本文画像を照合し、結果を memos.json へ反映する。
     summary.coverBodyMatch = await applyMemoCoverBodyMatch(itemsByDb.memos);
+    summary.memoExcerpts = await applyMemoExcerpts(itemsByDb.memos);
     await writeFile(join(DATA_DIR, "memos.json"), JSON.stringify(itemsByDb.memos.map((item) => trimItemForWrite("memos", item))), "utf-8");
   }
   if (itemsByDb.pc) {
@@ -5725,7 +5765,7 @@ const recordLogCandidates = new Map();
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, parsePreEncryptedLog, verifyEncryptedLog, parseCcfoliaJson, parseCcfoliaHtml, parseDodontoHtml, parseTablkHtml, parseHtmlLog, getLogPassword, logFileEntries, logFingerprint, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, buildTopRecords, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadPeopleBanners, sanitizeLinkUrl, bannerFileUrl, bannerFileUrls, isMaruPostName, displayFields, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
+export { encryptPayload, parsePreEncryptedLog, verifyEncryptedLog, parseCcfoliaJson, parseCcfoliaHtml, parseDodontoHtml, parseTablkHtml, parseHtmlLog, getLogPassword, logFileEntries, logFingerprint, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, buildTopRecords, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, applyMemoExcerpts, memoExcerptFromFlow, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadPeopleBanners, sanitizeLinkUrl, bannerFileUrl, bannerFileUrls, isMaruPostName, displayFields, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {

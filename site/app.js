@@ -1833,7 +1833,7 @@ function memoIsNovel(m) {
 // MEMOカード用：作品リストの名前と関係PCアイコン。
 // 同期側で埋め込んだ workNames / pcIcons を優先し、無ければ
 // 読み込み済みデータから解決する（未解決のIDは出さない）。
-function memoCardMetaParts(m) {
+function memoCardMetaParts(m, opts = {}) {
   const d = m.display ?? {};
   const uuidLike = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   // MEMOカードは鍵付きでもPCアイコンだけは他のカード同様に出す
@@ -1863,7 +1863,7 @@ function memoCardMetaParts(m) {
   // 該当PCが多いとカードが縦に長くなるので、アイコンは10人まで。
   // それ以上は +N にまとめ、マウスオーバー／フォーカスで全員分の
   // アイコンと名前を確認できるようにする（2026-12-19 まる指定）。
-  const ICON_LIMIT = 10;
+  const ICON_LIMIT = opts.iconLimit ?? 10;
   const shownIcons = icons.slice(0, ICON_LIMIT);
   const restCount = icons.length - shownIcons.length;
   const allNames = icons.map(({ name }) => latexPlainText(name)).filter(Boolean).join("、");
@@ -1972,17 +1972,48 @@ function memoTextCardHtml(m, opts = {}) {
   // 関係PCアイコンだけ。作品リストと色付きタグはホバー／フォーカス
   // 時に浮く詳細へ入れる（タグは通常表示と同じ色付きバッジ）。
   if (opts.hoverDetail) {
-    const parts = memoCardMetaParts(m);
+    // MEMO/SS一覧 S案（2026-12-30 まる決定）: 題名・最終更新・
+    // 本文冒頭3行＋罫線・PCアイコン一行。右上から文字なし色タブが
+    // タグ（ジャンル＋タイプ）の数だけ下へ続き、件数で間隔を調整
+    // する（少ない時はゆったり、多い時だけ詰める。上のタブが手前）。
+    // ホバーはカード全体で作品タイトル＋タグが浮く（従来通り）。
+    // 鍵付きは鍵画像、ワンクッション（ネタバレ／NSFW）は警告画像を
+    // 本文の代わりに真ん中へ出し、本文冒頭は出さない。
+    const parts = memoCardMetaParts(m, { iconLimit: 7 });
     const hasBadges = badgesHtml.trim().length > 0;
     const detailHtml = (parts.worksHtml || hasBadges) ? `
       <div class="memo-card-hover-detail">
         ${parts.worksHtml ? `<b class="memo-card-hover-head">作品リスト</b>${parts.worksHtml}` : ""}
         ${hasBadges ? `<div class="memo-card-hover-tags">${badgesHtml}</div>` : ""}
       </div>` : "";
+    const tagColors = [
+      ...asArray(d.genre).map((_, i) => (Array.isArray(d.genreColors) ? d.genreColors : [d.genreColors])[i]),
+      ...asArray(d.type).map((_, i) => (Array.isArray(d.typeColors) ? d.typeColors : [d.typeColors])[i]),
+    ];
+    const tabCount = tagColors.length;
+    // カード高さ約196px想定。高さ32pxのタブを、送り最大44pxで
+    // 件数に応じて詰める（8個で送り約21px＝1/3重なり）。
+    const tabStep = tabCount <= 1 ? 44 : Math.min(44, (196 - 16 - 32) / (tabCount - 1));
+    const indexTabsHtml = tabCount ? `<span class="memo-index-tabs" aria-hidden="true">${tagColors.map((c, i) =>
+      `<span class="memo-index-tab ${notionColorClass(c)}" style="top:${(8 + i * tabStep).toFixed(1)}px;z-index:${tabCount - i}"></span>`).join("")}</span>` : "";
+    const excerpt = asString(d.excerpt).trim();
+    const lockSvg = `<svg class="memo-card-lock-img" viewBox="0 0 24 24" role="img" aria-label="パスワード付き"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9zm3 4a2 2 0 0 1 1 3.73V19a1 1 0 1 1-2 0v-1.27A2 2 0 0 1 12 14z"/></svg>`;
+    const warnSvg = `<svg class="memo-card-warn-img" viewBox="0 0 24 24" role="img" aria-label="ネタバレ注意"><path d="M12 2 1 21h22L12 2zm1 14h-2v2h2v-2zm0-7h-2v5h2V9z"/></svg>`;
+    const bodyHtml = m.locked
+      ? `<div class="memo-card-excerpt memo-card-excerpt--gate">${lockSvg}</div>`
+      : m.cushion
+        ? `<div class="memo-card-excerpt memo-card-excerpt--gate">${d.warningImage
+            ? `<img class="memo-card-warn-photo" src="${esc(asString(d.warningImage))}" alt="ネタバレ注意" loading="lazy" decoding="async" onerror="this.remove()">`
+            : warnSvg}</div>`
+        : excerpt
+          ? `<p class="memo-card-excerpt">${esc(excerpt)}</p>`
+          : "";
     return `
     <article class="card memo-card" tabindex="0" data-detail-db="memos" data-detail-id="${esc(m.id)}">
+      ${indexTabsHtml}
       <h3>${lockedTitleHtml(m.title, m.locked)}</h3>
       ${date ? `<p class="reading">最終更新：${esc(date)}</p>` : ""}
+      ${bodyHtml}
       ${parts.iconsHtml}
       ${detailHtml}
     </article>`;
