@@ -46,8 +46,12 @@ body:has(#tab-detail.active .pc-hero) #bold-motifs{display:none!important}
   #bold-motifs .bold-motif{width:36px;height:36px;opacity:.75}
   #bold-motifs .bold-motif--person-emoji span{font-size:30px}
 }
-/* 本文がモチーフの下に潜らないよう、内容側を前面に */
-.site-header,main,.site-footer{position:relative;z-index:2}
+/* 本文がモチーフの下に潜らないよう、内容側を前面に。
+   mainだけ1つ上: 一覧が短いとMEMOカードのホバー詳細が下へ伸びて
+   フッターに重なるが、同z-indexだとDOMで後ろのフッター背景が
+   詳細を覆って埋まって見えた（2026-12-29 まる報告）。 */
+.site-header,.site-footer{position:relative;z-index:2}
+main{position:relative;z-index:3}
 /* ---- PC詳細ヒーロー：全幅背景＋色面＋格子＋上下区切り線 ---- */
 .pc-hero{
   /* PCカラーが黒系だと斜め帯が黒くなり黒い巨大台詞が溶けるため、
