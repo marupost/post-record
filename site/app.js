@@ -1787,7 +1787,7 @@ function memoIsAdventar(m) {
   return memoFlag(m?.display?.isAdventar ?? m?.properties?.["アドカレ？"]);
 }
 function memoIsNovel(m) {
-  return memoFlag(m?.display?.isNovel ?? m?.properties?.["小説"]);
+  return memoFlag(m?.display?.isNovel ?? m?.properties?.["小説？"] ?? m?.properties?.["小説"]);
 }
 // MEMOカード用：作品リストの名前と関係PCアイコン。
 // 同期側で埋め込んだ workNames / pcIcons を優先し、無ければ
@@ -3096,7 +3096,7 @@ function memoTypeLabels(item) {
 }
 
 // UPDATE は A案（タイムライン型）：PC（最終更新日時）と
-// MEMO・ILLUST・MOVIE（最終更新）を日付順に混ぜ、左に日付レール、
+// MEMO・SS・ILLUST・MOVIE（最終更新）を日付順に混ぜ、左に日付レール、
 // 右にサムネ＋種別チップ＋タイトルの横長カードを並べる。
 // 鍵付きはタイトル左の鍵だけ（画像は出さない）、ワンクッションは
 // サムネをぼかす（警告バッジは出さない）。60件ずつ「もっと見る」。
@@ -3176,7 +3176,11 @@ function updateEntries(data) {
         date, time: updateEntryTime(raw, date),
         thumb: memoThumbSrc(item).src,
         cushion: memoThumbSrc(item).blur,
-        chips: memoTypeLabels(item),
+        // SS（「小説？」チェック入り）はUPDATEでもMEMOでなくSS表示
+        // （2026-12-29 まる希望、色は赤系=パレットのコーラル）。
+        chips: memoIsNovel(item)
+          ? `<span class="memo-label memo-label--ss">SS</span>`
+          : memoTypeLabels(item),
         sub: "",
         color: "",
       });
