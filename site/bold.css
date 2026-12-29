@@ -2128,14 +2128,15 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
   box-decoration-break:clone;
 }
 
-/* ---- MEMO/SS一覧 S案（2026-12-30 まる決定） ----
- * 本文冒頭3行＋罫線、右上から文字なし色タブがタグの数だけ下へ
- * 続く（件数で間隔調整・上のタブが手前。位置は app.js が付ける）。
- * PCアイコンは一行（溢れたら +n）。ホバーはカード全体で作品
- * タイトル＋タグ（従来の浮き出しのまま）。鍵付きは鍵画像、
- * ワンクッションは警告画像を真ん中に表示し本文冒頭は出さない。 */
+/* ---- MEMO/SS一覧 V案（2026-12-30 まる決定） ----
+ * S案の色タブは主張が激しいとのことで、右辺の内側ストライプへ。
+ * 張り出しゼロ、右端の内側にタグ色の帯だけ（15%淡く）。
+ * 本文冒頭3行＋罫線、PCアイコン一行（溢れたら +n）、ホバーは
+ * カード全体で作品タイトル＋タグ。鍵付きは鍵画像、ワンクッション
+ * は単色⚠️画像（鍵と同じスレート）を真ん中に表示し本文冒頭は
+ * 出さない。 */
 #memo-list.cards{column-gap:38px;row-gap:18px}
-#memo-list .memo-card{min-height:196px}
+#memo-list .memo-card{min-height:196px;padding-right:24px}
 #memo-list .memo-card-excerpt{
   margin:2px 0 0;font-size:12.5px;line-height:22px;color:var(--ink-soft);
   min-height:66px;
@@ -2150,29 +2151,27 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
   display:grid;place-items:center;background-image:none}
 #memo-list .memo-card-lock-img{width:44px;height:44px;fill:var(--bold-slate)}
 :root:not([data-theme="light"]) #memo-list .memo-card-lock-img{fill:var(--bold-mustard)}
-#memo-list .memo-card-warn-img{width:48px;height:48px;fill:var(--bold-coral)}
-#memo-list .memo-card-warn-photo{
-  max-width:78%;max-height:66px;object-fit:contain;display:block}
+#memo-list .memo-card-warn-img{width:48px;height:48px;fill:var(--bold-slate)}
+:root:not([data-theme="light"]) #memo-list .memo-card-warn-img{fill:var(--bold-mustard)}
 #memo-list .memo-card .memo-card-pc-icons{flex-wrap:nowrap;overflow:hidden}
-#memo-list .memo-index-tabs{position:absolute;inset:0;pointer-events:none}
+#memo-list .memo-index-tabs{
+  position:absolute;top:14px;bottom:14px;right:2px;width:7px;
+  display:flex;flex-direction:column;gap:4px;pointer-events:none}
 #memo-list .memo-index-tab{
-  position:absolute;right:-22px;width:24px;height:32px;
-  background:var(--bold-slate);
-  border:2px solid var(--bold-n4);border-left:none;
-  clip-path:polygon(0 0,100% 18%,100% 82%,0 100%);
+  flex:1 1 0;min-height:0;
+  background:color-mix(in srgb,var(--memo-tab-c,var(--bold-slate)) 85%,#fff);
 }
-#memo-list .memo-index-tab.notion-color--blue{background:var(--bold-teal)}
-#memo-list .memo-index-tab.notion-color--brown{background:var(--bold-brown,#8A5A3B)}
-#memo-list .memo-index-tab.notion-color--gray{background:var(--bold-grey,#9A9A94)}
-#memo-list .memo-index-tab.notion-color--green{background:var(--bold-green,#1E8A6E)}
-#memo-list .memo-index-tab.notion-color--orange{background:var(--bold-orange)}
-#memo-list .memo-index-tab.notion-color--pink{background:var(--bold-pink,#E878A0)}
-#memo-list .memo-index-tab.notion-color--purple{background:var(--bold-purple,#8356C7)}
-#memo-list .memo-index-tab.notion-color--red{background:var(--bold-coral)}
-#memo-list .memo-index-tab.notion-color--yellow{background:var(--bold-mustard)}
-#memo-list .memo-index-tab.notion-color--default{background:var(--bold-slate)}
+#memo-list .memo-index-tab.notion-color--blue{--memo-tab-c:var(--bold-teal)}
+#memo-list .memo-index-tab.notion-color--brown{--memo-tab-c:var(--bold-brown,#8A5A3B)}
+#memo-list .memo-index-tab.notion-color--gray{--memo-tab-c:var(--bold-grey,#9A9A94)}
+#memo-list .memo-index-tab.notion-color--green{--memo-tab-c:var(--bold-green,#1E8A6E)}
+#memo-list .memo-index-tab.notion-color--orange{--memo-tab-c:var(--bold-orange)}
+#memo-list .memo-index-tab.notion-color--pink{--memo-tab-c:var(--bold-pink,#E878A0)}
+#memo-list .memo-index-tab.notion-color--purple{--memo-tab-c:var(--bold-purple,#8356C7)}
+#memo-list .memo-index-tab.notion-color--red{--memo-tab-c:var(--bold-coral)}
+#memo-list .memo-index-tab.notion-color--yellow{--memo-tab-c:var(--bold-mustard)}
+#memo-list .memo-index-tab.notion-color--default{--memo-tab-c:var(--bold-slate)}
 @media (max-width:560px){
   #memo-list.cards{column-gap:26px}
-  #memo-list .memo-index-tab{right:-16px;width:18px}
 }
 #memo-list .memo-card-hover-detail{z-index:20}

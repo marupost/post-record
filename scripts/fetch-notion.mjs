@@ -2739,18 +2739,33 @@ async function applyMemoCoverBodyMatch(items, opts = {}) {
 // 一覧カードに本文冒頭3行を出すため（2026-12-30 まる決定 S案）、
 // 詳細flowの冒頭テキストを display.excerpt へ入れる。鍵付き・
 // ワンクッション（ネタバレ／NSFW）は一覧に本文を出さないので
-// 生成しない（鍵／警告画像表示になる）。タブ・トグル・カラムの
-// 中（伏せタブ等）も拾わず、最上位の段落だけを対象にする。
+// 生成しない（鍵／警告画像表示になる）。タブブロックの中も、
+// ワンクッションでなければ拾ってよい（2026-12-30 まる追加希望）。
+// ただしラベル自体がネタバレ／NSFW等を示す伏せタブの中は拾わない。
+// トグル・カラムの中は従来通り拾わない。
+const MEMO_EXCERPT_HIDDEN_TAB_RE = /ネタバレ|NSFW|R-?18|伏せ|閲覧注意/i;
 function memoExcerptFromFlow(flow, title = "") {
   const parts = [];
-  for (const item of flow ?? []) {
-    if (!item || (item.type !== "text" && item.type !== "callout")) continue;
-    if (/^heading/.test(String(item.style ?? ""))) continue;
-    const text = String(item.text ?? "").replace(/\s+/g, " ").trim();
-    if (!text || text === String(title).trim()) continue;
-    parts.push(text);
-    if (parts.join(" ").length >= 160) break;
-  }
+  const walk = (items) => {
+    for (const item of items ?? []) {
+      if (parts.join(" ").length >= 160) return;
+      if (!item) continue;
+      if (item.type === "tabs") {
+        for (const tab of item.tabs ?? []) {
+          if (MEMO_EXCERPT_HIDDEN_TAB_RE.test(String(tab.label ?? ""))) continue;
+          walk(tab.items);
+          if (parts.join(" ").length >= 160) return;
+        }
+        continue;
+      }
+      if (item.type !== "text" && item.type !== "callout") continue;
+      if (/^heading/.test(String(item.style ?? ""))) continue;
+      const text = String(item.text ?? "").replace(/\s+/g, " ").trim();
+      if (!text || text === String(title).trim()) continue;
+      parts.push(text);
+    }
+  };
+  walk(flow);
   return parts.join(" ").slice(0, 160).trim();
 }
 async function applyMemoExcerpts(items, opts = {}) {
