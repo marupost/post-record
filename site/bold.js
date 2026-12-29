@@ -32,12 +32,28 @@
        zoom 90% 下では transform のpxも縮むため、ずらし量を
        zoomで割って本文のスクロールと速度を合わせる。 */
     var built = "";
+    /* YOU詳細の背景アイコン置き換え（2026-12-29 まる希望）。
+       詳細レイアウトに個別アイコンが付いている間だけ、端っこ
+       モチーフ（鉛筆・おにぎり等）をその人のNotionアイコンに
+       差し替える。既定アイコンの人・他のページでは属性が無いため
+       今まで通りのモチーフに戻る。名前横のアイコンとは別物。 */
+    function currentBgIcon() {
+      var el = document.querySelector(
+        "#tab-detail.active .person-detail-layout[data-person-bg-icon]," +
+        "#tab-detail.active .person-detail-layout[data-person-bg-emoji]");
+      if (!el) return null;
+      if (el.dataset.personBgIcon) return { type: "img", value: el.dataset.personBgIcon };
+      if (el.dataset.personBgEmoji) return { type: "emoji", value: el.dataset.personBgEmoji };
+      return null;
+    }
     function build() {
-      var zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-      var periods = Math.ceil(window.innerHeight / zoom / PERIOD) + 1;
-      var key = periods + "x" + window.innerWidth;
+      var bg = currentBgIcon();
+      var key = window.innerHeight + "x" + window.innerWidth + "|" +
+        (bg ? bg.type + ":" + bg.value : "");
       if (key === built) return;
       built = key;
+      var zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+      var periods = Math.ceil(window.innerHeight / zoom / PERIOD) + 1;
       /* 左モチーフは右モチーフの鏡像位置に置く。右は calc(100vw - Npx)
          指定のため zoom 90% 下では実寸で右端から大きく内側に入る一方、
          左の素のpx指定は端に寄って左右非対称になっていた。
@@ -56,7 +72,21 @@
             ? mirrorLeft(parseInt(m[1].slice(7), 10)) : m[1];
           el.style.top = (parseInt(m[2], 10) + k * PERIOD) + "px";
           el.style.transform = "rotate(" + m[3] + "deg)";
-          el.innerHTML = m[0];
+          if (bg && bg.type === "img") {
+            el.classList.add("bold-motif--person-icon");
+            var img = document.createElement("img");
+            img.src = bg.value;
+            img.alt = "";
+            img.decoding = "async";
+            el.appendChild(img);
+          } else if (bg && bg.type === "emoji") {
+            el.classList.add("bold-motif--person-icon", "bold-motif--person-emoji");
+            var span = document.createElement("span");
+            span.textContent = bg.value;
+            el.appendChild(span);
+          } else {
+            el.innerHTML = m[0];
+          }
           track.appendChild(el);
         });
       }
@@ -75,6 +105,13 @@
     update();
     window.addEventListener("scroll", request, { passive: true });
     window.addEventListener("resize", function () { build(); request(); });
+    /* 詳細ページの切り替えで背景アイコンを出し入れする。
+       build() はキー（画面サイズ＋アイコン）が同じなら何もしないため、
+       自分の描き直しで再発火しても止まる。 */
+    new MutationObserver(function () { build(); })
+      .observe(document.getElementById("tab-detail") || document.body,
+        { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    window.addEventListener("hashchange", function () { build(); });
   }
   function classifyHero(hero) {
     if (!hero) return;

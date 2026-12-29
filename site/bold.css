@@ -37,9 +37,14 @@ body{
 #bold-motifs .bold-motif{position:absolute;width:52px;height:52px;opacity:.92;
   filter:drop-shadow(3px 3px 0 rgba(43,43,43,.18))}
 #bold-motifs svg{width:100%;height:100%;display:block}
+/* YOU詳細で個別アイコンに差し替えた背景モチーフ（2026-12-29）。
+   画像は切り抜かずモチーフ枠いっぱいに収め、絵文字は中央に置く。 */
+#bold-motifs .bold-motif--person-icon img{width:100%;height:100%;object-fit:contain;display:block}
+#bold-motifs .bold-motif--person-emoji span{width:100%;height:100%;display:grid;place-items:center;font-size:44px;line-height:1}
 body:has(#tab-detail.active .pc-hero) #bold-motifs{display:none!important}
 @media (max-width:900px){
   #bold-motifs .bold-motif{width:36px;height:36px;opacity:.75}
+  #bold-motifs .bold-motif--person-emoji span{font-size:30px}
 }
 /* 本文がモチーフの下に潜らないよう、内容側を前面に */
 .site-header,main,.site-footer{position:relative;z-index:2}
