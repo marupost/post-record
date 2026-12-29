@@ -1984,7 +1984,8 @@ function illustMosaicCardHtml(m, index) {
   const d = m.display ?? {};
   const thumb = memoThumbSrc(m);
   const cover = thumb.src;
-  const date = asString(d.date) || jstDate(m.lastEdited);
+  // d.date は時刻付きISOの場合があるので年月日だけ出す（2026-12-29 まる報告）。
+  const date = (asString(d.date) || jstDate(m.lastEdited)).slice(0, 10);
   const genres = asArray(d.genre);
   const types = asArray(d.type);
   const imageCount = Number(d.imageCount) || 0;
@@ -2028,6 +2029,18 @@ function bindIllustBubble(list) {
     const tile = e.target.closest?.(".illust-tile");
     if (tile) place(tile);
   });
+  // 別の場所をタップ／クリックしたら吹き出しを消す（2026-12-29 まる希望）。
+  if (!document.documentElement.dataset.illustBubbleOutsideBound) {
+    document.documentElement.dataset.illustBubbleOutsideBound = "1";
+    document.addEventListener("click", (e) => {
+      if (e.target.closest?.(".illust-tile")) return;
+      document.querySelectorAll(".illust-tile.show-bubble")
+        .forEach((t) => t.classList.remove("show-bubble"));
+      if (document.activeElement?.classList?.contains("illust-tile")) {
+        document.activeElement.blur();
+      }
+    }, true);
+  }
   // スマホ（ホバー無し）は1回タップで吹き出し、もう1回で詳細。
   list.addEventListener("click", (e) => {
     const tile = e.target.closest?.(".illust-tile");
