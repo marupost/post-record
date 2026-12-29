@@ -3866,15 +3866,15 @@ function renderTopProfile() {
         const html = sections.map((sec) => {
           if (!sec.length) return "";
           const sp = splitHeading(sec[0]);
-          if (!sp) return talkFlowHtml(sec);
+          if (!sp) return talkFlowHtml(sec, { notionImages: true });
           toggled += 1;
           const bodyItems = [
             ...(sp.bodyRich.length ? [{ type: "text", style: "paragraph", text: sp.bodyRich.map((x) => x.t).join(""), rich: sp.bodyRich }] : []),
             ...sec.slice(1),
           ];
-          return `<details class="profile-heading-toggle"><summary class="profile-heading-label"><span class="profile-heading-label-text">${flowRichHtml(sp.headRich, sp.headText, { noLink: true })}</span><span class="profile-heading-toggle-mark" aria-hidden="true"></span></summary><div class="profile-heading-toggle-body">${talkFlowHtml(bodyItems)}</div></details>`;
+          return `<details class="profile-heading-toggle"><summary class="profile-heading-label"><span class="profile-heading-label-text">${flowRichHtml(sp.headRich, sp.headText, { noLink: true })}</span><span class="profile-heading-toggle-mark" aria-hidden="true"></span></summary><div class="profile-heading-toggle-body">${talkFlowHtml(bodyItems, { notionImages: true })}</div></details>`;
         }).join("");
-        return toggled ? html : talkFlowHtml(items, { snsLinks: String(t.text ?? "").normalize("NFKC").trim().toUpperCase() === "SNS LIST" });
+        return toggled ? html : talkFlowHtml(items, { notionImages: true, snsLinks: String(t.text ?? "").normalize("NFKC").trim().toUpperCase() === "SNS LIST" });
       };
       const profileTabsHtml = toggles.length ? `<div class="talk-tabs-wrap profile-tabs-wrap">
         <div class="talk-tabs profile-tabs" role="tablist" aria-label="プロフィールの切り替え">
@@ -3887,14 +3887,10 @@ function renderTopProfile() {
       </div>` : "";
       box.innerHTML = toggles.length
         ? profileTabsHtml
-          + (restShown.length ? `<div class="profile-dialog-rest">${talkFlowHtml(restShown)}</div>` : "")
-        : talkFlowHtml(stripTopStickers(flow));
-      // モーダル内では拡大表示（ライトボックス）がダイアログの下に
-      // 隠れてしまうため、ポップアップ内の画像は拡大対象から外す。
-      box.querySelectorAll("img.zoomable").forEach((img) => {
-        img.classList.remove("zoomable");
-        img.removeAttribute("title");
-      });
+          + (restShown.length ? `<div class="profile-dialog-rest">${talkFlowHtml(restShown, { notionImages: true })}</div>` : "")
+        : talkFlowHtml(stripTopStickers(flow), { notionImages: true });
+      // プロフィール画像もクリックで拡大できる。ライトボックスは
+      // dialog 化してプロフィール（モーダル）の上に重ねる。
       const src = typeof value?.trigger?.src === "string" ? value.trigger.src : "";
       const showLabel = () => {
         if (triggerImg) triggerImg.hidden = true;
@@ -6028,12 +6024,9 @@ function lightboxGallery(target) {
 
 function bindLightbox() {
   if (document.getElementById("lightbox")) return;
-  const box = document.createElement("div");
+  const box = document.createElement("dialog");
   box.id = "lightbox";
   box.className = "lightbox";
-  box.hidden = true;
-  box.setAttribute("role", "dialog");
-  box.setAttribute("aria-modal", "true");
   box.setAttribute("aria-label", "画像の拡大表示");
   box.innerHTML = `<button type="button" class="lightbox-close" aria-label="閉じる">×</button>`
     + `<button type="button" class="lightbox-nav lightbox-prev" aria-label="前の画像">‹</button>`
@@ -6065,7 +6058,7 @@ function bindLightbox() {
     show();
   };
   const close = () => {
-    box.hidden = true;
+    if (box.open) box.close();
     img.removeAttribute("src");
     gallery = [];
     illustStack = null;
@@ -6075,14 +6068,14 @@ function bindLightbox() {
     ({ list: gallery, index, illustStack = null } = lightboxGallery(target));
     if (!gallery.length) return;
     show();
-    box.hidden = false;
+    if (!box.open) box.showModal();
     document.body.classList.add("lightbox-open");
     box.querySelector(".lightbox-close").focus();
   };
   prevBtn.addEventListener("click", (e) => { e.stopPropagation(); step(-1); });
   nextBtn.addEventListener("click", (e) => { e.stopPropagation(); step(1); });
   document.addEventListener("click", (e) => {
-    if (!box.hidden && box.contains(e.target)) {
+    if (box.open && box.contains(e.target)) {
       // 画像クリックは原寸⇔画面に合わせる切り替え。閉じるのは×と外側だけ。
       if (e.target === img) {
         const scroller = box.querySelector(".lightbox-scroll");
@@ -6105,8 +6098,14 @@ function bindLightbox() {
       open(target);
     }
   });
+  box.addEventListener("close", () => {
+    img.removeAttribute("src");
+    gallery = [];
+    illustStack = null;
+    document.body.classList.remove("lightbox-open");
+  });
   document.addEventListener("keydown", (e) => {
-    if (box.hidden) return;
+    if (!box.open) return;
     if (e.key === "Escape") close();
     else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
     else if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
@@ -6213,7 +6212,7 @@ function bindDetailLinks() {
       const overlayOpen = document.querySelector(
         ".tag-popup-backdrop, .play-popup-backdrop, .session-popup-backdrop,"
         + " .person-list-popup-backdrop, dialog[open]")
-        || document.getElementById("lightbox")?.hidden === false;
+        || document.getElementById("lightbox")?.open === true;
       if (!blocked && !overlayOpen) {
         let stack = e.target.closest?.(".pc-hero")
           ?.querySelector(".pc-illust-stack");
