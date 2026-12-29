@@ -577,8 +577,14 @@ function latexParse(src, { plain }) {
         if (name === "colorbox") bg = latexColor(readArg());
         if (name === "fcolorbox") { frame = latexColor(readArg()); bg = latexColor(readArg()); }
         const innerSrc = readArg();
+        // 短い色箱は項目ラベル（クラス／真名等）。DATAラベルと同じ
+        // 大きさにそろえるため印を付け、\footnotesize 等の縮小は効かせない。
+        // 長い色箱（台詞・強調文）は従来どおり。
+        const labelText = innerSrc.replace(/\\[A-Za-z]+/g, "").replace(/[{}]/g, "").trim();
+        const isLabel = name === "colorbox" && labelText.length > 0 && labelText.length <= 12
+          && !/[「」\n]/.test(labelText);
         const fg = bg ? latexReadableColor(style.color, bg) : latexReadableColor(style.color);
-        const innerStyle = { ...style, decls: [...style.decls], color: fg || style.color, onBox: Boolean(bg) || style.onBox };
+        const innerStyle = { ...style, decls: [...style.decls], color: fg || style.color, onBox: Boolean(bg) || style.onBox, ...(isLabel ? { fontSize: "" } : {}) };
         const inner = parseFragment(innerSrc, innerStyle);
         if (plain) {
           out += inner;
@@ -587,9 +593,10 @@ function latexParse(src, { plain }) {
           if (bg) styles.push(`background:${bg}`);
           if (name !== "colorbox") styles.push(`border:1px solid ${frame || "currentColor"}`);
           if (innerStyle.color) styles.push(`color:${innerStyle.color}`);
-          if (style.fontSize) styles.push(`font-size:${style.fontSize}`);
+          if (style.fontSize && !isLabel) styles.push(`font-size:${style.fontSize}`);
           if (style.decls.length) styles.push(...style.decls);
-          const cls = name === "colorbox" ? "latex-colorbox" : "latex-fbox";
+          const cls = name === "colorbox"
+            ? `latex-colorbox${isLabel ? " latex-colorbox--label" : ""}` : "latex-fbox";
           out += `<span class="${cls}"${styles.length ? ` style="${esc(styles.join(";"))}"` : ""}>${inner}</span>`;
         }
         restoreCheckpoint();

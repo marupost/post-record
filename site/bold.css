@@ -2106,6 +2106,16 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
   clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
   padding:.14em .72em;
 }
+/* 短い色箱＝項目ラベルはDATAラベル（.pc-card-personal dt）と
+ * 同じ大きさにそろえる（2026-12-30 まる希望「DATAと比較すると
+ * かなり小っちゃくて読みづらい」）。幅88px・11px太字・padding
+ * 3px 10px・字間.06em。印付けは app.js（12文字以内・「」なし）。 */
+.latex-colorbox--label{
+  display:inline-block;box-sizing:border-box;
+  min-width:88px;padding:3px 10px;
+  font-size:11px;font-weight:700;letter-spacing:.06em;
+  line-height:1.55;text-align:center;vertical-align:middle;
+}
 
 /* ---- 背景マーカーを綺麗に（2026-12-30 まる希望） ----
  * SYSTEM LIST「最推しシステム」のマーカーが段差・重なりで
