@@ -1786,6 +1786,9 @@ function memoIsVideo(m) {
 function memoIsAdventar(m) {
   return memoFlag(m?.display?.isAdventar ?? m?.properties?.["アドカレ？"]);
 }
+function memoIsNovel(m) {
+  return memoFlag(m?.display?.isNovel ?? m?.properties?.["小説"]);
+}
 // MEMOカード用：作品リストの名前と関係PCアイコン。
 // 同期側で埋め込んだ workNames / pcIcons を優先し、無ければ
 // 読み込み済みデータから解決する（未解決のIDは出さない）。
@@ -2689,6 +2692,7 @@ function renderMemos(data) {
   const isIllust = (m) => memoIsImage(m);
   const isMovie = (m) => memoIsVideo(m);
   const isAdventar = (m) => memoIsAdventar(m);
+  const isNovel = (m) => memoIsNovel(m);
 
   const controls = document.getElementById("memo-controls");
   if (controls) controls.hidden = false;
@@ -2723,7 +2727,11 @@ function renderMemos(data) {
     list.innerHTML = loadErrorHtml();
     return;
   }
-  const pool = memos.filter((m) => !isIllust(m) && !isMovie(m));
+  // SS（「小説」チェック入り）はMEMOと同じテキストカード表示（まる希望 2026-12-29）。
+  // MEMO側からは除いて、SSタブだけに出す。
+  const pool = memoSubTab === "ss"
+    ? memos.filter((m) => isNovel(m))
+    : memos.filter((m) => !isIllust(m) && !isMovie(m) && !isNovel(m));
   const items = sortMemoItems(applyMemoFilters(pool));
   if (count) count.textContent = `${items.length} 件 / 全 ${pool.length} 件`;
   const visible = items.slice(0, shown.memo);
@@ -3959,6 +3967,7 @@ const ANALYTICS_TITLES = {
   "/pc": "PC",
   "/tag": "TAG",
   "/memo/memo": "MEMO",
+  "/memo/ss": "SS",
   "/memo/talk": "TALK",
   "/memo/illust": "ILLUST",
   "/memo/movie": "MOVIE",
@@ -4012,7 +4021,7 @@ function trackPageView(path, dedupeKey = path) {
 
 function trackTab(tab) {
   if (tab === "memo") {
-    const sub = ["memo", "illust", "movie", "adventar"].includes(memoSubTab) ? memoSubTab : "memo";
+    const sub = ["memo", "ss", "illust", "movie", "adventar"].includes(memoSubTab) ? memoSubTab : "memo";
     trackPageView(`/memo/${sub}`);
   } else {
     trackPageView(`/${tab}`);

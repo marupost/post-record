@@ -3637,6 +3637,7 @@ const DISPLAY = {
     isImage: "絵～？",
     isVideo: "動画～？",
     isAdventar: "アドカレ？",
+    isNovel: "小説", // SSタブ用（2026-12-29 まる希望）
     date: "最終更新",
     postedDate: "投稿日", // created_time 型。詳細左カラムに表示（2026-12-28 まる希望）
     updatedLabel: "最終更新表示",
@@ -3805,6 +3806,7 @@ function displayFields(dbKey, props) {
     out.isImage = flag(out.isImage);
     out.isVideo = flag(out.isVideo);
     out.isAdventar = flag(out.isAdventar);
+    out.isNovel = flag(out.isNovel);
   }
   if (dbKey === "people") {
     // LINKタブ用（まる希望 2026-12-20）。URLは http/https だけ、
@@ -4342,6 +4344,7 @@ function trimItemForWrite(dbKey, item) {
     }
     // アドカレ対象でない分はキーごと落とす（表示側は未定義＝対象外）。
     if (dbKey === "memos" && !display.isAdventar) delete display.isAdventar;
+    if (dbKey === "memos" && !display.isNovel) delete display.isNovel;
     // 合言葉付き記録（SESSION）は日付とPCだけ公開する。タイトル・
     // GM/PL・システム／立場／形式・状態・カバー等は暗号文側にだけ
     // 入れ、公開JSONには残さない（まる指定 2026-12-17）。
