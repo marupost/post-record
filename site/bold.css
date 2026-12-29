@@ -2136,7 +2136,7 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
  * は単色⚠️画像（鍵と同じスレート）を真ん中に表示し本文冒頭は
  * 出さない。 */
 #memo-list.cards{column-gap:38px;row-gap:18px}
-#memo-list .memo-card{min-height:196px;padding-right:24px}
+#memo-list .memo-card{min-height:172px;padding-right:24px}
 #memo-list .memo-card-excerpt{
   margin:2px 0 0;font-size:12.5px;line-height:22px;color:var(--ink-soft);
   min-height:66px;
