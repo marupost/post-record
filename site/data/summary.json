@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T03:53:18.676Z",
+  "generatedAt": "2026-12-29T05:15:40.123Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -25,7 +25,7 @@
     },
     "imagesongs": {
       "name": "イメソン",
-      "count": 149,
+      "count": 146,
       "locked": 0,
       "cushion": 0,
       "hiddenWithoutPassword": 0
@@ -58,7 +58,7 @@
       "cushion": 112,
       "hiddenWithoutPassword": 0,
       "hiddenNegative": 4,
-      "hiddenNoLastUpdated": 7
+      "hiddenNoLastUpdated": 8
     },
     "supplements": {
       "name": "補足所",
@@ -90,7 +90,7 @@
     },
     "talk": {
       "name": "壁打ち",
-      "count": 154,
+      "count": 155,
       "locked": 0,
       "cushion": 7,
       "hiddenWithoutPassword": 0,
@@ -98,21 +98,21 @@
     }
   },
   "bodies": {
-    "total": 4417,
-    "fetched": 23,
+    "total": 4414,
+    "fetched": 17,
     "refetched": 0,
-    "kept": 4394,
+    "kept": 4397,
     "pending": 0,
     "pendingByDb": {},
     "fetchByDb": {
-      "imagesongs": 19,
-      "pc": 4
+      "pc": 4,
+      "imagesongs": 13
     },
     "refetchPending": 0,
     "failed": 0,
-    "pruned": 0,
+    "pruned": 6,
     "encrypted": 17,
-    "stored": 4434
+    "stored": 4431
   },
   "coverBodyMatch": {
     "checked": 97,
@@ -124,21 +124,21 @@
     "images": 418
   },
   "stickers": {
-    "pcs": 33,
-    "images": 44
+    "pcs": 34,
+    "images": 45
   },
   "bubbleFont": {
-    "chars": 215,
-    "bytes": 5832
+    "chars": 221,
+    "bytes": 6044
   },
   "pcIcons": {
     "done": 260,
     "none": 85
   },
   "hero": {
-    "top": 102,
+    "top": 103,
     "icon": 0,
-    "none": 243
+    "none": 242
   },
   "placeholderCovers": 19,
   "pageCovers": {
@@ -147,9 +147,9 @@
   },
   "pcPanels": {
     "files": 345,
-    "rows": 3400,
-    "generatedFiles": 40,
-    "generatedRows": 130
+    "rows": 3397,
+    "generatedFiles": 38,
+    "generatedRows": 124
   },
   "topProfile": {
     "items": 17,
@@ -159,8 +159,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8793,
-    "totalBytes": 297895823,
+    "scanned": 8694,
+    "totalBytes": 297439397,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
