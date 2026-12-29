@@ -2094,3 +2094,15 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
 .person-detail-layout--gaming :is(.person-other-list,.person-record-grid,.person-line-list,.person-related-pc-list) > :nth-child(6n){
   box-shadow:inset 6px 0 0 #FF00E5;
 }
+
+/* ---- 本文中の装飾ラベルをDATAと同じ平行四辺形に（2026-12-30 まる希望） ----
+ * 「本文中にあるこういった装飾を、DATAと同じようにして欲しいな」
+ * 対象はLaTeX \colorbox の黒地ラベル（クラス／真名／容姿等）。
+ * DATAラベル（.pc-card-personal dt）と同じ clip-path 8px斜め切り＋
+ * 横padding約10px。色・文字色はNotion指定のまま。枠付き \fbox 系
+ * （.latex-fbox）は枠が切れるため対象外。 */
+.latex-colorbox{
+  border-radius:0;
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+  padding:.14em .72em;
+}
