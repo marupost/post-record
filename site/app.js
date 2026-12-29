@@ -1138,7 +1138,11 @@ function quoteItems(quotes, pcList) {
       if (!text) return null;
       const pcIds = Array.isArray(d.pc) ? d.pc : [];
       const pc = pcIds.map((id) => pcById.get(id)).find(Boolean);
+      // アイコン登録があるPCは顔アイコン（iconImage）を優先する。
+      // 雑一言用 iconLocal が同期で取れなかった場合に、カバー画像
+      // （横長バナー等）が四角枠に切れて出るのを防ぐ（2026-12-29）。
       const icon = asString(d.iconLocal)
+        || pcIds.map((id) => asString(pcById.get(id)?.display?.iconImage)).find(Boolean)
         || pcIds.map((id) => asString(pcById.get(id)?.display?.coverLocal)).find(Boolean) || "";
       return {
         pcName: q.title,

@@ -1294,14 +1294,32 @@ async function countMemoImages(items) {
 
 async function downloadQuoteIcons(items, pcIconInfo) {
   await mkdir(QUOTE_ICONS_DIR, { recursive: true });
+  // PC顔アイコン（「アイコン」登録画像）は sessions/pc-face-icons に
+  // コミット済みで、雑一言のアイコンと同一画像。PC取得時点の署名URLは
+  // 雑一言DBの処理時点では期限切れになりやすく、カバーが別にあるPC
+  // （coverSource !== "icon"）だけ再ダウンロードに失敗して iconLocal が
+  // 空になっていた（2026-12-29 名前のないホムンクルス等35件）。
+  // 顔アイコンファイルがあればそれを流用し、無い場合だけダウンロードする。
+  // アイコン差し替え時は後段の applyPcFaceIcons が同じパスを更新する。
+  let faceIconFiles = new Set();
+  try { faceIconFiles = new Set(await readdir(PC_FACE_ICONS_DIR)); } catch { /* 初回等 */ }
   let downloaded = 0, reused = 0, none = 0;
   for (const item of items) {
     const d = item.display ?? {};
     const pcIds = Array.isArray(d.pc) ? d.pc : [];
     const pcId = pcIds.find((id) => pcIconInfo.has(id)) ?? pcIds[0] ?? null;
-    const plan = quoteIconPlan(pcId ? pcIconInfo.get(pcId) : null);
+    const info = pcId ? pcIconInfo.get(pcId) : null;
+    const plan = quoteIconPlan(info);
     d.iconLocal = null;
     if (plan.kind === "reuse") { d.iconLocal = plan.local; reused += 1; continue; }
+    if (plan.kind === "download" && pcId) {
+      const face = [...faceIconFiles].find((f) => f.startsWith(`${pcId}.`));
+      if (face) {
+        d.iconLocal = `images/sessions/pc-face-icons/${face}`;
+        reused += 1;
+        continue;
+      }
+    }
     if (plan.kind === "none") { none += 1; continue; }
     try {
       const local = await downloadImageTo(plan.url, QUOTE_ICONS_DIR, pcId, "images/quote-icons", { maxDim: 160, quality: 82 });
