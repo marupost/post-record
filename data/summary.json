@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-29T22:26:04.061Z",
+  "generatedAt": "2026-12-29T23:24:43.785Z",
   "databases": {
     "pc": {
       "name": "PC",
-      "count": 344,
+      "count": 343,
       "locked": 0,
       "cushion": 0,
       "hiddenWithoutPassword": 0
@@ -98,18 +98,20 @@
     }
   },
   "bodies": {
-    "total": 4415,
-    "fetched": 0,
+    "total": 4414,
+    "fetched": 15,
     "refetched": 0,
-    "kept": 4415,
+    "kept": 4399,
     "pending": 0,
     "pendingByDb": {},
-    "fetchByDb": {},
+    "fetchByDb": {
+      "pc": 15
+    },
     "refetchPending": 0,
     "failed": 0,
-    "pruned": 0,
+    "pruned": 6,
     "encrypted": 17,
-    "stored": 4432
+    "stored": 4431
   },
   "coverBodyMatch": {
     "checked": 97,
@@ -122,7 +124,7 @@
   },
   "standing": {
     "pcs": 343,
-    "images": 418
+    "images": 421
   },
   "stickers": {
     "pcs": 34,
@@ -134,23 +136,23 @@
   },
   "pcIcons": {
     "done": 260,
-    "none": 84
+    "none": 83
   },
   "hero": {
     "top": 103,
     "icon": 0,
-    "none": 241
+    "none": 240
   },
-  "placeholderCovers": 18,
+  "placeholderCovers": 17,
   "pageCovers": {
-    "done": 327,
+    "done": 326,
     "none": 17
   },
   "pcPanels": {
-    "files": 344,
+    "files": 343,
     "rows": 3403,
-    "generatedFiles": 5,
-    "generatedRows": 35
+    "generatedFiles": 4,
+    "generatedRows": 32
   },
   "topProfile": {
     "items": 17,
@@ -160,8 +162,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8767,
-    "totalBytes": 297687239,
+    "scanned": 8768,
+    "totalBytes": 298394611,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
@@ -171,13 +173,13 @@
     "refsUpdated": 0
   },
   "shareStubs": {
-    "total": 3418,
+    "total": 3417,
     "written": 0,
-    "unchanged": 3418,
-    "pruned": 0,
+    "unchanged": 3417,
+    "pruned": 1,
     "ogGenerated": 0,
-    "ogCached": 3418,
-    "ogBytes": 125661623,
+    "ogCached": 3417,
+    "ogBytes": 125642977,
     "ogFailed": 0
   }
 }
