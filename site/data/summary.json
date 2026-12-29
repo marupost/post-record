@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T19:41:13.896Z",
+  "generatedAt": "2026-12-29T20:10:52.114Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -116,6 +116,10 @@
     "matched": 85,
     "targets": 107
   },
+  "memoExcerpts": {
+    "done": 63,
+    "targets": 73
+  },
   "standing": {
     "pcs": 343,
     "images": 418
@@ -156,8 +160,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8749,
-    "totalBytes": 297621839,
+    "scanned": 8752,
+    "totalBytes": 297632739,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
