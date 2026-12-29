@@ -717,12 +717,15 @@ function warningImageSrc(src) {
 // 「警告」画像が登録されていれば、ぼかした元画像ではなく警告画像を出す
 // （元画像のURLはHTMLに出さない）。警告が無ければ従来通り
 // （ワンクッションはぼかし、鍵付きは画像なし）。
-function memoThumbSrc(m) {
+// ただしMOVIE一覧だけはページカバー画像を出す（まる確認 2026-12-30）。
+// カバーが無い分は従来通り警告画像、鍵付きは対象外。
+function memoThumbSrc(m, opts = {}) {
   const d = m?.display ?? {};
   const warn = warningImageSrc(d.warningImage);
+  const cover = asString(d.coverLocal);
+  if (opts.preferCover && !m?.locked && cover) return { src: cover, blur: false };
   if ((m?.cushion || m?.locked) && warn) return { src: warn, blur: false };
   if (m?.locked) return { src: "", blur: false };
-  const cover = asString(d.coverLocal);
   if (cover) return { src: cover, blur: Boolean(m?.cushion) };
   if (asString(d.externalUrl) && warn) return { src: warn, blur: false };
   return { src: "", blur: false };
@@ -1989,7 +1992,7 @@ function memoTextCardHtml(m, opts = {}) {
 
 function memoImageCardHtml(m, showCount = false, opts = {}) {
   const d = m.display ?? {};
-  const thumb = memoThumbSrc(m);
+  const thumb = memoThumbSrc(m, { preferCover: Boolean(opts.preferCover) });
   const cover = thumb.src;
   const date = asString(d.date) || jstDate(m.lastEdited);
   const genres = asArray(d.genre);
@@ -2746,7 +2749,7 @@ function renderMemos(data) {
     list.innerHTML = (memoSubTab === "illust"
       ? visible.map((m, i) => illustMosaicCardHtml(m, i)).join("")
       : visible.map((m) => memoImageCardHtml(m, memoSubTab !== "movie",
-        { kindLabel: memoSubTab === "adventar" })).join(""))
+        { kindLabel: memoSubTab === "adventar", preferCover: memoSubTab === "movie" })).join(""))
       || `<p>該当する投稿がありません。</p>`;
     moreButton(list, visible.length, items.length, () => { shown.memo += 60; renderMemos(data); });
     return;

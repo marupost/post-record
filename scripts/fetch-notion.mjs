@@ -4339,7 +4339,10 @@ function trimItemForWrite(dbKey, item) {
     delete display.coverSource;
     // 鍵付き、および警告画像でサムネイルを差し替えるワンクッションは、
     // 元カバーのURLを公開JSONに出さない（詳細本文の画像は別途ゲート内）。
-    if (dbKey === "memos" && (out.locked || (out.cushion && display.warningImage))) {
+    // ただし動画はMOVIE一覧でページカバーを出すため残す
+    // （まる確認 2026-12-30。ILLUST・詳細・OGPは警告画像のまま）。
+    if (dbKey === "memos" && (out.locked
+      || (out.cushion && display.warningImage && !display.isVideo))) {
       delete display.coverLocal;
     }
     // アドカレ対象でない分はキーごと落とす（表示側は未定義＝対象外）。
