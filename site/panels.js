@@ -962,7 +962,7 @@ function pcUniFitDesc() {}
 // TALK カードの見出し（TALK タブと PC 詳細「文」パネルで共通）。
 // 種別ラベル＋日付に、Notion プロパティ ᴘᴄ（名前、押すと PC 詳細へ）と
 // ᴍᴇᴍᴏʀʏ（数式の結果）を添える。値が無い項目は出さない。
-function talkHeadHtml({ genre, genreColor, date, pcNames, pcIds, pcIcons, pcColors, memory, locked }) {
+function talkHeadHtml({ genre, genreColor, date, pcNames, pcIds, pcIcons, pcColors, memory, locked, hideGenre }) {
   const g = genre || "Talk";
   const labelClass = notionColorClass(genreColor) || (g === "Daily" ? "talk-label--daily" : "talk-label--talk");
   // PC は名前ではなくアイコンで出す（押すと PC 詳細へ。名前は
@@ -986,7 +986,7 @@ function talkHeadHtml({ genre, genreColor, date, pcNames, pcIds, pcIcons, pcColo
   const mem = memory !== "" && memory != null
     ? `<span class="talk-memory">ᴍᴇᴍᴏʀʏ ${richTextHtml(String(memory))}</span>` : "";
   const d = date ? `<time>${esc(String(date).replace(/-/g, "/"))}</time>` : "";
-  return `<p class="talk-head">${locked ? lockIcon() : ""}<span class="memo-label ${labelClass}">${esc(g)}</span>${d}${pc}${mem}</p>`;
+  return `<p class="talk-head">${locked ? lockIcon() : ""}${hideGenre ? "" : `<span class="memo-label ${labelClass}">${esc(g)}</span>`}${d}${pc}${mem}</p>`;
 }
 // PC 詳細「文」パネルの TALK 1件分。TALK タブと同じカード表示で、
 // 本文は flow そのまま（区切り線・コールアウト・画像・伏せタブも同じ）。

@@ -2315,7 +2315,10 @@ function talkEmbedIdFromItem(item) {
 function talkEmbedHtml(id) {
   const t = visibleTalkItems(data.talk).find((x) => x.id === id);
   if (!t) return "";
-  return `<div class="talk-embed"><span class="talk-embed-label">TALK</span>${talkItemHtml(t)}</div>`;
+  // 埋め込みラベル「TALK」と中身のジャンルチップ「Talk」がダブるので、
+  // ジャンルが Talk（未設定含む）の時だけ中身のチップを出さない
+  // （2026-12-31 まる指摘）。Daily／NSFW／Spoil はそのまま出す。
+  return `<div class="talk-embed"><span class="talk-embed-label">TALK</span>${talkItemHtml(t, { embed: true })}</div>`;
 }
 
 function talkFlowHtml(items, opts = {}) {
@@ -2665,12 +2668,13 @@ function visibleTalkItems(items) {
   return (items ?? []).filter((t) => !isNegativeTalkItem(t));
 }
 
-function talkItemHtml(t) {
+function talkItemHtml(t, opts = {}) {
   const d = t.display ?? {};
   const head = talkHeadHtml({
     genre: asString(d.genre), genreColor: d.genreColor, date: asString(d.date || ""),
     pcNames: d.pcNames, pcIds: d.pc, pcIcons: d.pcIcons, pcColors: d.pcColors, memory: d.memory,
     locked: t.locked,
+    hideGenre: !!opts.embed && (!asString(d.genre).trim() || asString(d.genre).trim().toLowerCase() === "talk"),
   });
   let body = "";
   let flow = null;
