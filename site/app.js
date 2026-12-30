@@ -4256,10 +4256,13 @@ function renderTopProfile() {
 
 // ---- アクセス解析（GoatCounter）----
 // タブ切り替え型 SPA のため、index.html 側で自動計測を止め（no_onload）、
-// ここから仮想ページビューを送る。送るのはタブ・詳細の「種類だけ」で、
-// path も title も固定値のみ。個別ページ名・鍵付きページのタイトル・
-// ページ ID は解析サービスへ送らない（ID は同じ画面の二重計測を
-// 防ぐための内部キーにだけ使う）。
+// ここから仮想ページビューを送る（2026-12-31 まる決定 C案）。
+// タブは種類だけ、詳細は公開ページに限り path にページ ID だけを
+// 付け、title は固定の種類名のまま。個別ページ名・題名は送らず、
+// 毎朝まとめ側で公開データから ID→題名に変換する。鍵付き・
+// ワンクッション（ネタバレ／NSFW／外部URL）は ID も送らず、
+// 種類だけに丸める。判定には読み込み後のデータが要るため、
+// 詳細の計測はデータ読み込み後に行う（activateRoute）。
 const ANALYTICS_TITLES = {
   "/top": "TOP",
   "/update": "UPDATE",
@@ -4289,8 +4292,8 @@ function flushAnalytics() {
   const gc = typeof window !== "undefined" ? window.goatcounter : null;
   if (gc && typeof gc.count === "function") {
     while (analyticsQueue.length) {
-      const path = analyticsQueue.shift();
-      try { gc.count({ path, title: `${ANALYTICS_TITLES[path]} — POST LOG` }); } catch (e) { /* 解析失敗で画面を止めない */ }
+      const entry = analyticsQueue.shift();
+      try { gc.count({ path: entry.path, title: `${entry.title} — POST LOG` }); } catch (e) { /* 解析失敗で画面を止めない */ }
     }
     if (analyticsTimer) { clearInterval(analyticsTimer); analyticsTimer = null; }
     analyticsWaited = 0;
@@ -4312,10 +4315,10 @@ function flushAnalytics() {
   }, 250);
 }
 
-function trackPageView(path, dedupeKey = path) {
-  if (!ANALYTICS_TITLES[path] || dedupeKey === analyticsLastKey) return;
+function trackPageView(path, dedupeKey = path, titlePath = path) {
+  if (!ANALYTICS_TITLES[titlePath] || dedupeKey === analyticsLastKey) return;
   analyticsLastKey = dedupeKey;
-  analyticsQueue.push(path);
+  analyticsQueue.push({ path, title: ANALYTICS_TITLES[titlePath] });
   flushAnalytics();
 }
 
@@ -4328,9 +4331,17 @@ function trackTab(tab) {
   }
 }
 
+const ANALYTICS_DETAIL_BASE = { pc: "/pc/detail", records: "/session/detail", memos: "/memo/detail", people: "/you/detail", "others-children": "/others/detail" };
+// データ読み込み後に呼ぶこと。公開ページだけ ID 付き path にし、
+// 鍵付き・ワンクッション・外部URL・見つからない分は種類だけ。
 function trackDetail(db, id) {
-  const path = { pc: "/pc/detail", records: "/session/detail", memos: "/memo/detail", people: "/you/detail", "others-children": "/others/detail" }[db];
-  if (path) trackPageView(path, `${db}/${id}`);
+  const base = ANALYTICS_DETAIL_BASE[db];
+  if (!base) return;
+  const item = (data[db] ?? []).find((i) => i.id === id);
+  const hidden = !item || item.locked || item.cushion
+    || asString(item.display?.externalUrl).trim() !== "";
+  const path = hidden ? base : `${base}/${id}`;
+  trackPageView(path, `${db}/${id}`, base);
 }
 // ---- アクセス解析ここまで ----
 
@@ -7459,13 +7470,13 @@ function activateRoute() {
     }
   }
   if (detail) {
-    trackDetail(detail.db, detail.id);
     showDetailShell(detail.db);
     if (detail.db === "pc") {
       // PC詳細は pc.json だけで先に出し、記録（1MB超）は
       // 「最近のシナリオ」だけ後から差し込む。
       ensureData(["pc"]).then(() => {
         if (seq !== routeSeq) return;
+        trackDetail(detail.db, detail.id);
         showDetail(data, detail.db, detail.id);
         ensureData(["records"]).then(() => {
           if (seq !== routeSeq) return;
@@ -7478,6 +7489,7 @@ function activateRoute() {
     }
     ensureData(DETAIL_KEYS[detail.db]).then(() => {
       if (seq !== routeSeq) return; // 別のページへ移動済み
+      trackDetail(detail.db, detail.id);
       showDetail(data, detail.db, detail.id);
     });
     return;
