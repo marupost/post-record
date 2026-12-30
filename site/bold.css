@@ -2172,3 +2172,25 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
 #memo-list .memo-index-tab.notion-color--yellow{--memo-tab-c:var(--bold-mustard)}
 #memo-list .memo-index-tab.notion-color--default{--memo-tab-c:var(--bold-slate)}
 #memo-list .memo-card-hover-detail{z-index:20}
+
+/* MEMO詳細へのTALK埋め込み（2026-12-31 まる決定 B案）。
+ * 本文に置いたメンション／リンクの位置に全文を入れる。
+ * 見本通り水色寄りの箱＋平行四辺形ラベル、色はパレット内。 */
+.talk-embed{
+  position:relative;margin:28px 0;padding:22px 18px 6px;
+  background:color-mix(in srgb,var(--bold-teal) 10%,var(--card,#fff));
+  border:2px solid var(--bold-n4,#2B2B2B);
+  box-shadow:4px 4px 0 color-mix(in srgb,var(--bold-teal) 45%,transparent);
+}
+.talk-embed-label{
+  position:absolute;top:-11px;left:14px;padding:2px 14px;
+  background:var(--bold-teal);color:#fff;
+  font-size:11px;font-weight:700;letter-spacing:.12em;
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+}
+.talk-embed .talk-item{background:transparent;border:none;box-shadow:none;padding:0}
+:root:not([data-theme="light"]) .talk-embed{
+  background:color-mix(in srgb,var(--bold-teal) 16%,transparent);
+  border-color:var(--bold-mustard);
+  box-shadow:4px 4px 0 color-mix(in srgb,var(--bold-teal) 40%,transparent);
+}

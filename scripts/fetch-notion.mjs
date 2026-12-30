@@ -1403,7 +1403,12 @@ async function dedupeDuplicateFlowImages(items, hashOf, opts = {}) {
 // 本文リンクの変換先。サイトに詳細ページがあるDBだけを対象にし、
 // 非表示化されたページ（⚠️ネガ寄り・最終更新空欄・非表示状態の卓等）は
 // itemsByDb に入っていないため、リンク先として出てこない。
-const LINK_ROUTE_DBS = ["pc", "records", "memos", "people", "others-children"];
+// talk は詳細ページが無いが、MEMO詳細に置いたメンション／リンクの
+// 位置へ全文を埋め込むため #talk/<id> として保持する（2026-12-31
+// まる決定 B案）。ɢᴇɴʀᴇ=negative は itemsByDb に入らないので
+// href 自体が付かず、埋め込みもされない。表示側は MEMO詳細以外では
+// #talk/ をリンクにせず文字のまま出す。
+const LINK_ROUTE_DBS = ["pc", "records", "memos", "people", "others-children", "talk"];
 function normalizeNotionPageId(value) {
   const hex = String(value ?? "").replace(/-/g, "").toLowerCase();
   if (!/^[0-9a-f]{32}$/.test(hex)) return null;

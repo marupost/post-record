@@ -105,7 +105,7 @@ const TAB_KEYS = {
 const DETAIL_KEYS = {
   pc: ["pc", "records"],
   records: ["records", "pc", "people", "memos", "others-children"], // memos は「伏せ / 絵」欄、others-children は左カードGUEST（よその子LIST）の名前解決用
-  memos: ["memos", "pc", "records", "others-children", "people", "works"], // 紐づくPC・関連卓・関係よそPC・関係者・作品リストの名前解決用
+  memos: ["memos", "pc", "records", "others-children", "people", "works", "talk"], // 紐づくPC・関連卓・関係よそPC・関係者・作品リストの名前解決＋本文に置いたTALK埋め込み用
   people: ["people", "others-children", "records", "memos", "pc", "games"],
   "others-children": ["others-children", "people", "records", "memos", "pc"],
 };
@@ -2296,6 +2296,28 @@ function speechBubbleHtml(item, opts) {
   return `<div class="speech-row" style="--speech-c:${esc(plateColor)};--speech-ct:${plateText};--speech-tilt:${tilt}deg"><a class="speech-icon" href="${esc(href)}" data-initial="${esc([...name][0] ?? "?")}" aria-label="${esc(name)}の詳細">${iconHtml}</a><div class="speech-bubble"><div class="speech-body">${body}</div></div><a class="speech-plate" href="${esc(href)}">${esc(name)}</a></div>`;
 }
 
+// MEMO詳細へのTALK埋め込み（2026-12-31 まる決定 B案）。
+// Notion本文に置いたTALKメンション／リンク（同期側が #talk/<id> に
+// 変換）が段落に単独で置かれている場合だけ、その位置にTALK全文を
+// 埋め込む。文章の途中のメンションは文字のまま（段落を割らない）。
+// 鍵付き・ワンクッションは talkItemHtml 側の従来ゲートで開封するまで
+// 本文を出さず、ɢᴇɴʀᴇ=negative は visibleTalkItems で落ちるため
+// 埋め込み自体が出ない（同期側でも href が付かない二重防御）。
+function talkEmbedIdFromItem(item) {
+  if (!["paragraph", "link_to_page", "child_page"].includes(item?.style ?? "paragraph"))
+    return "";
+  const segs = (item.rich ?? []).filter((seg) => String(seg?.t ?? "").trim());
+  if (segs.length !== 1) return "";
+  const m = String(segs[0]?.href ?? "").match(/^#talk\/([0-9a-f-]{36})$/i);
+  if (!m) return "";
+  return String(item.text ?? "").trim() === String(segs[0].t).trim() ? m[1] : "";
+}
+function talkEmbedHtml(id) {
+  const t = visibleTalkItems(data.talk).find((x) => x.id === id);
+  if (!t) return "";
+  return `<div class="talk-embed"><span class="talk-embed-label">TALK</span>${talkItemHtml(t)}</div>`;
+}
+
 function talkFlowHtml(items, opts = {}) {
   let numbered = 0;
   if (opts.rel) {
@@ -2559,6 +2581,12 @@ function talkFlowHtml(items, opts = {}) {
         return `<p class="talk-text"><a class="flow-link" href="${esc(item.src)}" target="_blank" rel="noopener noreferrer">${item.text ? flowRichHtml(item.rich, item.text, { noLink: true }) : esc(item.src)}</a></p>`;
       }
       case "text": {
+        // MEMO詳細（opts.talkEmbed）だけ、単独で置かれたTALK
+        // メンション／リンクをその位置で全文埋め込みに置き換える。
+        if (opts.talkEmbed) {
+          const embedId = talkEmbedIdFromItem(item);
+          if (embedId) return talkEmbedHtml(embedId);
+        }
         // SNS LISTで段落全体がURL直置き（リンク付き文字含む）の場合も
         // 同じボタンにする。文章中のリンクは原文のまま触らない。
         if (opts.snsLinks && (!item.style || item.style === "paragraph")) {
@@ -5571,7 +5599,7 @@ async function openPersonListPopup(db, id, trigger) {
   personPopupReturnFocus = trigger ?? null;
   // 紐づけ先の名前解決に必要なデータを揃えてから見出しを作る。
   try {
-    if (db === "memos") await ensureData(["pc", "records", "others-children", "people", "works"]);
+    if (db === "memos") await ensureData(["pc", "records", "others-children", "people", "works", "talk"]);
     else if (db === "records") await ensureData(["pc", "people", "memos"]);
     else if (db === "others-children") await ensureData(["others-children", "people", "records", "memos", "pc"]);
     else if (["people", "works"].includes(db)) await ensureData([db]);
@@ -5662,7 +5690,7 @@ async function openPersonListPopup(db, id, trigger) {
     const flow = Array.isArray(detail?.flow) ? detail.flow : [];
     if (!backdrop.isConnected) return;
     flowBox.innerHTML = flow.length
-      ? (db === "records" ? sessionDetailBodyHtml(flow, id) : talkFlowHtml(flow, { notionImages: db === "memos", speechBubble: db === "memos", notionTabA: db === "memos" }))
+      ? (db === "records" ? sessionDetailBodyHtml(flow, id) : talkFlowHtml(flow, { notionImages: db === "memos", speechBubble: db === "memos", notionTabA: db === "memos", talkEmbed: db === "memos" }))
       : `<p class="hint">本文がありません。</p>`;
   } catch { /* 本文未取得なら見出しだけ */ }
 }
@@ -5953,14 +5981,14 @@ async function showDetail(data, db, id) {
           const flowForBody = cover && !coverInBody
             ? [{ type: "image", src: cover }, ...(flowArg ?? [])]
             : (flowArg ?? []);
-          const bodyHtml = flowForBody.length ? talkFlowHtml(flowForBody, { notionImages: true, speechBubble: true, notionTabA: true }) : "";
+          const bodyHtml = flowForBody.length ? talkFlowHtml(flowForBody, { notionImages: true, speechBubble: true, notionTabA: true, talkEmbed: true }) : "";
           return {
             hero: "",
             main: `${externalLinkHtml(item)}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}`,
           };
         }
         const bodyFlow = memoBodyFlow(flowArg);
-        const bodyHtml = bodyFlow.length ? talkFlowHtml(bodyFlow, { notionImages: true, speechBubble: true, notionTabA: true }) : "";
+        const bodyHtml = bodyFlow.length ? talkFlowHtml(bodyFlow, { notionImages: true, speechBubble: true, notionTabA: true, talkEmbed: true }) : "";
         return {
           hero: memoHeroHtml(memoCoverHero(d, cover, flowArg)),
           main: `${externalLinkHtml(item)}${bodyHtml ? `<div class="memo-body-card">${bodyHtml}</div>` : ""}`,
