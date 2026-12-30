@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T09:41:05.054Z",
+  "generatedAt": "2026-12-30T10:07:01.584Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -58,7 +58,7 @@
       "cushion": 112,
       "hiddenWithoutPassword": 0,
       "hiddenNegative": 4,
-      "hiddenNoLastUpdated": 7
+      "hiddenNoLastUpdated": 8
     },
     "supplements": {
       "name": "補足所",
@@ -99,14 +99,14 @@
   },
   "bodies": {
     "total": 4415,
-    "fetched": 2,
+    "fetched": 4,
     "refetched": 0,
-    "kept": 4413,
+    "kept": 4411,
     "pending": 0,
     "pendingByDb": {},
     "fetchByDb": {
       "records": 1,
-      "games": 1
+      "pc": 3
     },
     "refetchPending": 0,
     "failed": 0,
@@ -163,8 +163,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8801,
-    "totalBytes": 298762301,
+    "scanned": 8804,
+    "totalBytes": 298773201,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
