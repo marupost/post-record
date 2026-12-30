@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T16:37:13.115Z",
+  "generatedAt": "2026-12-30T17:33:46.989Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -53,9 +53,9 @@
     },
     "memos": {
       "name": "感想・絵・動画",
-      "count": 290,
+      "count": 291,
       "locked": 15,
-      "cushion": 113,
+      "cushion": 114,
       "hiddenWithoutPassword": 0,
       "hiddenNegative": 4,
       "hiddenNoLastUpdated": 7
@@ -90,7 +90,7 @@
     },
     "talk": {
       "name": "壁打ち",
-      "count": 160,
+      "count": 161,
       "locked": 0,
       "cushion": 7,
       "hiddenWithoutPassword": 0,
@@ -99,18 +99,20 @@
     }
   },
   "bodies": {
-    "total": 4416,
-    "fetched": 0,
+    "total": 4417,
+    "fetched": 1,
     "refetched": 0,
     "kept": 4416,
     "pending": 0,
     "pendingByDb": {},
-    "fetchByDb": {},
+    "fetchByDb": {
+      "memos": 1
+    },
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
     "encrypted": 17,
-    "stored": 4433
+    "stored": 4434
   },
   "coverBodyMatch": {
     "checked": 97,
@@ -161,8 +163,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8833,
-    "totalBytes": 298842550,
+    "scanned": 8839,
+    "totalBytes": 298923132,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
@@ -172,13 +174,13 @@
     "refsUpdated": 0
   },
   "shareStubs": {
-    "total": 3418,
-    "written": 0,
+    "total": 3419,
+    "written": 1,
     "unchanged": 3418,
     "pruned": 0,
-    "ogGenerated": 0,
+    "ogGenerated": 1,
     "ogCached": 3418,
-    "ogBytes": 125659487,
+    "ogBytes": 125679304,
     "ogFailed": 0
   }
 }
