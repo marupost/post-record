@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T20:33:17.434Z",
+  "generatedAt": "2026-12-30T21:10:17.075Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -55,7 +55,7 @@
       "name": "感想・絵・動画",
       "count": 291,
       "locked": 15,
-      "cushion": 114,
+      "cushion": 113,
       "hiddenWithoutPassword": 0,
       "hiddenNegative": 4,
       "hiddenNoLastUpdated": 7
@@ -100,12 +100,14 @@
   },
   "bodies": {
     "total": 4417,
-    "fetched": 0,
+    "fetched": 1,
     "refetched": 0,
-    "kept": 4417,
+    "kept": 4416,
     "pending": 0,
     "pendingByDb": {},
-    "fetchByDb": {},
+    "fetchByDb": {
+      "memos": 1
+    },
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
@@ -118,8 +120,8 @@
     "targets": 107
   },
   "memoExcerpts": {
-    "done": 73,
-    "targets": 73
+    "done": 74,
+    "targets": 74
   },
   "standing": {
     "pcs": 343,
@@ -161,8 +163,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8851,
-    "totalBytes": 298962428,
+    "scanned": 8854,
+    "totalBytes": 298973328,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
@@ -173,12 +175,12 @@
   },
   "shareStubs": {
     "total": 3419,
-    "written": 0,
-    "unchanged": 3419,
+    "written": 1,
+    "unchanged": 3418,
     "pruned": 0,
-    "ogGenerated": 0,
-    "ogCached": 3419,
-    "ogBytes": 125679304,
+    "ogGenerated": 1,
+    "ogCached": 3418,
+    "ogBytes": 125704900,
     "ogFailed": 0
   }
 }
