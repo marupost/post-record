@@ -2627,6 +2627,16 @@ function talkLegacyFlow(sections) {
   return flow;
 }
 
+// ɢᴇɴʀᴇ が "negative" のTALKは表示しない（2026-12-31 まる希望）。
+// 同期側でも talk.json から除外するが、古いデータが残っていても
+// 出ないよう表示側でも落とす（二重防御）。
+function isNegativeTalkItem(t) {
+  return String(asString(t?.display?.genre) ?? "").trim().toLowerCase() === "negative";
+}
+function visibleTalkItems(items) {
+  return (items ?? []).filter((t) => !isNegativeTalkItem(t));
+}
+
 function talkItemHtml(t) {
   const d = t.display ?? {};
   const head = talkHeadHtml({
@@ -2686,7 +2696,7 @@ function renderTalkHeaderPanel() {
   // 同日はNotionの並び（作成日時順）。最終更新順だと後から編集した
   // 古い投稿が上に来てNotionと逆になる（2026-12-28 まる報告）。
   // created未収録の旧データでは最終更新へフォールバックする。
-  const items = [...data.talk].sort((a, b) =>
+  const items = visibleTalkItems(data.talk).sort((a, b) =>
     String(b.display?.date || "").localeCompare(String(a.display?.date || "")) ||
     String(b.created || "").localeCompare(String(a.created || "")) ||
     String(b.lastEdited || "").localeCompare(String(a.lastEdited || "")));
@@ -2829,7 +2839,7 @@ function renderTags(data) {
   });
   renderTagSelect(list, sortedGroups, data.pc ?? [], tagSubTab,
     { people: data.people ?? [], records: data.records ?? [],
-      memos: data.memos ?? [], talk: data.talk ?? [] });
+      memos: data.memos ?? [], talk: visibleTalkItems(data.talk) });
 }
 
 // ---- YOUタブ：遊んでくれた人 ----
@@ -7361,7 +7371,7 @@ function bindLocks() {
       } catch { errorEl.hidden = false; }
       return;
     }
-    const item = (data.talk ?? []).find((t) => t.id === id);
+    const item = visibleTalkItems(data.talk).find((t) => t.id === id);
     const enc = item?.encrypted ?? window.__encPayloads?.[id];
     if (!enc) { errorEl.hidden = false; return; }
     try {

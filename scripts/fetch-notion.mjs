@@ -3936,6 +3936,13 @@ function isNegativeMemo(properties) {
   return list.some((t) => t === "⚠️ネガ寄り");
 }
 
+// TALK（壁打ち）は ɢᴇɴʀᴇ が "negative" のものを表示しない（2026-12-31 まる希望）。
+// talk.json 自体から除外するので、TALKパネル・検索・TAG等のどこにも出ず、
+// 本文・警告画像の取得対象にもならない。
+function isNegativeTalk(properties) {
+  return String(plainText(properties?.["ɢᴇɴʀᴇ"]) ?? "").trim().toLowerCase() === "negative";
+}
+
 // 感想・絵・動画は「最終更新」が空欄のものを非表示にする。
 // パスワード付き・ワンクッション対象でも同じ（判定はパスワード処理より前）。
 // 「投稿日」等で代用しない。TALK（壁打ち）は別DBなので対象外。
@@ -5329,11 +5336,16 @@ const recordLogCandidates = new Map();
     let hiddenNegative = 0;
     let hiddenNoLastUpdated = 0;
     let hiddenSessionStatus = 0;
+    let hiddenTalkNegative = 0;
     const items = rows
       .map((page) => {
         const props = page.properties ?? {};
         if (db.key === "records" && isHiddenSessionStatus(props)) {
           hiddenSessionStatus += 1;
+          return null;
+        }
+        if (db.key === "talk" && isNegativeTalk(props)) {
+          hiddenTalkNegative += 1;
           return null;
         }
         const externalUrl = db.key === "memos" ? getExternalUrl(props) : "";
@@ -5654,6 +5666,9 @@ const recordLogCandidates = new Map();
     if (db.key === "records" && hiddenSessionStatus > 0) {
       console.log(`  → 状態（未着手／進行中 等）のため伏せた ${hiddenSessionStatus} 件`);
     }
+    if (db.key === "talk" && hiddenTalkNegative > 0) {
+      console.log(`  → ɢᴇɴʀᴇ が negative のため伏せた ${hiddenTalkNegative} 件`);
+    }
     if (db.key === "memos" && hiddenNegative > 0) {
       console.log(`  → ⚠️ネガ寄り のため伏せた ${hiddenNegative} 件`);
     }
@@ -5682,7 +5697,7 @@ const recordLogCandidates = new Map();
       hiddenWithoutPassword,
       ...(db.key === "memos" ? { hiddenNegative, hiddenNoLastUpdated } : {}),
       ...(db.key === "records" ? { hiddenSessionStatus } : {}),
-      ...(db.key === "talk" ? { shared: talkShared } : {}),
+      ...(db.key === "talk" ? { shared: talkShared, hiddenTalkNegative } : {}),
     };
     console.log(`  → ${items.length} 件（うちパスワード付き ${summary.databases[db.key].locked} 件、ワンクッション ${summary.databases[db.key].cushion} 件）を data/${db.key}.json に保存`);
   }
@@ -5780,7 +5795,7 @@ const recordLogCandidates = new Map();
   console.log("完了。summary.json を更新しました。");
 }
 
-export { encryptPayload, parsePreEncryptedLog, verifyEncryptedLog, parseCcfoliaJson, parseCcfoliaHtml, parseDodontoHtml, parseTablkHtml, parseHtmlLog, getLogPassword, logFileEntries, logFingerprint, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, buildTopRecords, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, applyMemoExcerpts, memoExcerptFromFlow, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadPeopleBanners, sanitizeLinkUrl, bannerFileUrl, bannerFileUrls, isMaruPostName, displayFields, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
+export { encryptPayload, parsePreEncryptedLog, verifyEncryptedLog, parseCcfoliaJson, parseCcfoliaHtml, parseDodontoHtml, parseTablkHtml, parseHtmlLog, getLogPassword, logFileEntries, logFingerprint, getHint, getExternalUrl, warningKind, fetchPageFlow, fetchTalkFlow, talkFlowText, planBodyFetches, flowImageLocals, fetchPageBodies, BODY_NEW_PER_SYNC, FLOW_VERSION, normalizeSpacers, dedupeDuplicateFlowImages, trimItemForWrite, buildTopRecords, downloadImageTo, buildPcChildRows, extractSongVideoUrl, embedChildRowsInFlow, embedPcChildRows, generatedChildRows, flowChildDbLabels, PC_GENERATED_PANEL_LABELS, pageIconColorName, applyAttributeTagColors, pcStandingIllustration, applyHeroImages, applyPageCoverImages, applyStandingIllustrations, applyPcStickers, buildBubbleFont, applyPcFaceIcons, dropPlaceholderPcCovers, isPlaceholderImageUrl, hasMemoLastUpdated, isNegativeTalk, isHiddenSessionStatus, firstFileUrl, topFileUrl, standingFileUrls, warningImageUrl, downloadWarningImages, WARNING_PROP, migrateExistingImages, resizeImageBuffer, imageSpecForRel, applyMemoCoverBodyMatch, applyMemoExcerpts, memoExcerptFromFlow, fingerprintDiff, downloadDetailCovers, DETAIL_DBS, downloadVideoTo, videoExtFromUrl, flowMediaLocals, isCalloutIconLocal, pageIconOf, downloadPeopleIcons, downloadPeopleBanners, sanitizeLinkUrl, bannerFileUrl, bannerFileUrls, isMaruPostName, displayFields, downloadTagIcons, notionBuiltinIcon, buildLinkTargets, linkRelationIcons, extractTopProfileFlow, findTopProfileImage, fetchTopProfile, selectProfileSupplements, PROFILE_SUPPLEMENT_TITLES, generateShareStubs, shareStubHtml, ogTitleFor, ogBaseRel, parseLinkPreviewHtml, fetchLinkPreview };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch((err) => {
