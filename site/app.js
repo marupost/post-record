@@ -3189,6 +3189,192 @@ function renderLinks(data) {
     : `<p class="you-empty">リンクはまだありません。</p>`;
 }
 
+
+// ---- PCボード（2026-12-31 まる決定 B案）----
+// 配置・一言メモは data/boards.json（リポジトリ管理）。データが空の間は
+// 「一覧／ボード」切替自体を出さず、PC一覧は今まで通り（B案）。
+// 訪問者は閲覧のみ。更新履歴は boards.json の updates（差分生成、
+// scripts/board-diff.mjs 参照）を UPDATEタブとボード左欄に出す。
+const BOARD_KINDS = { add: "追加", move: "移動", memo: "メモ" };
+const BOARD_TPL_COLORS = ["#00A5C3", "#D65468", "#FED435", "#1E8A6E", "#8356C7", "#FA973F", "#D94F8A"];
+let boardsData = null; // {templates:[], updates:[]}
+let boardsPromise = null;
+let boardView = "list"; // "list" | "board"
+let boardActiveTpl = 0;
+
+function boardTemplates() {
+  return (boardsData?.templates ?? []).filter((t) =>
+    t && typeof t.name === "string" && Array.isArray(t.placed) && t.placed.length);
+}
+function boardHasData() { return boardTemplates().length > 0; }
+function boardTplColor(tpl, i) {
+  return /^#[0-9a-f]{6}$/i.test(tpl?.color ?? "") ? tpl.color
+    : BOARD_TPL_COLORS[i % BOARD_TPL_COLORS.length];
+}
+function loadBoards() {
+  if (!boardsPromise) {
+    boardsPromise = (async () => {
+      try {
+        const r = await fetch("data/boards.json", { cache: "no-cache" });
+        if (!r.ok) throw new Error(`boards: ${r.status}`);
+        const v = await r.json();
+        boardsData = {
+          templates: Array.isArray(v?.templates) ? v.templates : [],
+          updates: Array.isArray(v?.updates) ? v.updates : [],
+        };
+      } catch { boardsData = { templates: [], updates: [] }; }
+      syncBoardToggle();
+      if (boardView === "board") renderBoard();
+      if (renderedTabs.has("update")) renderUpdates(data);
+    })();
+  }
+  return boardsPromise;
+}
+function syncBoardToggle() {
+  const host = document.getElementById("pc-board-toggle");
+  if (!host) return;
+  host.hidden = !boardHasData();
+  if (!boardHasData() && boardView !== "list") setBoardView("list");
+}
+function setBoardView(view) {
+  boardView = view === "board" && boardHasData() ? "board" : "list";
+  const section = document.querySelector("#tab-pc .section");
+  if (!section) return;
+  for (const el of section.querySelectorAll(
+    ":scope > .controls, :scope > #pc-chip-panels, :scope > #pc-count, :scope > #pc-list"))
+    el.hidden = boardView === "board";
+  const board = document.getElementById("pc-board");
+  if (board) board.hidden = boardView !== "board";
+  for (const b of document.querySelectorAll("#pc-board-toggle .sub-tab"))
+    b.classList.toggle("active", b.dataset.pcView === boardView);
+  if (boardView === "board") renderBoard();
+}
+function boardPcById(id) { return (data.pc ?? []).find((p) => p.id === id); }
+function boardRecentHtml() {
+  const ups = [...(boardsData?.updates ?? [])]
+    .filter((u) => BOARD_KINDS[u?.kind] && u.date)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 12);
+  if (!ups.length) return "";
+  const rows = ups.map((u) => {
+    const names = (u.names ?? []).filter(Boolean);
+    const what = `${BOARD_KINDS[u.kind]}${names.length > 1 ? ` ${names.length}人` : ""}` +
+      (names.length ? `：${names.join("・")}` : "");
+    return `<div class="board-recent-row"><p class="board-recent-name">${esc(u.board ?? "")}</p>` +
+      `<p class="board-recent-what">${esc(what)}</p>` +
+      `<p class="board-recent-date">${esc(String(u.date).replaceAll("-", "."))}</p></div>`;
+  }).join("");
+  return `<aside class="board-recent"><h3>ボードの最近の更新</h3>${rows}</aside>`;
+}
+function renderBoard() {
+  const host = document.getElementById("pc-board");
+  if (!host || !boardHasData()) return;
+  const tpls = boardTemplates();
+  boardActiveTpl = Math.min(boardActiveTpl, tpls.length - 1);
+  const tpl = tpls[boardActiveTpl];
+  const labels = tpl.labels ?? {};
+  const tabs = tpls.map((t, i) =>
+    `<button type="button" class="sub-tab${i === boardActiveTpl ? " active" : ""}" data-board-tpl="${i}">${esc(t.name)}</button>`).join("");
+  const icons = tpl.placed.map((pl) => {
+    const pc = boardPcById(pl.id);
+    const name = pc?.title || pl.name || "";
+    if (!name) return "";
+    const icon = asString(pc?.display?.iconImage);
+    const color = pc ? pcColor(pc) : "";
+    const memo = String(pl.memo ?? "").trim();
+    const x = Math.max(0, Math.min(100, Number(pl.x) || 0));
+    const y = Math.max(0, Math.min(100, Number(pl.y) || 0));
+    return `<button type="button" class="board-icon" style="left:${x}%;top:${y}%${color ? `;--pc-color:${esc(color)}` : ""}"` +
+      ` data-board-pc="${esc(pl.id)}" data-board-name="${esc(name)}" data-board-memo="${esc(memo)}"` +
+      ` aria-label="${esc(name)}の詳細プロフィールを開く">` +
+      (icon ? `<img src="${esc(icon)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`
+            : `<span class="board-icon-initial">${esc(name.slice(0, 1))}</span>`) +
+      (memo ? `<span class="board-memo-bubble" aria-hidden="true">…</span>` : "") +
+      `</button>`;
+  }).join("");
+  host.innerHTML = `<div class="board-layout">${boardRecentHtml()}<div class="board-main">
+    <div class="sub-tabs board-tpl-tabs" role="tablist" aria-label="ボードの切り替え">${tabs}</div>
+    <div class="board-frame">
+      <span class="board-axis board-axis--top">${esc(labels.top ?? "")}</span>
+      <span class="board-axis board-axis--bottom">${esc(labels.bottom ?? "")}</span>
+      <span class="board-axis board-axis--left">${esc(labels.left ?? "")}</span>
+      <span class="board-axis board-axis--right">${esc(labels.right ?? "")}</span>
+      ${icons}
+    </div>
+    <div class="board-card" hidden></div>
+  </div></div>`;
+  for (const b of host.querySelectorAll("[data-board-tpl]"))
+    b.addEventListener("click", () => { boardActiveTpl = Number(b.dataset.boardTpl); renderBoard(); });
+  bindBoardIcons(host);
+}
+function bindBoardIcons(host) {
+  const card = host.querySelector(".board-card");
+  let tip = document.querySelector(".board-tooltip");
+  if (!tip) {
+    tip = document.createElement("div");
+    tip.className = "board-tooltip"; tip.hidden = true;
+    tip.setAttribute("role", "tooltip");
+    document.body.appendChild(tip);
+  }
+  const hideTip = () => { tip.hidden = true; };
+  const moveTip = (e) => {
+    // カーソルの右上に出し、端では反転。fixed配置なのでclient座標そのまま
+    // （ズーム下でもカーソルと重ならないよう18px離す）。
+    const pad = 18, w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = e.clientX + pad, y = e.clientY - h - pad;
+    if (x + w > innerWidth - 8) x = e.clientX - w - pad;
+    if (y < 8) y = e.clientY + pad;
+    tip.style.left = `${Math.max(8, x)}px`;
+    tip.style.top = `${Math.max(8, y)}px`;
+  };
+  for (const el of host.querySelectorAll(".board-icon")) {
+    const name = el.dataset.boardName, memo = el.dataset.boardMemo;
+    el.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "touch") return;
+      tip.innerHTML = `<strong>${esc(name)}</strong>` +
+        (memo ? `<span>${esc(memo)}</span>` : "");
+      tip.hidden = false; moveTip(e);
+    });
+    el.addEventListener("pointermove", (e) => { if (!tip.hidden) moveTip(e); });
+    el.addEventListener("pointerleave", hideTip);
+    el.addEventListener("click", () => {
+      hideTip();
+      const id = el.dataset.boardPc;
+      if (matchMedia("(hover: none)").matches && card) {
+        // スマホは1タップでカード→「詳細へ」（誤タップ防止）。
+        card.innerHTML = `<strong>${esc(name)}</strong>` +
+          (memo ? `<span>${esc(memo)}</span>` : "") +
+          `<a class="board-card-link" href="#pc/${esc(id)}">詳細へ →</a>`;
+        card.hidden = false;
+      } else {
+        location.hash = `#pc/${id}`;
+      }
+    });
+  }
+}
+// UPDATEタブ用：同じ日・同じボード・同じ種別はまとめて1行、名前・メモ本文なし。
+function boardUpdateEntries() {
+  const groups = new Map();
+  for (const u of boardsData?.updates ?? []) {
+    if (!BOARD_KINDS[u?.kind] || !u.date || !u.board) continue;
+    const key = `${u.date}|${u.board}|${u.kind}`;
+    if (!groups.has(key)) groups.set(key, { ...u, names: [] });
+    groups.get(key).names.push(...(u.names ?? []));
+  }
+  const tpls = boardTemplates();
+  return [...groups.values()].map((u) => {
+    const i = tpls.findIndex((t) => t.name === u.board);
+    return {
+      db: "board", id: `board-${u.date}-${u.board}-${u.kind}`,
+      title: u.board, locked: false, date: u.date,
+      time: updateEntryTime(u.date, u.date), thumb: "", cushion: false,
+      boardKind: u.kind, boardColor: boardTplColor(tpls[i], Math.max(0, i)),
+      chips: `<span class="memo-label memo-label--board">BOARD</span>` +
+        `<span class="memo-label board-kind-chip">${BOARD_KINDS[u.kind]}</span>`,
+      sub: "", color: "",
+    };
+  });
+}
+
 // ---- UPDATEタブ ----
 
 function memoTypeLabels(item) {
@@ -3317,6 +3503,7 @@ function updateEntries(data) {
       });
     }
   }
+  entries.push(...boardUpdateEntries());
   return entries.sort((a, b) =>
     b.time - a.time || b.date.localeCompare(a.date)
     || String(a.title).localeCompare(String(b.title), "ja"));
@@ -3325,11 +3512,15 @@ function updateEntries(data) {
 function updateCardHtml(e) {
   const style = e.color ? ` style="--pc-color:${esc(e.color)}"` : "";
   // TAG は詳細ページが無いので、押すとタグのポップアップを開く。
-  const attrs = e.db === "tags"
+  const attrs = e.db === "board"
+    ? ` data-board-open="1" role="button" title="ボードを見る"`
+    : e.db === "tags"
     ? ` data-tag-popup="${esc(e.title)}" data-tag-id="${esc(e.id)}" role="button" title="タグの説明を見る"`
     : ` data-detail-db="${esc(e.db)}" data-detail-id="${esc(e.id)}"`;
   const tagMarkCls = notionColorClass(e.tagMark === "yougo" ? e.tagSubColor : e.tagIconColor);
-  const thumbInner = e.db === "tags"
+  const thumbInner = e.db === "board"
+    ? `<span class="board-tpl-icon" style="background:${esc(e.boardColor)}" aria-hidden="true">✛</span>`
+    : e.db === "tags"
     ? (e.tagIconLocal
       ? `<img class="update-tl-tag-icon" src="${esc(e.tagIconLocal)}" alt="" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=\'update-tl-tag-mark${tagMarkCls ? ` ${tagMarkCls}` : ""}\' aria-hidden=\'true\'>#</span>'">`
       : e.tagIconEmoji
@@ -7100,12 +7291,14 @@ function renderTab(tab) {
       renderTopProfile();
       break;
     case "update":
+      loadBoards();
       renderUpdates(data);
       break;
     case "session":
       renderSessions(data);
       break;
     case "pc":
+      loadBoards();
       renderPc(data, document.getElementById("pc-search")?.value ?? "", currentPcFilters());
       break;
     case "tag":
@@ -7776,3 +7969,29 @@ function main() {
 }
 
 main();
+
+// PCボード切替の初期化（データが空なら切替自体を出さない＝B案）。
+document.addEventListener("DOMContentLoaded", () => {
+  const section = document.querySelector("#tab-pc .section");
+  const h2 = section?.querySelector("h2");
+  if (!section || !h2) return;
+  const toggle = document.createElement("div");
+  toggle.id = "pc-board-toggle";
+  toggle.className = "sub-tabs pc-view-tabs";
+  toggle.setAttribute("role", "tablist");
+  toggle.setAttribute("aria-label", "一覧とボードの切り替え");
+  toggle.hidden = true;
+  toggle.innerHTML = `<button type="button" class="sub-tab active" data-pc-view="list">一覧</button>` +
+    `<button type="button" class="sub-tab" data-pc-view="board">ボード</button>`;
+  h2.after(toggle);
+  const board = document.createElement("div");
+  board.id = "pc-board"; board.hidden = true;
+  section.appendChild(board);
+  for (const b of toggle.querySelectorAll(".sub-tab"))
+    b.addEventListener("click", () => setBoardView(b.dataset.pcView));
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest?.("[data-board-open]")) return;
+    location.hash = "#pc";
+    loadBoards().then(() => setBoardView("board"));
+  });
+});
