@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T13:49:15.571Z",
+  "generatedAt": "2027-01-01T14:15:00.626Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -53,12 +53,12 @@
     },
     "memos": {
       "name": "感想・絵・動画",
-      "count": 291,
+      "count": 292,
       "locked": 15,
       "cushion": 113,
       "hiddenWithoutPassword": 0,
       "hiddenNegative": 4,
-      "hiddenNoLastUpdated": 8
+      "hiddenNoLastUpdated": 7
     },
     "supplements": {
       "name": "補足所",
@@ -99,18 +99,20 @@
     }
   },
   "bodies": {
-    "total": 4417,
-    "fetched": 0,
+    "total": 4418,
+    "fetched": 1,
     "refetched": 0,
     "kept": 4417,
     "pending": 0,
     "pendingByDb": {},
-    "fetchByDb": {},
+    "fetchByDb": {
+      "memos": 1
+    },
     "refetchPending": 0,
     "failed": 0,
     "pruned": 0,
     "encrypted": 17,
-    "stored": 4434
+    "stored": 4435
   },
   "coverBodyMatch": {
     "checked": 97,
@@ -118,8 +120,8 @@
     "targets": 107
   },
   "memoExcerpts": {
-    "done": 74,
-    "targets": 74
+    "done": 75,
+    "targets": 75
   },
   "standing": {
     "pcs": 343,
@@ -149,7 +151,7 @@
   },
   "pcPanels": {
     "files": 343,
-    "rows": 3408,
+    "rows": 3417,
     "generatedFiles": 4,
     "generatedRows": 32
   },
@@ -161,8 +163,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8980,
-    "totalBytes": 299447070,
+    "scanned": 8983,
+    "totalBytes": 299457970,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
@@ -172,13 +174,13 @@
     "refsUpdated": 0
   },
   "shareStubs": {
-    "total": 3419,
-    "written": 0,
+    "total": 3420,
+    "written": 1,
     "unchanged": 3419,
     "pruned": 0,
-    "ogGenerated": 0,
+    "ogGenerated": 1,
     "ogCached": 3419,
-    "ogBytes": 125642428,
+    "ogBytes": 125686837,
     "ogFailed": 0
   }
 }
