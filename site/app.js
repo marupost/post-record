@@ -8011,3 +8011,67 @@ document.addEventListener("DOMContentLoaded", () => {
     loadBoards().then(() => setBoardView("board"));
   });
 });
+
+// E案（2027-01-02 まる許可）: 下線タブ（.sub-tabs）の選択下線が
+// 220ms で滑って移動する。対象は単一選択の下線タブ群だけ
+// （MEMO・ILLUST種類／タグ・用語／一覧・ボード／ボードのテンプレ）。
+// 多重展開のTAG小分類やフィルターは対象外。
+// まる が明示的に選んだ動きなので reduced-motion でも見えるまま。
+(() => {
+  const lastPos = new Map(); // 再描画されるタブ群（ボードのテンプレ）用
+  const keyOf = (box) => box.getAttribute("aria-label") || box.className;
+  function place(box, animate) {
+    const btn = box.querySelector(".sub-tab.active");
+    const ind = box.querySelector(":scope > .tab-underline-indicator");
+    if (!btn || !ind || !btn.offsetWidth) return;
+    const x = btn.offsetLeft, w = btn.offsetWidth;
+    const y = btn.offsetTop + btn.offsetHeight - 3;
+    const prev = lastPos.get(keyOf(box));
+    if (animate && prev && (prev.x !== x || prev.w !== w || prev.y !== y)) {
+      // 再描画直後でも前の位置から滑らせる
+      ind.style.transition = "none";
+      ind.style.transform = `translate(${prev.x}px,${prev.y}px)`;
+      ind.style.width = `${prev.w}px`;
+      void ind.offsetWidth;
+      ind.style.transition = "";
+    }
+    ind.style.transform = `translate(${x}px,${y}px)`;
+    ind.style.width = `${w}px`;
+    lastPos.set(keyOf(box), { x, y, w });
+    if (!box.classList.contains("has-tab-indicator"))
+      box.classList.add("has-tab-indicator");
+    if (!box.classList.contains("tab-indicator-ready"))
+      setTimeout(() => box.classList.add("tab-indicator-ready"), 0);
+  }
+  function enhance(box) {
+    if (box.dataset.tabIndicator) { place(box, true); return; }
+    box.dataset.tabIndicator = "1";
+    const ind = document.createElement("span");
+    ind.className = "tab-underline-indicator";
+    ind.setAttribute("aria-hidden", "true");
+    box.appendChild(ind);
+    place(box, true);
+    new MutationObserver(() => place(box, true))
+      .observe(box, { attributes: true, attributeFilter: ["class"], subtree: true });
+    new ResizeObserver(() => place(box, false)).observe(box);
+    // 非表示パネル内では幅が取れないので、見えた時に置き直す
+    new IntersectionObserver((es) => { if (es[0].isIntersecting) place(box, false); }).observe(box);
+  }
+  let scanQueued = false;
+  function scan() {
+    if (scanQueued) return;
+    scanQueued = true;
+    setTimeout(() => {
+      scanQueued = false;
+      document.querySelectorAll(".sub-tabs").forEach(enhance);
+    }, 0);
+  }
+  document.addEventListener("DOMContentLoaded", () => {
+    scan();
+    // 後から生えるタブ群（ボード切替・テンプレ）も拾う
+    new MutationObserver(() => scan())
+      .observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("resize", scan);
+    document.fonts?.ready.then(scan);
+  });
+})();

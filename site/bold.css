@@ -1922,8 +1922,6 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
   order:3;flex:none;font-weight:900;font-size:1.05em;line-height:1;
   color:var(--profile-heading,var(--profile-color,#8356C7));
 }
-.profile-dialog .profile-heading-toggle-mark::before{content:"＋"}
-.profile-dialog .profile-heading-toggle[open] .profile-heading-toggle-mark::before{content:"−"}
 .profile-dialog .profile-heading-label:hover .profile-heading-label-text{filter:brightness(1.07)}
 .profile-dialog .profile-heading-label:focus-visible{
   outline:3px solid var(--bold-mustard,#FED435);outline-offset:2px;
@@ -2246,3 +2244,49 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
   .board-icon{width:40px;height:40px}
 }
 #tab-pc [hidden]{display:none!important}
+
+/* ---- ささやかスマートアニメーション M・E（2027-01-02 まる許可）----
+ * M: プロフィール見出しの＋が回って−になる（200ms）。
+ * E: 下線タブ（.sub-tabs）の選択下線が滑って移動する（220ms、
+ *    app.js のインジケーターが位置を付ける）。
+ * どちらも まる が明示的に選んだ動きなので、reduced-motion 環境でも
+ * 見えるままにする（ blanket な transition:none は入れない）。 */
+
+/* M: ＋/− は文字ではなく2本の棒で描き、縦棒が90°回って横棒に
+ * 重なることで−になる。色は従来通りタブ色（currentColor）。 */
+.profile-dialog .profile-heading-toggle-mark{
+  position:relative;width:.8em;height:.8em;
+}
+.profile-dialog .profile-heading-toggle-mark::before,
+.profile-dialog .profile-heading-toggle-mark::after{
+  content:"";position:absolute;
+  background:currentColor;border-radius:1px;
+  transition:transform .2s ease;
+}
+.profile-dialog .profile-heading-toggle-mark::before{
+  left:0;top:calc(50% - .075em);width:100%;height:.15em;
+}
+.profile-dialog .profile-heading-toggle-mark::after{
+  left:calc(50% - .075em);top:0;width:.15em;height:100%;
+  transform:rotate(0deg);
+}
+.profile-dialog .profile-heading-toggle[open] .profile-heading-toggle-mark::after{
+  transform:rotate(90deg);
+}
+
+/* E: 下線タブの滑るインジケーター。JS が付いた時だけ元の
+ * 選択下線（border-bottom）を消してインジケーターに任せる。
+ * JS 無効・非対応時は従来の下線がそのまま出る。 */
+.sub-tabs{position:relative}
+.sub-tabs .tab-underline-indicator{
+  position:absolute;left:0;top:0;height:3px;width:0;
+  background:var(--accent,var(--bold-coral));
+  pointer-events:none;opacity:0;
+}
+.sub-tabs.has-tab-indicator .tab-underline-indicator{opacity:1}
+.sub-tabs.has-tab-indicator.tab-indicator-ready .tab-underline-indicator{
+  transition:transform .22s ease,width .22s ease;
+}
+html[data-filter="underline"] .sub-tabs.has-tab-indicator .sub-tab.active{
+  border-bottom-color:transparent;
+}
