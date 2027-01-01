@@ -1690,7 +1690,9 @@ function pcIconHtml(p, selected) {
   const src = p.locked ? "" : asString(p.display?.iconImage);
   const color = pcColor(p);
   const style = color ? ` style="--pc-color:${esc(color)};--on-selected:${checkTextColor(color)}"` : "";
-  return `<button type="button" class="pc-icon${selected ? " pc-icon--selected" : ""}" data-pc-icon="${esc(p.id)}"${style}
+  const sys = asArray(p.display?.system).join(" / ");
+  const num = pcSortValue(p);
+  return `<button type="button" class="pc-icon${selected ? " pc-icon--selected" : ""}" data-pc-icon="${esc(p.id)}" data-system="${esc(sys)}" data-idno="${Number.isNaN(num) ? "---" : String(num).padStart(3, "0")}"${style}
       aria-pressed="${selected ? "true" : "false"}" title="${esc(latexPlainText(p.title))}">
     ${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'pc-icon-none',textContent:'?'}))">` : `<span class="pc-icon-none">?</span>`}
     <span class="pc-icon-name">${lockedTitleHtml(p.title, p.locked)}</span>

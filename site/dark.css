@@ -1,0 +1,194 @@
+/* POST LOG ダーク完全別UI（2027-01-02 まる承認・合言葉ゲート付き確認中）
+ * F混合システム × D蛍光ライム色味。ライト（data-theme="light"）には
+ * 一切効かないよう全規則を :root:not([data-theme="light"]) に限定。
+ * 見出し=Noto Sans JP 900 / 本文=BIZ UDPGothic（どちらも本番読込済み）。
+ * PCタブ=F IDカード型・明グレー地 #c9ccd1（SYSTEM/ID NO./バーコード）。
+ * アニメーションはカードだけCホログラム入口1回（点滅+スキャンライン+シアン）。 */
+:root:not([data-theme="light"]){
+  --dk-bg:#0e1012; --dk-panel:#161616; --dk-panel2:#1d2024;
+  --dk-lime:#c8ff00; --dk-cyan:#35d3e8; --dk-text:#e9ebed;
+  --dk-muted:#9aa3ad; --dk-line:#3a3f47; --dk-id:#c9ccd1;
+}
+:root:not([data-theme="light"]) body{
+  background:
+    linear-gradient(rgb(200 255 0 / .045) 1px,transparent 1px),
+    linear-gradient(90deg,rgb(53 211 232 / .04) 1px,transparent 1px),
+    var(--dk-bg) !important;
+  background-size:48px 48px,48px 48px,auto !important;
+  color:var(--dk-text);
+  font-family:"BIZ UDPGothic",sans-serif;
+}
+/* ライトのモチーフ・格子装飾はダークでは出さない */
+:root:not([data-theme="light"]) .edge-motifs,
+:root:not([data-theme="light"]) .top-sticker{display:none !important}
+
+/* ---- 左レール（小さいアイコン版 00 TOP〜08 LINK） ---- */
+:root:not([data-theme="light"]) .site-header{
+  position:fixed !important; inset:0 auto 0 0; width:72px; z-index:60;
+  background:#101214 !important; border-right:1px solid var(--dk-line);
+}
+:root:not([data-theme="light"]) .header-bar{
+  flex-direction:column !important; align-items:stretch !important;
+  height:100%; padding:10px 0 !important; gap:14px !important;
+}
+:root:not([data-theme="light"]) .header-bar .eyebrow{
+  background:var(--dk-lime); color:#111; font-family:"Noto Sans JP",sans-serif;
+  font-weight:900; font-size:13px !important; text-align:center;
+  padding:8px 2px; clip-path:polygon(0 0,100% 0,100% 72%,78% 100%,0 100%);
+}
+:root:not([data-theme="light"]) .header-bar .pc-note{display:none !important}
+:root:not([data-theme="light"]) .site-header .nav{
+  flex-direction:column !important; gap:2px !important; overflow:visible !important;
+}
+:root:not([data-theme="light"]) .site-header .nav a{
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  padding:8px 2px !important; font-size:9px !important; letter-spacing:.08em;
+  color:var(--dk-muted) !important; background:none !important;
+  border-left:3px solid transparent; border-radius:0 !important;
+  font-family:"Noto Sans JP",sans-serif; font-weight:900;
+}
+:root:not([data-theme="light"]) .site-header .nav a::before{
+  font-size:16px; line-height:1; font-weight:400;
+}
+:root:not([data-theme="light"]) .nav a[data-tab="top"]::before{content:"⌂"}
+:root:not([data-theme="light"]) .nav a[data-tab="update"]::before{content:"↻"}
+:root:not([data-theme="light"]) .nav a[data-tab="session"]::before{content:"▣"}
+:root:not([data-theme="light"]) .nav a[data-tab="pc"]::before{content:"◆"}
+:root:not([data-theme="light"]) .nav a[data-tab="tag"]::before{content:"#"}
+:root:not([data-theme="light"]) .nav a[data-tab="memo"]::before{content:"☰"}
+:root:not([data-theme="light"]) .nav a[data-tab="you"]::before{content:"◎"}
+:root:not([data-theme="light"]) .nav a[data-tab="link"]::before{content:"↗"}
+:root:not([data-theme="light"]) .site-header .nav a.active{
+  color:var(--dk-lime) !important; border-left-color:var(--dk-lime);
+  background:linear-gradient(90deg,rgb(200 255 0 / .16),transparent) !important;
+}
+:root:not([data-theme="light"]) .header-right{
+  margin-top:auto; flex-direction:column !important; align-items:center; gap:10px;
+}
+:root:not([data-theme="light"]) main.wrap,
+:root:not([data-theme="light"]) .site-footer{margin-left:72px !important}
+:root:not([data-theme="light"]) .site-footer{
+  background:#101214 !important; color:var(--dk-muted) !important;
+  border-top:1px solid var(--dk-line);
+}
+
+/* ---- 見出し Aフレーム ---- */
+:root:not([data-theme="light"]) .section > h2,
+:root:not([data-theme="light"]) .tab-panel h2{
+  font-family:"Noto Sans JP",sans-serif; font-weight:900; color:var(--dk-text);
+  border-top:3px solid var(--dk-lime); padding-top:10px; letter-spacing:.04em;
+}
+:root:not([data-theme="light"]) .section-ja{color:var(--dk-lime)}
+
+/* ---- カード共通 + Cホログラム入口（カードだけ・1回） ---- */
+@keyframes dk-holo{
+  0%{opacity:0; filter:brightness(2.2) hue-rotate(40deg)}
+  18%{opacity:.55} 32%{opacity:.25} 48%{opacity:.9}
+  62%{opacity:.6} 100%{opacity:1; filter:none}
+}
+:root:not([data-theme="light"]) :is(.session-card,.memo-card,.tag-card,.you-card,.update-pc-card,.card){
+  animation:dk-holo .55s steps(1,end) 1;
+  border-radius:0 !important; box-shadow:none !important;
+  background:var(--dk-panel) !important; color:var(--dk-text) !important;
+}
+/* SESSION=A二重枠（ライム）・下タグなし想定の見た目 */
+:root:not([data-theme="light"]) .session-card{
+  border:1px solid var(--dk-lime) !important;
+  outline:1px solid rgb(200 255 0 / .35); outline-offset:3px;
+  clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);
+}
+/* MEMO/TAG/YOU/LINK=Bデータ帯 */
+:root:not([data-theme="light"]) :is(.memo-card,.tag-card,.you-card){
+  border:1px solid var(--dk-line) !important;
+  border-left:6px solid var(--dk-lime) !important;
+}
+/* TOP/UPDATE=Cプレート */
+:root:not([data-theme="light"]) #tab-top .update-pc-card,
+:root:not([data-theme="light"]) #tab-update .update-pc-card{
+  border-top:8px solid var(--dk-lime) !important;
+  border:1px solid var(--dk-line);
+}
+/* ILLUST/詳細=D切り欠き */
+:root:not([data-theme="light"]) .illust-mosaic > *,
+:root:not([data-theme="light"]) .pc-float-card{
+  clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px));
+  background:var(--dk-panel2) !important; color:var(--dk-text) !important;
+}
+:root:not([data-theme="light"]) :is(input[type="search"],input[type="text"],select){
+  background:#101214 !important; color:var(--dk-text) !important;
+  border:1px solid var(--dk-line) !important; border-radius:0 !important;
+}
+:root:not([data-theme="light"]) :is(button,.badge,.session-tag,.memo-label){
+  border-radius:0 !important;
+}
+:root:not([data-theme="light"]) a{color:var(--dk-cyan)}
+
+/* ---- PCタブ F IDカード（明グレー A） ---- */
+:root:not([data-theme="light"]) .pc-icon-grid{gap:10px !important}
+:root:not([data-theme="light"]) .pc-icon{
+  position:relative; background:var(--dk-id) !important; color:#161616 !important;
+  border:1px solid #878e97 !important; border-radius:2px !important;
+  padding:22px 8px 26px !important; box-shadow:none !important;
+  animation:dk-holo .55s steps(1,end) 1;
+}
+:root:not([data-theme="light"]) .pc-icon::before{
+  content:"POST LOG ID " attr(data-idno) "  " attr(data-system);
+  position:absolute; inset:0 0 auto 0; height:16px; padding:2px 6px;
+  background:var(--dk-lime); color:#111; font-size:9px; font-weight:900;
+  letter-spacing:.06em; text-align:left; white-space:nowrap; overflow:hidden;
+}
+:root:not([data-theme="light"]) .pc-icon::after{
+  content:""; position:absolute; left:8px; right:8px; bottom:6px; height:12px;
+  background:repeating-linear-gradient(90deg,#161616 0 2px,transparent 2px 5px,#161616 5px 6px,transparent 6px 10px);
+}
+:root:not([data-theme="light"]) .pc-icon-name{
+  color:#161616 !important; font-family:"Noto Sans JP",sans-serif; font-weight:900;
+}
+:root:not([data-theme="light"]) .pc-icon--selected{
+  outline:3px solid var(--dk-lime) !important; outline-offset:2px;
+}
+:root:not([data-theme="light"]) .pc-preview{
+  background:var(--dk-panel) !important; color:var(--dk-text) !important;
+  border:1px solid var(--dk-lime) !important; border-radius:0 !important;
+}
+
+/* ---- 合言葉ゲート ---- */
+.dk-gate{position:fixed; inset:0; z-index:200; display:grid; place-items:center;
+  background:rgb(8 10 11 / .94); padding:20px}
+.dk-gate-box{background:#161616; color:#e9ebed; border:1px solid #c8ff00;
+  outline:1px solid rgb(200 255 0 / .35); outline-offset:4px;
+  padding:28px; width:min(420px,100%); font-family:"BIZ UDPGothic",sans-serif}
+.dk-gate-box h2{font-family:"Noto Sans JP",sans-serif; font-weight:900; margin:0 0 6px}
+.dk-gate-box p{color:#9aa3ad; margin:0 0 18px; font-size:13px; letter-spacing:.08em}
+.dk-gate-box label{display:block; font-size:13px; margin-bottom:14px}
+.dk-gate-box input{display:block; width:100%; margin-top:6px; padding:12px;
+  background:#0e1012; color:#e9ebed; border:1px solid #3a3f47; font-size:16px}
+.dk-gate-actions{display:flex; gap:10px; justify-content:flex-end}
+.dk-gate-actions button{padding:10px 18px; border:1px solid #3a3f47;
+  background:#22262b; color:#e9ebed; cursor:pointer; font-weight:700}
+.dk-gate-actions .dk-gate-ok{background:#c8ff00; color:#111; border-color:#c8ff00}
+.dk-gate-error{color:#ff7a90 !important; min-height:1.4em; margin:0 0 10px !important}
+
+/* ---- 390px 下ドック ---- */
+@media (max-width:640px){
+  :root:not([data-theme="light"]) .site-header{
+    inset:auto 0 0 0; width:auto; border-right:0; border-top:1px solid var(--dk-line);
+  }
+  :root:not([data-theme="light"]) .header-bar{
+    flex-direction:row !important; padding:4px 6px !important; gap:4px !important;
+  }
+  :root:not([data-theme="light"]) .header-bar .eyebrow{display:none !important}
+  :root:not([data-theme="light"]) .site-header .nav{
+    flex-direction:row !important; flex:1; justify-content:space-between;
+  }
+  :root:not([data-theme="light"]) .site-header .nav a{
+    padding:5px 3px !important; font-size:8px !important; border-left:0;
+    border-top:3px solid transparent;
+  }
+  :root:not([data-theme="light"]) .site-header .nav a::before{font-size:15px}
+  :root:not([data-theme="light"]) .site-header .nav a.active{border-top-color:var(--dk-lime)}
+  :root:not([data-theme="light"]) .header-right{margin-top:0; flex-direction:row !important}
+  :root:not([data-theme="light"]) main.wrap,
+  :root:not([data-theme="light"]) .site-footer{margin-left:0 !important}
+  :root:not([data-theme="light"]) body{padding-bottom:64px}
+}

@@ -7926,12 +7926,70 @@ function bindThemeToggle() {
     btn.setAttribute("aria-pressed", String(light));
   };
   sync();
-  btn.addEventListener("click", () => {
-    const light = document.documentElement.dataset.theme !== "light";
-    if (light) document.documentElement.dataset.theme = "light";
-    else delete document.documentElement.dataset.theme;
+  // ダーク新UIは確認中のため合言葉ゲート付き（2027-01-02 まる決定 E案）。
+  // ライトは今まで通り誰でも見られる。合言葉そのものは置かず、
+  // SHA-256 ハッシュだけを照合する（静的サイトのため完全な非公開では
+  // ないことは、まる了承済み）。一度通ればそのタブの間は再入力なし。
+  const DK_HASH = "d6a58d2835c04dc59f587b03084245d311605658042bf65c3547d3826ea4ce7c";
+  const dkUnlocked = () => {
+    try { return sessionStorage.getItem("postlog-dark-unlocked") === "1"; }
+    catch (e) { return false; }
+  };
+  const toDark = () => {
+    delete document.documentElement.dataset.theme;
     try { localStorage.removeItem("post-record-theme"); } catch (e) {}
     sync();
+  };
+  const askDarkPassphrase = () => {
+    document.querySelector(".dk-gate")?.remove();
+    const gate = document.createElement("div");
+    gate.className = "dk-gate";
+    gate.innerHTML = `<form class="dk-gate-box" role="dialog" aria-modal="true" aria-label="ダークモードの合言葉">
+      <h2>DARK MODE</h2>
+      <p>POST LOG // DARK SYSTEM — 合言葉を入力してね</p>
+      <label>合言葉 <input type="text" autocomplete="off" autocapitalize="none"
+        autocorrect="off" spellcheck="false" placeholder="合言葉を入力" required></label>
+      <p class="dk-gate-error" aria-live="polite"></p>
+      <div class="dk-gate-actions">
+        <button type="button" class="dk-gate-cancel">やめる</button>
+        <button type="submit" class="dk-gate-ok">開く</button>
+      </div></form>`;
+    document.body.appendChild(gate);
+    const input = gate.querySelector("input");
+    const error = gate.querySelector(".dk-gate-error");
+    input.focus();
+    gate.querySelector(".dk-gate-cancel").addEventListener("click", () => gate.remove());
+    gate.addEventListener("click", (e) => { if (e.target === gate) gate.remove(); });
+    gate.querySelector("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const value = input.value.normalize("NFC").trim();
+      try {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+        const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+        if (hex === DK_HASH) {
+          try { sessionStorage.setItem("postlog-dark-unlocked", "1"); } catch (err) {}
+          gate.remove();
+          toDark();
+        } else {
+          error.textContent = "合言葉が違うみたい。もう一度どうぞ。";
+          input.select();
+        }
+      } catch (err) {
+        error.textContent = "この環境では確認できなかったよ。";
+      }
+    });
+  };
+  btn.addEventListener("click", () => {
+    const toLight = document.documentElement.dataset.theme !== "light";
+    if (toLight) {
+      document.documentElement.dataset.theme = "light";
+      try { localStorage.removeItem("post-record-theme"); } catch (e) {}
+      sync();
+    } else if (dkUnlocked()) {
+      toDark();
+    } else {
+      askDarkPassphrase();
+    }
   });
 }
 
