@@ -291,3 +291,259 @@
   :root:not([data-theme="light"]) .site-header .nav a::after{font-size:7px}
   :root:not([data-theme="light"]) .header-right{max-width:none}
 }
+
+/* ==== 2027-01-02 v3: 見本 dark-pc-f-grey-mock にレイアウトごと合わせる ====
+ * 前版は色替えだけで各タブの形式がライトのままだった（まる指摘）。
+ * dark.js が注入する .dk-* と合わせ、見出し/ステータス/カード形式/
+ * PC IDカードをモックの寸法・配置で再現する。ライトには効かない。 */
+:root[data-theme="light"] .dk-only{display:none !important}
+:root:not([data-theme="light"]){--dk-bg:#0a0b0c;--dk-panel:#24272b;--dk-line:#343a41}
+:root:not([data-theme="light"]) body{
+  background:linear-gradient(90deg,rgb(200 255 0/.03) 1px,transparent 1px),
+    linear-gradient(rgb(255 255 255/.022) 1px,transparent 1px),#0a0b0c !important;
+  background-size:56px 56px !important;
+}
+:root:not([data-theme="light"]) main.wrap{
+  margin-left:72px !important; max-width:none !important; width:auto !important;
+  padding:0 34px 46px !important; box-sizing:border-box;
+}
+:root:not([data-theme="light"]) .site-footer{margin-left:72px !important}
+:root:not([data-theme="light"]) .tab-panel .section{padding-top:22px !important;background:none !important;border:0 !important}
+/* ステータスバー */
+:root:not([data-theme="light"]) .dk-status{
+  display:flex;justify-content:space-between;gap:16px;padding:12px 0;
+  border-bottom:1px solid var(--dk-line);
+  font:700 10px "Noto Sans JP",sans-serif;letter-spacing:2px;color:#939ca5;
+}
+:root:not([data-theme="light"]) .dk-status .dk-y{color:var(--dk-lime)}
+/* 見出し Aフレーム（モック .head） */
+:root:not([data-theme="light"]) .dk-head{
+  position:relative;margin-bottom:22px;border-top:3px solid var(--dk-lime);
+  padding-top:16px;padding-left:26px;
+}
+:root:not([data-theme="light"]) .dk-head::before{
+  content:"";position:absolute;left:0;top:16px;bottom:4px;width:12px;
+  background:repeating-linear-gradient(135deg,var(--dk-lime) 0 10px,#111 10px 20px);
+}
+:root:not([data-theme="light"]) .dk-head::after{
+  content:"01_ FRAME / LIME MODULE";position:absolute;top:-11px;left:0;
+  background:#0a0b0c;padding-right:12px;
+  font:900 11px "Noto Sans JP",sans-serif;letter-spacing:3px;color:var(--dk-lime);
+}
+:root:not([data-theme="light"]) .dk-kicker{font:700 11px "Noto Sans JP",sans-serif;letter-spacing:4px;color:var(--dk-lime)}
+:root:not([data-theme="light"]) .dk-h1{
+  font:900 54px/1.02 "Noto Sans JP",sans-serif;letter-spacing:1px;
+  margin:6px 0 4px;color:#eceff0;
+}
+:root:not([data-theme="light"]) .dk-h1 .dk-out{color:transparent;-webkit-text-stroke:1.5px var(--dk-lime)}
+:root:not([data-theme="light"]) .dk-jp{color:#9aa3ad;font-size:13px}
+:root:not([data-theme="light"]) .dk-spec{
+  margin-top:14px;font:700 10px "Noto Sans JP",sans-serif;letter-spacing:2px;color:#cfd6dd;
+  border:1px solid var(--dk-lime);border-left:10px solid var(--dk-lime);
+  padding:8px 12px;width:max-content;max-width:100%;box-sizing:border-box;
+}
+/* 元の小さい見出しはダークでは出さない（dk-head が代わり） */
+:root:not([data-theme="light"]) .tab-panel > .section > h2,
+:root:not([data-theme="light"]) .tab-panel .list-head > h2{display:none !important}
+:root:not([data-theme="light"]) .tab-panel .list-head{
+  display:flex;justify-content:flex-end;align-items:center;gap:14px;margin:0 0 12px;
+}
+/* ツール行（検索・チップ）モック .tools */
+:root:not([data-theme="light"]) .tab-panel .controls{
+  display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 20px !important;
+  background:none !important;border:0 !important;padding:0 !important;
+}
+:root:not([data-theme="light"]) .tab-panel .search{flex:0 1 300px}
+:root:not([data-theme="light"]) .tab-panel .search input{
+  width:100% !important;background:#0e1012 !important;border:1px solid #3a3f47 !important;
+  color:#fff !important;padding:11px 14px !important;font-size:13px;border-radius:0 !important;
+}
+:root:not([data-theme="light"]) :is(.pc-filter-reset,.sub-tab,.session-view-btn){
+  background:none !important;border:1px solid #3a3f47 !important;color:#aeb6bf !important;
+  padding:8px 13px !important;font-size:12px;border-radius:0 !important;box-shadow:none !important;
+}
+:root:not([data-theme="light"]) :is(.sub-tab.active,.session-view-btn.active){
+  background:var(--dk-lime) !important;color:#111 !important;border-color:var(--dk-lime) !important;font-weight:700;
+}
+:root:not([data-theme="light"]) .count{font:700 11px "Noto Sans JP",sans-serif;color:#939ca5;letter-spacing:2px}
+/* 左レール: ロゴP・番号（06はILLUST=MEMO内、YOU07/LINK08） */
+:root:not([data-theme="light"]) .header-bar .eyebrow{
+  width:36px;height:36px;margin:0 auto 8px;padding:0 !important;
+  display:grid;place-items:center;font-size:0 !important;
+}
+:root:not([data-theme="light"]) .header-bar .eyebrow::after{content:"P";font-size:16px;font-weight:900;color:#111}
+:root:not([data-theme="light"]) .nav a[data-tab="session"]::before{content:"▦"}
+:root:not([data-theme="light"]) .nav a[data-tab="pc"]::before{content:"◉"}
+:root:not([data-theme="light"]) .nav a[data-tab="memo"]::after{content:"05 MEMO"}
+:root:not([data-theme="light"]) .nav a[data-tab="you"]::after{content:"07 YOU"}
+:root:not([data-theme="light"]) .nav a[data-tab="link"]::after{content:"08 LINK"}
+/* SESSION = A二重枠グリッド・下タグなし */
+:root:not([data-theme="light"]) .session-grid{
+  display:grid !important;grid-template-columns:repeat(auto-fill,minmax(270px,1fr)) !important;gap:18px !important;
+}
+:root:not([data-theme="light"]) .session-card{
+  position:relative;background:#111315 !important;border:2px solid var(--dk-lime) !important;
+  outline:1px solid rgb(200 255 0/.45);outline-offset:4px;margin:5px;
+  clip-path:none !important;padding:22px 18px 24px !important;text-align:left;
+}
+:root:not([data-theme="light"]) .session-card::before{
+  content:attr(data-dk-ref);position:absolute;top:-11px;left:14px;background:var(--dk-lime);
+  color:#111;font:900 9px "Noto Sans JP",sans-serif;letter-spacing:2px;padding:3px 9px;z-index:2;
+}
+:root:not([data-theme="light"]) .session-card::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:7px;
+  background:repeating-linear-gradient(45deg,var(--dk-lime) 0 9px,#111 9px 18px);
+}
+:root:not([data-theme="light"]) .session-cover{height:104px !important;position:relative;overflow:hidden;background:#17191c;margin-bottom:10px}
+:root:not([data-theme="light"]) .session-cover img{width:100%;height:100%;object-fit:cover}
+:root:not([data-theme="light"]) .session-title{font-size:17px !important;line-height:1.45;margin:6px 0 !important}
+:root:not([data-theme="light"]) .session-tags{display:none !important}
+:root:not([data-theme="light"]) .session-rows{color:#939ca5;font-size:12px;line-height:1.8}
+/* MEMO/TAG/YOU/LINK = Bデータ帯（1列・輪郭番号・バーコード） */
+:root:not([data-theme="light"]) #memo-list.cards,
+:root:not([data-theme="light"]) .you-card-grid,
+:root:not([data-theme="light"]) .link-card-grid{
+  display:block !important;border-top:1px solid #3a3f47;
+}
+:root:not([data-theme="light"]) :is(.memo-card,.you-card,.link-card){
+  position:relative;display:grid !important;grid-template-columns:64px 1fr auto;gap:18px;
+  align-items:center;background:#0c0d0e !important;border:0 !important;
+  border-bottom:1px solid #3a3f47 !important;padding:14px 16px 14px 0 !important;
+  clip-path:none !important;text-align:left;width:auto !important;
+}
+:root:not([data-theme="light"]) :is(.memo-card,.you-card,.link-card)::before{
+  content:attr(data-dk-idx);font:900 26px "Noto Sans JP",sans-serif;color:transparent;
+  -webkit-text-stroke:1.2px var(--dk-lime);text-align:center;
+}
+:root:not([data-theme="light"]) :is(.memo-card,.you-card,.link-card)::after{
+  content:"";width:150px;height:22px;align-self:center;
+  background:repeating-linear-gradient(90deg,#e9ebed 0 2px,transparent 2px 5px,#e9ebed 5px 6px,transparent 6px 11px,#e9ebed 11px 14px,transparent 14px 17px);
+}
+:root:not([data-theme="light"]) .memo-card h3{font-size:17px !important;margin:0 0 4px !important}
+:root:not([data-theme="light"]) .memo-index-tabs,
+:root:not([data-theme="light"]) .memo-card-hover-detail{display:none !important}
+:root:not([data-theme="light"]) .memo-card-excerpt{color:#939ca5 !important;font-size:12px;line-height:1.8}
+/* TOP/UPDATE = Cプレート */
+:root:not([data-theme="light"]) .update-tl-cards{
+  display:grid !important;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px;
+}
+:root:not([data-theme="light"]) :is(.update-tl-card,.hero-card,.update-pc-card){
+  position:relative;background:#111315 !important;border:1px solid #3a3f47 !important;
+  padding:0 18px 24px !important;clip-path:none !important;overflow:hidden;text-align:left;
+}
+:root:not([data-theme="light"]) .update-tl-card::before{
+  content:attr(data-dk-ref);display:block;margin:0 -18px 14px;background:var(--dk-lime);
+  color:#111;font:900 10px "Noto Sans JP",sans-serif;letter-spacing:3px;padding:7px 14px;
+}
+:root:not([data-theme="light"]) :is(.update-tl-card,.hero-card)::after{
+  content:"";position:absolute;left:0;bottom:0;width:46%;height:8px;
+  background:repeating-linear-gradient(45deg,var(--dk-lime) 0 10px,#111 10px 20px);
+}
+/* ILLUST = D切り欠きモザイク */
+:root:not([data-theme="light"]) .illust-tile{
+  clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,26px 100%,0 calc(100% - 26px)) !important;
+  background:#24272b !important;
+}
+/* PC = F IDカード管理台帳（明グレーA）— プレビュー半々をやめる */
+:root:not([data-theme="light"]) .dk-registry{
+  display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  border:1px solid var(--dk-lime);border-left:12px solid var(--dk-lime);
+  background:#0e1012;padding:10px 14px;margin:0 0 16px;
+  font:700 10px "Noto Sans JP",sans-serif;letter-spacing:2px;color:#cfd6dd;
+}
+:root:not([data-theme="light"]) .dk-registry b{color:var(--dk-lime)}
+:root:not([data-theme="light"]) #tab-pc .pc-select{display:block !important}
+:root:not([data-theme="light"]) #tab-pc .pc-select-head{display:none !important}
+:root:not([data-theme="light"]) #tab-pc .pc-preview{display:none !important}
+:root:not([data-theme="light"]) #tab-pc .pc-preview.dk-show-preview{
+  display:block !important;position:fixed;right:18px;bottom:18px;z-index:80;
+  width:min(380px,90vw);max-height:80vh;overflow:auto;background:#161616 !important;
+  border:2px solid var(--dk-lime) !important;padding:18px;
+}
+:root:not([data-theme="light"]) #tab-pc .pc-icon-scroll{max-height:none !important;overflow:visible !important}
+:root:not([data-theme="light"]) #tab-pc .pc-icon-grid{
+  display:grid !important;grid-template-columns:repeat(auto-fill,minmax(300px,1fr)) !important;gap:16px !important;
+}
+:root:not([data-theme="light"]) #tab-pc .pc-icon.dk-badge{
+  display:block !important;width:auto !important;height:auto !important;
+  background:#c9ccd1 !important;color:#161616 !important;border:0 !important;
+  padding:0 !important;text-align:left;cursor:pointer;position:relative;
+  clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);
+  outline:2px solid transparent;outline-offset:3px;
+  transition:transform .18s,outline-color .18s;animation:dk-holo .55s steps(1,end) 1;
+}
+:root:not([data-theme="light"]) #tab-pc .pc-icon.dk-badge::before,
+:root:not([data-theme="light"]) #tab-pc .pc-icon.dk-badge::after{content:none !important}
+:root:not([data-theme="light"]) #tab-pc .pc-icon.dk-badge:hover{transform:translateY(-3px);outline-color:var(--dk-lime)}
+:root:not([data-theme="light"]) .dk-badge-head{
+  background:var(--dk-lime);padding:7px 12px;display:flex;justify-content:space-between;align-items:center;
+  font:900 11px "Noto Sans JP",sans-serif;letter-spacing:2px;color:#161616;
+}
+:root:not([data-theme="light"]) .dk-badge-head i{width:42px;height:7px;border:2px solid #161616;border-radius:99px;background:#c9ccd1}
+:root:not([data-theme="light"]) .dk-badge-in{display:grid;grid-template-columns:86px 1fr;gap:14px;padding:12px}
+:root:not([data-theme="light"]) .dk-badge-photo{position:relative;overflow:hidden;background:#181c20;min-height:104px;display:block}
+:root:not([data-theme="light"]) .dk-badge-photo img{width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0}
+:root:not([data-theme="light"]) .dk-badge-photo em{
+  position:absolute;left:0;top:0;z-index:2;border:15px solid transparent;
+  border-left-color:var(--dk-lime);border-top-color:var(--dk-lime);
+}
+:root:not([data-theme="light"]) .dk-badge-none{
+  display:grid;place-items:center;height:100%;min-height:104px;
+  font:900 34px "Noto Sans JP",sans-serif;color:#69727d;
+}
+:root:not([data-theme="light"]) .dk-badge-main{display:block;min-width:0}
+:root:not([data-theme="light"]) .dk-badge-name{
+  display:block;font:900 19px/1.3 "Noto Sans JP",sans-serif;color:#161616;margin:0 0 6px;
+  overflow-wrap:anywhere;
+}
+:root:not([data-theme="light"]) .dk-badge-data{display:block;font-size:11px;line-height:1.75;color:#333942}
+:root:not([data-theme="light"]) .dk-badge-data b{
+  font:700 9px "Noto Sans JP",sans-serif;letter-spacing:2px;color:#5d666f;
+  display:inline-block;width:58px;
+}
+:root:not([data-theme="light"]) .dk-badge-status{
+  display:inline-block;background:#161616;color:var(--dk-lime);
+  font:900 9px "Noto Sans JP",sans-serif;letter-spacing:2px;padding:2px 7px;margin-top:5px;
+}
+:root:not([data-theme="light"]) .dk-badge-bar{
+  display:block;height:16px;margin-top:7px;
+  background:repeating-linear-gradient(90deg,#161616 0 2px,transparent 2px 5px,#161616 5px 6px,transparent 6px 11px,#161616 11px 14px,transparent 14px 17px);
+}
+:root:not([data-theme="light"]) .dk-badge-foot{
+  display:flex;justify-content:space-between;border-top:1px dashed #8a929b;
+  padding:6px 12px;font:700 9px "Noto Sans JP",sans-serif;letter-spacing:2px;color:#4c545d;
+}
+/* 詳細 = Dモジュール */
+:root:not([data-theme="light"]) #tab-detail .section{
+  background:#24272b !important;border:0 !important;padding:22px !important;
+  clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,26px 100%,0 calc(100% - 26px));
+}
+@media (max-width:640px){
+  :root:not([data-theme="light"]) main.wrap{margin-left:0 !important;padding:0 16px 96px !important}
+  :root:not([data-theme="light"]) .dk-h1{font-size:34px}
+  :root:not([data-theme="light"]) .dk-status span:last-child{display:none}
+  :root:not([data-theme="light"]) #tab-pc .pc-icon-grid{grid-template-columns:1fr !important}
+  :root:not([data-theme="light"]) .dk-badge-in{grid-template-columns:76px 1fr}
+  :root:not([data-theme="light"]) :is(.memo-card,.you-card,.link-card){grid-template-columns:44px 1fr}
+  :root:not([data-theme="light"]) :is(.memo-card,.you-card,.link-card)::after{display:none}
+  :root:not([data-theme="light"]) .tab-panel .search{flex-basis:100%}
+}
+/* v3調整: データ帯は中身を列に割らず左に輪郭番号・右にバーコード */
+:root:not([data-theme="light"]) :is(.memo-card,.you-card,.link-card){
+  display:block !important;padding:14px 190px 14px 82px !important;min-height:74px;box-sizing:border-box;
+}
+:root:not([data-theme="light"]) :is(.memo-card,.you-card,.link-card)::before{
+  position:absolute;left:0;top:14px;width:64px;
+}
+:root:not([data-theme="light"]) :is(.memo-card,.you-card,.link-card)::after{
+  position:absolute;right:16px;top:50%;transform:translateY(-50%);
+}
+:root:not([data-theme="light"]) #pc-count{display:none !important}
+@media (max-width:640px){
+  :root:not([data-theme="light"]) .site-header{height:66px !important}
+  :root:not([data-theme="light"]) .header-bar{height:66px !important;flex-direction:row !important;align-items:center !important}
+  :root:not([data-theme="light"]) .site-header .nav{flex-direction:row !important;overflow-x:auto !important;flex:1}
+  :root:not([data-theme="light"]) .site-header .nav a{flex:0 0 48px}
+  :root:not([data-theme="light"]) :is(.memo-card,.you-card,.link-card){padding:14px 16px 14px 58px !important}
+  :root:not([data-theme="light"]) :is(.memo-card,.you-card,.link-card)::before{width:44px}
+}
