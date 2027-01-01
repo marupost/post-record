@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T12:40:02.119Z",
+  "generatedAt": "2027-01-01T13:49:15.571Z",
   "databases": {
     "pc": {
       "name": "PC",
@@ -58,7 +58,7 @@
       "cushion": 113,
       "hiddenWithoutPassword": 0,
       "hiddenNegative": 4,
-      "hiddenNoLastUpdated": 7
+      "hiddenNoLastUpdated": 8
     },
     "supplements": {
       "name": "補足所",
@@ -90,7 +90,7 @@
     },
     "talk": {
       "name": "壁打ち",
-      "count": 164,
+      "count": 165,
       "locked": 0,
       "cushion": 7,
       "hiddenWithoutPassword": 0,
@@ -161,8 +161,8 @@
     "header": true
   },
   "imageMigration": {
-    "scanned": 8977,
-    "totalBytes": 299436170,
+    "scanned": 8980,
+    "totalBytes": 299447070,
     "candidates": 0,
     "converted": 0,
     "savedBytes": 0,
