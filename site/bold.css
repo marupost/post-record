@@ -2290,3 +2290,60 @@ html[data-profile-style][data-profile-height] #profile-dialog .profile-hero{
 html[data-filter="underline"] .sub-tabs.has-tab-indicator .sub-tab.active{
   border-bottom-color:transparent;
 }
+
+/* ---- ささやかスマートアニメーション N・AA（2027-01-02 まる許可）----
+ * N: 検索欄（PC／SESSION／MEMO・ILLUST・MOVIE／YOU の4つ）が
+ *    フォーカスで 210px→430px に広がる（240ms）。右の
+ *    リセット・フィルタータブは押し出され、狭い画面では下へ回る。
+ *    下線はフォーカス中マスタードになる。
+ * AA: 詳細の共有コピー／「詳細だけ」ボタンが、コピー成功で緑に
+ *    変わりチェックが描かれる（240ms）。「コピーしました」
+ *    ツールチップは従来通りで、1.6秒で元に戻る（app.js）。
+ * どちらも まる が明示的に選んだ動きなので、reduced-motion 環境でも
+ * 見えるままにする（blanket な transition:none は入れない）。
+ * P（画像ふわり）は未採用のため入れていない。 */
+
+/* N: 検索欄の幅。従来は余白いっぱいに伸びていたが、見本通り
+ * 通常210px・フォーカス430pxにする。max-width:100% で390px幅でも
+ * はみ出さず、リセット・フィルターは下の行へ回る。 */
+.list-controls .search{
+  flex:0 1 210px;max-width:100%;min-width:0;
+  transition:flex-basis .24s ease;
+}
+.list-controls .search:focus-within{flex-basis:430px}
+.list-controls .search input{
+  transition:border-bottom-color .24s ease;
+}
+.list-controls .search input:focus{
+  border-bottom-color:var(--bold-mustard)!important;
+}
+
+/* AA: 緑への変化とチェックの描画。チェックの線の長さは
+ * viewBox 24 のパス（M4 12.5 9.5 18 20 6）で約24。 */
+.detail-back .share-copy-btn{
+  transition:transform .15s ease,background-color .24s ease,
+    color .24s ease,filter .15s ease;
+}
+.detail-back .share-copy-btn .share-copy-check path{
+  stroke-dasharray:24;stroke-dashoffset:0;
+}
+@keyframes share-check-draw{
+  from{stroke-dashoffset:24}
+  to{stroke-dashoffset:0}
+}
+.detail-back .share-copy-btn.is-copied .share-copy-check path{
+  animation:share-check-draw .24s ease-out;
+}
+
+/* 意図した動きは reduced-motion 環境でも明示的に維持する。 */
+@media (prefers-reduced-motion:reduce){
+  .list-controls .search{transition:flex-basis .24s ease!important}
+  .list-controls .search input{transition:border-bottom-color .24s ease!important}
+  .detail-back .share-copy-btn{
+    transition:transform .15s ease,background-color .24s ease,
+      color .24s ease,filter .15s ease!important;
+  }
+  .detail-back .share-copy-btn.is-copied .share-copy-check path{
+    animation:share-check-draw .24s ease-out!important;
+  }
+}

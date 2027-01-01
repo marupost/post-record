@@ -6454,15 +6454,19 @@ function bindDetailLinks() {
       const only = shareBtn.dataset.shareOnly === "1";
       const url = `${location.origin}/data/s/${shareBtn.dataset.shareDb}/${shareBtn.dataset.shareId}/${only ? "?only=1" : ""}`;
       const done = () => {
+        // AA（2027-01-02 まる許可）：緑＋チェック描画（bold.css）。
+        // ツールチップ「コピーしました」は従来通り。1.6秒で戻す。
+        // 連打時は前のタイマーを消して、戻る時刻を後ろへずらす。
         shareBtn.classList.add("is-copied");
         shareBtn.dataset.tooltip = "コピーしました";
         const live = shareBtn.querySelector(".share-copy-live");
         if (live) live.textContent = only ? "詳細だけ共有URLをコピーしました" : "共有URLをコピーしました";
-        setTimeout(() => {
+        clearTimeout(shareBtn._copyTimer);
+        shareBtn._copyTimer = setTimeout(() => {
           shareBtn.classList.remove("is-copied");
           shareBtn.dataset.tooltip = only ? "詳細だけ共有URLをコピー" : "共有URLをコピー";
           if (live) live.textContent = "";
-        }, 1800);
+        }, 1600);
       };
       if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(url).then(done).catch(() => window.prompt("共有URL", url));
