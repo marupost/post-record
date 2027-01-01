@@ -4288,7 +4288,77 @@ const analyticsQueue = [];
 let analyticsTimer = null;
 let analyticsWaited = 0;
 
+// まる／ぽちょ自身のアクセス除外（2027-01-02 まる依頼）。
+// #no-count-on は何度開いても除外ONのまま（冪等、トグル反転なし）、
+// #no-count-off で解除する。GoatCounter 公式の skipgc と自前フラグの
+// 両方を立て、送信前にも自前で確認する二重の止め方。
+const NO_COUNT_KEY = "postlog-no-count";
+function analyticsExcluded() {
+  try {
+    return localStorage.getItem(NO_COUNT_KEY) === "t"
+      || localStorage.getItem("skipgc") === "t";
+  } catch { return false; }
+}
+let noCountBadgeTimer = null;
+function showNoCountStatus() {
+  if (typeof document === "undefined" || !document.body) return;
+  let badge = document.getElementById("no-count-status");
+  const excluded = analyticsExcluded();
+  if (!excluded && !badge) return;
+  if (!badge) {
+    badge = document.createElement("div");
+    badge.id = "no-count-status";
+    badge.setAttribute("role", "status");
+    badge.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:9999;"
+      + "background:#2b2b2b;color:#fff;font-size:12px;line-height:1.4;"
+      + "padding:6px 10px;border:2px solid #2b2b2b;box-shadow:3px 3px 0 #fed435;"
+      + "pointer-events:none;";
+    document.body.appendChild(badge);
+  }
+  badge.textContent = excluded
+    ? "アクセス解析：除外中（このブラウザ）"
+    : "アクセス解析：除外OFF（計測中）";
+  if (noCountBadgeTimer) { clearTimeout(noCountBadgeTimer); noCountBadgeTimer = null; }
+  if (!excluded) {
+    noCountBadgeTimer = setTimeout(() => badge.remove(), 6000);
+  }
+}
+function applyNoCountHash() {
+  const hash = (location.hash || "").replace(/^#/, "");
+  if (hash !== "no-count-on" && hash !== "no-count-off") return false;
+  try {
+    if (hash === "no-count-on") {
+      localStorage.setItem(NO_COUNT_KEY, "t");
+      localStorage.setItem("skipgc", "t");
+    } else {
+      localStorage.removeItem(NO_COUNT_KEY);
+      localStorage.removeItem("skipgc");
+    }
+  } catch { /* 保存できない環境では何もしない */ }
+  analyticsQueue.length = 0;
+  // ハッシュを通常表示に戻す。再読み込みしても反転しない。
+  try { history.replaceState(null, "", `${location.pathname}${location.search}#top`); } catch { /* そのまま */ }
+  showNoCountStatus();
+  return true;
+}
+applyNoCountHash();
+if (typeof window !== "undefined") {
+  window.addEventListener("hashchange", () => { applyNoCountHash(); });
+  // 除外中は状態が見えるようにする（フラグのあるブラウザだけ）。
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", showNoCountStatus);
+  } else {
+    showNoCountStatus();
+  }
+}
+
 function flushAnalytics() {
+  if (analyticsExcluded()) {
+    analyticsQueue.length = 0;
+    if (analyticsTimer) { clearInterval(analyticsTimer); analyticsTimer = null; }
+    analyticsWaited = 0;
+    return;
+  }
   const gc = typeof window !== "undefined" ? window.goatcounter : null;
   if (gc && typeof gc.count === "function") {
     while (analyticsQueue.length) {
@@ -4316,6 +4386,7 @@ function flushAnalytics() {
 }
 
 function trackPageView(path, dedupeKey = path, titlePath = path) {
+  if (analyticsExcluded()) return;
   if (!ANALYTICS_TITLES[titlePath] || dedupeKey === analyticsLastKey) return;
   analyticsLastKey = dedupeKey;
   analyticsQueue.push({ path, title: ANALYTICS_TITLES[titlePath] });
