@@ -655,3 +655,38 @@
   :root:not([data-theme="light"]) #tab-detail .detail-title,
   :root:not([data-theme="light"]) #tab-detail .pc-name{font-size:26px !important}
 }
+
+/* ==== 2027-01-02 v5: メニュー選択色 + レール下部縦文字 ====
+ * まる指摘: 選択中がライトのピンク平行四辺形のまま / 下部文字がない。
+ * ライト側 nth-child 等の色指定に負けないよう詳細度+!importantで上書き。 */
+:root:not([data-theme="light"]) .site-header .nav a,
+:root:not([data-theme="light"]) .site-header .nav a:nth-child(n){
+  transform:none !important; clip-path:none !important;
+  background-color:transparent !important; background-image:none !important;
+  box-shadow:none !important; border-radius:0 !important;
+}
+:root:not([data-theme="light"]) .site-header .nav a.active,
+:root:not([data-theme="light"]) .site-header .nav a.active:nth-child(n),
+:root:not([data-theme="light"]) .site-header .nav a[aria-current="page"]{
+  color:var(--dk-lime) !important;
+  background-color:rgb(200 255 0 / .16) !important;
+  background-image:linear-gradient(90deg,rgb(200 255 0 / .22),transparent) !important;
+  border-left:3px solid var(--dk-lime) !important;
+  transform:none !important; clip-path:none !important; box-shadow:none !important;
+}
+:root:not([data-theme="light"]) .site-header .nav a.active::before,
+:root:not([data-theme="light"]) .site-header .nav a.active::after{color:var(--dk-lime) !important}
+/* レール下部縦文字（見本） */
+:root:not([data-theme="light"]) .dk-rail-foot{
+  writing-mode:vertical-rl; margin:18px auto 0; padding-top:14px;
+  border-top:1px solid var(--dk-line);
+  font:700 9px "Noto Sans JP",sans-serif; letter-spacing:3px; color:#7d8791;
+  white-space:nowrap; overflow:hidden; flex:0 1 auto; min-height:0;
+}
+:root:not([data-theme="light"]) .header-right{margin-top:auto}
+@media (max-width:640px){
+  :root:not([data-theme="light"]) .dk-rail-foot{display:none !important}
+  :root:not([data-theme="light"]) .site-header .nav a.active{
+    border-left:0 !important; border-top:3px solid var(--dk-lime) !important;
+  }
+}

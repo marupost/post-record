@@ -18,6 +18,13 @@
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   function ensureChrome() {
+    const nav = document.querySelector(".site-header .nav");
+    if (nav && !document.querySelector(".dk-rail-foot")) {
+      const foot = document.createElement("div");
+      foot.className = "dk-rail-foot dk-only";
+      foot.textContent = "POST-LOG DARK REV.K \u00b7 F MIXED \u00d7 D LIME \u2014 INDUSTRIAL ARCHIVE";
+      nav.after(foot);
+    }
     const main = document.querySelector("main.wrap");
     if (!main) return;
     if (!main.querySelector(":scope > .dk-status")) {
