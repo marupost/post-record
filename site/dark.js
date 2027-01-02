@@ -552,6 +552,93 @@
       name,
     };
   }
+
+  // v11: PC詳細を見本Cそのままに組み替える。
+  // FILE INDEXのタブで右列の中身が切り替わる（スクロールではない）。
+  // 実ノードを移動するだけなので原文・鍵判定・イベントはそのまま。
+  // ライトへ戻したら restorePcDetail() で元の位置へ戻す。
+  function dkMove(box, node, parent) {
+    if (!node || !parent || node.parentNode === parent) return;
+    if (!node.dataset.dkMoved) {
+      const ph = document.createElement("span");
+      ph.className = "dk-ph dk-only"; ph.hidden = true;
+      node.before(ph);
+      node.dataset.dkMoved = "1";
+      (box._dkMoved ??= []).push([node, ph]);
+    }
+    parent.append(node);
+  }
+  function organizePcDetail(box) {
+    const right = box.querySelector(".pc-hero-col--right");
+    if (!right) return;
+    let wrap = right.querySelector(":scope > .dk-dossier-panels");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.className = "dk-dossier-panels";
+      const heads = {
+        profile: "// PROFILE — 観察ノート（Notion原文）",
+        data: "// DATA — 記録データ",
+        tag: "// TAG — 分類タグ",
+        related: "// RELATED — 関連記録",
+        voice: "// VOICE — 台詞サンプル",
+      };
+      wrap.innerHTML = Object.entries(heads).map(([k, h]) =>
+        `<div class="dk-dossier-panel" data-dk-panel="${k}">` +
+        `<div class="dk-dossier-panel-head dk-only">${h}</div>` +
+        `<div class="dk-panel-empty dk-only">—</div></div>`).join("");
+      const nameCard = right.querySelector(":scope > .pc-card-name");
+      if (nameCard) nameCard.after(wrap); else right.prepend(wrap);
+    }
+    const panel = (k) => wrap.querySelector(`[data-dk-panel="${k}"]`);
+    const moveAll = (sel, k) => box.querySelectorAll(sel).forEach((n) => {
+      if (!n.closest(".dk-dossier-panels")) dkMove(box, n, panel(k));
+    });
+    moveAll(".pc-uni-panel--desc, .pc-card-notes", "profile");
+    moveAll(".pc-card-personal, .pc-uni-panel--data, .pc-card-colors, .pc-card-scenario", "data");
+    moveAll(".pc-card-tags", "tag");
+    moveAll("#pc-history-slot, .pc-uni-panel, .pc-uni-unknown", "related");
+    // 本文に残った入れ物以外（未知セクション等）もRELATEDへ。空の入れ物は隠す。
+    box.querySelectorAll("#detail-body > :not(.pc-uni)").forEach((n) => dkMove(box, n, panel("related")));
+    // VOICE: 立ち絵の台詞をそのまま一覧に（原文の複製表示・台詞自体は不変）
+    const voice = panel("voice");
+    if (!voice.querySelector(".dk-voice-list")) {
+      const quotes = [...box.querySelectorAll(".pc-quote")]
+        .map((q) => q.textContent.trim()).filter(Boolean);
+      const list = document.createElement("div");
+      list.className = "dk-voice-list dk-only";
+      list.innerHTML = quotes.length
+        ? quotes.map((q) => `<p class="dk-voice-line">${esc(q)}</p>`).join("")
+        : `<p class="dk-voice-line">—</p>`;
+      voice.append(list);
+    }
+    // 下部ボタン（共有／一覧へ）を見本通り右列の最後へ
+    dkMove(box, box.querySelector(":scope > .detail-back"), right);
+    // 空表示とタブ選択状態
+    wrap.querySelectorAll(".dk-dossier-panel").forEach((p) => {
+      const has = [...p.children].some((c) =>
+        !c.classList.contains("dk-dossier-panel-head") && !c.classList.contains("dk-panel-empty"));
+      const empty = p.querySelector(".dk-panel-empty");
+      if (empty) empty.hidden = has;
+    });
+    const sel = box.dataset.dkTab || "profile";
+    wrap.querySelectorAll(".dk-dossier-panel").forEach((p) => {
+      p.hidden = p.dataset.dkPanel !== sel;
+    });
+    box.querySelectorAll(".dk-file-tab").forEach((t) =>
+      t.classList.toggle("dk-file-tab--sel", t.dataset.dkJump === sel));
+  }
+  function restorePcDetail() {
+    const box = document.getElementById("detail");
+    if (!box) return;
+    (box._dkMoved || []).slice().reverse().forEach(([node, ph]) => {
+      if (ph.isConnected) ph.replaceWith(node);
+      delete node.dataset.dkMoved;
+    });
+    box._dkMoved = [];
+    box.querySelector(".dk-dossier-panels")?.remove();
+    delete box.dataset.dkTab;
+  }
+
   function applyDetail() {
     const box = document.getElementById("detail");
     if (!box) return;
@@ -593,6 +680,7 @@
         st.textContent = "CLASSIFIED";
         nameCard.append(st);
       }
+      organizePcDetail(box);
     }
     // ---- SESSION = E 実験記録シート ----
     if (box.classList.contains("session-detail")) {
@@ -670,7 +758,7 @@
       ensureDetailHead();
       if (isDark()) applyDetail();
       if (isDark()) { applyPc(); applyRefs(); applyMemo(); applyTop(); applySession(); applyTag(); applyYou(); applyLink(); }
-      else { restorePc(); restoreMemo(); restoreSession(); restoreYou(); restoreLink(); }
+      else { restorePcDetail(); restorePc(); restoreMemo(); restoreSession(); restoreYou(); restoreLink(); }
     } finally {
       applying = false;
       observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -706,15 +794,7 @@
       document.querySelectorAll(".dk-file-tab").forEach((t) =>
         t.classList.toggle("dk-file-tab--sel", t === jump));
       const box = document.getElementById("detail");
-      const targets = {
-        profile: ".pc-uni-panel--desc, #detail-body, .pc-card-notes",
-        data: ".pc-card-personal, .pc-uni-panel--data",
-        tag: ".pc-card-tags, .pc-card-colors",
-        related: ".pc-uni-panel--record, .pc-uni-panel--relation, #pc-history-slot",
-        voice: ".pc-quotes, .pc-sticker, .pc-stage",
-      };
-      const el = box?.querySelector(targets[jump.dataset.dkJump] || "");
-      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (box) { box.dataset.dkTab = jump.dataset.dkJump; organizePcDetail(box); }
       return;
     }
     const mod = e.target.closest?.("[data-dk-tab]");
