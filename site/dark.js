@@ -509,27 +509,155 @@
     document.querySelector(".dk-link-caution")?.remove();
   }
 
+  // v10 詳細報告書化（2027-01-02 まる決定）:
+  // PC詳細=C黒い研究ドシエ / SESSION詳細=E実験記録シート / MEMO詳細=C黒ドシエ。
+  // 見本 dark-detail-ce-applied の文字・色・部品をそのまま当てる。
   const DETAIL_HEADS = [
-    ["pc-detail", "PC DETAIL", "PC詳細", "DATASHEET / REV.K · D LIME MODULE / PERSONNEL FILE"],
-    ["session-detail", "SESSION DETAIL", "SESSION詳細", "DATASHEET / REV.K · A FRAME × LIME"],
-    ["memo-detail", "MEMO DETAIL", "MEMO・ILLUST・MOVIE詳細", "DATASHEET / REV.K · B DATA STRIP × LIME"],
-    ["person-detail", "YOU DETAIL", "人物・よその子詳細", "DATASHEET / REV.K · B DATA STRIP × LIME"],
+    ["pc-detail", "PC DETAIL", "PC詳細 — C RESEARCH DOSSIER（黒い研究ドシエ）", "01_ FRAME / LIME MODULE  ·  MODULE // PC DETAIL", "#e83040"],
+    ["session-detail", "SESSION DETAIL", "セッション詳細 — E EXPERIMENT LOG（実験記録シート）", "01_ FRAME / LIME MODULE  ·  MODULE // SESSION DETAIL", "#c8ff00"],
+    ["memo-detail", "MEMO DETAIL", "メモ詳細 — C 黒ドシエ", "MODULE // MEMO DETAIL", "#e83040"],
+    ["person-detail", "YOU DETAIL", "人物・よその子詳細", "MODULE // YOU DETAIL", ""],
   ];
   function ensureDetailHead() {
     const box = document.getElementById("detail");
-    if (!box || box.querySelector(":scope > .dk-detail-head")) return;
+    if (!box) return;
     const found = DETAIL_HEADS.find(([cls]) => box.classList.contains(cls));
     if (!found) return;
-    const [, en, jp, spec] = found;
-    const parts = en.split(" ");
-    const head = document.createElement("div");
-    head.className = "dk-head dk-detail-head dk-only";
+    const [cls, en, jp, kicker, accent] = found;
+    let head = box.querySelector(":scope > .dk-detail-head");
+    const sig = cls + "|" + en;
+    if (head && head.dataset.dkSig === sig) return;
+    if (head) head.remove();
+    head = document.createElement("div");
+    head.className = `dk-head dk-detail-head dk-detail-head--${cls} dk-only`;
+    head.dataset.dkSig = sig;
+    if (accent) head.style.setProperty("--dk-accent", accent);
     head.innerHTML =
-      `<div class="dk-kicker">MODULE // ${esc(en)}</div>` +
-      `<div class="dk-h1">${esc(parts[0])} <span class="dk-out">${esc(parts.slice(1).join(" "))}</span></div>` +
-      `<div class="dk-jp">${esc(jp)}</div><div class="dk-spec">${esc(spec)}</div>`;
+      `<div class="dk-kicker">${esc(kicker)}</div>` +
+      `<div class="dk-h1 dk-h1--plain">${esc(en)}</div>` +
+      `<div class="dk-jp">${esc(jp)}</div>`;
     const back = box.querySelector(":scope > .detail-back");
     if (back) back.after(head); else box.prepend(head);
+  }
+
+  function pcDetailMeta(box) {
+    const id = (location.hash.match(/^#pc\/(.+)$/) || [])[1] || "";
+    const btn = id ? document.querySelector(`#pc-list .pc-icon[data-pc-icon="${CSS.escape(decodeURIComponent(id))}"]`) : null;
+    const name = box.querySelector(".pc-name")?.textContent?.trim() || "";
+    return {
+      idno: btn?.dataset.idno || "---",
+      system: btn?.dataset.system
+        || box.querySelector(".pc-scenario-system")?.textContent?.trim()
+        || box.querySelector(".pc-card-name .badge")?.textContent?.trim() || "—",
+      name,
+    };
+  }
+  function applyDetail() {
+    const box = document.getElementById("detail");
+    if (!box) return;
+    // ---- PC = C 黒い研究ドシエ ----
+    if (box.classList.contains("pc-detail")) {
+      const meta = pcDetailMeta(box);
+      let idx = box.querySelector(":scope > .dk-file-index");
+      if (!idx) {
+        idx = document.createElement("aside");
+        idx.className = "dk-file-index dk-only";
+        idx.innerHTML = `<div class="dk-file-index-head">FILE INDEX</div>` +
+          [["profile","PROFILE"],["data","DATA"],["tag","TAG"],["related","RELATED"],["voice","VOICE"]]
+            .map(([k, label], i) =>
+              `<button type="button" class="dk-file-tab${i === 0 ? " dk-file-tab--sel" : ""}" data-dk-jump="${k}">` +
+              `<span>${String(i + 1).padStart(2, "0")}</span><b>${label}</b></button>`).join("") +
+          `<div class="dk-clearance"><span>CLEARANCE</span><b>LV.3</b></div>` +
+          `<div class="dk-file-bar" aria-hidden="true"></div><div class="dk-file-idno"></div>`;
+        const head = box.querySelector(":scope > .dk-detail-head");
+        if (head) head.after(idx); else box.append(idx);
+      }
+      const idnoEl = idx.querySelector(".dk-file-idno");
+      if (idnoEl) idnoEl.textContent = `U2-${meta.idno}`;
+      const stage = box.querySelector(".pc-stage");
+      if (stage && !stage.querySelector(".dk-mini-id")) {
+        const mini = document.createElement("div");
+        mini.className = "dk-mini-id dk-only";
+        stage.append(mini);
+      }
+      const mini = stage?.querySelector(".dk-mini-id");
+      if (mini) {
+        const html = `<span class="dk-mini-id-head">POST LOG ID ${esc(meta.idno)}</span>` +
+          `<span class="dk-mini-id-body">${esc(meta.name)}　·　SYSTEM ${esc(meta.system)}　·　● ACTIVE</span>`;
+        if (mini.dataset.sig !== html) { mini.innerHTML = html; mini.dataset.sig = html; }
+      }
+      const nameCard = box.querySelector(".pc-card-name");
+      if (nameCard && !nameCard.querySelector(".dk-stamp--classified")) {
+        const st = document.createElement("span");
+        st.className = "dk-stamp dk-stamp--classified dk-only";
+        st.textContent = "CLASSIFIED";
+        nameCard.append(st);
+      }
+    }
+    // ---- SESSION = E 実験記録シート ----
+    if (box.classList.contains("session-detail")) {
+      const layout = box.querySelector(":scope > .session-detail-layout");
+      const side = box.querySelector(".session-detail-side");
+      const date = side?.querySelector(".session-detail-cover-date")?.textContent?.trim() || "";
+      const locked = Boolean(side?.querySelector(".session-cover--none")?.textContent?.includes("🔒"))
+        || Boolean(box.querySelector("#session-lock-form"));
+      if (layout && !box.querySelector(":scope > .dk-sheet-head")) {
+        const sh = document.createElement("div");
+        sh.className = "dk-sheet-head dk-only";
+        layout.before(sh);
+      }
+      const sh = box.querySelector(":scope > .dk-sheet-head");
+      if (sh) {
+        const html = `<span>SESSION LOG / EXPERIMENT RECORD</span><span>${esc(date)}</span>`;
+        if (sh.dataset.sig !== html) { sh.innerHTML = html; sh.dataset.sig = html; }
+      }
+      const rows = side?.querySelector(".session-detail-rows");
+      if (rows && !rows.querySelector(".dk-form-cell")) {
+        const system = side.querySelector(".session-detail-tags .session-tag")?.textContent?.trim() || "—";
+        const cells = [
+          ["DATE", date || "—"], ["SYSTEM", locked ? "—" : system],
+          ["STATUS", locked ? "LOCKED" : "LOG COMPLETE"],
+          ["CLEARANCE", locked ? "LOCKED" : "PUBLIC"],
+        ];
+        const frag = document.createElement("div");
+        frag.innerHTML = cells.map(([k, v]) =>
+          `<div class="dk-form-cell dk-only"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
+        rows.prepend(...frag.childNodes);
+      }
+      const main = box.querySelector(".session-detail-main");
+      if (main && !main.querySelector(":scope > .dk-obs-head")) {
+        const oh = document.createElement("div");
+        oh.className = "dk-obs-head dk-only";
+        oh.textContent = "OBSERVATION LOG — 本文（Notion原文）";
+        main.prepend(oh);
+      }
+      if (layout && !box.querySelector(":scope > .dk-sheet-foot")) {
+        const foot = document.createElement("div");
+        foot.className = "dk-sheet-foot dk-only";
+        foot.innerHTML = `<span class="dk-sheet-bar" aria-hidden="true"></span>` +
+          `<span class="dk-stamp dk-stamp--log">${locked ? "LOCKED" : "LOG COMPLETE"}</span>`;
+        layout.after(foot);
+      }
+    }
+    // ---- MEMO = C 黒ドシエ ----
+    if (box.classList.contains("memo-detail")) {
+      const side = box.querySelector(".memo-detail-side");
+      if (side && !side.querySelector(".dk-research-note")) {
+        const rn = document.createElement("div");
+        rn.className = "dk-research-note dk-only";
+        rn.textContent = "RESEARCH NOTE";
+        const head = side.querySelector("#memo-head") || side;
+        head.prepend(rn);
+      }
+      const layout = box.querySelector(":scope > .memo-detail-layout");
+      if (layout && !box.querySelector(":scope > .dk-memo-foot")) {
+        const foot = document.createElement("div");
+        foot.className = "dk-memo-foot dk-only";
+        foot.innerHTML = `<span class="dk-memo-foot-bar" aria-hidden="true"></span>` +
+          `<span class="dk-stamp dk-stamp--classified">CLASSIFIED</span>`;
+        layout.after(foot);
+      }
+    }
   }
 
   let applying = false;
@@ -540,6 +668,7 @@
     try {
       ensureChrome();
       ensureDetailHead();
+      if (isDark()) applyDetail();
       if (isDark()) { applyPc(); applyRefs(); applyMemo(); applyTop(); applySession(); applyTag(); applyYou(); applyLink(); }
       else { restorePc(); restoreMemo(); restoreSession(); restoreYou(); restoreLink(); }
     } finally {
@@ -572,6 +701,22 @@
 
   document.addEventListener("click", (e) => {
     if (!isDark()) return;
+    const jump = e.target.closest?.("[data-dk-jump]");
+    if (jump) {
+      document.querySelectorAll(".dk-file-tab").forEach((t) =>
+        t.classList.toggle("dk-file-tab--sel", t === jump));
+      const box = document.getElementById("detail");
+      const targets = {
+        profile: ".pc-uni-panel--desc, #detail-body, .pc-card-notes",
+        data: ".pc-card-personal, .pc-uni-panel--data",
+        tag: ".pc-card-tags, .pc-card-colors",
+        related: ".pc-uni-panel--record, .pc-uni-panel--relation, #pc-history-slot",
+        voice: ".pc-quotes, .pc-sticker, .pc-stage",
+      };
+      const el = box?.querySelector(targets[jump.dataset.dkJump] || "");
+      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     const mod = e.target.closest?.("[data-dk-tab]");
     if (mod) {
       document.querySelector(`.site-header .nav a[href="#${mod.dataset.dkTab}"]`)?.click();
