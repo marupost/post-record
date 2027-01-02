@@ -819,3 +819,45 @@
   color:#eceff0 !important;
 }
 :root:not([data-theme="light"]) #tab-detail .dk-spec{border-left-color:var(--dk-lime) !important}
+
+/* ==== v7 2027-01-02: 詳細がライト形式のまま問題の本修正 ====
+ * 原因: .pc-hero が bold.css の width:100vw + 負margin + 大padding のままで、
+ * dark側グリッドが画面全幅に広がり左列が切れ・立ち絵が巨大化していた。
+ * キャッシュではない（v6は09:42同期で配信済み）。幅を戻し見本の
+ * 左=立ち絵パネル / 右=データシートに固定する。三角装飾も全廃。 */
+:root:not([data-theme="light"]) #tab-detail .pc-hero{
+  width:auto !important;margin:0 !important;padding:0 !important;
+  grid-template-columns:minmax(280px,360px) minmax(0,1fr) !important;
+  grid-template-areas:"stage right" "stage left" !important;gap:0 22px !important;
+}
+:root:not([data-theme="light"]) #tab-detail .pc-stage{
+  align-self:start;max-height:640px;display:flex;align-items:flex-end;justify-content:center;
+}
+:root:not([data-theme="light"]) #tab-detail .pc-stage img{
+  max-width:100% !important;max-height:600px !important;width:auto !important;height:auto !important;object-fit:contain;
+}
+:root:not([data-theme="light"]) #tab-detail .pc-quotes{opacity:.10 !important}
+:root:not([data-theme="light"]) #tab-detail :is(.pc-hero-col--right,.pc-hero-col--left){gap:0 !important;min-width:0}
+:root:not([data-theme="light"]) #tab-detail .pc-float-card{
+  background:#24272b !important;border:0 !important;border-bottom:1px solid #3a3f47 !important;
+  clip-path:none !important;box-shadow:none !important;
+}
+:root:not([data-theme="light"]) #tab-detail .pc-card-name{border-left:0 !important;padding-top:22px !important}
+:root:not([data-theme="light"]) #tab-detail .pc-name{font-size:34px !important}
+:root:not([data-theme="light"]) #tab-detail .pc-personal-item{
+  display:grid;grid-template-columns:150px 1fr;gap:16px;padding:9px 0;border-bottom:1px solid #343941;
+}
+:root:not([data-theme="light"]) #tab-detail .pc-personal-item dt{
+  color:var(--dk-lime) !important;font:900 10px "Noto Sans JP",sans-serif;letter-spacing:2px;
+  clip-path:none !important;background:none !important;
+}
+/* 三角のカラフル装飾は全廃（IDカード写真・SESSION/MEMOカバー・見出し） */
+:root:not([data-theme="light"]) .dk-badge-photo em{display:none !important}
+:root:not([data-theme="light"]) :is(.session-cover,.memo-card,.session-card)::before,
+:root:not([data-theme="light"]) .session-cover::after{border-color:transparent !important}
+:root:not([data-theme="light"]) .memo-card{clip-path:none !important}
+@media (max-width:900px){
+  :root:not([data-theme="light"]) #tab-detail .pc-hero{grid-template-columns:1fr !important;grid-template-areas:"stage" "right" "left" !important}
+  :root:not([data-theme="light"]) #tab-detail .pc-stage{max-height:480px}
+  :root:not([data-theme="light"]) #tab-detail .pc-stage img{max-height:440px !important}
+}
