@@ -940,3 +940,282 @@
   :root:not([data-theme="light"]) .dk-memo-thumb,
   :root:not([data-theme="light"]) .dk-memo-side{display:none !important}
 }
+
+/* ==== v9 2027-01-02: 他タブ施設化（まる承認・見本画像そのまま）+ PC ID短縮 ====
+ * TOP=CONTROL ROOM / SESSION=EXPERIMENT LOG / MEMO=RESEARCH NOTES /
+ * TAG=SPECIMEN INDEX / YOU=COLLABORATOR PASSES / LINK=EXTERNAL PORTAL。
+ * PC IDカードは維持し高さだけ見本比率へ短縮。ライトには効かない。 */
+:root:not([data-theme="light"]) .dk-sil{display:inline-grid;justify-items:center;align-content:center;gap:3px;width:44px}
+:root:not([data-theme="light"]) .dk-sil i{width:19px;height:19px;border-radius:50%;background:var(--dk-sil)}
+:root:not([data-theme="light"]) .dk-sil b{width:34px;height:38px;background:var(--dk-sil);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
+:root:not([data-theme="light"]) .dk-hazard{height:11px;margin:0;background:repeating-linear-gradient(45deg,#ffd400 0 14px,#111 14px 28px)}
+:root:not([data-theme="light"]) .dk-hazard--orange{background:repeating-linear-gradient(45deg,#ff8a3d 0 14px,#111 14px 28px)}
+
+/* 施設見出し */
+:root:not([data-theme="light"]) .dk-head--facility{
+  border-top:0;padding:18px 0 12px;margin-bottom:20px;border-bottom:2px solid var(--dk-line,#c8ff00);
+}
+:root:not([data-theme="light"]) .dk-head--facility::before,
+:root:not([data-theme="light"]) .dk-head--facility::after{content:none !important}
+:root:not([data-theme="light"]) .dk-fac-kicker{font:700 10px "Noto Sans JP",sans-serif;letter-spacing:2.5px;color:var(--dk-line,#c8ff00)}
+:root:not([data-theme="light"]) .dk-fac-h1{font:900 38px/1.1 "Noto Sans JP",sans-serif;letter-spacing:1px;color:#f2f4f5;margin:5px 0 3px}
+:root:not([data-theme="light"]) .dk-fac-jp{color:#9aa3ad;font-size:12px}
+:root:not([data-theme="light"]) #tab-top > .dk-head{padding-top:20px}
+
+/* TOP CONTROL ROOM */
+:root:not([data-theme="light"]) #tab-top > #top .hero-notice{margin:14px 0 0 !important}
+:root:not([data-theme="light"]) #tab-top #top-hero-cards,
+:root:not([data-theme="light"]) #tab-top .top-sticker{display:none !important}
+:root:not([data-theme="light"]) .dk-control-main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(240px,1fr);gap:18px;align-items:stretch}
+:root:not([data-theme="light"]) .dk-monitor{
+  position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px;
+  min-height:300px;padding:26px 30px;background:#0d1114;border:2px solid #35d3e8;cursor:pointer;
+  clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px));
+}
+:root:not([data-theme="light"]) .dk-monitor::before,
+:root:not([data-theme="light"]) .dk-monitor::after{content:"";position:absolute;width:26px;height:26px;border:3px solid #35d3e8}
+:root:not([data-theme="light"]) .dk-monitor::before{left:8px;top:8px;border-right:0;border-bottom:0}
+:root:not([data-theme="light"]) .dk-monitor::after{right:8px;bottom:8px;border-left:0;border-top:0}
+:root:not([data-theme="light"]) .dk-cam{position:absolute;top:16px;right:34px;font:700 10px "Noto Sans JP",sans-serif;letter-spacing:2px;color:#35d3e8}
+:root:not([data-theme="light"]) .dk-monitor-img{max-height:260px;max-width:100%;object-fit:contain;justify-self:center}
+:root:not([data-theme="light"]) .dk-monitor .dk-sil{width:120px;justify-self:center}
+:root:not([data-theme="light"]) .dk-monitor .dk-sil i{width:64px;height:64px}
+:root:not([data-theme="light"]) .dk-monitor .dk-sil b{width:110px;height:130px}
+:root:not([data-theme="light"]) .dk-monitor-info{display:grid;gap:6px;justify-items:start}
+:root:not([data-theme="light"]) .dk-monitor-name{font:900 30px/1.2 "Noto Sans JP",sans-serif;color:#fff}
+:root:not([data-theme="light"]) .dk-monitor-sub{color:#c8d0d8;font-size:13px}
+:root:not([data-theme="light"]) .dk-observing{font:900 11px "Noto Sans JP",sans-serif;letter-spacing:2px;color:#ff4d4d}
+:root:not([data-theme="light"]) .dk-wave{width:180px;max-width:100%;margin-top:14px}
+:root:not([data-theme="light"]) .dk-mods{display:grid;gap:12px}
+:root:not([data-theme="light"]) .dk-mod{
+  position:relative;display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;
+  background:#1b1e22;border:1px solid #343a41;color:#e8ecef;padding:14px 18px;cursor:pointer;
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);
+}
+:root:not([data-theme="light"]) .dk-mod:hover{border-color:#c8ff00}
+:root:not([data-theme="light"]) .dk-mod--hot{background:#232a12;border-color:#c8ff00;color:#c8ff00}
+:root:not([data-theme="light"]) .dk-mod-en{font:900 16px "Noto Sans JP",sans-serif;letter-spacing:1px}
+:root:not([data-theme="light"]) .dk-mod-jp{color:#9aa3ad;font-size:11px}
+:root:not([data-theme="light"]) .dk-mod-count{grid-row:1/3;align-self:center;font:700 12px "Noto Sans JP",sans-serif;color:#35d3e8}
+:root:not([data-theme="light"]) .dk-mod--hot .dk-mod-count{color:#c8ff00}
+:root:not([data-theme="light"]) .dk-mod-arrow{position:absolute;right:18px;bottom:8px;color:#9aa3ad;font-size:11px}
+:root:not([data-theme="light"]) .dk-control .dk-hazard{margin-top:0}
+:root:not([data-theme="light"]) .dk-ticker{
+  position:relative;background:#15181c;border:1px solid #343a41;padding:16px 190px 16px 22px;margin-top:16px;
+}
+:root:not([data-theme="light"]) .dk-ticker-head{font:900 11px "Noto Sans JP",sans-serif;letter-spacing:2px;color:#c8ff00;margin-bottom:8px}
+:root:not([data-theme="light"]) .dk-ticker-row{color:#c8d0d8;font-size:12.5px;line-height:1.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root:not([data-theme="light"]) .dk-ticker-bar{
+  position:absolute;right:26px;top:50%;transform:translateY(-50%);width:130px;height:34px;
+  background:repeating-linear-gradient(90deg,#e9ebed 0 3px,transparent 3px 7px,#e9ebed 7px 9px,transparent 9px 15px,#e9ebed 15px 19px,transparent 19px 24px);
+}
+
+/* SESSION EXPERIMENT LOG */
+:root:not([data-theme="light"]) .dk-session-layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;align-items:start}
+:root:not([data-theme="light"]) #session-list.session-grid{display:grid !important;grid-template-columns:1fr !important;gap:12px !important}
+:root:not([data-theme="light"]) #session-list .session-card.dk-session-row{
+  display:grid !important;grid-template-columns:64px 1fr auto;gap:16px;align-items:center;
+  background:#1b1e22 !important;border:1px solid #343a41 !important;outline:none;margin:0;
+  padding:14px 20px !important;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px)) !important;
+}
+:root:not([data-theme="light"]) #session-list .session-card.dk-session-row::before,
+:root:not([data-theme="light"]) #session-list .session-card.dk-session-row::after{content:none !important}
+:root:not([data-theme="light"]) #session-list .dk-session-row--sel{background:#232a12 !important;border-color:#c8ff00 !important}
+:root:not([data-theme="light"]) .dk-session-main{display:grid;gap:2px;min-width:0}
+:root:not([data-theme="light"]) .dk-session-ref{font:700 9.5px "Noto Sans JP",sans-serif;letter-spacing:2px;color:#939ca5}
+:root:not([data-theme="light"]) .dk-session-title{font:700 16.5px/1.4 "Noto Sans JP",sans-serif;color:#fff;overflow-wrap:anywhere}
+:root:not([data-theme="light"]) .dk-session-meta{color:#9aa3ad;font-size:11.5px;line-height:1.6}
+:root:not([data-theme="light"]) .dk-session-arrow{color:#c8d0d8;font-weight:900;letter-spacing:2px}
+:root:not([data-theme="light"]) .dk-lock-mark{display:grid;justify-items:center;font:900 13px "Noto Sans JP",sans-serif;letter-spacing:2px;color:#ff4d4d}
+:root:not([data-theme="light"]) .dk-lock-mark small{font-size:9px;color:#9aa3ad}
+:root:not([data-theme="light"]) .dk-session-row .lock-btn{justify-self:start;margin-top:6px}
+:root:not([data-theme="light"]) .dk-log-preview{
+  position:sticky;top:18px;background:#1b1e22;border:1px solid #343a41;padding:18px;min-height:380px;
+  clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);
+}
+:root:not([data-theme="light"]) .dk-log-preview-head{font:900 10px "Noto Sans JP",sans-serif;letter-spacing:2.5px;color:#c8ff00;margin-bottom:18px}
+:root:not([data-theme="light"]) .dk-log-preview-body{display:grid;justify-items:center;gap:12px;text-align:center}
+:root:not([data-theme="light"]) .dk-log-preview-img{max-width:100%;max-height:240px;object-fit:contain}
+:root:not([data-theme="light"]) .dk-log-preview-body .dk-sil{width:110px}
+:root:not([data-theme="light"]) .dk-log-preview-body .dk-sil i{width:58px;height:58px}
+:root:not([data-theme="light"]) .dk-log-preview-body .dk-sil b{width:100px;height:118px}
+:root:not([data-theme="light"]) .dk-log-preview-title{font:700 15px/1.5 "Noto Sans JP",sans-serif;color:#fff}
+:root:not([data-theme="light"]) .dk-log-preview-meta{color:#9aa3ad;font-size:11.5px}
+:root:not([data-theme="light"]) .dk-log-preview-bar{width:150px;height:30px;background:repeating-linear-gradient(90deg,#e9ebed 0 3px,transparent 3px 7px,#e9ebed 7px 9px,transparent 9px 15px,#e9ebed 15px 19px,transparent 19px 24px)}
+:root:not([data-theme="light"]) .dk-session-layout + .dk-hazard{margin-top:18px}
+
+/* MEMO RESEARCH NOTES: 選択/ホバー行だけライム（見本02行） */
+:root:not([data-theme="light"]) #memo-list .memo-card:hover{background:#1d2410 !important;box-shadow:inset 0 0 0 1.5px #c8ff00}
+
+/* TAG SPECIMEN INDEX */
+:root:not([data-theme="light"]) #tag-list .tag-select{display:grid !important;grid-template-columns:1fr !important;gap:18px}
+:root:not([data-theme="light"]) #tag-list .pc-select-head{display:none !important}
+:root:not([data-theme="light"]) #tag-list .tag-major-tabs{
+  display:grid !important;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-bottom:16px;
+}
+:root:not([data-theme="light"]) #tag-list .tag-major-tabs .sub-tab{
+  position:relative;display:grid !important;justify-items:start;gap:4px;text-align:left;
+  background:#1b1e22 !important;border:1px solid #343a41 !important;color:#fff !important;
+  padding:34px 16px 16px !important;min-height:104px;font:900 19px "Noto Sans JP",sans-serif;
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);
+}
+:root:not([data-theme="light"]) #tag-list .tag-major-tabs .sub-tab::before{
+  content:attr(data-dk-drawer) " ↗";position:absolute;top:0;left:0;right:0;padding:5px 12px;
+  background:var(--dk-drawer,#35d3e8);color:#111;font:900 10px "Noto Sans JP",sans-serif;letter-spacing:2px;
+}
+:root:not([data-theme="light"]) #tag-list .tag-major-tabs .sub-tab:nth-child(1){--dk-drawer:#35d3e8}
+:root:not([data-theme="light"]) #tag-list .tag-major-tabs .sub-tab:nth-child(2){--dk-drawer:#ff4da6}
+:root:not([data-theme="light"]) #tag-list .tag-major-tabs .sub-tab:nth-child(3){--dk-drawer:#c8ff00}
+:root:not([data-theme="light"]) #tag-list .tag-major-tabs .sub-tab:nth-child(4){--dk-drawer:#ffd400}
+:root:not([data-theme="light"]) #tag-list .tag-major-tabs .sub-tab:nth-child(5){--dk-drawer:#ff8a3d}
+:root:not([data-theme="light"]) #tag-list .tag-major-tabs .sub-tab:nth-child(6){--dk-drawer:#8b5cf6}
+:root:not([data-theme="light"]) #tag-list .tag-major-tabs .sub-tab::after{
+  content:attr(data-dk-count);font:700 10.5px "Noto Sans JP",sans-serif;letter-spacing:1.5px;color:#9aa3ad;
+}
+:root:not([data-theme="light"]) #tag-list .tag-major-tabs .sub-tab.active{border-color:#c8ff00 !important;box-shadow:inset 0 0 0 1.5px #c8ff00}
+:root:not([data-theme="light"]) #tag-list .tag-h-layout{display:grid !important;grid-template-columns:170px 1fr;gap:16px;align-items:start}
+:root:not([data-theme="light"]) #tag-list .tag-sub-tabs{display:grid;gap:8px}
+:root:not([data-theme="light"]) #tag-list .tag-sub-tab{
+  background:#15181c !important;border:1px solid #343a41 !important;color:#c8d0d8 !important;
+  padding:9px 12px !important;text-align:left;clip-path:none !important;box-shadow:none !important;
+}
+:root:not([data-theme="light"]) #tag-list .tag-sub-tab.active{background:#c8ff00 !important;color:#111 !important;font-weight:700}
+:root:not([data-theme="light"]) #tag-list .tag-gallery{display:flex;flex-wrap:wrap;gap:9px}
+:root:not([data-theme="light"]) #tag-list .tag-card{
+  background:#1b1e22 !important;border:1px solid #343a41 !important;color:#e8ecef !important;
+  padding:9px 13px !important;clip-path:none !important;box-shadow:none !important;
+}
+:root:not([data-theme="light"]) #tag-list .tag-card--selected{border-color:#c8ff00 !important;color:#c8ff00 !important}
+:root:not([data-theme="light"]) #tag-list .tag-preview{
+  background:#101214 !important;border:1px solid #343a41 !important;padding:18px !important;
+}
+:root:not([data-theme="light"]) #tag-list .tag-pc-grid{
+  display:grid !important;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;
+}
+:root:not([data-theme="light"]) #tag-list .tag-pc-card{
+  position:relative;display:grid !important;grid-template-columns:44px 1fr;gap:10px;align-items:center;
+  background:#c9ccd1 !important;color:#161616 !important;padding:26px 12px 10px !important;min-height:76px;
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);cursor:pointer;
+}
+:root:not([data-theme="light"]) #tag-list .tag-pc-card::before{
+  content:"ID";position:absolute;top:0;left:0;right:0;background:#c8ff00;color:#111;
+  font:900 9.5px "Noto Sans JP",sans-serif;letter-spacing:2px;padding:4px 10px;
+}
+:root:not([data-theme="light"]) #tag-list .tag-pc-card img{width:40px;height:48px;object-fit:cover}
+:root:not([data-theme="light"]) #tag-list .tag-pc-card .pc-icon-name{font:900 14px/1.35 "Noto Sans JP",sans-serif;color:#161616}
+:root:not([data-theme="light"]) #tag-list .tag-pc-card::after{
+  content:"● ACTIVE";grid-column:2;font:900 8.5px "Noto Sans JP",sans-serif;letter-spacing:1.5px;color:#3d6b00;
+}
+
+/* YOU COLLABORATOR PASSES */
+:root:not([data-theme="light"]) #people-list .you-layout{display:grid !important;grid-template-columns:170px 1fr;gap:18px;align-items:start}
+:root:not([data-theme="light"]) #people-list .you-group-tabs{display:grid;gap:8px}
+:root:not([data-theme="light"]) #people-list .you-group-tab{
+  display:flex;justify-content:space-between;gap:8px;background:#15181c !important;
+  border:1px solid #343a41 !important;color:#c8d0d8 !important;padding:9px 12px !important;clip-path:none !important;
+}
+:root:not([data-theme="light"]) #people-list .you-group-tab.active{background:#35d3e8 !important;color:#111 !important;font-weight:700}
+:root:not([data-theme="light"]) #people-list .you-card-grid{
+  display:grid !important;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;border-top:0;
+}
+:root:not([data-theme="light"]) #people-list .you-card.dk-pass{
+  display:block !important;background:#e3e6e9 !important;color:#161616 !important;border:0 !important;
+  padding:0 !important;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%) !important;cursor:pointer;
+}
+:root:not([data-theme="light"]) #people-list .you-card.dk-pass::before,
+:root:not([data-theme="light"]) #people-list .you-card.dk-pass::after{content:none !important}
+:root:not([data-theme="light"]) .dk-pass-head{
+  display:flex;justify-content:space-between;align-items:center;background:#35d3e8;color:#111;
+  font:900 10.5px "Noto Sans JP",sans-serif;letter-spacing:2px;padding:7px 12px;
+}
+:root:not([data-theme="light"]) .dk-pass-head i{width:38px;height:7px;border:2px solid #111;border-radius:99px;background:#e3e6e9}
+:root:not([data-theme="light"]) .dk-pass-in{display:grid;grid-template-columns:72px 1fr;gap:14px;padding:14px}
+:root:not([data-theme="light"]) .dk-pass-avatar .you-avatar{
+  width:64px !important;height:64px !important;border-radius:50% !important;display:grid;place-items:center;
+  font:900 24px "Noto Sans JP",sans-serif;overflow:hidden;
+}
+:root:not([data-theme="light"]) .dk-pass-avatar .you-avatar img{width:100%;height:100%;object-fit:cover}
+:root:not([data-theme="light"]) .dk-pass-main{display:grid;gap:2px;min-width:0}
+:root:not([data-theme="light"]) .dk-pass-name{font:900 18px/1.3 "Noto Sans JP",sans-serif;color:#161616;overflow-wrap:anywhere}
+:root:not([data-theme="light"]) .dk-pass-clear{font:700 8.5px "Noto Sans JP",sans-serif;letter-spacing:2.5px;color:#69727d}
+:root:not([data-theme="light"]) .dk-pass-lv{font:900 12px "Noto Sans JP",sans-serif;color:#161616}
+:root:not([data-theme="light"]) .dk-pass-records{font:700 10.5px "Noto Sans JP",sans-serif;letter-spacing:1.5px;color:#35a7bd}
+:root:not([data-theme="light"]) .dk-pass-bar{height:20px;margin-top:6px;background:repeating-linear-gradient(90deg,#161616 0 2px,transparent 2px 5px,#161616 5px 6px,transparent 6px 11px,#161616 11px 14px,transparent 14px 17px)}
+:root:not([data-theme="light"]) .dk-pass-foot{display:block;text-align:right;padding:0 12px 8px;font:700 9px "Noto Sans JP",sans-serif;letter-spacing:2px;color:#69727d}
+:root:not([data-theme="light"]) .dk-you-foot{
+  display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px;
+  background:#101214;border:1px solid #343a41;padding:13px 18px;
+  font:700 11px "Noto Sans JP",sans-serif;letter-spacing:1.5px;color:#c8d0d8;
+}
+:root:not([data-theme="light"]) .dk-you-foot span:first-child{color:#35d3e8}
+
+/* LINK EXTERNAL PORTAL */
+:root:not([data-theme="light"]) #link-list .link-card-grid{
+  display:grid !important;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px;border-top:0;
+}
+:root:not([data-theme="light"]) #link-list .link-card.dk-gate{
+  display:grid !important;grid-template-columns:96px 1fr auto;gap:18px;align-items:center;
+  background:#1b1e22 !important;border:1px solid #343a41 !important;padding:22px !important;min-height:150px;
+  clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px)) !important;
+}
+:root:not([data-theme="light"]) #link-list .link-card.dk-gate::before,
+:root:not([data-theme="light"]) #link-list .link-card.dk-gate::after{content:none !important}
+:root:not([data-theme="light"]) #link-list .link-card.dk-gate:hover{border-color:#c8ff00 !important}
+:root:not([data-theme="light"]) .dk-gate-ring{
+  width:84px;height:84px;border:4px solid var(--dk-ring);border-radius:50%;
+  display:grid;place-items:center;font-size:30px;font-weight:900;color:var(--dk-ring);
+  box-shadow:inset 0 0 0 3px #111,0 0 0 2px rgb(255 255 255/.08);
+}
+:root:not([data-theme="light"]) .dk-gate-main{display:grid;gap:5px;justify-items:start;min-width:0}
+:root:not([data-theme="light"]) .dk-gate-name{font:900 21px/1.3 "Noto Sans JP",sans-serif;color:#fff;text-decoration:none;overflow-wrap:anywhere}
+:root:not([data-theme="light"]) .dk-gate-desc{color:#9aa3ad;font-size:12px;line-height:1.6}
+:root:not([data-theme="light"]) .dk-gate-banner{max-width:180px;max-height:44px;object-fit:contain}
+:root:not([data-theme="light"]) .dk-gate-open{
+  margin-top:6px;background:#24272b;border:1px solid #3a3f47;color:#c8d0d8;text-decoration:none;
+  font:900 10.5px "Noto Sans JP",sans-serif;letter-spacing:2px;padding:7px 12px;
+}
+:root:not([data-theme="light"]) .dk-gate-open--hot{background:#c8ff00;color:#111;border-color:#c8ff00}
+:root:not([data-theme="light"]) .dk-gate-bar{width:86px;height:30px;background:repeating-linear-gradient(90deg,#e9ebed 0 3px,transparent 3px 7px,#e9ebed 7px 9px,transparent 9px 15px,#e9ebed 15px 19px,transparent 19px 24px)}
+:root:not([data-theme="light"]) #link-list .link-own{
+  background:#1b1e22 !important;border:1px solid #343a41 !important;padding:20px !important;margin-bottom:18px;
+  clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px));
+}
+:root:not([data-theme="light"]) .dk-link-caution{margin-top:22px}
+:root:not([data-theme="light"]) .dk-caution-box{
+  display:grid;gap:3px;background:#15181c;border:1px solid #343a41;padding:14px 18px;margin-top:12px;
+  font-size:12px;color:#9aa3ad;
+}
+:root:not([data-theme="light"]) .dk-caution-box b{color:#ffd400;letter-spacing:1px}
+
+/* PC IDカード高さ短縮（見本比率・まる追加指摘） */
+:root:not([data-theme="light"]) #tab-pc .dk-badge-head{padding:5px 12px}
+:root:not([data-theme="light"]) #tab-pc .dk-badge-in{grid-template-columns:78px 1fr;gap:12px;padding:9px 12px}
+:root:not([data-theme="light"]) #tab-pc .dk-badge-photo{min-height:86px}
+:root:not([data-theme="light"]) #tab-pc .dk-badge-none{min-height:86px}
+:root:not([data-theme="light"]) #tab-pc .dk-badge-name{font-size:17px;margin-bottom:3px}
+:root:not([data-theme="light"]) #tab-pc .dk-badge-data{line-height:1.55}
+:root:not([data-theme="light"]) #tab-pc .dk-badge-status{margin-top:3px}
+:root:not([data-theme="light"]) #tab-pc .dk-badge-bar{height:12px;margin-top:5px}
+:root:not([data-theme="light"]) #tab-pc .dk-badge-foot{padding:4px 12px}
+
+@media (max-width:900px){
+  :root:not([data-theme="light"]) .dk-control-main{grid-template-columns:1fr}
+  :root:not([data-theme="light"]) .dk-session-layout{grid-template-columns:1fr}
+  :root:not([data-theme="light"]) .dk-log-preview{position:static;min-height:0}
+  :root:not([data-theme="light"]) #people-list .you-layout{grid-template-columns:1fr}
+  :root:not([data-theme="light"]) #people-list .you-group-tabs{display:flex;flex-wrap:wrap}
+  :root:not([data-theme="light"]) #tag-list .tag-h-layout{grid-template-columns:1fr}
+  :root:not([data-theme="light"]) #tag-list .tag-sub-tabs{display:flex;flex-wrap:wrap}
+}
+@media (max-width:640px){
+  :root:not([data-theme="light"]) .dk-fac-h1{font-size:27px}
+  :root:not([data-theme="light"]) .dk-monitor{grid-template-columns:1fr;min-height:0;padding:22px}
+  :root:not([data-theme="light"]) .dk-ticker{padding-right:22px}
+  :root:not([data-theme="light"]) .dk-ticker-bar{display:none}
+  :root:not([data-theme="light"]) #session-list .session-card.dk-session-row{grid-template-columns:44px 1fr;padding:12px 14px !important}
+  :root:not([data-theme="light"]) .dk-session-arrow{display:none}
+  :root:not([data-theme="light"]) #link-list .link-card.dk-gate{grid-template-columns:64px 1fr;padding:16px !important}
+  :root:not([data-theme="light"]) .dk-gate-ring{width:58px;height:58px;font-size:22px}
+  :root:not([data-theme="light"]) .dk-gate-bar{display:none}
+  :root:not([data-theme="light"]) #tab-pc .dk-badge-in{grid-template-columns:68px 1fr}
+}

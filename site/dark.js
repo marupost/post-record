@@ -3,15 +3,17 @@
  * ライトでは何もせず、ダーク化した時だけ見出し/ステータス/IDカード等を組み替える。
  * ライトへ戻したらPCアイコンの中身を元へ戻す（他はCSSで非表示）。 */
 (() => {
+  // v9: 他タブは管理・研究施設見本（2027-01-02 まる承認・画像そのまま）
+  // [英題, 和文サブ, スペック, 番号, 線色] PCだけ従来Aフレームのまま。
   const HEADS = {
-    "tab-top": ["POST LOG", "まるのTRPG記録アーカイブ", "U0 · HERO / PROFILE / STATS / RECENT UPDATE"],
-    "tab-update": ["UPDATE LOG", "直近更新", "U1 · BOARD / 追加 / 移動 / メモ · 同一日まとめ"],
-    "tab-session": ["SESSION LOG", "卓履歴", "U3 · A FRAME × LIME / NO TAG / SEARCH / FILTER"],
-    "tab-pc": ["PC UNITS", "PCまとめ", "U2 · F ID BADGE GREY / PERSONNEL REGISTRY"],
-    "tab-tag": ["TAG INDEX", "タグ・用語集", "U4 · B DATA STRIP × LIME / CATEGORY / GLOSSARY"],
-    "tab-memo": ["MEMO FILE", "メモ・SS", "U5 · B DATA STRIP × LIME / MEMO / SS / EXCERPT"],
-    "tab-you": ["YOU INDEX", "遊んでくれた人", "U7 · B DATA STRIP × LIME / 同卓回数"],
-    "tab-link": ["LINK PORT", "リンク", "U8 · B DATA STRIP × LIME / EXTERNAL"],
+    "tab-top": ["CONTROL ROOM", "管制室 — 施設全体の監視 / PC台帳はIDカードのまま", "", "00 TOP", "#35d3e8"],
+    "tab-update": ["UPDATE LOG", "直近更新", "U1 · BOARD / 追加 / 移動 / メモ · 同一日まとめ", "01 UPDATE", ""],
+    "tab-session": ["EXPERIMENT LOG", "実験記録 — セッション観察ログ / 鍵付きは鍵と日付のみ", "", "02 SESSION", "#ffd400"],
+    "tab-pc": ["PC UNITS", "PCまとめ", "U2 · F ID BADGE GREY / PERSONNEL REGISTRY", "03 PC", ""],
+    "tab-tag": ["SPECIMEN INDEX", "分類標本庫 — タグ引き出し / 選択で該当PCのIDミニ表示", "", "04 TAG", "#8b5cf6"],
+    "tab-memo": ["RESEARCH NOTES", "研究ノート — MEMO / SS / 抜粋2行 / 三角なし", "", "05 MEMO", "#c8ff00"],
+    "tab-you": ["COLLABORATOR PASSES", "協力者パス — 一緒に遊んだ人 / PCとは別色の来訪証", "", "07 YOU", "#35d3e8"],
+    "tab-link": ["EXTERNAL PORTAL", "外部接続ゲート — リンク先へ転送 / 施設の出口", "", "08 LINK", "#ff8a3d"],
   };
   const isDark = () => document.documentElement.dataset.theme !== "light";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -35,17 +37,29 @@
         `<span>SINCE 2016.04.21 / DB 11 MODULES</span>`;
       main.prepend(st);
     }
-    for (const [tabId, [en, jp, spec]] of Object.entries(HEADS)) {
+    for (const [tabId, [en, jp, spec, num, line]] of Object.entries(HEADS)) {
       const panel = document.getElementById(tabId);
-      const section = panel?.querySelector(":scope > .section, :scope > section");
-      if (!section || section.querySelector(":scope > .dk-head")) continue;
-      const parts = en.split(" ");
+      if (!panel || panel.querySelector(".dk-head")) continue;
+      const section = tabId === "tab-top" ? panel
+        : panel.querySelector(":scope > .section, :scope > section");
+      if (!section) continue;
       const head = document.createElement("div");
-      head.className = "dk-head dk-only";
-      head.innerHTML =
-        `<div class="dk-kicker">MODULE // ${esc(en)}</div>` +
-        `<div class="dk-h1">${esc(parts[0])} <span class="dk-out">${esc(parts.slice(1).join(" ") || "LOG")}</span></div>` +
-        `<div class="dk-jp">${esc(jp)}</div><div class="dk-spec">${esc(spec)}</div>`;
+      if (line) {
+        // 施設見本の見出し: 小さい英字行 / 大きい白英題 / 和文 / 色線
+        head.className = "dk-head dk-head--facility dk-only";
+        head.style.setProperty("--dk-line", line);
+        head.innerHTML =
+          `<div class="dk-fac-kicker">POST LOG // DARK SYSTEM · ${esc(num)}</div>` +
+          `<div class="dk-fac-h1">${esc(en)}</div>` +
+          `<div class="dk-fac-jp">${esc(jp)}</div>`;
+      } else {
+        const parts = en.split(" ");
+        head.className = "dk-head dk-only";
+        head.innerHTML =
+          `<div class="dk-kicker">MODULE // ${esc(en)}</div>` +
+          `<div class="dk-h1">${esc(parts[0])} <span class="dk-out">${esc(parts.slice(1).join(" ") || "LOG")}</span></div>` +
+          `<div class="dk-jp">${esc(jp)}</div><div class="dk-spec">${esc(spec)}</div>`;
+      }
       section.prepend(head);
     }
     // PC レジストリバー（見本の管理バー）
@@ -225,6 +239,276 @@
     });
   }
 
+  /* ==== v9 他タブ施設化（見本画像そのまま） ==== */
+  const DK_SIL = ["#35d3e8", "#ff4da6", "#c8ff00", "#ff8a3d", "#8b5cf6", "#ffd400"];
+  const silHtml = (color) =>
+    `<span class="dk-sil" style="--dk-sil:${color}" aria-hidden="true"><i></i><b></b></span>`;
+  const totalOf = (id) => {
+    const t = document.getElementById(id)?.textContent || "";
+    return t.match(/全\s*([\d,]+)/)?.[1] || t.match(/([\d,]+)\s*件/)?.[1] || "—";
+  };
+
+  // ---- TOP CONTROL ROOM ----
+  function applyTop() {
+    const panel = document.getElementById("tab-top");
+    if (!panel) return;
+    let box = panel.querySelector(":scope > .dk-control");
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "dk-control dk-only";
+      const hero = panel.querySelector(":scope > #top");
+      if (hero) hero.before(box); else panel.append(box);
+    }
+    const center = panel.querySelector('.hero-card[data-offset="0"]')
+      || panel.querySelector(".hero-card");
+    const img = center?.querySelector("img")?.getAttribute("src") || "";
+    const name = center?.querySelector(".vcard-name")?.textContent?.trim() || "—";
+    const reading = center?.querySelector(".vcard-reading")?.textContent?.trim() || "";
+    const pcId = center?.dataset.detailId || "";
+    const youTotal = document.querySelector('[data-you-group="全員"] .you-group-tab-count')
+      ?.textContent?.replace("人", "") || "—";
+    const updates = [...document.querySelectorAll("#update-timeline .update-tl-card")]
+      .slice(0, 3).map((c) => {
+        const date = c.closest(".update-tl-group")
+          ?.querySelector(".update-tl-date")?.textContent?.trim() || "";
+        const chip = c.querySelector(".update-tl-chips")?.textContent?.trim() || "";
+        const title = c.querySelector(".update-tl-title")?.textContent?.trim() || "";
+        return `${date} ${chip} ${title}`.trim();
+      }).filter(Boolean);
+    const sig = [img, name, totalOf("session-count"), totalOf("pc-count"),
+      totalOf("memo-count"), youTotal, updates.join("|")].join("~");
+    if (box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+    const mod = (tab, en, jp, count, unit, hot) =>
+      `<button type="button" class="dk-mod${hot ? " dk-mod--hot" : ""}" data-dk-tab="${tab}">` +
+      `<span class="dk-mod-en">${en}</span><span class="dk-mod-jp">${jp}</span>` +
+      `<span class="dk-mod-count">${esc(count)} ${unit}</span><span class="dk-mod-arrow">&gt;&gt;</span></button>`;
+    box.innerHTML =
+      `<div class="dk-control-main">` +
+      `<div class="dk-monitor" ${pcId ? `data-dk-pc="${esc(pcId)}" role="button" tabindex="0"` : ""}>` +
+      `<span class="dk-cam">CAM 03 — PC REGISTRY</span>` +
+      (img ? `<img class="dk-monitor-img" src="${esc(img)}" alt="" decoding="async">`
+           : silHtml("#35d3e8")) +
+      `<span class="dk-monitor-info"><span class="dk-monitor-name">${esc(name)}</span>` +
+      (reading ? `<span class="dk-monitor-sub">${esc(reading)}</span>` : "") +
+      `<span class="dk-observing">● OBSERVING</span>` +
+      `<svg class="dk-wave" viewBox="0 0 180 36" aria-hidden="true"><polyline points="0,20 14,20 22,8 32,30 42,14 54,24 66,10 78,28 90,18 104,26 116,8 128,24 142,16 156,22 180,20" fill="none" stroke="#c8ff00" stroke-width="2.5"/></svg>` +
+      `</span></div>` +
+      `<div class="dk-mods">` +
+      mod("session", "SESSION", "実験記録", totalOf("session-count"), "LOGS", false) +
+      mod("pc", "PC", "ID台帳", totalOf("pc-count"), "UNITS", true) +
+      mod("memo", "MEMO", "研究ノート", totalOf("memo-count"), "FILES", false) +
+      mod("you", "YOU", "協力者", youTotal, "PERSONS", false) +
+      `</div></div>` +
+      `<div class="dk-hazard" aria-hidden="true"></div>` +
+      `<div class="dk-ticker"><div class="dk-ticker-head">RECENT UPDATES // 最新の更新</div>` +
+      (updates.length
+        ? updates.map((u, i) => `<div class="dk-ticker-row">${i === 1 ? "&gt;&gt; " : ""}${esc(u)}</div>`).join("")
+        : `<div class="dk-ticker-row">—</div>`) +
+      `<span class="dk-ticker-bar" aria-hidden="true"></span></div>`;
+  }
+
+  // ---- SESSION EXPERIMENT LOG ----
+  function sessionRowData(card) {
+    const locked = card.classList.contains("session-card--locked");
+    const title = card.querySelector(".session-title")?.textContent?.trim() || "";
+    const date = card.querySelector(".session-cover-date")?.textContent?.trim() || "";
+    const img = locked ? "" : (card.querySelector(".session-cover-img")?.getAttribute("src") || "");
+    const tags = [...card.querySelectorAll(".session-tag")]
+      .map((t) => t.textContent.trim()).filter(Boolean);
+    const rows = [...card.querySelectorAll(".session-row")].map((r) => {
+      const label = r.querySelector(".session-row-label")?.textContent?.trim() || "";
+      const value = r.textContent.replace(label, "").trim();
+      return value ? `${label} ${value}` : "";
+    }).filter(Boolean);
+    return { locked, title, date, img, system: tags[0] || "", meta: rows.join("　") };
+  }
+  function applySession() {
+    const list = document.getElementById("session-list");
+    if (!list) return;
+    // プレビュー枠（見本右 LOG PREVIEW）
+    let layout = list.closest(".dk-session-layout");
+    if (!layout) {
+      layout = document.createElement("div");
+      layout.className = "dk-session-layout";
+      list.before(layout);
+      layout.append(list);
+      const aside = document.createElement("aside");
+      aside.className = "dk-log-preview dk-only";
+      aside.innerHTML = `<div class="dk-log-preview-head">LOG PREVIEW</div><div class="dk-log-preview-body">—</div>`;
+      layout.append(aside);
+      const hz = document.createElement("div");
+      hz.className = "dk-hazard dk-only";
+      hz.setAttribute("aria-hidden", "true");
+      layout.after(hz);
+    }
+    document.querySelectorAll("#session-list .session-card").forEach((card, i) => {
+      if (card.dataset.dkSession) return;
+      const d = sessionRowData(card);
+      const lockBtn = card.querySelector("[data-lock-db]")?.outerHTML || "";
+      card.dataset.dkOrig = card.innerHTML;
+      card.dataset.dkTitle = d.locked ? "LOCKED" : d.title;
+      card.dataset.dkDate = d.date;
+      card.dataset.dkSystem = d.locked ? "" : d.system;
+      card.dataset.dkImg = d.img;
+      card.dataset.dkColor = DK_SIL[i % DK_SIL.length];
+      const meta = d.locked
+        ? `${esc(d.date)}　TITLE HIDDEN`
+        : [d.date, d.system, d.meta].filter(Boolean).map(esc).join(" · ");
+      card.innerHTML =
+        (d.locked
+          ? `<span class="dk-lock-mark">LOCK<small>KEY</small></span>`
+          : silHtml(DK_SIL[i % DK_SIL.length])) +
+        `<span class="dk-session-main">` +
+        `<span class="dk-session-ref">${esc(card.dataset.dkRef || "")} · ${esc(card.dataset.dkDb || "")}</span>` +
+        `<span class="dk-session-title">${esc(d.locked ? "LOCKED" : d.title)}</span>` +
+        `<span class="dk-session-meta">${meta}</span>${lockBtn}</span>` +
+        `<span class="dk-session-arrow" aria-hidden="true">&gt;&gt;</span>`;
+      card.dataset.dkSession = "1";
+      card.classList.add("dk-session-row");
+    });
+    const first = list.querySelector(".session-card.dk-session-row");
+    if (first && !list.querySelector(".dk-session-row--sel")) selectSessionRow(first);
+  }
+  function selectSessionRow(card) {
+    document.querySelectorAll("#session-list .dk-session-row")
+      .forEach((c) => c.classList.toggle("dk-session-row--sel", c === card));
+    const body = document.querySelector(".dk-log-preview-body");
+    if (!body || !card) return;
+    const img = card.dataset.dkImg;
+    body.innerHTML =
+      (img ? `<img class="dk-log-preview-img" src="${esc(img)}" alt="" decoding="async">`
+           : silHtml(card.dataset.dkColor || "#ff4da6")) +
+      `<div class="dk-log-preview-title">${esc(card.dataset.dkTitle || "")}</div>` +
+      `<div class="dk-log-preview-meta">${esc([card.dataset.dkDate, card.dataset.dkSystem]
+        .filter(Boolean).join(" · "))}</div>` +
+      `<div class="dk-log-preview-bar" aria-hidden="true"></div>`;
+  }
+  function restoreSession() {
+    document.querySelectorAll("#session-list .session-card[data-dk-session]").forEach((card) => {
+      if (card.dataset.dkOrig != null) card.innerHTML = card.dataset.dkOrig;
+      delete card.dataset.dkSession; delete card.dataset.dkOrig;
+      card.classList.remove("dk-session-row", "dk-session-row--sel");
+    });
+    const layout = document.querySelector(".dk-session-layout");
+    if (layout) {
+      const list = document.getElementById("session-list");
+      layout.before(list);
+      layout.nextElementSibling?.classList.contains("dk-hazard")
+        && layout.nextElementSibling.remove();
+      layout.remove();
+    }
+  }
+
+  // ---- TAG SPECIMEN INDEX（引き出し＋ミニIDはCSS、件数はtags.json） ----
+  let tagCounts = null, tagFetch = null;
+  function applyTag() {
+    document.querySelectorAll("#tag-list .tag-major-tabs .sub-tab").forEach((btn, i) => {
+      btn.dataset.dkDrawer = `DRAWER ${String(i + 1).padStart(2, "0")}`;
+      btn.dataset.dkColor = DK_SIL[i % DK_SIL.length];
+      const name = btn.dataset.tagMajor || btn.textContent.trim();
+      if (tagCounts && tagCounts[name] != null) btn.dataset.dkCount = `${tagCounts[name]} TAGS`;
+    });
+    if (tagCounts || tagFetch) return;
+    tagFetch = fetch("data/tags.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((arr) => {
+        tagCounts = {};
+        for (const t of Array.isArray(arr) ? arr : []) {
+          const g = String(t.display?.group || "その他");
+          tagCounts[g] = (tagCounts[g] || 0) + 1;
+        }
+        if (isDark()) applyTag();
+      })
+      .catch(() => { tagCounts = {}; });
+  }
+
+  // ---- YOU COLLABORATOR PASSES ----
+  function applyYou() {
+    document.querySelectorAll("#people-list .you-card").forEach((card) => {
+      if (card.dataset.dkYou) return;
+      const avatar = card.querySelector(".you-avatar")?.outerHTML || "";
+      const name = card.querySelector(".you-name")?.textContent?.trim() || "";
+      const total = card.querySelector(".you-total-num")?.textContent?.trim() || "—";
+      const rel = [...card.querySelectorAll(".you-relation")]
+        .map((r) => r.textContent.trim()).filter(Boolean).join(" / ");
+      card.dataset.dkOrig = card.innerHTML;
+      card.innerHTML =
+        `<span class="dk-pass-head"><span>VISITOR PASS</span><i></i></span>` +
+        `<span class="dk-pass-in"><span class="dk-pass-avatar">${avatar}</span>` +
+        `<span class="dk-pass-main"><span class="dk-pass-name">${esc(name)}</span>` +
+        `<span class="dk-pass-clear">CLEARANCE</span>` +
+        `<span class="dk-pass-lv">GUEST LV.1${rel ? ` · ${esc(rel)}` : ""}</span>` +
+        `<span class="dk-pass-records">${esc(total)} RECORDS</span>` +
+        `<span class="dk-pass-bar"></span></span></span>` +
+        `<span class="dk-pass-foot">YOU ///</span>`;
+      card.dataset.dkYou = "1";
+      card.classList.add("dk-pass");
+    });
+    const main = document.querySelector("#people-list .you-main");
+    if (main && !main.querySelector(".dk-you-foot")) {
+      const foot = document.createElement("div");
+      foot.className = "dk-you-foot dk-only";
+      foot.innerHTML = `<span>&gt;&gt;&gt;　EXTERNAL PERSONNEL — PC台帳とは分離</span><span>SORT 名前順</span>`;
+      main.append(foot);
+    }
+  }
+  function restoreYou() {
+    document.querySelectorAll("#people-list .you-card[data-dk-you]").forEach((card) => {
+      if (card.dataset.dkOrig != null) card.innerHTML = card.dataset.dkOrig;
+      delete card.dataset.dkYou; delete card.dataset.dkOrig;
+      card.classList.remove("dk-pass");
+    });
+    document.querySelector(".dk-you-foot")?.remove();
+  }
+
+  // ---- LINK EXTERNAL PORTAL ----
+  function applyLink() {
+    document.querySelectorAll("#link-list .link-card").forEach((card, i) => {
+      if (card.dataset.dkLink) return;
+      const nameEl = card.querySelector(".link-name");
+      const name = nameEl?.textContent?.trim() || "";
+      const peopleHref = nameEl?.getAttribute("href") || "";
+      const desc = card.querySelector(".link-desc")?.textContent?.trim() || "";
+      const banner = card.querySelector("a.link-banner");
+      const url = banner?.getAttribute("href") || "";
+      const bannerTitle = card.querySelector(".link-banner-name")?.textContent?.trim() || "";
+      const bannerImg = card.querySelector(".link-banner img")?.getAttribute("src") || "";
+      card.dataset.dkOrig = card.innerHTML;
+      card.innerHTML =
+        `<span class="dk-gate-ring" style="--dk-ring:${DK_SIL[i % DK_SIL.length]}" aria-hidden="true">↗</span>` +
+        `<span class="dk-gate-main">` +
+        (peopleHref
+          ? `<a class="dk-gate-name" href="${esc(peopleHref)}">${esc(name)}</a>`
+          : `<span class="dk-gate-name">${esc(name)}</span>`) +
+        `<span class="dk-gate-desc">${esc(desc || bannerTitle)}</span>` +
+        (bannerImg ? `<img class="dk-gate-banner" src="${esc(bannerImg)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : "") +
+        (url
+          ? `<a class="dk-gate-open${i === 1 ? " dk-gate-open--hot" : ""}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">OPEN GATE ↗</a>`
+          : `<span class="dk-gate-open dk-gate-open--none">OPEN GATE ↗</span>`) +
+        `</span><span class="dk-gate-bar" aria-hidden="true"></span>`;
+      card.dataset.dkLink = "1";
+      card.classList.add("dk-gate");
+    });
+    const list = document.getElementById("link-list");
+    if (list && !list.querySelector(":scope > .dk-link-caution")) {
+      const c = document.createElement("div");
+      c.className = "dk-link-caution dk-only";
+      c.innerHTML = `<div class="dk-hazard dk-hazard--orange" aria-hidden="true"></div>` +
+        `<div class="dk-caution-box"><b>CAUTION — 外部サイトへ移動します / 戻るは左レール 00 TOP</b>` +
+        `<span>POST LOG FACILITY · EXIT GATE 08</span></div>`;
+      list.append(c);
+    }
+  }
+  function restoreLink() {
+    document.querySelectorAll("#link-list .link-card[data-dk-link]").forEach((card) => {
+      if (card.dataset.dkOrig != null) card.innerHTML = card.dataset.dkOrig;
+      delete card.dataset.dkLink; delete card.dataset.dkOrig;
+      card.classList.remove("dk-gate");
+    });
+    document.querySelector(".dk-link-caution")?.remove();
+  }
+
   const DETAIL_HEADS = [
     ["pc-detail", "PC DETAIL", "PC詳細", "DATASHEET / REV.K · D LIME MODULE / PERSONNEL FILE"],
     ["session-detail", "SESSION DETAIL", "SESSION詳細", "DATASHEET / REV.K · A FRAME × LIME"],
@@ -256,8 +540,8 @@
     try {
       ensureChrome();
       ensureDetailHead();
-      if (isDark()) { applyPc(); applyRefs(); applyMemo(); }
-      else { restorePc(); restoreMemo(); }
+      if (isDark()) { applyPc(); applyRefs(); applyMemo(); applyTop(); applySession(); applyTag(); applyYou(); applyLink(); }
+      else { restorePc(); restoreMemo(); restoreSession(); restoreYou(); restoreLink(); }
     } finally {
       applying = false;
       observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -285,6 +569,22 @@
     e.stopPropagation();
     if (btn.dataset.pcIcon) location.hash = `pc/${btn.dataset.pcIcon}`;
   }, true);
+
+  document.addEventListener("click", (e) => {
+    if (!isDark()) return;
+    const mod = e.target.closest?.("[data-dk-tab]");
+    if (mod) {
+      document.querySelector(`.site-header .nav a[href="#${mod.dataset.dkTab}"]`)?.click();
+      return;
+    }
+    const mon = e.target.closest?.(".dk-monitor[data-dk-pc]");
+    if (mon) location.hash = `pc/${mon.dataset.dkPc}`;
+  });
+  document.addEventListener("mouseover", (e) => {
+    if (!isDark()) return;
+    const row = e.target.closest?.("#session-list .dk-session-row");
+    if (row && !row.classList.contains("dk-session-row--sel")) selectSessionRow(row);
+  });
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", apply);
