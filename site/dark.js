@@ -108,7 +108,7 @@
 
   function applyRefs() {
     const groups = [
-      ["#session-list .session-card", "SES"],
+      ["#session-list .session-card", "REF"],
       ["#update-timeline .update-tl-card", "UPD"],
       ["#memo-list .memo-card", "MEMO"],
       ["#people-list .you-card", "YOU"],
@@ -118,6 +118,9 @@
       document.querySelectorAll(sel).forEach((el, i) => {
         el.dataset.dkRef = `${prefix}-${String(i + 1).padStart(2, "0")}`;
         el.dataset.dkIdx = String(i + 1).padStart(2, "0");
+        const db = `DATABASE_D103 \u00b7 ${String(i + 1).padStart(2, "0")}`;
+        el.dataset.dkDb = db;
+        el.querySelector(".session-body")?.setAttribute("data-dk-db", db);
       });
     }
   }
