@@ -115,6 +115,29 @@
     }
   }
 
+  const DETAIL_HEADS = [
+    ["pc-detail", "PC DETAIL", "PC詳細", "DATASHEET / REV.K · D LIME MODULE / PERSONNEL FILE"],
+    ["session-detail", "SESSION DETAIL", "SESSION詳細", "DATASHEET / REV.K · A FRAME × LIME"],
+    ["memo-detail", "MEMO DETAIL", "MEMO・ILLUST・MOVIE詳細", "DATASHEET / REV.K · B DATA STRIP × LIME"],
+    ["person-detail", "YOU DETAIL", "人物・よその子詳細", "DATASHEET / REV.K · B DATA STRIP × LIME"],
+  ];
+  function ensureDetailHead() {
+    const box = document.getElementById("detail");
+    if (!box || box.querySelector(":scope > .dk-detail-head")) return;
+    const found = DETAIL_HEADS.find(([cls]) => box.classList.contains(cls));
+    if (!found) return;
+    const [, en, jp, spec] = found;
+    const parts = en.split(" ");
+    const head = document.createElement("div");
+    head.className = "dk-head dk-detail-head dk-only";
+    head.innerHTML =
+      `<div class="dk-kicker">MODULE // ${esc(en)}</div>` +
+      `<div class="dk-h1">${esc(parts[0])} <span class="dk-out">${esc(parts.slice(1).join(" "))}</span></div>` +
+      `<div class="dk-jp">${esc(jp)}</div><div class="dk-spec">${esc(spec)}</div>`;
+    const back = box.querySelector(":scope > .detail-back");
+    if (back) back.after(head); else box.prepend(head);
+  }
+
   let applying = false;
   function apply() {
     if (applying) return;
@@ -122,6 +145,7 @@
     observer.disconnect();
     try {
       ensureChrome();
+      ensureDetailHead();
       if (isDark()) { applyPc(); applyRefs(); }
       else restorePc();
     } finally {

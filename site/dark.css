@@ -547,3 +547,111 @@
   :root:not([data-theme="light"]) :is(.memo-card,.you-card,.link-card){padding:14px 16px 14px 58px !important}
   :root:not([data-theme="light"]) :is(.memo-card,.you-card,.link-card)::before{width:44px}
 }
+
+/* ==== 2027-01-02 v4: 詳細ページ完全ダーク化 + Cホログラム緩和 ====
+ * まる指摘: 詳細がライト形式のまま / カードがビカビカ点滅して目に悪い。
+ * アニメーションは点滅をやめ、薄いシアンの膜が一度だけ静かに晴れる
+ * フェード+わずかな浮上に。steps・明滅・色相回転は使わない。 */
+@keyframes dk-holo{
+  0%{opacity:.25;transform:translateY(6px);filter:brightness(1.12) saturate(.85)}
+  55%{opacity:.85;transform:translateY(2px);filter:brightness(1.04) saturate(.95)}
+  100%{opacity:1;transform:none;filter:none}
+}
+:root:not([data-theme="light"]) :is(.session-card,.memo-card,.tag-card,.you-card,.update-pc-card,.card,.pc-icon,#tab-pc .pc-icon.dk-badge){
+  animation:dk-holo .5s ease-out 1 both !important;
+}
+/* 詳細共通: ライトの白地・傾き・硬い影・平行四辺形を全部外す */
+:root:not([data-theme="light"]) #tab-detail .section{
+  background:none !important;border:0 !important;clip-path:none !important;
+  padding:22px 0 40px !important;color:var(--dk-text) !important;
+}
+:root:not([data-theme="light"]) #tab-detail :is(.pc-float-card,.memo-body-card,.session-body-card,.detail-rows,.session-detail-rows,.person-detail-side,.memo-detail-side,.session-detail-side,.pc-uni-panel,.profile-tab-panel,.talk-sec,.childdb-main,.replay-card,.quote-card,.speech-bubble,.talk-callout,.memo-linked,.memo-relations,.person-summary){
+  background:#1b1e22 !important;color:var(--dk-text) !important;
+  border:1px solid var(--dk-line) !important;border-radius:0 !important;
+  box-shadow:none !important;transform:none !important;
+  clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,0 100%);
+}
+:root:not([data-theme="light"]) #tab-detail :is(.badge,.pc-tag-btn,.talk-tab-btn,.profile-tab-btn,.detail-tab,.session-name-link,.memo-relation-chip,.share-copy-btn,.lock-btn,.session-log-btn){
+  border-radius:0 !important;box-shadow:none !important;transform:none !important;
+  clip-path:none !important;
+}
+:root:not([data-theme="light"]) #tab-detail .detail-back{margin:0 0 18px}
+:root:not([data-theme="light"]) #tab-detail .detail-title,
+:root:not([data-theme="light"]) #tab-detail .pc-name{
+  font:900 34px/1.3 "Noto Sans JP",sans-serif !important;color:#eceff0 !important;
+}
+:root:not([data-theme="light"]) #tab-detail :is(.detail-sub,.pc-reading,.hint,.memo-detail-date){color:#9aa3ad !important}
+:root:not([data-theme="light"]) #tab-detail :is(.detail-row,.session-detail-row,.pc-personal-item){
+  border-bottom:1px solid var(--dk-line) !important;background:none !important;color:var(--dk-text) !important;
+}
+:root:not([data-theme="light"]) #tab-detail :is(.detail-row-label,.session-detail-row-label,.pc-personal-item dt){
+  background:none !important;color:var(--dk-lime) !important;border:0 !important;
+  font:700 10px "Noto Sans JP",sans-serif;letter-spacing:2px;
+}
+:root:not([data-theme="light"]) #tab-detail .detail-body{color:var(--dk-text) !important}
+:root:not([data-theme="light"]) #tab-detail :is(.talk-text,.talk-li,.talk-quote-text,.speech-body,.pc-intro){color:var(--dk-text) !important}
+:root:not([data-theme="light"]) #tab-detail :is(.talk-heading,.pc-card-title,.memo-linked-head,.pc-uni-title){
+  font-family:"Noto Sans JP",sans-serif !important;font-weight:900;color:var(--dk-lime) !important;
+  background:none !important;box-shadow:none !important;
+}
+/* PC詳細: 見本通り 左=立ち絵パネル / 右=データシート列 */
+:root:not([data-theme="light"]) #tab-detail .pc-hero{
+  display:grid !important;grid-template-columns:minmax(300px,42%) 1fr;
+  grid-template-areas:"stage right" "stage left";gap:18px;align-items:start;
+  background:none !important;border:0 !important;overflow:visible !important;
+  padding:0 !important;
+}
+:root:not([data-theme="light"]) #tab-detail .pc-hero::before,
+:root:not([data-theme="light"]) #tab-detail .pc-hero::after{display:none !important}
+:root:not([data-theme="light"]) #tab-detail .pc-stage{
+  grid-area:stage;position:relative;background:#14171a !important;
+  border:1px solid var(--dk-line);padding:18px;overflow:hidden;
+  clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,26px 100%,0 calc(100% - 26px));
+}
+:root:not([data-theme="light"]) #tab-detail .pc-hero-col--right{grid-area:right;display:grid;gap:14px}
+:root:not([data-theme="light"]) #tab-detail .pc-hero-col--left{grid-area:left;display:grid;gap:14px}
+:root:not([data-theme="light"]) #tab-detail .pc-float-card{padding:16px 18px !important;margin:0 !important}
+:root:not([data-theme="light"]) #tab-detail .pc-card-name{border-left:10px solid var(--dk-lime) !important}
+:root:not([data-theme="light"]) #tab-detail .pc-quotes{left:0 !important;right:0 !important;top:auto !important;bottom:0 !important;opacity:.16}
+:root:not([data-theme="light"]) #tab-detail .pc-quote{color:transparent !important;-webkit-text-stroke:1.5px var(--dk-lime);text-shadow:none !important}
+:root:not([data-theme="light"]) #tab-detail .bold-nameplate,
+:root:not([data-theme="light"]) #tab-detail .pc-plate{display:none !important}
+:root:not([data-theme="light"]) #tab-detail .pc-sticker{filter:none !important}
+/* MEMO/SESSION/YOU詳細: 左情報・右本文をダークモジュールに */
+:root:not([data-theme="light"]) #tab-detail :is(.memo-detail-layout,.session-detail-layout,.person-detail-layout){
+  display:grid !important;grid-template-columns:minmax(280px,360px) 1fr;gap:18px;align-items:start;
+  background:none !important;
+}
+:root:not([data-theme="light"]) #tab-detail :is(.memo-detail-side,.session-detail-side,.person-detail-side){
+  padding:18px !important;position:sticky;top:18px;
+}
+:root:not([data-theme="light"]) #tab-detail :is(.memo-detail-main,.session-detail-main,.person-detail-main){
+  background:#14171a !important;border:1px solid var(--dk-line);padding:20px;min-width:0;
+}
+:root:not([data-theme="light"]) #tab-detail :is(.detail-cover,.memo-hero,.session-detail-cover,.person-detail-cover){
+  border:1px solid var(--dk-line);background:#101214;
+  clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);
+}
+:root:not([data-theme="light"]) #tab-detail :is(.talk-tab-btn,.profile-tab-btn){
+  background:none !important;border:1px solid var(--dk-line) !important;color:#aeb6bf !important;
+}
+:root:not([data-theme="light"]) #tab-detail :is(.talk-tab-btn.active,.profile-tab-btn.active){
+  background:var(--dk-lime) !important;color:#111 !important;border-color:var(--dk-lime) !important;
+}
+:root:not([data-theme="light"]) #tab-detail .profile-heading-label{
+  background:#22262b !important;color:var(--dk-lime) !important;border:1px solid var(--dk-line) !important;
+  clip-path:none !important;
+}
+:root:not([data-theme="light"]) #tab-detail :is(.share-copy-btn,.lock-btn){
+  background:none !important;border:1px solid var(--dk-line) !important;color:var(--dk-text) !important;
+}
+:root:not([data-theme="light"]) #tab-detail .session-log-btn{
+  background:var(--dk-lime) !important;color:#111 !important;border-color:var(--dk-lime) !important;
+}
+@media (max-width:900px){
+  :root:not([data-theme="light"]) #tab-detail .pc-hero{grid-template-columns:1fr;grid-template-areas:"stage" "right" "left"}
+  :root:not([data-theme="light"]) #tab-detail :is(.memo-detail-layout,.session-detail-layout,.person-detail-layout){grid-template-columns:1fr}
+  :root:not([data-theme="light"]) #tab-detail :is(.memo-detail-side,.session-detail-side,.person-detail-side){position:static}
+  :root:not([data-theme="light"]) #tab-detail .detail-title,
+  :root:not([data-theme="light"]) #tab-detail .pc-name{font-size:26px !important}
+}
