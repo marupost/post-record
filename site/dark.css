@@ -1589,3 +1589,47 @@
   }
   :root:not([data-theme="light"]) #detail.pc-detail .pc-stage{min-height:0}
 }
+
+/* ==== v12 2027-01-02: スマホ下部メニューが押せない/隠れる修正 ====
+ * まる報告(iPhone): ダークの下部メニューを押そうとすると隠れる。
+ * 原因の見立て: 下ドックが1行で、タブ8個(各48px固定=384px)+右ボタン群が
+ * 390pxに収まらず nav が横スクロールになっていた。タップ/フォーカスで
+ * タブ列が寄って逃げるうえ、固定ドックに safe-area・再描画対策が無く
+ * iOS Safari の下部バー伸縮でも隠れて見えた。
+ * 対策(ダーク・640px以下だけ): ドックを2段にし横スクロールを廃止。
+ * 上段=タブ8個を等幅で全幅、下段=右ボタン群。常時表示・transform固定・
+ * safe-area分を下余白に確保。ライト・合言葉ゲート・鍵アイコンは不変更。 */
+@media (max-width:640px){
+  :root:not([data-theme="light"]) .site-header{
+    position:fixed !important; top:auto !important; left:0 !important; right:0 !important; bottom:0 !important;
+    width:auto !important; height:auto !important; z-index:120 !important;
+    transform:translate3d(0,0,0) !important; opacity:1 !important; visibility:visible !important;
+    pointer-events:auto !important; overflow:visible !important;
+    padding-bottom:env(safe-area-inset-bottom,0px) !important;
+    background:#101214 !important; border-top:1px solid var(--dk-line) !important; border-right:0 !important;
+  }
+  :root:not([data-theme="light"]) .header-bar{
+    flex-direction:column !important; align-items:stretch !important;
+    height:auto !important; padding:0 !important; gap:0 !important;
+  }
+  :root:not([data-theme="light"]) .site-header .nav{
+    flex-direction:row !important; flex:none !important; width:100% !important;
+    overflow:visible !important; justify-content:stretch !important; gap:0 !important;
+    padding:0 !important; margin:0 !important;
+  }
+  :root:not([data-theme="light"]) .site-header .nav a{
+    flex:1 1 0 !important; min-width:0 !important; min-height:56px !important;
+    display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important;
+    padding:6px 1px !important; touch-action:manipulation !important;
+    -webkit-tap-highlight-color:transparent !important;
+  }
+  :root:not([data-theme="light"]) .header-right{
+    flex-direction:row !important; justify-content:flex-end !important; align-items:center !important;
+    gap:8px !important; margin:0 !important; padding:2px 10px 6px !important; max-width:none !important;
+  }
+  :root:not([data-theme="light"]) .header-right :is(.talk-header-trigger,.profile-trigger,.theme-toggle){
+    min-width:40px !important; min-height:40px !important; touch-action:manipulation !important;
+  }
+  :root:not([data-theme="light"]) main.wrap{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px)) !important}
+  :root:not([data-theme="light"]) body{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px)) !important}
+}
