@@ -9,7 +9,7 @@
     "tab-session": ["SESSION LOG", "卓履歴", "U3 · A FRAME × LIME / NO TAG / SEARCH / FILTER"],
     "tab-pc": ["PC UNITS", "PCまとめ", "U2 · F ID BADGE GREY / PERSONNEL REGISTRY"],
     "tab-tag": ["TAG INDEX", "タグ・用語集", "U4 · B DATA STRIP × LIME / CATEGORY / GLOSSARY"],
-    "tab-memo": ["MEMO FILE", "感想・絵・動画", "U5 · B DATA STRIP × LIME / MEMO / SS / ILLUST"],
+    "tab-memo": ["MEMO FILE", "メモ・SS", "U5 · B DATA STRIP × LIME / MEMO / SS / EXCERPT"],
     "tab-you": ["YOU INDEX", "遊んでくれた人", "U7 · B DATA STRIP × LIME / 同卓回数"],
     "tab-link": ["LINK PORT", "リンク", "U8 · B DATA STRIP × LIME / EXTERNAL"],
   };
@@ -125,6 +125,106 @@
     }
   }
 
+
+  // MEMO = 見本 Bデータ帯そのまま（2027-01-02 まる指摘 v8）
+  // 輪郭番号 / サムネ170x74（三角なし・円のみ）/ DATABASE_D103 · NN /
+  // 題名 / 日付 · 最終更新 / 抜粋2行 / | MEMO | PC名 / バーコード+SCAN OK。
+  // 背景は見本通り #0c0d0e（灰パネルにしない）。
+  const DK_CIRCLE = ["#35d3e8", "#ff4d6d", "#c8ff00", "#b18cff", "#7ee787", "#ff8a3d"];
+  let memoById = null, memoFetch = null;
+  function loadMemoData() {
+    if (memoById || memoFetch) return;
+    memoFetch = fetch("data/memos.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((arr) => {
+        memoById = new Map((Array.isArray(arr) ? arr : []).map((m) => [m.id, m]));
+        if (isDark()) applyMemo();
+      })
+      .catch(() => { memoById = new Map(); });
+  }
+  function memoThumb(m) {
+    // app.js memoThumbSrc と同じ判定（鍵・警告で元画像を漏らさない）
+    if (!m) return { src: "", blur: false };
+    const d = m.display ?? {};
+    const warnRaw = String(d.warningImage ?? "");
+    const warn = (!warnRaw || warnRaw === "NSFW" || warnRaw === "ネタバレ") ? "" : warnRaw;
+    const cover = String(d.coverLocal ?? "");
+    if ((m.cushion || m.locked) && warn) return { src: warn, blur: false };
+    if (m.locked) return { src: "", blur: false };
+    if (cover) return { src: cover, blur: Boolean(m.cushion) };
+    if (String(d.externalUrl ?? "") && warn) return { src: warn, blur: false };
+    return { src: "", blur: false };
+  }
+  function memoKind(m) {
+    const d = m?.display ?? {};
+    const types = Array.isArray(d.type) ? d.type : [d.type];
+    if (d.isNovel || types.some((t) => String(t ?? "").trim().toUpperCase() === "SS")) return "SS";
+    return "MEMO";
+  }
+  function applyMemo() {
+    loadMemoData();
+    document.querySelectorAll("#memo-list .memo-card").forEach((card, i) => {
+      const m = memoById?.get(card.dataset.detailId);
+      if (card.dataset.dkMemo) {
+        const ref = card.querySelector(".dk-memo-ref");
+        if (ref) ref.textContent = card.dataset.dkDb || ref.textContent;
+        const thumb = card.querySelector(".dk-memo-thumb");
+        const t = memoThumb(m);
+        if (thumb && t.src && !thumb.querySelector("img")) {
+          thumb.innerHTML = `<img src="${esc(t.src)}" alt="" loading="lazy" decoding="async"${t.blur ? ' class="dk-memo-blur"' : ""} onerror="this.remove()">`;
+        }
+        const kind = card.querySelector(".dk-memo-kind");
+        if (kind && m) kind.textContent = memoKind(m);
+        return;
+      }
+      const titleHtml = card.querySelector("h3")?.innerHTML || "";
+      const dateRaw = (card.querySelector(".reading")?.textContent || "").match(/\d{4}-\d{2}-\d{2}/)?.[0] || "";
+      const date = dateRaw.replaceAll("-", "/");
+      const excerptEl = card.querySelector(".memo-card-excerpt");
+      const isGate = excerptEl?.classList.contains("memo-card-excerpt--gate");
+      const excerptHtml = !excerptEl ? ""
+        : isGate ? `<div class="dk-memo-excerpt dk-memo-gate">${excerptEl.innerHTML}</div>`
+        : `<p class="dk-memo-excerpt">${esc(excerptEl.textContent.trim())}</p>`;
+      let pcNames = [...card.querySelectorAll(".memo-card-pc-icon")]
+        .map((img) => img.getAttribute("title") || "").filter(Boolean);
+      const more = card.querySelector(".memo-card-pc-more");
+      if (more) {
+        const all = (more.getAttribute("aria-label") || "").split("：")[1];
+        if (all) pcNames = all.split("、").filter(Boolean);
+      }
+      const hover = card.querySelector(".memo-card-hover-detail")?.outerHTML || "";
+      const t = memoThumb(m);
+      const thumbHtml = t.src
+        ? `<img src="${esc(t.src)}" alt="" loading="lazy" decoding="async"${t.blur ? ' class="dk-memo-blur"' : ""} onerror="this.remove()">`
+        : `<i style="border-color:${DK_CIRCLE[i % DK_CIRCLE.length]}"></i>`;
+      const tags = [memoKind(m), ...pcNames.slice(0, 4),
+        ...(pcNames.length > 4 ? [`ほか${pcNames.length - 4}人`] : [])];
+      card.dataset.dkOrig = card.innerHTML;
+      card.innerHTML =
+        `<span class="dk-memo-thumb">${thumbHtml}</span>` +
+        `<div class="dk-memo-main">` +
+        `<span class="dk-memo-ref">${esc(card.dataset.dkDb || "")}</span>` +
+        `<h3>${titleHtml}</h3>` +
+        (date ? `<div class="dk-memo-meta">${esc(date)} · 最終更新</div>` : "") +
+        excerptHtml +
+        `<div class="dk-memo-tags">${tags.map((x, j) =>
+          `<span class="dk-memo-tag${j === 0 ? " dk-memo-kind" : ""}">${esc(x)}</span>`).join("")}</div>` +
+        `</div>` +
+        `<div class="dk-memo-side"><div class="dk-memo-bar"></div>` +
+        `<div class="dk-memo-scan">SCAN OK · REV.I</div></div>` + hover;
+      card.dataset.dkMemo = "1";
+      card.classList.add("dk-memo");
+    });
+  }
+  function restoreMemo() {
+    document.querySelectorAll("#memo-list .memo-card[data-dk-memo]").forEach((card) => {
+      if (card.dataset.dkOrig != null) card.innerHTML = card.dataset.dkOrig;
+      delete card.dataset.dkMemo;
+      delete card.dataset.dkOrig;
+      card.classList.remove("dk-memo");
+    });
+  }
+
   const DETAIL_HEADS = [
     ["pc-detail", "PC DETAIL", "PC詳細", "DATASHEET / REV.K · D LIME MODULE / PERSONNEL FILE"],
     ["session-detail", "SESSION DETAIL", "SESSION詳細", "DATASHEET / REV.K · A FRAME × LIME"],
@@ -156,8 +256,8 @@
     try {
       ensureChrome();
       ensureDetailHead();
-      if (isDark()) { applyPc(); applyRefs(); }
-      else restorePc();
+      if (isDark()) { applyPc(); applyRefs(); applyMemo(); }
+      else { restorePc(); restoreMemo(); }
     } finally {
       applying = false;
       observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
